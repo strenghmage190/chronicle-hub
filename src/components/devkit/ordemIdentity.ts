@@ -10,9 +10,12 @@ export const legacyOrigins = [
   "Político", "Zero de NEX", "Blaster", "Amaldiçoado", "Boneco",
 ].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
+// Renascimento Legado, p. 85. A lista inclui as trilhas reformuladas.
 const legacyTrails = [
-  ...ORDEM_TRILHAS_BY_CLASS.Combatente, ...ORDEM_TRILHAS_BY_CLASS.Especialista,
-  ...ORDEM_TRILHAS_BY_CLASS.Ocultista, "Perseverante", "Exorcista", "Adestrador", "Alquimista", "Ventríloquo",
+  "Aniquilador", "Comandante de Campo", "Guerreiro", "Operações Especiais", "Tropa de Choque",
+  "Atirador de Elite", "Infiltrador", "Médico de Campo", "Negociador", "Técnico",
+  "Conduíte", "Flagelador", "Graduado", "Lâmina Paranormal", "Intuitivo", "Agente Secreto", "Caçador",
+  "Bibliotecário", "Perseverante", "Muambeiro", "Exorcista", "Possuído", "Adestrador", "Alquimista", "Ventríloquo",
 ].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
 export function trailOptions(edition: Edition, role: string) {

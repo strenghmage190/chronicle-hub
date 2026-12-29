@@ -32,7 +32,7 @@ import { getSystemMeta } from "@/lib/systems/catalog";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import {normalizeEtmos,etmosSummary} from "@/lib/systems/etmos";
 import { normalizeGenericData } from "@/lib/systems/generic";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { ordemAgent } from "@/components/character/ordemAgent";
 import { normalizeV20Data } from "@/lib/systems/v20";
 import type {
   CampaignFaction,
@@ -169,7 +169,7 @@ export function PlayerChronicleHome() {
           <div className="grid gap-4 sm:grid-cols-2">
             {myCharacters.map((char) => {
               const charSystem = char.system ?? campaign.system ?? "vtm_v5";
-              const ordem = charSystem === "ordem_paranormal" ? normalizeOrdemData(char.systemData) : null;
+              const ordem = charSystem === "ordem_paranormal" ? ordemAgent(char) : null;
               const assim = charSystem === "assimilacao" ? normalizeAssimilacaoData(char.systemData) : null;
               const v20 = charSystem === "vtm_v20" ? normalizeV20Data(char.systemData, char.generation) : null;
               const orador = charSystem==="etmos"?normalizeEtmos(char.systemData):null;
@@ -217,7 +217,7 @@ export function PlayerChronicleHome() {
                         {charSystem === "vtm_v5" || charSystem === "vtm_v20"
                           ? `${char.clan} · ${char.generation}ª Geração`
                           : charSystem === "ordem_paranormal" && ordem
-                            ? `${ordem.classe} · NEX ${ordem.nex}%`
+                            ? ordem.identity
                             : orador?orador.world+" · Nível "+orador.level:gen?.archetype || "Personagem"}
                       </p>
                       <p className="font-mono-num mt-1.5 text-xs text-[var(--text-muted)]">
@@ -226,7 +226,7 @@ export function PlayerChronicleHome() {
                           : charSystem === "vtm_v20" && v20
                             ? `Sangue ${v20.bloodPoolCurrent}/${v20.bloodPoolMax} · FdV ${v20.willpowerTemp}/${v20.willpowerPerm}`
                             : charSystem === "ordem_paranormal" && ordem
-                              ? `PV ${ordem.pvCurrent}/${ordem.pvMax} · SAN ${ordem.sanCurrent}/${ordem.sanMax} · PE ${ordem.peCurrent}/${ordem.peMax}`
+                              ? ordem.summary
                               : orador?etmosSummary(orador,campaign.etmosProezas): `XP disp.: ${char.xpCurrent}`}
                       </p>
                     </div>

@@ -12,7 +12,7 @@ import { OrdemPath } from "../devkit/OrdemPowerDetails";
 import { OrdemSigil } from "../devkit/OrdemSigil";
 import { catalog } from "../devkit/ordemInventory";
 import { grimoire } from "../devkit/ordemCasting";
-import { gearKey, pathReference, fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
+import { recordAllowed, gearKey, pathReference, fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
 import { GrimoireIcon, InventoryIcon, PowersIcon } from "./ordemNavIcons";
 import { OrdemRitualDescription } from "./OrdemRitualDescription";
 import { ordemEditions } from "./ordemDossierData";
@@ -40,7 +40,7 @@ function nativeEntries(edition: Edition, section: Section, unit: string): Record
   if (section === "inventory") return catalog[edition].map(item => ({
     id: "native:" + item.name, section, name: item.name, kind: item.kind, text: item.description, book, spaces: item.extra ? 0 : 1,
   }));
-  return grimoire[edition].filter(a => (a.kind === "Ritual") === (section === "grimoire")).map(a => ({
+  return grimoire[edition].filter(a => !(edition==="vigilia"&&(a.kind==="Pavor"||a.kind==="Relação")) && (a.kind === "Ritual") === (section === "grimoire")).map(a => ({
     id: "native:" + a.name, section, name: a.name, kind: a.kind === "Poder" ? "Poder paranormal" : a.kind,
     text: [a.detail, ...a.forms.map(form => `${form.label} · ${form.cost} ${unit}:\n${form.text}`)].join("\n\n"),
     book, glyph: a.glyph, circle: a.circle, cost: a.forms[0].cost,
@@ -65,9 +65,11 @@ export function OrdemAcervo(props: Props) {
     setTab("own");
   }
   const creating = tab === "create";
+  const gammaBook = props.edition === "vigilia" && section === "grimoire";
+  const emptyBook = props.edition === "vigilia" && section !== "inventory" && !owned.length;
   return <section className="ol-sheet oa-container" aria-label={title}>
     <header className="oa-heading">
-      <Icon size={20} aria-hidden /><h2>{title}</h2><b>{props.balance}</b>
+      <Icon size={20} aria-hidden /><h2>{title}</h2><b>{gammaBook && "Saldo: "}{props.balance}</b>
       {canEdit && <button type="button" aria-label={creating ? "Cancelar criação" : "Criar"}
         title={creating ? "Cancelar criação" : "Criar nesta ficha"} aria-expanded={creating}
         onClick={() => setTab(creating ? "own" : "create")}>
@@ -78,7 +80,13 @@ export function OrdemAcervo(props: Props) {
       {sources.map(([id, label]) => <button type="button" key={id}
         aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
     </nav>
-    {tab === "own" && children}
+    {gammaBook && tab === "own" && <p className="gx-ritual-note"><strong>Conjuração</strong> Bruxaria</p>}
+    {tab === "own" && emptyBook && <div className="gx-book-actions">
+      <p>{gammaBook ? "Nenhum ritual registrado." : "Nenhum poder registrado."}</p>
+      <button onClick={() => setTab("official")}>Abrir Compêndio</button>
+      {canEdit && <button onClick={() => setTab("create")}>+ Criar {gammaBook ? "ritual" : "poder"}</button>}
+    </div>}
+    {tab === "own" && !emptyBook && children}
     {tab !== "own" && <section className="oa-collection">
       {tab === "create" ? canEdit && <CreateEntry {...props} blocked={blocked} save={save} /> :
         <Browse key={tab} {...props} homebrew={tab === "homebrew"} blocked={blocked} save={save} />}
@@ -113,13 +121,14 @@ function Browse({ pathChoices, saveChoice, nex, campaignId, section, edition, ca
     (rows ?? []).filter(item => sectionOf(item) === section).map(item => [`${item.origem}:${item.id}`, item]),
   ), [rows, section]);
   const entries = useMemo(() => {
-    const entries = Array.from(catalogItems.values(), fromCatalog);
+    let entries = Array.from(catalogItems.values(), fromCatalog);
     if (section === "powers") {
       for (const row of rows ?? []) {
         const trail = pathReference(row);
         if (trail) entries.push(trail);
       }
     }
+    if (!homebrew) entries = entries.filter(entry => recordAllowed(edition, entry));
     const priority = edition === "legado" ? "Renascimento" : "Livro de Regras";
     entries.sort((a,b) => Number(b.book === priority) - Number(a.book === priority) || a.name.localeCompare(b.name, "pt-BR"));
     if (homebrew) return entries;

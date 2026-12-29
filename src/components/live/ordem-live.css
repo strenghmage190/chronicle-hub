@@ -1,0 +1,66 @@
+@import "../../styles/ordem-stock.css";
+
+[data-ordem-edition] .rpg-panel:is(.session-projection, .initiative-banner) {
+  --text-primary: var(--npc-ink);
+  --text-secondary: color-mix(in srgb, var(--npc-ink) 90%, var(--npc-stock));
+  --accent-muted: var(--npc-seal);
+  --border: color-mix(in srgb, var(--npc-ink) 44%, transparent);
+  --accent-soft: color-mix(in srgb, var(--npc-seal) 9%, transparent);
+  --bg-base: var(--npc-stock);
+  background: var(--npc-stock) var(--npc-grain) center / cover;
+  background-blend-mode: luminosity;
+  color: var(--npc-ink);
+  border: 1px solid var(--npc-ink);
+  border-radius: 2px;
+  box-shadow: 2px 3px 0 color-mix(in srgb, var(--npc-stock) 80%, black), 0 8px 26px #0006;
+  & .rpg-corner { display: none; }
+  & :is(h2,h3) { font-family: var(--npc-label); color: var(--npc-ink); line-height: 1.2; }
+}
+[data-ordem-edition] .rpg-panel.session-projection {
+  overflow-y: auto;
+  max-height: 90dvh;
+  & .osc-print > svg { transform: translateX(-56px); }
+  & .rpg-divider { display: none; }
+  & .rpg-prose { border-top: 3px double var(--border); padding-top: 12px; }
+  & .projection-copy { padding: clamp(14px, 4vw, 24px); }
+  & .projection-copy > div:first-child { font: 700 14px var(--npc-label); }
+  & .projection-copy > div:first-child span + span {
+    background: var(--npc-ink);
+    color: var(--npc-stock);
+    border-radius: 1px;
+    font-size: 12px;
+  }
+  & .rpg-prose { color: var(--npc-ink); line-height: 1.5; }
+  & button {
+    font: 700 14px var(--npc-label);
+    background: var(--npc-stock);
+    border: 1px solid var(--npc-ink);
+    color: var(--npc-ink);
+    border-radius: 2px;
+    box-shadow: none;
+    text-shadow: none;
+  }
+  & button:is(.btn-accent,:hover) { background: var(--npc-seal); color: var(--npc-on-seal); }
+  & button:focus-visible { outline: 2px solid var(--npc-seal); outline-offset: 2px; }
+  & button svg { width: 20px; height: 20px; }
+  @media (max-width: 520px) {
+    & .projection-copy button { width: 100%; justify-content: center; }
+  }
+}
+[data-ordem-edition] .rpg-panel.initiative-banner {
+  padding: 10px 12px;
+  & > div:last-child { margin-top: 8px; gap: 5px; }
+  & > div:last-child > div {
+    color: var(--npc-ink);
+    border-radius: 2px;
+    border-color: var(--border);
+    padding: 6px 8px;
+    font-size: 13px;
+    & span { color: inherit; background: transparent; font-size: inherit; }
+    & .initiative-vitals { display: inline-block; max-width: 100%; margin: 0; padding-inline: 5px; }
+  }
+  & > div:last-child > div[aria-current] {
+    color: var(--npc-on-seal);
+    background: var(--npc-seal);
+  }
+}

@@ -69,10 +69,14 @@ export function checkEffect(edition: Edition, kind: TestKind, previous: number, 
   const beta = edition === "vigilia";
   const dt = beta ? 7 + previous * 3 : 10;
   const { total, outcome } = resolve(pool(edition, low ? 0 : rolls.length), rolls, dt);
+  return {dt,total,outcome,...consequence(beta,kind,outcome)};
+}
+
+export function consequence(beta:boolean,kind:TestKind,outcome:string){
   const injury = beta && kind === "injuries";
   const recover = injury && outcome === "Sucesso crítico";
   let effect: Effect | undefined;
-  if (injury && outcome === "Falha crítica") effect = drawEffect(edition, kind, 1, 0, [])!;
+  if (injury && outcome === "Falha crítica") effect = drawEffect("vigilia", kind, 1, 0, [])!;
   if (injury && outcome === "Sucesso") effect = { kind, name: "Moribundo e inconsciente", note: "Teste de morte no fim das próximas rodadas." };
-  return { dt, total, outcome, recover, effect, draw: !effect && outcome.startsWith("Falha") };
+  return { recover, effect, draw: !effect && outcome.startsWith("Falha") };
 }

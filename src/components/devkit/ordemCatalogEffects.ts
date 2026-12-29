@@ -22,7 +22,7 @@ export function powerElement(art: Art, stats?: CastingStats) {
   const element = art.detail.split(" · ")[0];
   if (elements.includes(element)) return element;
   return art.name.match(/^Resistir a (Sangue|Morte|Energia|Conhecimento)$/)?.[1] ??
-    (art.group === "Poder paranormal" ? art.forms[0].text.match(/^Pré-requisitos: (Sangue|Morte|Energia|Conhecimento)(?: \d)?(?:,|$)/m)?.[1] : undefined);
+    (art.group === "Poder paranormal" ? art.forms[0]?.text?.match(/^Pré-requisitos: (Sangue|Morte|Energia|Conhecimento)(?: \d)?(?:,|$)/m)?.[1] : undefined);
 }
 
 export function hasAffinity(art: Art, stats: CastingStats) {
@@ -42,7 +42,7 @@ const core: Record<string, Record<string, number>> = {
   Gatuno: { Atletismo: 5, Crime: 5 }, "Rituais Eficientes": { ritualDt: 5 },
   "Identificação Paranormal": { identify: 10 }, "Hacker": { hack: 5 }, Acalentar: { calm: 5 },
   "Envolto em Mistério": { mystery: 5 },
-  "Mente Sã": { resistRitual: 5 }, Inabalável: { paranormal: 10 },
+  "Mente Sã": { resistRitual: 5 }, Inabalável: { paranormal: 10, mental: 10, avoidOnWill: 1 },
   Afortunado: { lucky: 1 }, "Escapar da Morte": { escape: 1 },
 };
 
@@ -72,21 +72,25 @@ const supplementPassives: Record<string, Record<string, Record<string,number>>> 
   },
 };
 
-function requiredNex(art: Art) {
-  return Number(art.name.match(/^NEX (\d+)%/i)?.[1] ?? art.forms[0].text.match(/^Pré-requisitos: NEX (\d+)%/im)?.[1] ?? 0);
+export function requiredNex(art: Art) {
+  return Number(art.name.match(/^NEX (\d+)%/i)?.[1] ?? art.forms[0]?.text?.match(/^Pré-requisitos: NEX (\d+)%/im)?.[1] ?? 0);
 }
 
 export function passivePowers(arts: Art[], stats: CastingStats & { protection?: number }) {
   const results = new Map<string, ActivePower>();
-  const levels = Math.floor((stats.nex ?? 0) / 5) + (stats.nex === 99 ? 1 : 0);
+  const progression = stats.progressionNex ?? stats.nex ?? 0;
+  const levels = Math.floor(progression / 5) + (progression === 99 ? 1 : 0);
   const maxNames = new Set(arts.filter(a => coreBook.test(a.book ?? "") && (!a.name.startsWith("NEX ") ||
-    Number(a.name.match(/^NEX (\d+)/)?.[1]) <= (stats.nex ?? 0))).map(a => a.name.replace(/^NEX \d+% [-–—] /, "")));
-  const extra = levels * (2 * Number(maxNames.has("Sangue de Ferro")) + Number(maxNames.has("Calejado")) + Number(maxNames.has("Casca Grossa")));
+    Number(a.name.match(/^NEX (\d+)/)?.[1]) <= progression)).map(a => a.name.replace(/^NEX \d+% [-–—] /, "")));
+  const shell = maxNames.has("Casca Grossa") || arts.some(art =>
+    art.book === "Renascimento" && art.name.replace(/^NEX \d+% [-–—] /, "") === "Casca Grossa" &&
+    requiredNex(art) <= (stats.nex ?? 0));
+  const extra = levels * (2 * Number(maxNames.has("Sangue de Ferro")) + Number(maxNames.has("Calejado")) + Number(shell));
   const hurt = stats.pv > 0 && stats.pv * 2 <= stats.pvMax + extra;
   for (const art of arts) {
     if (art.kind !== "Poder" && art.kind !== "Habilidade") continue;
     const milestone = art.name.match(/^NEX (\d+)% [-–—] /);
-    if (requiredNex(art) > (stats.nex ?? 0)) continue;
+    if (requiredNex(art) > (/paranormal/i.test(art.group ?? "") ? stats.nex ?? 0 : progression)) continue;
     const name = art.name.slice(milestone?.[0].length ?? 0);
     const linked = hasAffinity(art, stats);
     const element = powerElement(art, stats);
@@ -95,7 +99,7 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
     if (coreBook.test(art.book ?? "")) {
       if (Object.hasOwn(core, name)) bonuses = { ...core[name] };
       switch (name) {
-        case "Ataque Especial": bonuses.specialAttack = [5,25,55,85].filter(n => (stats.nex ?? 0) >= n).length; break;
+        case "Ataque Especial": bonuses.specialAttack = [5,25,55,85].filter(n => progression >= n).length; break;
         case "Potência Máxima": bonuses.doubleSpecial = 1; break;
         case "Golpe de Sorte": bonuses.threat = 1; if (linked) bonuses.multiplier = 1; break;
         case "Sangue de Ferro": bonuses.maxPV = levels * 2; if (linked) bonuses.Fortitude = 5; break;
@@ -124,6 +128,9 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
     if (element && choice === "affection") bonuses["affection" + element] = 1;
     const table = art.book && Object.hasOwn(supplementPassives,art.book) ? supplementPassives[art.book] : undefined;
     if (table && Object.hasOwn(table,name)) bonuses = { ...table[name] };
+    if (art.book === "Renascimento" && name === "Casca Grossa") bonuses = { maxPV: levels, blockVig: 1 };
+    if (art.book === "Renascimento" && name === "Inabalável") bonuses = { paranormal: 15, mental: 15, avoidOnWill: 1, mentalTurns: 5 };
+    if (art.book === "Renascimento" && name === "Técnica Letal") bonuses = { meleeThreat: 3, lethalRecovery: 1 };
     if (art.book?.endsWith("Sobrevivendo ao Horror") && name === "Espreitar da Besta")
       bonuses.Furtividade = linked ? 10 : 5;
     if (art.book === "Do Outro Lado" && name === "Presteza Finita" && linked) bonuses.Reflexos = 5;
@@ -144,7 +151,7 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
     }
     if (!Object.keys(bonuses).length) continue;
     const display = choice === "resist" && element ? "Resistir a " + element : name;
-    results.set(display, { name: display, bonuses, passive: true, note: art.forms[0].text, duration: "Passivo",
+    results.set(display, { name: display, bonuses, passive: true, note: art.forms[0]?.text ?? "", duration: "Passivo",
       affinity: linked ? powerElement(art, stats)! : "" });
   }
   return [...results.values()];
@@ -192,6 +199,13 @@ export function prepareArt(art: Art, stats: CastingStats): Art {
   const step = [40,65,99].filter(n => nex >= n).length;
   if (requiredNex(art) > nex) return art;
   const ready = (cost: number, text = base.text): Art => ({ ...art, reference: false, forms: [{ ...base, text, cost }] });
+  if ((coreBook.test(art.book) && art.name === "NEX 65% - Surto de Adrenalina") ||
+      (art.book === "Renascimento" && art.name === "NEX 60% - Surto de Adrenalina")) {
+    return { ...ready(5), once: "turno", forms: ["Ação padrão", "Ação de movimento"].map(label => ({
+      ...base, label, cost: 5,
+    })) };
+  }
+  if (art.book === "Renascimento" && art.name === "NEX 70% - Pulmões Potentes") return ready(1);
   if (coreBook.test(art.book)) {
     switch (art.name) {
       case "Surto Temporal": return { ...ready(3), once: "cena" };

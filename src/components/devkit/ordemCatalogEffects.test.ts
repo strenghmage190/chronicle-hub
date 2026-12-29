@@ -172,3 +172,33 @@ it("recupera PV por Vigor até o máximo e só dá ataque com afinidade", () => 
   expect(result.applied).toMatchObject({rounds:1,bonuses:{attack:2}});
   expect(cast(art,0,stats,null,()=>1,{vigor:4}).patch).toEqual({pv:14});
 });
+
+it("aplica Casca Grossa e Técnica Letal com os marcos e benefícios do Legado", () => {
+  const arts = [find("NEX 10% - Casca Grossa", "Renascimento"), find("NEX 80% - Técnica Letal", "Renascimento")];
+  const at75 = passivePowers(arts,{...stats,nex:75});
+  expect(at75.map(item=>item.bonuses)).toEqual([{maxPV:15,blockVig:1}]);
+  expect(passivePowers(arts,{...stats,nex:80}).map(item=>item.bonuses))
+    .toEqual([{maxPV:16,blockVig:1},{meleeThreat:3,lethalRecovery:1}]);
+  expect(passivePowers([find("NEX 10% - Técnica Letal")],stats)[0].bonuses)
+    .toEqual({meleeThreat:2});
+});
+
+it("distingue Inabalável original e renascido", () => {
+  const original = passivePowers([find("NEX 65% - Inabalável")],{...stats,nex:65});
+  const legacy = passivePowers([find("NEX 90% - Inabalável", "Renascimento")],{...stats,nex:90});
+  expect(original[0].bonuses).toEqual({paranormal:10,mental:10,avoidOnWill:1});
+  expect(legacy[0].bonuses).toEqual({paranormal:15,mental:15,avoidOnWill:1,mentalTurns:5});
+});
+
+it("libera Surto de Adrenalina em NEX distinto por livro e marca o uso na rodada",()=>{
+  for (const [book, nex] of [["Livro de Regras",65],["Renascimento",60]] as const) {
+    const art = find("NEX "+nex+"% - Surto de Adrenalina",book);
+    expect(prepareArt(art,{...stats,nex:nex-5}).reference).toBe(true);
+    const sheet = {...stats,nex};
+    const prepared = prepareArt(art,sheet);
+    expect(prepared.forms.map(form=>form.cost)).toEqual([5,5]);
+    expect(cast(prepared,1,sheet,null,()=>1).patch).toMatchObject({
+      pe:45, turnUses:[prepared.name], activePowers:[{duration:"Turno",bonuses:{extraMove:1}}],
+    });
+  }
+});

@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { fogRoll } from "@/lib/dice/rollHistory";
 import { RollShortcuts, useShieldRollFeed } from "./RollBridge";
 import { Stamp } from "../character/etmos/Stamp";
@@ -119,6 +120,8 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
   );
 }
 
+const OrdemLiveRolls = dynamic(() => import("./OrdemLiveRolls"));
+
 type FeedProps = { masked?: boolean; campaignId: string; characters: CharacterData[]; openRoster?: () => void };
 
 export function SessionRollFeed(props: FeedProps) {
@@ -171,7 +174,7 @@ function ScopedRollFeed({ campaignId, characters, openRoster, masked }: FeedProp
     const offSecret = isStoryteller && subscribeSecretDiceLogs(campaignId, setSecret, e=>{
       setSecret([]);
       fail(e);
-    }, (campaign.system ?? "vtm_v5")==="vtm_v5");
+    }, campaign.system === "ordem_paranormal" || (campaign.system ?? "vtm_v5")==="vtm_v5");
     return () => {
       off();
       if (offSecret) offSecret();
@@ -195,7 +198,7 @@ function ScopedRollFeed({ campaignId, characters, openRoster, masked }: FeedProp
       authors={authors} entries={[...shared, ...(isStoryteller ? secret : [])]} error={error} />;
   }
   const entries = [...shared, ...(isStoryteller ? secret : [])].filter(entry => entry.campaignId === campaignId);
-  return (
+  const feed = (
     <>{isBeyonders && <ActingReview campaign={campaignId} characters={characters} source={acting} close={()=>setActing(null)}/>}<RollFeed
       system={campaign.system ?? "vtm_v5"}
       onMark={isBeyonders ? roll => setActing(entries.find(e => e.id === roll.id && !!e.isSecret === !!roll.isSecret) ?? null) : undefined}
@@ -229,6 +232,8 @@ function ScopedRollFeed({ campaignId, characters, openRoster, masked }: FeedProp
       creditedRollIds={isBeyonders && credits?.campaignId === campaignId ? credits.rollIds : undefined}
     /></>
   );
+  return campaign.system === "ordem_paranormal" && isStoryteller ?
+    <OrdemLiveRolls entries={entries} characters={characters} error={error}>{feed}</OrdemLiveRolls> : feed;
 }
 
 export function RollFeed({

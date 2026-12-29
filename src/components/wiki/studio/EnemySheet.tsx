@@ -1,5 +1,8 @@
 "use client";
 import "./enemy-sheet.css";
+import "./ordem-npc.css";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 import { scaleEnemy } from "@/lib/wiki/forgeDraft";
 import { archetypes, etmosPools, setEtmosPool } from "@/lib/wiki/enemies";
 
@@ -34,7 +37,7 @@ type Editor = {
   change: (b: NpcEnemyStatblock) => void;
 };
 export const enemyButton =
-  "min-h-9 max-sm:min-h-11 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-raised)] px-3 py-1.5 text-sm hover:border-[var(--accent)] disabled:opacity-50";
+  "enemy-button min-h-9 max-sm:min-h-11 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg-raised)] px-3 py-1.5 text-sm hover:border-[var(--accent)] disabled:opacity-50";
 export function TierPicker({
   tier,
   change,
@@ -284,10 +287,10 @@ export function EnemyActions({
 }: Editor & { campaign: string }) {
   const [homebrew, setHomebrew] = useState<StoredHomebrewItem[]>([]);
   const [catalogError, setCatalogError] = useState("");
-  useEffect(
-    () => subscribeHomebrewItems(campaign, setHomebrew, setCatalogError, true),
-    [campaign],
-  );
+  useEffect(() => {
+    if (!isFirebaseConfigured) return;
+    return subscribeHomebrewItems(campaign, setHomebrew, setCatalogError, true);
+  }, [campaign]);
   const set = (patch: Partial<NpcEnemyStatblock>) => change({ ...b, ...patch });
   const officialItems = useOfficialCompendiumItems(b.system, true);
   const powers = [
@@ -394,6 +397,7 @@ export function EnemyActions({
             ))}
         </select>
       </label>
+      {!isFirebaseConfigured && <small role="status">Catálogo da campanha indisponível. Apenas conteúdo local.</small>}
       {catalogError && <small role="alert">{catalogError}</small>}
       {b.system === "assimilacao" && (
         <button
@@ -583,6 +587,7 @@ export function EnemyCard({
   live?: boolean;
 }) {
   const [secret, setSecret] = useState(true);
+  const ordem = b.system === "ordem_paranormal";
   const vampire = b.system.startsWith("vtm");
   const roll = (label: string, formula: string, damage = false) => {
     const req = enemyRoll(b.system, name, label, formula, damage, b.sequence);
@@ -646,8 +651,11 @@ export function EnemyCard({
     (power) => !b.assimilationMutations?.some((mutation) => mutation.name === power),
   );
   return (
-    <article className="enemy-card">
+    <article className="enemy-card" data-injury={ordem
+      ? b.hpCurrent <= 0 ? "down" : b.hpCurrent <= b.hpMax / 2 ? "hurt" : "healthy"
+      : undefined}>
       <header className="enemy-card-head">
+        {ordem && <ShieldSeal name="ameaca" />}
         <div className="min-w-0">
           <h3 className="font-display">{name || "Nova ameaça"}</h3>
           <div className="enemy-card-sub">
@@ -803,7 +811,7 @@ export function EnemyCard({
                     className={live ? "btn-accent min-h-9 px-3 py-1.5 text-xs font-semibold" : enemyButton}
                     onClick={() => roll(a.name, a.poolOrFormula)}
                   >
-                    Ataque · {a.poolOrFormula}
+                    {ordem && <ShieldSeal name="combate" />} Ataque · {a.poolOrFormula}
                   </button>
                   {a.damageFormula && (
                     <button
@@ -812,7 +820,7 @@ export function EnemyCard({
                       className={enemyButton}
                       onClick={() => roll(a.name + " · Dano", a.damageFormula, true)}
                     >
-                      Dano · {a.damageFormula}
+                      {ordem && <ShieldSeal name="rolagem" />} Dano · {a.damageFormula}
                     </button>
                   )}
                 </div>

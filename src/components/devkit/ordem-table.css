@@ -11,7 +11,7 @@
 .ot-find { grid-template-columns: minmax(0,1fr) 88px; }
 .ordem-lab .ot-find label { display: flex; align-items: center; gap: 3px; }
 .ot-find svg, .ot-entry button svg { flex: none; color: var(--stamp); }
-.dk .ordem-lab .ot-find :is(input[type="search"],select), .dk .ot-select select {
+.ordem-lab .ot-find :is(input[type="search"],select), .ordem-lab .ot-select select {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -46,7 +46,7 @@
 .ot-modal > div:last-child { padding: 0 16px 12px; }
 .ot-select { gap: 12px; margin-bottom: 4px; }
 .ordem-lab .ot-select label { font: 700 13px var(--label); gap: 0; }
-.dk .ot-select select { font-size: 16px; border-bottom: 1px solid var(--line); }
+.ordem-lab .ot-select select { font-size: 16px; border-bottom: 1px solid var(--line); }
 .ot-modal .or-stage { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .ot-modal .or-seal { width: min(49%, 158px); margin: 0; flex: none; }
 .ot-modal .or-seal b { font-size: 22px; }

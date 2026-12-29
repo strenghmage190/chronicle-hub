@@ -1,4 +1,7 @@
 "use client";
+import { OrdemAdvancement } from "./OrdemAdvancement";
+import { advanceFields, trailFields } from "./ordemProgression";
+
 import { SheetScope, SheetTabs, useSheetPrinting, useSheetTab } from "./shared/SheetTabs";
 
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
@@ -68,6 +71,7 @@ import { OrdemBar } from "./shared/OrdemBar";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { resolveRitual } from "@/lib/systems/ordemCombat";
 import { rollOrdemCheck } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
@@ -93,9 +97,7 @@ import {
   ORDEM_TRILHAS_BY_CLASS,
   calcOrdemMaxLoad,
   calcOrdemPdMax,
-  calcParanormalCost,
   changeOrdemAttribute,
-  changeOrdemNex,
   calcOrdemUsedLoad,
   normalizeOrdemData,
   type OrdemAttributeKey,
@@ -356,7 +358,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   const edition = ordemEdition(character.systemData?.ordemEdition);
   if (!classic || edition !== "arquivo") {
-    return <OrdemDossier key={edition} character={character} edition={edition} canEdit={canEdit}
+    return <OrdemDossier key={[campaign.id,character.id,user?.uid,canEdit,edition].join(":")} character={character} edition={edition} canEdit={canEdit}
       write={queuePatch} openClassic={() => setClassic(true)} retry={canEdit && saveState === "error" ? flushPending : undefined}
       saveStatusText={!canEdit ? "Somente leitura" : saveState === "error" ? "Falha ao salvar" : saveState === "saving" ? "Salvando…" : "Sincronizado"}
       arsenal={edition === "arquivo" ? <Arsenal compact characterId={characterId} canEdit={canEdit} /> : undefined}
@@ -365,6 +367,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   const currentCharacter = character;
   const ordem = normalizeOrdemData(currentCharacter.systemData);
+  const saveProgress = (fields:Record<string,unknown>) => queuePatch({},true,fields);
+  const advance = (amount:number) => saveProgress(advanceFields(currentCharacter.systemData ?? {},"arquivo",amount));
   const updateOrdem = (patch: Partial<OrdemSystemData>, immediate = false) => {
     queuePatch({}, immediate, changedSheetFields(ordem, patch));
   };
@@ -396,7 +400,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     { "0": 0, I: 0, II: 0, III: 0, IV: 0 }
   );
 
-  const pePerTurn = ordem.classe === "Sobrevivente" ? (ordem.survivorStage ?? 1) : getOrdemExposureSteps(ordem.nex);
+  const pePerTurn = ordem.classe === "Sobrevivente" ? 1 : getOrdemExposureSteps(ordem.nex);
   const usePd = Boolean(ordem.optionalRules?.determinationPoints);
   const pdMax = ordem.pdMax ?? calcOrdemPdMax(ordem.classe, ordem.nex, ordem.attributes.pre, ordem.survivorStage ?? 1);
   const pdCurrent = ordem.pdCurrent ?? pdMax;
@@ -507,13 +511,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       handleAdjustResource(usePd ? "pd" : "pe", -version.costPe);
     }
 
-    const occultAttr = ordem.attributes.int;
-    const occultBonus = ordem.skills["Ocultismo"] ?? 0;
-    const occultRes = rollOrdemCheck(occultAttr, occultBonus, Math.random, 20, 0);
-    const costInfo = calcParanormalCost(version.costPe);
-    const passed = occultRes.total >= costInfo.dt;
-    const severeFail = !passed && costInfo.dt - occultRes.total >= costInfo.permanentLossMargin;
-    const dmgRes = version.damage ? rollOrdemDiceFormula(version.damage.formula) : null;
+    const { occultAttr, occultBonus, occultRes, costInfo, passed, severeFail, dmgRes, summary } =
+      resolveRitual(ordem, version);
 
     setDirectRollToast({
       id: makeId(),
@@ -550,19 +549,13 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     });
 
     if (!user) return;
-    const summaryParts = [
-      `Ocultismo: ${occultRes.summary} (DT ${costInfo.dt} · ${passed ? "Passou" : severeFail ? "Falha ≥5" : "Falhou"})`,
-    ];
-    if (dmgRes && version.damage) {
-      summaryParts.push(`${version.damage.kind === "cura" ? "Cura" : "Dano"} ${dmgRes.summary}`);
-    }
     void logDiceRoll(campaign.id, {
       rollerUid: user.uid,
       rollerName: character.name,
       system: "ordem_paranormal",
       rollType: "ordem_ritual",
       label: `${ritual.name} · ${version.label} (${version.costPe} PE)`,
-      summary: summaryParts.join(" | "),
+      summary,
       details: {
         characterId,
         dice: occultRes.dice,
@@ -875,7 +868,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     <button
                       key={st}
                       type="button"
-                      onClick={() => updateOrdem({ survivorStage: st }, true)}
+                      onClick={() => advance(st)}
                       className={cn(
                         "flex-1 rounded border py-1 text-[11px] font-bold",
                         (ordem.survivorStage ?? 1) === st
@@ -895,7 +888,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 type="text"
                 list="ordem-trilhas-list"
                 value={ordem.trilha}
-                onChange={(e) => updateOrdem({ trilha: e.target.value })}
+                onChange={(e) => saveProgress(trailFields(currentCharacter.systemData ?? {},e.target.value))}
                 className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
               />
               <datalist id="ordem-trilhas-list">
@@ -919,19 +912,16 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 ))}
               </datalist>
             </label>
-            <label className="space-y-0.5">
+            {ordem.classe !== "Sobrevivente" && <label className="space-y-0.5">
               <span className="text-[10px] text-[var(--text-muted)] uppercase">NEX %</span>
-              <input
-                type="number"
-                min={0}
-                max={99}
-                value={ordem.nex}
-                onChange={(e) =>
-                  updateOrdem(changeOrdemNex(ordem, Number(e.target.value) || 0))
-                }
-                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-bold text-[var(--ordem-gold,#d4af37)]"
-              />
-            </label>
+              <select value={ordem.nex} onChange={e=>advance(Number(e.target.value))}
+                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs">
+                {[...new Set([...Array.from({length:19},(_,i)=>(i+1)*5),99,ordem.nex])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n}%</option>)}
+              </select>
+            </label>}
+            <div className="col-span-2">
+              <OrdemAdvancement data={currentCharacter.systemData ?? {}} edition="arquivo" save={saveProgress} disabled={!canEdit} />
+            </div>
             <label className="space-y-0.5">
               <span className="text-[10px] text-[var(--text-muted)] uppercase">Defesa</span>
               <input

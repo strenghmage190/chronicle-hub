@@ -815,6 +815,7 @@ export function WikiEditDialog({
       maxWidthClass="max-w-5xl"
       frameClassName={[
         "wiki-edit",
+        kind === "npc" && campaign.system === "ordem_paranormal" ? "ordem-npc-dialog" : "",
         full || writing ? "wiki-edit-full" : "",
         writing ? "wiki-writing" : "",
         compact ? "wiki-edit-compact" : "",

@@ -215,7 +215,7 @@ function StandardEnemyForge({
   const preview = <EnemyCard block={block} name={name} />;
   const review = mode === "guided" && step === 2;
   return (
-    <div className="world-studio wiki-forge">
+    <div className="world-studio wiki-forge ordem-studio">
       <WizardShell
         open
         title="Forja de inimigos"
@@ -247,6 +247,8 @@ function StandardEnemyForge({
         submitting={busy}
         onSubmit={() => void save()}
         submitLabel="Salvar inimigo na Wiki"
+        previewTitle={system === "ordem_paranormal" ? "Dossiê da ameaça" : undefined}
+        backdropUrl={system === "ordem_paranormal" ? "/images/ordem/scenes/ordo-desk.webp" : undefined}
         livePreview={preview}
         secondaryAction={
           (review || mode === "quick") && (

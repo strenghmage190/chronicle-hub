@@ -277,6 +277,7 @@ export interface Campaign {
   etmosScarcity?: boolean;
   etmosFamiliar?: boolean;
   etmosStudy?: boolean;
+  ordemEdition?: "arquivo" | "vigilia" | "legado";
   etmosProezas?: boolean;
   genericPresets?: CampaignGenericPreset[];
   worldCalendar?: WorldCalendarConfig | null;
@@ -1042,6 +1043,7 @@ export interface CampaignSoundtrack {
 }
 
 export interface CampaignPlayerWhisper {
+  replyTo?: string;
   id: string;
   campaignId: string;
   senderUid: string;

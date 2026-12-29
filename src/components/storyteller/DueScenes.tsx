@@ -20,6 +20,12 @@ export default function DueScenes({onOpen}: {onOpen:()=>void}) {
     if (day === undefined) return;
     return subscribeDue(id,day,calendar,setDue,e=>setError(formatFirebaseError(e)));
   },[id,day,calendar,retry]);
+  if (error && campaign.system === "ordem_paranormal") return <details className="ordo-warning">
+    <summary>Rever pendências</summary>
+    <div role="alert">{error}
+      <button onClick={() => { setError(""); setRetry(v => v + 1); }}>Tentar novamente</button>
+    </div>
+  </details>;
   if (error) return <div role="alert">{error} <button className="btn-ghost-glass min-h-11 px-3"
     onClick={()=>{setError("");setRetry(v=>v+1);}}>Rever pendências</button></div>;
   return due ? <div role="status"><button className="btn-ghost-glass min-h-11 px-3" onClick={onOpen}>

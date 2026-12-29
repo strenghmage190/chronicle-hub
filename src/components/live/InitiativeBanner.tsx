@@ -1,5 +1,6 @@
 "use client";
 
+import "./ordem-live.css";
 import { RpgPanel } from "@/components/rpg";
 import { compareInitiative } from "@/lib/systems/etmosDesk";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -31,7 +32,7 @@ export function InitiativeBanner({
   const cue = `${scene.round}-${current?.id}`;
 
   return (
-    <RpgPanel className="p-4">
+    <RpgPanel className="initiative-banner p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
           <TurnSeal system={system} key={cue} />
@@ -66,7 +67,7 @@ export function InitiativeBanner({
             >
               <span className="font-mono-num mr-1.5 font-semibold">{entry.initiative}</span>
               <span className="font-medium">{entry.name}</span>
-              <InitiativeBadge character={linkedChar} campaignId={campaignId} system={system} className="font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]" />
+              <InitiativeBadge character={linkedChar} campaignId={campaignId} system={system} className="initiative-vitals font-mono-num ml-1.5 rounded bg-black/35 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]" />
               {entry.conditions.length > 0 ? (
                 <span className="ml-1.5 text-[10px] text-amber-300">
                   ({entry.conditions.join(", ")})

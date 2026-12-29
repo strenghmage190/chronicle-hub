@@ -1,3 +1,6 @@
+import { eclecticOptions, peritoOptions } from "@/lib/systems/ordemEffort";
+import { safeUuid } from "@/lib/utils";
+import type { InspirationPool } from "@/lib/systems/ordemInspiration";
 import type { ActivePower } from "./ordemPowers";
 import { luckyRoll } from "./ordemCatalogEffects";
 import { bonus, skillDice, checkBonus } from "./ordemBonuses";
@@ -22,12 +25,18 @@ export function Ritual({ edition, selected, showEmblem }: { edition: Edition; se
       <circle cx="120" cy="120" r="97" strokeWidth="2" />
       <circle cx="120" cy="120" r="104" strokeDasharray="1 5" strokeWidth="6" />
       <circle cx="120" cy="120" r="86" />
-      <path strokeWidth="1.5" d={beta ? "M120 24 203 168H37Z M120 216 37 72H203Z"
-        : legacy ? "M120 24 211 90 176 198 64 198 29 90Z M29 90 176 198 120 24 64 198 211 90"
-        : "M120 24 176 198 29 90H211L64 198Z"} />
+      {beta ? ["fis", "men", "emo"].map((key, i) => (
+        <g key={key} transform={`rotate(${120*i} 120 120)`} opacity={!selected || selected === key ? 1 : 0.45}>
+          <path d="M120 24 C203 61 179 149 132 153" strokeWidth={selected === key ? 4 : 1.8} />
+          <path d="M142 45 C193 87 158 139 147 142 M150 40 Q183 66 181 108" />
+          <path d="M120 76 A44 44 0 0 1 163 130" strokeDasharray="1 4" strokeWidth="3" />
+          <path d="M191 79 l-2 -6 6 3 2 6Z" fill="currentColor" />
+        </g>
+      )) : <path strokeWidth="1.5" d={legacy ? "M120 24 211 90 176 198 64 198 29 90Z M29 90 176 198 120 24 64 198 211 90"
+        : "M120 24 176 198 29 90H211L64 198Z"} />}
       {legacy && <path strokeWidth="3" d="M38 212 85 136 76 142 164 56 151 86 205 14 M35 220 89 142" />}
     </g>
-    {selected && <line x1="120" y1="120" x2={vertices[selected][0]} y2={vertices[selected][1]}
+    {selected && !beta && <line x1="120" y1="120" x2={vertices[selected][0]} y2={vertices[selected][1]}
       strokeWidth="5" strokeLinecap="round" />}
     <circle cx="120" cy="120" r="35" strokeWidth={selected ? 3 : 1} fill={selected ? "var(--stamp)" : "var(--stock)"} />
     {showEmblem && <g transform="translate(120 120)" strokeWidth="2" strokeLinejoin="round"
@@ -58,9 +67,19 @@ export function DiceTrade({ count, trade, change }: { count: number; trade: numb
   </div>;
 }
 
-export type OrdemRollRecord = { skill?: boolean; label: string; formula: string; dice: number[]; total: number; outcome: string; difficulty: number };
+export type OrdemRollRecord = { inspirationBonus?: number; inspirationPool?: InspirationPool & { id:string; expires:number }; skill?: boolean; label: string; formula: string; diceSides?: number[]; dice: number[]; total: number; outcome: string; difficulty: number };
+
+export type SkillEffort = { balance: number; unit: string; spend: () => void | Promise<void> };
+export type SpecialistEffort = {
+  nex: number; skills: string[]; training: (skill: string) => number;
+  unit: string; spend: (cost: number, minimum: number) => Promise<void>;
+};
 
 type Props = {
+  empenho?: SkillEffort;
+  specialist?: SpecialistEffort;
+  entendido?: string[];
+  scarDanger?: string;
   activePowers?: ActivePower[];
   edition: Edition;
   attribute: { key: string; label: string };
@@ -70,6 +89,10 @@ type Props = {
   value: (key: string) => number;
   table?: {
     actors: string[];
+    privateActors?: boolean[];
+    selected?: number;
+    select?: (index: number) => void;
+    busy?: boolean;
     secret: boolean;
     value: (index: number, key: string) => number;
     log: (roll: TableRoll) => void;
@@ -79,9 +102,10 @@ type Props = {
   onRoll?: (roll: OrdemRollRecord) => void;
 };
 
-export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
+export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
   const beta = edition === "vigilia";
-  const [actor, setActor] = useState(0);
+  const [localActor, setActor] = useState(0);
+  const actor = table?.selected ?? localActor;
   const [base, setBase] = useState(initial);
   const value = (key: string) => table ? table.value(actor, key) : sheetValue(key);
   const [choosing, setChoosing] = useState(false);
@@ -96,7 +120,26 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
   const groups = [...attrs].sort((a, b) => Number(b.key === attribute.key) - Number(a.key === attribute.key));
   const [trade, setTrade] = useState(0);
   const [dt, setDt] = useState(beta ? "7" : "15");
-  const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[] });
+  const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[], extra: 0 });
+  const [talent, setTalent] = useState<"" | "empenho" | "entendido">("");
+  const [expert, setExpert] = useState(0);
+  const [eclectic, setEclectic] = useState(0);
+  const [paying, setPaying] = useState(false);
+  const [paymentError, showPaymentError] = useState("");
+  const payment = useRef(false);
+  const training = specialist && paired ? specialist.training(paired) : 0;
+  const expertChoices = specialist && paired && specialist.skills.length === 2 && specialist.skills.includes(paired)
+    ? peritoOptions(specialist.nex) : [];
+  const eclecticChoices = specialist && paired ? eclecticOptions(specialist.nex, training) : [];
+  const expertChoice = expertChoices.find(option => option.cost === expert);
+  const eclecticChoice = eclecticChoices.find(option => option.cost === eclectic);
+  const specialistCost = (expertChoice?.cost ?? 0) + (eclecticChoice?.cost ?? 0);
+  const minimumCost = expertChoice && eclecticChoice ? 0 : 2;
+  const [againstScar, setAgainstScar] = useState(false);
+  const understands = !!paired && entendido.includes(paired);
+  const withEmpenho = !!paired && !!empenho && talent === "empenho";
+  const withEntendido = understands && !!empenho && talent === "entendido";
+  const scarPenalty = !!scarDanger && !!paired && ["Fortitude","Reflexos","Vontade"].includes(paired) && againstScar;
   const [modifier, setModifier] = useState("0");
   const [lucky, setLucky] = useState(false);
   const [conditional, setConditional] = useState<string[]>([]);
@@ -111,18 +154,43 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, skillDice(activePowers, n, attribute.key, !!paired), (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier));
-  const valid = Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
-  const result = attempt.rolls.length ? resolve(dice, attempt.rolls, Number(dt)) : null;
+  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired) - Number(scarPenalty)), (paired ? value(paired) : 0) + (eclecticChoice ? eclecticChoice.training - training : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier) + (withEmpenho ? 2 : 0));
+  const valid = (!(withEmpenho || withEntendido) || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
+  const rolledDice = adjustPool(dice, attempt.extra);
+  const result = attempt.rolls.length ? resolve(rolledDice, attempt.rolls, Number(dt)) : null;
   function reset() {
-    setAttempt({ id: 0, rolls: [] });
+    setAttempt({ id: 0, rolls: [], extra: 0 });
   }
-  function roll() {
+  async function roll() {
+    if (!valid || payment.current) return;
+    if (specialistCost || withEmpenho || withEntendido) {
+      payment.current = true;
+      setPaying(true);
+      showPaymentError("");
+      try {
+        if (specialistCost) await specialist?.spend(specialistCost, minimumCost);
+        else await empenho?.spend();
+      } catch (error) {
+        showPaymentError(error instanceof Error && !("code" in error) ? error.message : "Não foi possível pagar o teste.");
+        return;
+      } finally {
+        payment.current = false;
+        setPaying(false);
+      }
+    }
     const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
-    setAttempt({ id: attempt.id + 1, rolls });
+    const sides = withEntendido ? 4 : expertChoice?.sides;
+    const extra = sides ? 1 + Math.floor(Math.random() * sides) : 0;
+    setAttempt({ id: attempt.id + 1, rolls, extra });
     if (onRoll) {
-      const result = resolve(dice, rolls, Number(dt));
-      onRoll({ skill: !!paired, label: paired ?? attribute.label, formula: dice.formula, dice: rolls, total: result.total, outcome: result.outcome, difficulty: Number(dt) });
+      const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
+      onRoll({ ...(edition !== "vigilia" && {inspirationPool: {
+          id: safeUuid(), expires: Date.now() + 120_000, count: dice.faces.length, bonus: dice.bonus, low: dice.low, extraD4: withEntendido, ...(expertChoice && { peritoDie: expertChoice.sides }),
+          lucky: lucky && activePowers.some(effect => !!effect.bonuses?.lucky && !!effect.affinity),
+        }}), skill: !!paired, label: paired ?? attribute.label,
+        formula: extra ? dice.formula + " + 1d" + sides + (withEntendido ? " (Entendido)" : " (Perito)") : dice.formula,
+        diceSides: extra ? [...dice.faces, sides!] : dice.faces, dice: extra ? [...rolls, extra] : rolls,
+        total: result.total, outcome: result.outcome, difficulty: Number(dt) });
     }
     if (table) table.log(recordTest({ actor: table.actors[actor], secret: table.secret,
       attribute: attribute.label, skill: paired, dt: Number(dt), dice, rolls }));
@@ -137,6 +205,7 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
   function choose(name?: string) {
     if (paired !== name) {
       setConditional([]); setResisting(false);
+      setExpert(0); setEclectic(0); showPaymentError("");
       setPaired(name);
       if (table && name) {
         const selected = skills.find(s => s.name === name);
@@ -158,7 +227,7 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
     frameClassName={table ? "ol-sheet or-modal ot-modal" + (table.secret ? " ot-secret" : "") : "ol-sheet or-modal or-check-modal"} maxWidthClass="max-w-md"
     footer={<div className="ol-actions">
       {choosing ? <button type="button" onClick={back}>Voltar ao teste</button> :
-        <button type="button" className="ol-primary" disabled={!valid} onClick={roll}>
+        <button type="button" className="ol-primary" disabled={!valid || paying || table?.busy || (!!table && !table.secret && table.privateActors?.[actor])} onClick={roll}>
           <Dices />{label}
         </button>}
     </div>}>
@@ -189,8 +258,8 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
         </div>
       )}
       {table && <div className="ot-select">
-        <label>Quem rola<select aria-label="Quem rola" value={actor} onChange={e => { setActor(Number(e.target.value)); setTrade(0); reset(); }}>
-          {table.actors.map((name, index) => <option key={index} value={index}>{name}</option>)}
+        <label>Quem rola<select aria-label="Quem rola" value={actor} onChange={e => { (table.select ?? setActor)(Number(e.target.value)); setTrade(0); reset(); }}>
+          {table.actors.map((name, index) => <option disabled={!table.secret && table.privateActors?.[index]} key={index} value={index}>{name}{table.privateActors?.[index] ? " · privada" : ""}</option>)}
         </select></label>
         <label>Atributo<select aria-label="Atributo" value={base.key} onChange={e => {
           const key = e.target.value;
@@ -214,6 +283,36 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
       {activePowers.some(e => e.bonuses?.lucky && e.affinity) && <label className="od-check">
         <input type="checkbox" checked={lucky} onChange={e => setLucky(e.target.checked)} />Afortunado · rerrolar um 1
       </label>}
+      {expertChoices.length > 0 && <label className="od-check">Perito
+        <select aria-label="Perito" value={expertChoice?.cost ?? 0} disabled={paying} onChange={e => { setExpert(Number(e.target.value)); reset(); }}>
+          <option value={0}>Sem Perito</option>
+          {expertChoices.map(option => <option key={option.cost} value={option.cost}>+1d{option.sides} · {option.cost} {specialist?.unit}</option>)}
+        </select>
+      </label>}
+      {eclecticChoices.length > 0 && <label className="od-check">Eclético
+        <select aria-label="Eclético" value={eclecticChoice?.cost ?? 0} disabled={paying} onChange={e => { setEclectic(Number(e.target.value)); reset(); }}>
+          <option value={0}>Sem Eclético</option>
+          {eclecticChoices.map(option => <option key={option.cost} value={option.cost}>
+            {option.training === 5 ? "Treinado" : option.training === 10 ? "Veterano" : "Expert"} (+{option.training}) · {option.cost} {specialist?.unit}
+          </option>)}
+        </select>
+      </label>}
+      {paymentError && <p role="alert">{paymentError}</p>}
+      {!!paired && empenho && <label className="od-check">
+        <input type="checkbox" checked={withEmpenho} disabled={!empenho.balance && !withEmpenho}
+          onChange={e => { setTalent(e.target.checked ? "empenho" : ""); reset(); }} />
+        Empenho · +2 por 1 {empenho.unit}
+      </label>}
+      {understands && empenho && <label className="od-check">
+        <input type="checkbox" checked={withEntendido} disabled={!empenho.balance && !withEntendido}
+          onChange={e => { setTalent(e.target.checked ? "entendido" : ""); reset(); }} />
+        Entendido · +1d4 por 1 {empenho.unit}
+      </label>}
+      {scarDanger && paired && ["Fortitude","Reflexos","Vontade"].includes(paired) && <label className="od-check">
+        <input type="checkbox" checked={againstScar}
+          onChange={e => { setAgainstScar(e.target.checked); reset(); }} />
+        Resistir ao perigo de Cicatrizado · {scarDanger} · −1d20
+      </label>}
       {options.map(([key,label]) => <label key={key} className="od-check">
         <input type="checkbox" checked={conditional.includes(key)} onChange={e => {
           setConditional(e.target.checked ? [...conditional, key] : conditional.filter(k => k !== key)); reset();
@@ -228,6 +327,7 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
       <div className="or-check-dice">
         <RollStage key={attempt.id} edition={edition} attr={attribute.key} faces={dice.faces}
           rolls={attempt.rolls} result={result} faceted />
+        {result && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
         {result && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
       </div>
       <div className="or-verdict" role="status" data-failure={result?.outcome.startsWith("Falha")}>
@@ -238,7 +338,7 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
           <span className="sr-only">Dados {attempt.rolls.join(", ")}.
             {result.keptIndex === null ? " Ambos usados." : ` Dado usado: ${attempt.rolls[result.keptIndex]}.`}
           </span>
-        </> : <span>{dice.formula}</span>}
+        </> : <span>{dice.formula}{withEntendido && " + 1d4"}</span>}
       </div>
     </>}
   </Modal>;
@@ -249,7 +349,8 @@ export function marginLabel(total: number, dt: number) {
   return delta === 0 ? "Na DT" : delta > 0 ? "+" + delta + " sobre a DT" : "−" + -delta + " abaixo da DT";
 }
 
-export function RollStage({ edition, attr, faces, rolls, result, compact, faceted }: {
+export function RollStage({ edition, attr, faces, rolls, result, compact, faceted, gamma }: {
+  gamma?: { fear: number; die?: number; bonus?: number; discard: number };
   edition: Edition;
   attr: string;
   faces: number[];
@@ -258,20 +359,63 @@ export function RollStage({ edition, attr, faces, rolls, result, compact, facete
   faceted?: boolean;
   result: { total: number; keptIndex: number | null } | null;
 }) {
-  return <div className="or-stage" data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
-    {(!faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
+  return <div className="or-stage" data-gamma={gamma ? true : undefined} data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
+    {(gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
       <Ritual edition={edition} selected={attr} />
-      {result && <b>{result.total}</b>}
+      {result && <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>}
     </div>}
     <div className="or-dice" aria-hidden="true">
-      {faces.map((face, i) => {
+      {(gamma?.fear ? [...faces, gamma.die] : faces).map((face, i) => {
+        if (gamma) {
+          const fear = i === faces.length;
+          const discarded = i === gamma.discard;
+          const lost = !fear && !discarded && rolls[i] < gamma.fear;
+          const bonus = gamma.bonus && i === faces.length - 1;
+          const fate = fear ? gamma.fear === 1 ? "won" : "fear" : discarded ? "discard" : lost ? "lost" : bonus ? "bonus" : "kept";
+          return <span key={i} className="or-facet" data-fate={fate} data-die={face}
+            data-pair={!fear && rolls[i] >= 6 && rolls.some((n, j) => j !== i && n === rolls[i]) || undefined}
+            data-kept={!discarded && !lost}>
+            <b data-step={face}>{fear ? gamma.fear : rolls[i]}</b>
+            {fear && face && face >= 10 && (
+              <svg className="gx-dread" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+                <path d="M32 45 12 29 19 20 5 11 M72 61 85 56 82 69 98 75 M68 29 88 20 91 5" />
+                {face >= 12 && <path d="M33 64Q-8 59 8 33T2 7M68 36Q114 47 94 67T98 98M63 78Q80 90 94 80" strokeWidth="2" />}
+                {face === 20 && <g strokeWidth="1.6">
+                  <path d="M8 21Q50 -17 92 21Q50 51 8 21Z" fill="#13091e"/>
+                  <circle cx="50" cy="18" r="10"/><path d="M50 10 53 18 50 26 47 18Z" fill="currentColor"/>
+                </g>}
+              </svg>
+            )}
+            {fate === "won" && <>
+              <svg className="gx-fracture" viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M46 1 34 29 45 35 31 49 40 54 28 79 M34 29 22 22 14 28 3 20 M40 54 55 47 61 57 76 51" />
+              </svg>
+              {Array.from({ length: 18 }, (_, k) => (
+                <i className="gx-ember" key={k} style={{
+                  "--dx": ((k * 37) % 89 - 44) + "px",
+                  "--dy": -(43 + k * 23 % 72) + "px",
+                  "--lag": k * 9 + "ms",
+                } as React.CSSProperties} />
+              ))}
+              <em className="gx-victory">✧</em>
+            </>}
+            {lost && Array.from({ length: 12 }, (_, k) => (
+              <i key={k} style={{
+                "--target": (faces.length - i) * 100 + "%",
+                "--arc": (k % 2 ? -1 : 1) * (12 + k * 3) + "px",
+                "--lag": k * 14 + "ms",
+              } as React.CSSProperties} />
+            ))}
+            <small>{fear ? face ? `Pavor d${face}` : "Pavor" : discarded ? "Descartado" : lost ? "Anulado" : bonus ? "Bônus" : `d${face}`}</small>
+          </span>;
+        }
         const kept = result ? result.keptIndex === null || result.keptIndex === i : undefined;
         const label = faceted && kept != null ? kept ? "Usado" : "Descartado" : `d${face}`;
         const natural = faceted && kept && face === 20 && result?.keptIndex != null
           ? rolls[i] === 20 ? "20 NATURAL" : rolls.every(n => n === 1) ? "DESASTRE" : undefined
           : undefined;
         return <span key={i} data-natural={natural} data-kept={kept} className={faceted ? "or-facet" : undefined}>
-          <b>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>
+          <b data-step={edition === "vigilia" ? face : undefined}>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>
         </span>;
       })}
     </div>

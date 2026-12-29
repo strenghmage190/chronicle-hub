@@ -1,3 +1,5 @@
+import {GammaTest,useGamma} from "../character/GammaPanel";
+import {fearStep} from "../character/gammaFear";
 import { ranks } from "./ordemIdentity";
 import { useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
@@ -37,6 +39,7 @@ const field = [
 const roll = (sides: number) => 1 + Math.floor(Math.random() * sides);
 
 export function OrdemAfflictions(props: Props) {
+  const gamma=useGamma();
   const { edition, stats, update, host, skin } = props;
   const [page, setPage] = useState<TestKind | "condition" | null>(null);
   const [temporary, setTemporary] = useState(false);
@@ -48,6 +51,10 @@ export function OrdemAfflictions(props: Props) {
     update({ effects: effects.filter((_, i) => i !== index) });
   }
   function add(name: string, note: string, scene = false) {
+    if (gamma && name === "Pavor") {
+      void gamma.save({ fear: fearStep(gamma.g.fear, 1) }).then(saved => { if (saved) close(); });
+      return;
+    }
     update({ effects: [...effects, { name, note, kind: "condition", scene }] });
   }
 
@@ -60,7 +67,7 @@ export function OrdemAfflictions(props: Props) {
     </button>
     <div className="oe-strip">
       <button type="button" aria-haspopup="dialog" onClick={() => setPage("condition")}>
-        <Stethoscope size={16} /> Condições <b>{effects.length}</b>
+        <Stethoscope size={16} /> Condições <b>{effects.length}</b>{gamma && <span aria-hidden>＋</span>}
       </button>
       {effects.slice(-2).reverse().map((e, i) => <button key={i} data-kind={e.kind} type="button"
         aria-haspopup="dialog" onClick={() => setPage("condition")}>{e.name}</button>)}
@@ -70,7 +77,8 @@ export function OrdemAfflictions(props: Props) {
       {page === "condition" ? <Modal open onClose={close} title="Condições e efeitos"
         eyebrow="Registro de campo" frameClassName="ol-sheet oe-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
-          <button type="button" onClick={props.startScene}>
+          <button type="button" disabled={!!gamma && (gamma.busy || !!gamma.g.pending)}
+            onClick={() => { if (gamma) close(); props.startScene(); }}>
             Nova cena</button>
           <button className="ol-primary" type="button" onClick={close}>Concluir</button>
         </div>}>
@@ -82,8 +90,12 @@ export function OrdemAfflictions(props: Props) {
           <label className="oe-duration"><input type="checkbox" checked={temporary}
             onChange={e => setTemporary(e.target.checked)} />Até o fim da cena</label>
           {(beta ? field : common).filter(([name]) => !effects.some(e => e.name === name)).map(([name, note]) =>
-            <button key={name} type="button" onClick={() => add(name, note, temporary)}>
-              <span>{name}<small>{note}</small></span><Plus size={17} />
+            <button key={name} type="button" onClick={() => add(name, note, temporary)}
+              disabled={!!gamma && name === "Pavor" && (gamma.busy || !!gamma.g.pending || gamma.g.fear === 20)}>
+              <span>{name}<small>{gamma && name === "Pavor"
+                ? gamma.g.pending ? "Conclua o teste pendente." : gamma.g.fear === 20 ? "Pavor máximo · d20"
+                  : `Receber d${fearStep(gamma.g.fear, 1)} · permanece entre cenas`
+                : note}</small></span><Plus size={17} />
             </button>)}
           {edition === "legado" && !effects.some(e => e.name.startsWith("Fobia ·")) &&
             <form onSubmit={e => {
@@ -98,7 +110,7 @@ export function OrdemAfflictions(props: Props) {
             </form>}
           <small>Nova cena zera os testes e encerra os efeitos marcados como cena.</small>
         </div>
-      </Modal> : <TestModal {...props} kind={page} close={close} />}
+      </Modal> : gamma?<GammaTest condition={page} attribute={page==="injuries"?"fis":"emo"} skill={page==="injuries"?"Vigor":"Disciplina"} close={close}/>:<TestModal {...props} kind={page} close={close} />}
     </div>, host)}
   </>;
 }
@@ -143,12 +155,13 @@ function TestModal({ kind, edition, stats, update, close, value }: Props & { kin
     if (effect && !effect.instant && (!effects.some(e => e.name === effect.name) || effect.name === "Laceração profunda" || effect.attribute)) {
       effects = [...effects, effect];
     }
-    update({
+    const patch={
       effects,
       [kind]: previous + 1,
       pv: Math.min(stats.pvMax, Math.max(0, stats.pv + (check?.recover ? 1 : effect?.pv ?? 0))),
       pd: Math.min(20, Math.max(0, stats.pd + (effect?.pd ?? 0))),
-    });
+    };
+    update(patch);
     setSaved(true);
   }
   return <Modal open onClose={close} title={title} frameClassName="ol-sheet oe-modal" maxWidthClass="max-w-md"

@@ -1,0 +1,25 @@
+/* Dossiês de campo. A edição é a da campanha, inclusive nas fichas antigas. */
+[data-ordem-edition] {
+  --npc-stock: #eadbbd;
+  --npc-ink: #28221d;
+  --npc-seal: #8a211b;
+  --npc-on-seal: #fff6e1;
+  --npc-label: var(--font-typewriter), monospace;
+  --npc-print: url("/images/ordem/papers/lab-stamp.webp");
+  --npc-health: #88261c;
+  --npc-grain: url("/images/ordem/scenes/manila-dossier-paper.webp");
+}
+[data-ordem-edition="vigilia"] {
+  --npc-stock: #dee5e3;
+  --npc-ink: #112e2c;
+  --npc-seal: #114c42;
+  --npc-label: var(--font-cinzel), serif;
+  --npc-print: none;
+}
+[data-ordem-edition="legado"] {
+  --npc-stock: #eeeae1;
+  --npc-ink: #161512;
+  --npc-seal: #151411;
+  --npc-on-seal: #ffcc42;
+  --npc-print: url("/images/ordem/papers/lab-marker.webp");
+}

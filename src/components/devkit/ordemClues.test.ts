@@ -21,3 +21,9 @@ it("combina cena, visibilidade e busca sem acentos", () => {
   expect(filterClues(rows, "gravacao", "Estação", "reveladas")).toEqual([clue]);
   expect(filterClues(rows, "vozes", "Rua", "ocultas")).toEqual([]);
 });
+
+it("busca pelo objeto material sem indexar a nota privada", () => {
+  const rows = [{ ...clue, object: "Medalhão" }];
+  expect(filterClues(rows, "medalhao", "", "")).toEqual(rows);
+  expect(filterClues(rows, "quarta", "", "")).toEqual([]);
+});

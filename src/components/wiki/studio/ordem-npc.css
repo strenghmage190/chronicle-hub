@@ -1,0 +1,224 @@
+@import "../ordem-world.css";
+[data-ordem-edition] [data-ordem-dark] {
+  --npc-stock: #222528;
+  --npc-ink: #f7ead6;
+  --npc-seal: #ffac99;
+  --npc-on-seal: #30120c;
+  --npc-controls: dark;
+  --npc-health: #ff9a83;
+  --npc-blend: multiply;
+}
+[data-ordem-edition="vigilia"] [data-ordem-dark] { --npc-stock: #122625; --npc-seal: #b7e0ce; --npc-on-seal: #102922; }
+[data-ordem-edition="legado"] [data-ordem-dark] { --npc-stock: #161512; --npc-seal: #ffd04b; --npc-on-seal: #151411; }
+[data-ordem-edition] [data-ordem-focus] {
+  --npc-grain: none;
+  & .enemy-card::before, & .ordem-studio .studio-landscape { display: none; }
+}
+[data-ordem-edition] .npc-tools button.world-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  min-height: 44px;
+  font: 700 14px var(--npc-label);
+  color: var(--npc-ink);
+  background: var(--npc-stock) var(--npc-grain) center / cover;
+  background-blend-mode: var(--npc-blend, luminosity);
+  border-radius: 2px;
+}
+[data-ordem-edition] :is(.ordem-studio .studio-main, .ordem-studio .studio-card, .enemy-card, .enemy-mini-sheet,
+  .ordem-npc-dialog, .world-create[data-record], .npc-summary, .wiki-book, .wiki-entry, fieldset.enemy-form) {
+  --text-primary: var(--npc-ink);
+  --text-secondary: color-mix(in srgb, var(--npc-ink) 87%, var(--npc-stock));
+  --text-muted: var(--text-secondary);
+  --accent: var(--npc-seal);
+  --accent-muted: var(--npc-seal);
+  --accent-soft: color-mix(in srgb, var(--npc-seal) 9%, transparent);
+  --accent-foreground: var(--npc-on-seal);
+  --border: color-mix(in srgb, var(--npc-ink) 42%, transparent);
+  --border-strong: var(--npc-ink);
+  --bg-base: var(--npc-stock);
+  --bg-raised: color-mix(in srgb, var(--npc-stock) 88%, white);
+  --bg-surface: var(--npc-stock);
+  --bg-surface-elevated: var(--bg-raised);
+  --radius-control: 2px;
+  --radius-card: 2px;
+  color: var(--npc-ink);
+  background: var(--npc-stock) var(--npc-grain) center / cover;
+  background-blend-mode: var(--npc-blend, luminosity);
+  font-family: var(--font-space-grotesk), sans-serif;
+  border: 1px solid var(--npc-ink);
+  border-radius: 2px;
+  box-shadow: 2px 3px 0 color-mix(in srgb, var(--npc-stock) 72%, black), 0 6px 15px #0005;
+  overflow-wrap: anywhere;
+  & :is(h2,h3,legend,.ritual-inscription,.studio-heading) {
+    font-family: var(--npc-label);
+    color: var(--npc-ink);
+    text-shadow: none;
+  }
+  & :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),select,textarea) {
+    min-width: 0;
+    color: var(--npc-ink);
+    background-color: color-mix(in srgb, var(--npc-stock) 65%, transparent);
+    border: 1px solid var(--border);
+    border-bottom-color: var(--npc-ink);
+    border-radius: 2px;
+    font: 500 14px var(--font-space-grotesk),sans-serif;
+    color-scheme: var(--npc-controls,light);
+  }
+  & input::placeholder, & textarea::placeholder { color: var(--text-secondary); opacity: .85; }
+  & option { background: var(--npc-stock); color: var(--npc-ink); }
+  & :is(input[type=checkbox],input[type=radio]) { accent-color: var(--npc-seal); }
+  & :is(.enemy-button,.btn-ghost-glass,.world-choice,.rpg-modal-close,.world-icon,.enemy-stepper button) {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    box-shadow: none;
+    color: var(--npc-ink);
+    text-shadow: none;
+  }
+  & button:enabled:hover, & summary:hover { color: var(--npc-seal); border-color: currentColor; }
+  & :focus-visible { outline: 2px solid var(--npc-seal); outline-offset: 2px; }
+  & button:is(.btn-accent,[aria-pressed=true].enemy-button,[aria-pressed=true].world-choice) {
+    background: var(--npc-seal);
+    color: var(--npc-on-seal);
+    border: 1px solid transparent;
+    border-radius: 2px;
+    font-weight: 700;
+    text-shadow: none;
+    box-shadow: none;
+  }
+  & button[aria-pressed=true] :is(small,span) { color: inherit; }
+  & button:enabled { cursor: pointer; }
+  & button:disabled { cursor: default; }
+}
+[data-ordem-edition] :is(.enemy-card,.ordem-npc-dialog,.wiki-entry,.wiki-book,.enemy-form,.npc-tools,.world-create) .osh-seal {
+  display: inline-block;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  color: var(--npc-seal);
+  vertical-align: middle;
+}
+[data-ordem-edition] :is(.enemy-card,.ordem-npc-dialog,.wiki-entry,.wiki-book,.enemy-form,.npc-tools,.world-create) .osh-seal :is(.osh-round,.osh-triangle,.osh-pentagon) { display: none; }
+[data-ordem-edition="arquivo"] :is(.enemy-card,.ordem-npc-dialog,.wiki-entry,.wiki-book,.enemy-form,.npc-tools,.world-create) .osh-seal .osh-round,
+[data-ordem-edition="vigilia"] :is(.enemy-card,.ordem-npc-dialog,.wiki-entry,.wiki-book,.enemy-form,.npc-tools,.world-create) .osh-seal .osh-triangle,
+[data-ordem-edition="legado"] :is(.enemy-card,.ordem-npc-dialog,.wiki-entry,.wiki-book,.enemy-form,.npc-tools,.world-create) .osh-seal .osh-pentagon { display: block; }
+
+[data-ordem-edition] .enemy-card {
+  isolation: isolate;
+  position: relative;
+  padding: 12px;
+  gap: 9px;
+  & .enemy-card-head { align-items: center; justify-content: start; border-bottom: 3px double; }
+  & .enemy-card-head > div { flex: 1 1 125px; }
+  & .enemy-card-head h3 { font-size: 18px; }
+  & .enemy-tier-badge { color: var(--npc-seal); border: 1px solid; border-radius: 0; font: 700 11px var(--npc-label); }
+  & .enemy-secret-toggle { font-size: 13px; color: var(--npc-seal); border-radius: 2px; background: var(--accent-soft); }
+  & :is(.enemy-track,.enemy-fact,.enemy-stat) { border: none; padding: 3px 0; background: transparent; }
+  & .enemy-track-label span { color: var(--npc-health); font-size: 16px; }
+  & .chronicle-progress { border-radius: 0; background: #31252240; }
+  & .chronicle-progress-fill { background: repeating-linear-gradient(90deg,#912e26 0 8px,#661710 8px 9px); }
+  & .enemy-stat-strip { grid-template-columns: minmax(0,1.6fr) 1fr 1fr; gap: 0; border-block: 1px dashed var(--border); }
+  & .enemy-stat { flex-direction: column; gap: 2px; justify-content: start; padding: 5px 2px; }
+  & .enemy-stat + .enemy-stat { border-left: 1px dashed var(--border); }
+  & .enemy-stat-value { white-space: normal; text-align: center; font-size: 14px; }
+  & .enemy-fact dt { color: var(--npc-seal); font-family: var(--npc-label); }
+  & .enemy-fact dd { font-size: 13px; }
+  & .enemy-attack { border-top: 1px dashed var(--border); }
+  & .enemy-attack-head strong { font: 700 15px var(--npc-label); }
+  & .enemy-attack-actions { display: grid; grid-template-columns: 1fr 1fr; flex: 1 1 255px; }
+  & .enemy-attack-actions button { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px; font-size: 12px; }
+  & .enemy-attack-actions button:disabled { opacity: 1; border-style: dashed; }
+  & .enemy-attack-actions .osh-seal { width: 22px; height: 22px; color: inherit; }
+}
+[data-ordem-edition] .enemy-card:is([data-injury=hurt],[data-injury=down])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/images/ordem/papers/lab-sangue.webp") top right / cover;
+  mask-image: linear-gradient(120deg,black,transparent 29%,transparent 68%,black);
+  mix-blend-mode: multiply;
+  opacity: .48;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-ordem-edition] .enemy-card[data-injury=down]::before { opacity: .95; }
+[data-ordem-edition="vigilia"] .enemy-card { outline: 1px solid var(--border); outline-offset: -5px; }
+[data-ordem-edition="legado"] .enemy-card { border-top: 5px solid #dfad16; }
+[data-ordem-edition] :is(.wiki-book,fieldset.enemy-form,.npc-summary) { min-width: 0; padding: 14px; }
+[data-ordem-edition] :is(.wiki-book,fieldset.enemy-form) > legend { background: var(--npc-stock); padding: 0 8px; font-size: 16px; }
+[data-ordem-edition] .wiki-entry {
+  & .wiki-caption { padding: 10px; }
+  & .wiki-caption :is(h2,span,.osh-seal) { color: #fff6e1; }
+  & .wiki-caption .osh-seal { width: 23px; height: 23px; margin-right: 4px; }
+}
+[data-ordem-edition] .ordem-npc-dialog {
+  & .rpg-modal-head { background: transparent; color: var(--npc-ink); align-items: center; border-bottom: 3px double var(--npc-ink); }
+  & .rpg-modal-head h2 { font-size: 22px; }
+  & .rpg-modal-close { color: var(--npc-seal); border: 0; }
+  & .rpg-modal-close svg { width: 21px; height: 21px; }
+  & > :last-child { background: var(--accent-soft); }
+}
+[data-ordem-edition] .ordem-studio .ritual-studio {
+  & .studio-landscape { opacity: .45; }
+  & .studio-body { gap: 14px; padding: 12px; }
+  & .studio-main fieldset.space-y-4 > :not(:last-child) { margin-block-end: 12px; }
+  & .studio-main { padding: clamp(14px,2vw,26px); }
+  & .studio-main .studio-heading { border-bottom: 3px double; padding-bottom: 8px; margin-bottom: 14px; }
+  & .studio-heading .ritual-act-title { font-size: clamp(22px,3vw,30px); }
+  & .studio-main :is(label,summary,p,.ritual-inscription) { color: var(--npc-ink); }
+  & .studio-main summary { font: 700 14px var(--npc-label); }
+  & .studio-main [aria-label="Escala de perigo"] { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); max-width: 28rem; gap: 4px; }
+  & .studio-main [aria-label="Escala de perigo"] button { padding-inline: 3px; font-size: 14px; }
+  & .studio-main [aria-label="Escala de perigo"] button span { display: none; }
+  & .studio-main label { font: 600 14px var(--font-space-grotesk),sans-serif; }
+  & .studio-card { padding: 10px; }
+  & .studio-card-content { padding-inline: 2px; }
+  & .studio-card .ritual-inscription { color: var(--npc-seal); }
+  & .studio-card .enemy-card { padding: 6px; border: 0; background: transparent; box-shadow: none; outline: none; }
+  & .studio-checklist { border-top: 1px solid var(--border); }
+  & .studio-checklist button { min-height: 32px; color: var(--npc-ink); }
+  & .studio-checklist button[aria-current] span { color: inherit; }
+  & .studio-checklist button[aria-current] { background: var(--npc-seal); color: var(--npc-on-seal); }
+  & .studio-next {
+    background: var(--npc-print) center / 100% 100% no-repeat;
+    color: #fff6e1;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding-inline: 24px;
+    font: 700 15px var(--npc-label);
+  }
+  & .studio-segments button[aria-pressed=true] { background: var(--npc-stock); color: var(--npc-ink); text-decoration: none; }
+  & .studio-next:hover { filter: brightness(1.12); }
+}
+[data-ordem-edition="vigilia"] .ordem-studio .ritual-studio .studio-next { background: #114c42; border: 3px double #dee5e3; border-radius: 16px 2px; }
+[data-ordem-edition="legado"] .ordem-studio .ritual-studio .studio-next { color: #151411; }
+@media (max-width: 640px) {
+  [data-ordem-edition] .ordem-studio .ritual-studio {
+    & .studio-body { padding: 5px; }
+    & .studio-main .studio-heading { margin-bottom: 8px; }
+    & .studio-footer-inner { align-items: center; gap: 4px; }
+    & .studio-actions { gap: 4px; }
+    & .studio-next, & .studio-back { font-size: 13px; padding-inline: 10px; min-height: 44px; }
+    & .studio-mobile-card { font-size: 13px; min-height: 44px; max-width: 88px; }
+  }
+  [data-ordem-edition] :is(.enemy-card,.ordem-studio,.ordem-npc-dialog,.world-create[data-record]) :is(.enemy-button,.btn-accent,select,input:not([type=checkbox],[type=radio],[type=file])) { min-height: 44px; font-size: 16px; }
+}
+@container (width < 420px) {
+  [data-ordem-edition] .enemy-card .enemy-attack-head { display: grid; grid-template-columns: minmax(0,1fr); }
+  [data-ordem-edition] .enemy-card .enemy-attack-actions button { font-size: 13px; line-height: 1.3; }
+}
+@container (width < 290px) {
+  [data-ordem-edition] .enemy-card .enemy-attack-actions .osh-seal { display: none; }
+  [data-ordem-edition] .enemy-card .enemy-stat-label { letter-spacing: 0; }
+}
+@media (max-width: 640px) {
+  [data-ordem-edition] .ordem-studio .ritual-studio .studio-footer-inner {
+    & .studio-actions .studio-next { overflow-wrap: anywhere; padding-inline: 6px; font-family: var(--font-space-grotesk), sans-serif; }
+    & .studio-actions { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; }
+    & .studio-actions .enemy-button { grid-column: 1 / -1; font-size: 13px; }
+    & .studio-next { min-width: 0; white-space: normal; }
+  }
+}

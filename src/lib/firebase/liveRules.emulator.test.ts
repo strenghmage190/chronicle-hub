@@ -19,6 +19,7 @@ import {
   subscribePlayerWhispers,
   publishWorldClock,
   sendPlayerWhisper,
+  sendGmLetter, markGmLetterRead, subscribeGmLetters, type GmLetter,
 } from "./live";
 
 let db: ReturnType<typeof getFirestore>;
@@ -179,4 +180,35 @@ it.skipIf(!host)("carrega só os oito bilhetes recentes do jogador e mantém a c
     offOwner();
     offPlayer();
   }
+}, 30000);
+
+it.skipIf(!host)("entrega e encadeia bilhetes de Ordem somente entre Mestre e destinatário", async () => {
+  const gm = client("mail-gm"), player = client("mail-player"), other = client("mail-other");
+  db = gm.connection;
+  const { id, inviteCode } = await createCampaign(gm.user, { name: "Correio", system: "ordem_paranormal" });
+  for (const member of [player, other]) {
+    db = member.connection;
+    await joinCampaignByCode(member.user, inviteCode);
+  }
+  const denied = { code: "permission-denied" };
+  db = gm.connection;
+  const key = await sendGmLetter(id, gm.user.uid, player.user.uid, "A chave está na caixa");
+  const ref = (c: typeof gm) => doc(c.connection, "campaigns", id, "gmLetters", key);
+  await expect(sendGmLetter(id, gm.user.uid, "ausente", "Teste")).rejects.toMatchObject(denied);
+  db = other.connection;
+  await expect(getDocFromServer(ref(other))).rejects.toMatchObject(denied);
+  await expect(markGmLetterRead(id, key)).rejects.toMatchObject(denied);
+  await expect(sendGmLetter(id, other.user.uid, player.user.uid, "Falso")).rejects.toMatchObject(denied);
+  await expect(sendPlayerWhisper(id, { senderUid: other.user.uid, senderName: "Outro", message: "Teste", replyTo: key })).rejects.toMatchObject(denied);
+  db = player.connection;
+  let inbox: GmLetter[] = [];
+  const off = subscribeGmLetters(id, player.user.uid, rows => { inbox = rows; }, e => { throw e; });
+  try {
+    await vi.waitFor(() => expect(inbox[0]?.id).toBe(key));
+    await markGmLetterRead(id, key);
+    expect((await getDocFromServer(ref(gm))).get("read")).toBe(true);
+    const answer = await sendPlayerWhisper(id, { senderUid: player.user.uid, senderName: "Ana", message: "Encontrei", replyTo: key });
+    expect((await getDocFromServer(doc(gm.connection, "campaigns", id, "playerWhispers", answer))).get("replyTo")).toBe(key);
+    await expect(getDocFromServer(doc(other.connection, "campaigns", id, "playerWhispers", answer))).rejects.toMatchObject(denied);
+  } finally { off(); }
 }, 30000);

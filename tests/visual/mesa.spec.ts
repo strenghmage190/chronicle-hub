@@ -8,20 +8,16 @@ test("Operação Névoa · mesa cheia", async ({ page, baseURL }) => {
   await page.goto("/");
   const region = (name: string) => page.getByRole("region", { name, exact: true });
   const desk = region("Escudo");
-  await expect(desk.getByText("6 AGENTES")).toBeVisible();
-  for (const name of ["Combate", "Investigação"]) {
-    const mode = desk.getByRole("button", { name, exact: true });
-    await mode.click();
-    await expect(mode).toHaveAttribute("aria-pressed", "true");
-  }
-  await desk.getByRole("button", { name: "+ Agentes" }).click();
-  await expect(desk.getByLabel(/^Iniciativa de /)).toHaveCount(6);
-  for (const clue of ["Gravação do último trem", "Correspondência sem remetente"]) {
-    await desk.getByPlaceholder("Nova pista confidencial...").fill(clue);
-    await desk.getByRole("button", { name: "Nova Pista" }).click();
-  }
-  await desk.getByRole("button", { name: "Revelar", exact: true }).first().click();
-  await expect(desk.getByText("1/2 REVELADAS")).toBeVisible();
+  await expect(desk.getByLabel(/^Adicionar condição em /)).toHaveCount(6);
+  await desk.getByRole("button", { name: "Combate", exact: true }).click();
+  await expect(desk.getByRole("list", { name: "Iniciativa" }).getByRole("listitem")).toHaveCount(6);
+  await desk.getByRole("button", { name: "Investigação", exact: true }).click();
+  await expect(desk.getByRole("region", { name: "Cena de investigação" })).toBeVisible();
+  const visibility = desk.getByLabel("Visibilidade", { exact: true });
+  await visibility.selectOption("reveladas");
+  await expect(desk.getByText("Pistas · 1/3")).toBeVisible();
+  await visibility.selectOption("");
+  await expect(desk.getByText("Pistas · 3/3")).toBeVisible();
   await expect(region("Wiki").locator("strong[title]")).toHaveCount(12);
   await expect(region("Wiki").getByText("Oculto", { exact: true }).first()).toBeVisible();
   await expect(region("Wiki").getByText("Torpor")).toBeVisible();

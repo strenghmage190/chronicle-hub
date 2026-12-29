@@ -185,7 +185,7 @@
   .omob-adjust input { width: 45%; text-align: center; font-size: 1.5rem; background: var(--bg-base); }
   .ordem-live-root[data-page="attributes"] .om-panel,
   .ordem-live-root:not([data-page="attributes"]) .os-panel:has(.os-diagram),
-  .ordem-live-root[data-page="agent"] .om-panel > :is(.om-main,.ordem-live-limits,.od-strip,.or-foot),
+  .ordem-live-root[data-page="agent"] .om-panel > :is(.om-main,.ordem-live-limits:not(.ordem-advancement),.od-strip,.or-foot),
   .ordem-live-root:not([data-page="agent"]) .om-panel > :is(.om-head,.oj-strip) { display: none; }
   .ordem-live-root[data-page="agent"] .om-head .oi-id { flex-direction: column; text-align: center; }
   .ordem-live-root[data-page="agent"] .oi-id .oi-photo { width: min(55cqi, 26dvh, 220px); margin-block: 1rem; }

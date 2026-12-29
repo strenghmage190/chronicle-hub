@@ -1,3 +1,4 @@
+import { advanceInitiativeCharacter, turnCharacter, turnLeaders } from "./ordemCommands";
 import { dateFromDay, getAbsoluteDay, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 import {
   addDoc,
@@ -154,14 +155,19 @@ export async function saveInitiativeState(
   const db = requireFirebaseDb();
   const ref = doc(db, "campaigns", campaignId, "liveState", "initiative");
   const payload = { ...initiativeData(state), updatedAt: serverTimestamp() };
-  if (!expected) return setDoc(ref,payload);
+  const id = turnCharacter(state);
+  if (!expected && !id) return setDoc(ref,payload);
+  const leaders = id && (!expected || turnCharacter(expected) !== id || expected.round !== state.round)
+    ? await turnLeaders(campaignId, id) : [];
   await runTransaction(db,async tx=>{
     const snap=await tx.get(ref);
-    const current=snap.data()?.updatedAt;
-    const previous=expected.updatedAt;
-    if (current instanceof Timestamp ? !(previous instanceof Timestamp && current.isEqual(previous)) : current!==previous) {
+    const before = snap.data() as CampaignInitiativeState | undefined;
+    const current = before?.updatedAt;
+    const previous = expected?.updatedAt;
+    if (expected && (current instanceof Timestamp ? !(previous instanceof Timestamp && current.isEqual(previous)) : current!==previous)) {
       throw new Error("A iniciativa foi atualizada. Confira a ordem e tente novamente.");
     }
+    await advanceInitiativeCharacter(tx, campaignId, before, state, leaders);
     tx.set(ref,payload);
   });
 }
@@ -479,6 +485,7 @@ export async function sendPlayerWhisper(
     senderUid: string;
     senderName: string;
     characterName?: string;
+    replyTo?: string;
     message: string;
   }
 ): Promise<string> {
@@ -491,6 +498,7 @@ export async function sendPlayerWhisper(
     senderName: (input.senderName || "Jogador").trim().slice(0, 80),
     characterName: (input.characterName || "").trim().slice(0, 80),
     message: cleanMsg,
+    ...(input.replyTo && { replyTo: input.replyTo }),
     readByGm: false,
     createdAt: serverTimestamp(),
   });
@@ -547,6 +555,7 @@ export function subscribePlayerWhispers(
             characterName: String(data.characterName ?? ""),
             message: String(data.message ?? ""),
             readByGm: Boolean(data.readByGm),
+            ...(data.replyTo && { replyTo: String(data.replyTo) }),
             createdAt: data.createdAt,
           };
         })
@@ -554,4 +563,30 @@ export function subscribePlayerWhispers(
     },
     (err) => onError?.(err)
   );
+}
+
+export type GmLetter = {
+  id: string; senderUid: string; recipientUid: string; message: string;
+  root: string; read: boolean; createdAt: Timestamp;
+};
+
+export async function sendGmLetter(cid: string, senderUid: string, recipientUid: string, text: string, root?: string) {
+  const message = text.trim();
+  if (!recipientUid || !message || message.length > 1200) throw Error("Confira o destinatário e o texto do bilhete.");
+  const ref = doc(collection(requireFirebaseDb(), "campaigns", cid, "gmLetters"));
+  await setDoc(ref, { senderUid, recipientUid, message, root: root ?? "gm:" + ref.id, read: false, createdAt: serverTimestamp() });
+  return ref.id;
+}
+
+export function markGmLetterRead(cid: string, id: string) {
+  return updateDoc(doc(requireFirebaseDb(), "campaigns", cid, "gmLetters", id), { read: true });
+}
+
+export function subscribeGmLetters(cid: string, recipient: string | null, receive: (rows: GmLetter[]) => void, fail: (err: Error) => void) {
+  const letters = collection(requireFirebaseDb(), "campaigns", cid, "gmLetters");
+  const recent = query(letters, ...(recipient ? [where("recipientUid", "==", recipient)] : []), orderBy("createdAt", "desc"), limit(100));
+  return onSnapshot(recent, { includeMetadataChanges: true }, snapshot => {
+    if (snapshot.metadata.fromCache) return receive([]);
+    receive(snapshot.docs.map(d => ({ ...d.data(), id: d.id } as GmLetter)));
+  }, err => { receive([]); fail(err); });
 }

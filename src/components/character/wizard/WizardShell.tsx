@@ -51,6 +51,7 @@ interface WizardShellProps {
   backdropUrl?: string | null;
   watermarkSrc?: string | null;
   watermarkIsMask?: boolean;
+  previewTitle?: string;
   livePreview?: ReactNode;
   previewPulse?: number;
   presentation?: "page" | "dialog";
@@ -108,6 +109,7 @@ export function WizardShell({
   atmosphere,
   submitLabel = "Finalizar Ficha",
   onSubmit,
+  previewTitle,
   backdropUrl,
   watermarkSrc,
   watermarkIsMask = false,
@@ -240,8 +242,9 @@ export function WizardShell({
     return () => { current = false; };
   }, [exit, submitting, stepErrors, act, onStepChange, stepIndex, allowHouseRules]);
   if (!open) return null;
-  const [systemName, cardTitle, background] =
+  const [systemName, defaultCardTitle, background] =
     profiles[system === "beyonders" ? "generic" : system];
+  const cardTitle = previewTitle ?? defaultCardTitle;
   const guided = mode === "guided";
   const last = stepIndex >= steps.length - 1;
   const strict = guided && !allowHouseRules;

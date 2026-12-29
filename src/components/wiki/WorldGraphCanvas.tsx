@@ -1,4 +1,5 @@
 "use client";
+import "./ordem-world.css";
 
 import {
   ArrowUpRight,
@@ -49,7 +50,11 @@ const KIND_META: Record<
   event: { label: "Marco", Icon: Calendar, toneClass: "text-rose-300" },
 };
 
-export function WorldGraphCanvas({
+export function WorldGraphCanvas(props: WorldGraphCanvasProps) {
+  return <CampaignGraph key={props.campaignId} {...props} />;
+}
+
+function CampaignGraph({
   campaignId,
   npcs,
   factions,
@@ -186,7 +191,7 @@ export function WorldGraphCanvas({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="world-graph space-y-3">
       {/* Toolbar */}
       <div className="vvd-surface flex flex-wrap items-center justify-between gap-2 p-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
@@ -374,7 +379,7 @@ export function WorldGraphCanvas({
                     ) : null}
                   </div>
                   <p className="truncate text-[10px] text-[var(--text-muted)]">
-                    {meta.label} · {node.subtitle}
+                    {meta.label}{node.subtitle && node.subtitle !== meta.label ? " · " + node.subtitle : ""}
                   </p>
                 </div>
               </div>

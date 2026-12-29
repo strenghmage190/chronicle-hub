@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, BatteryCharging, Brain, Check, Dices, Fingerprint,
-  Flame, HeartPulse, MoreHorizontal, NotebookPen, Pentagon, ScanSearch, Settings2,
+  Flame, HeartPulse, MoreHorizontal, NotebookPen, Pentagon, ScanSearch, Settings2, SlidersHorizontal,
   Star, Swords, X, Zap, type LucideIcon,
 } from "lucide-react";
 import { CombatIcon, GrimoireIcon, PowersIcon, InventoryIcon, CaseIcon, SecretIcon } from "./ordemNavIcons";
@@ -15,6 +15,7 @@ export const centerPages = [
   { id: "grimoire", label: "Grimório", icon: GrimoireIcon },
   { id: "powers", label: "Poderes", icon: PowersIcon },
   { id: "inventory", label: "Inventário", icon: InventoryIcon },
+  { id: "adjustments", label: "Ajustes", icon: SlidersHorizontal },
   { id: "case", label: "Caso", icon: CaseIcon },
   { id: "secret", label: "Segredos", icon: SecretIcon },
 ] as const;
@@ -48,7 +49,7 @@ type Options = {
   hold: Hold;
 };
 
-export function mobileOptions(raw: string | null, master: boolean): Options {
+export function mobileOptions(raw: string | null, master: boolean, gamma = false): Options {
   let saved: Partial<Options> = {};
   try { saved = JSON.parse(raw ?? "{}") ?? {}; } catch { /* Preferências locais inválidas */ }
   return {
@@ -59,7 +60,7 @@ export function mobileOptions(raw: string | null, master: boolean): Options {
     hideNumbers: saved.hideNumbers === true,
     vibration: saved.vibration === true,
     reduced: saved.reduced === true,
-    start: pages.find(p => p.id === saved.start && (master || p.id !== "secret"))?.id ?? "",
+    start: pages.find(p => p.id === saved.start && (gamma || (p.id !== "adjustments" && (master || p.id !== "secret"))))?.id ?? "",
     hold: saved.hold && Object.hasOwn(holds, saved.hold) ? saved.hold : "shortcuts",
     favoriteArts: Array.isArray(saved.favoriteArts) ? saved.favoriteArts.filter(name => typeof name === "string") : [],
   };
@@ -94,6 +95,7 @@ function Drawer({ title, close, children }: { title: string; close: () => void; 
 }
 
 type Props = {
+  gamma?: boolean;
   page: MobilePage;
   navigate: (id: MobilePage) => void;
   options: Options;
@@ -108,16 +110,16 @@ type Props = {
   photo?: string;
   tools: boolean;
   toggleTools: () => void;
-  attributes: readonly { key: string; label: string }[];
+  attributes: readonly { key: string; label: string; die?: number }[];
   roll: (attribute: string) => void;
-  weapons: string[];
+  weapons: { key?: string; name: string }[];
   favorites: string[];
-  attack: (name: string) => void;
+  attack: (key: string) => void;
   testSkill: (name: string) => void;
   notes: () => void;
 };
 
-export function OrdemMobile({ page, navigate, options, configure, meters, limits, adjust, canEdit, master, campaignId, party,
+export function OrdemMobile({ gamma, page, navigate, options, configure, meters, limits, adjust, canEdit, master, campaignId, party,
   photo, tools, toggleTools, attributes, roll, weapons, favorites, attack, testSkill, notes }: Props) {
   const [recent, setRecent] = useState<MobilePage[]>([]);
   useEffect(() => {
@@ -135,7 +137,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
     desktop.addEventListener("change", dismiss);
     return () => { stop(); desktop.removeEventListener("change", dismiss); };
   }, []);
-  const available = pages.filter(p => master || p.id !== "secret");
+  const available = pages.filter(p => gamma || (p.id !== "adjustments" && (master || p.id !== "secret")));
   const active = available.find(p => p.id === page) ?? pages[0];
   const visible: Resource[] = meters.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
   const resource = visible.find(id => id === panel);
@@ -155,8 +157,8 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
   const title = resource ? tracks[resource][0] : panel === "preferences" ? "Preferências" :
     panel === "party" ? "Equipe da campanha" : panel === "photo" ? meters.identity.name : panel === "attack" ? "Armas equipadas" : panel === "favorites" ? "Perícias favoritas" :
     panel === "shortcuts" ? "Ações rápidas" : panel === "dice" ? "Teste de atributo" : "Navegar pelo dossiê";
-  function choice(label: string, Icon: LucideIcon, action: () => void, selected?: boolean) {
-    return <button key={label} type="button" aria-current={selected ? "page" : undefined} onClick={action}>
+  function choice(label: string, Icon: LucideIcon, action: () => void, selected?: boolean, key = label) {
+    return <button key={key} type="button" aria-current={selected ? "page" : undefined} onClick={action}>
       <Icon size={25} strokeWidth={1.6} aria-hidden />{label}
     </button>;
   }
@@ -174,7 +176,12 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
         <Icon size={17} aria-hidden />{options.hideNumbers ? id.toUpperCase() : <>{meters[id]}<small>/{limits[id]}</small></>}
       </button>;
     })}</div>
-    <nav className="omob-recent" aria-label="Seções recentes">
+    {gamma ? <nav className="omob-recent gx-mobile" aria-label="Acesso rápido">
+      {choice("Vital", HeartPulse, () => go("resources"), page === "resources")}
+      {choice("Combate", Swords, () => go("combat"), page === "combat")}
+      {choice("Perícias", ScanSearch, () => go("skills"), page === "skills")}
+      {choice("Caso", NotebookPen, () => go("case"), page === "case")}
+    </nav> : <nav className="omob-recent" aria-label="Seções recentes">
       {recent.length < 2 && <button type="button" onClick={() => open("shortcuts")}><Zap size={16} />Ações rápidas</button>}
       {recent.filter(id => id !== page).map(id => {
         const item = available.find(p => p.id === id);
@@ -182,7 +189,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
           <item.icon size={16} aria-hidden />{item.label}
         </button>;
       })}
-    </nav>
+    </nav>}
     <button className="omob-fab" type="button" aria-label="Navegar pelo dossiê" aria-haspopup="dialog"
       onPointerDown={e => {
         if (!e.isPrimary || e.button !== 0) return;
@@ -192,7 +199,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
       onPointerLeave={stop} onPointerCancel={stop} onPointerUp={stop}
       onContextMenu={e => e.preventDefault()}
       onClick={e => { if (!held.current || !e.detail) open("nav"); held.current = false; }}>
-      <active.icon size={23} aria-hidden />
+      {gamma ? <><MoreHorizontal size={18} aria-hidden />Mais</> : <active.icon size={23} aria-hidden />}
     </button>
     {panel && <Drawer title={title} close={close}>
       {panel === "nav" && <>
@@ -224,15 +231,15 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
         {choice("Navegar", Pentagon, () => open("nav"))}
       </div>}
       {(panel === "attack" || panel === "favorites") && canEdit && <div className="omob-picks">
-        {(panel === "attack" ? weapons : favorites).map(name =>
-          choice(name, panel === "attack" ? Swords : Dices, () => {
-            close();
-            if (panel === "attack") attack(name);
-            else testSkill(name);
-          }))}
+        {panel === "attack" ? weapons.map(w =>
+          choice(w.name, Swords, () => { close(); attack(w.key ?? w.name); }, false, w.key ?? w.name))
+          : favorites.map(name => choice(name, Dices, () => { close(); testSkill(name); }))}
       </div>}
       {panel === "dice" && canEdit && <div className="omob-grid">{attributes.map(a =>
-        choice(a.label, Dices, () => { close(); roll(a.key); }))}</div>}
+        a.die ? <button key={a.key} type="button" aria-label={`Rolar ${a.label} com d${a.die}`}
+          onClick={() => { close(); roll(a.key); }}>
+          <b className="gx-inline" data-step={a.die}>{a.die}</b>{a.label}
+        </button> : choice(a.label, Dices, () => { close(); roll(a.key); }))}</div>}
       {resource && canEdit && <div className="omob-adjust">
         <div>{[-1, 1].map(s => <button key={s} aria-pressed={sign === s} onClick={() => setSign(s)}>
           {s < 0 ? "Diminuir" : "Recuperar"}</button>)}</div>
@@ -253,7 +260,7 @@ export function OrdemMobile({ page, navigate, options, configure, meters, limits
           {Object.entries(holds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select></label>}
         <label>Fundo<select value={options.paper} onChange={e => configure({ ...options, paper: e.target.value === "manila" ? "manila" : "slate" })}>
-          <option value="slate">Preto</option><option value="manila">Papel manila</option>
+          <option value="slate">Preto{gamma ? " (padrão)" : ""}</option><option value="manila">Papel manila</option>
         </select></label>
         {([["focus","Modo foco"],["left","Botão à esquerda"],["compact","Modo compacto"],["hideNumbers","Ocultar valores"],
           ["reduced","Reduzir movimento"],["vibration","Vibração"]] as const).map(([key,label]) =>

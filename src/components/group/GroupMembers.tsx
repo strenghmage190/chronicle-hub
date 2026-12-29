@@ -6,15 +6,15 @@ import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 import { normalizeGenericData } from "@/lib/systems/generic";
 import { normalizeV20Data } from "@/lib/systems/v20";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
+import { ordemAgent } from "@/components/character/ordemAgent";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { CharacterData } from "@/lib/v5/types";
 
 function memberDetails(character: CharacterData, system: CampaignSystem, proezas=false) {
   if (system === "ordem_paranormal") {
-    const data = normalizeOrdemData(character.systemData);
-    return { detail: data.classe, state: `NEX ${data.nex}% · PV ${data.pvCurrent}/${data.pvMax}` };
+    const data = ordemAgent(character);
+    return { detail: data.title, state: `${data.progress} · PV ${data.rows[0].value}/${data.rows[0].max}` };
   }
   if (system === "assimilacao") {
     const data = normalizeAssimilacaoData(character.systemData);

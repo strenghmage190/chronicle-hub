@@ -426,12 +426,12 @@ describe("wizardRules", () => {
         peLimit: 1,
       });
       expect(calcOrdemStats("Sobrevivente", 0, 2, 1, 3)).toEqual({
-        pvMax: 18,
+        pvMax: 14,
         sanMax: 12,
-        peMax: 9,
-        peLimit: 3,
+        peMax: 5,
+        peLimit: 1,
       });
-      expect(calcOrdemPdMax("Sobrevivente", 0, 2, 3)).toBe(14);
+      expect(calcOrdemPdMax("Sobrevivente", 0, 2, 3)).toBe(10);
       expect(calcOrdemPdMax("Ocultista", 5, 2)).toBe(12);
       expect(calcParanormalCost(3)).toEqual({ dt: 23, sanLossOnFail: 3, permanentLossMargin: 5 });
 

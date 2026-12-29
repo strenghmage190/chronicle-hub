@@ -1,4 +1,5 @@
 "use client";
+import type { ScarTrigger } from "@/lib/systems/ordemSurvivor";
 import { receiveHit, elements } from "./ordemCatalogEffects";
 import { bonus, guardBonus } from "./ordemBonuses";
 import { OrdemCombatSeal } from "./OrdemCombatSeal";
@@ -15,7 +16,15 @@ import type { sampleMeters } from "./OrdemMeters";
 import "./ordem-guard.css";
 
 type Stats = ReturnType<typeof sampleMeters>;
+export type ScarReaction = {
+  unit: string;
+  available: (trigger: ScarTrigger) => boolean;
+  apply: (trigger: ScarTrigger, patch: Partial<Stats>) => void;
+};
+
 type Props = {
+  nextTurn?: () => void;
+  scar?: ScarReaction;
   edition: Edition;
   stats: Stats;
   value: (key: string) => number;
@@ -25,15 +34,17 @@ type Props = {
   combatBar?: HTMLElement | null;
   armor: number;
   spend: () => void;
-  applyDamage?: (patch: Partial<Stats>, spendArmor: boolean) => void;
+  applyDamage?: (patch: Partial<Stats>, spendArmor: boolean, hit:number) => void;
 };
-export function OrdemGuard({ combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
+export function OrdemGuard({ nextTurn, scar, combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
   const [mode, setMode] = useState<"defense" | "survival" | null>(null);
   const [amount, setAmount] = useState("");
   const [cover, setCover] = useState(0);
   const [range, setRange] = useState(0);
   const [reduction, setReduction] = useState(false);
   const [damageType, setDamageType] = useState("Físico");
+  const [passedWill, setPassedWill] = useState(false);
+  const [useScar, setScar] = useState(false);
   const [massive, setMassive] = useState(false);
   const paranormal = damageType === "Paranormal" || elements.includes(damageType);
   const beta = edition === "vigilia", legacy = edition === "legado";
@@ -44,16 +55,25 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
   if (bonus(stats.activePowers, ["blockVig"])) guard.block += value("vig");
   const trained = (key: string) => value(key) > (key === "Reflexos" ? fieldReflexes(stats.activePowers) : 0);
   const dodge = guard.dodge + (stats.activePowers.some(item => item.protectiveField) ? 5 : 0);
-  const mentalLimit = legacy && stats.identity.origin === "Cultista" && stats.nex >= 95 ? 5 : 3;
+  const mentalLimit = Math.max(legacy && stats.identity.origin === "Cultista" && stats.nex >= 95 ? 5 : 3, bonus(stats.activePowers, ["mentalTurns"]));
   const down = effects.some(e => e.name.startsWith("Moribundo"));
   const alert = beta ? down || !stats.pv : state.dying || state.mad;
   const dt = 7 + range + cover + (range && effects.some(e => e.name === "Caído") ? 3 : 0);
   const armored = beta && reduction && armor > 0;
   const block = reaction === "Bloqueio" && !stats.blocked;
   const rd = beta ? armored ? 10 : 0 : extra.rd + (paranormal ? 0 : guard.rd) + (block && reduction ? guard.block : 0);
-  const damage = receiveHit(stats, bonus(stats.activePowers, damageType === "Sangue" ? ["immune", "immuneBlood"] : ["immune"]) ? 0 : Math.max(0, Math.trunc(Number(amount) / (extra.half ? 2 : 1)) - rd), damageType, massive);
-  const { hit, absorbed } = damage;
-  const close = () => { setMode(null); setMassive(false); setAmount(""); setReduction(false); };
+  const trigger = damageType === "Mental" ? "mental" : damageType === "Gasto de esforço" ? "effort" : "physical";
+  const scarActive = useScar && scar?.available(trigger);
+  const affectedTrack = trigger === "mental" ? (stats.determination ? "pd" : "san")
+    : trigger === "effort" ? (stats.determination ? "pd" : "pe") : "pv";
+  const incoming = Math.max(0, Math.trunc(Number(amount)));
+  const canAvoid = !beta && (paranormal || trigger === "mental") && bonus(stats.activePowers, ["avoidOnWill"]) > 0;
+  const avoided = canAvoid && passedWill;
+  const damage = receiveHit(stats, avoided || bonus(stats.activePowers, damageType === "Sangue" ? ["immune", "immuneBlood"] : ["immune"]) ? 0 : Math.max(0, Math.trunc(incoming / (extra.half || scarActive ? 2 : 1)) - rd), damageType, massive);
+  const { absorbed } = damage;
+  const hit = trigger === "physical" ? damage.hit : scarActive || (trigger === "mental" && avoided) ? 0 : Math.max(0, incoming - (trigger === "mental" ? bonus(stats.activePowers, ["mental"]) : 0));
+  const after = Math.max(0, stats[affectedTrack] - hit);
+  const close = () => { setMode(null); setMassive(false); setAmount(""); setReduction(false); setScar(false); setPassedWill(false); };
   const reactions = [
     { name: "Esquiva", skill: "Reflexos", detail: "Defesa " + dodge, Icon: Footprints },
     { name: "Bloqueio", skill: "Fortitude", detail: "RD " + guard.block, Icon: ShieldHalf },
@@ -107,7 +127,7 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
       <button aria-haspopup="dialog" onClick={openDefense}><Shield size={16} />
         {beta ? "Armadura" : "Defesa"} <b>{beta ? armor : guard.defense}</b></button>
       <button aria-haspopup="dialog" data-alert={alert} onClick={() => setMode("survival")}><HeartPulse size={16} />
-        {alert ? "Em risco" : "Socorro"}</button>
+        {alert ? "Em risco" : beta ? "Socorro · estável" : "Socorro"}</button>
       {!beta && <OrdemAffinity stats={stats} update={update} edition={edition} host={host} skin={skin} />}
     </div>
     {mode && host && createPortal(<div {...skin}>
@@ -117,15 +137,17 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
         footer={<div className="ol-actions"><button onClick={close}>Fechar</button>
           {mode === "defense" && <button disabled={!(Number(amount) > 0) || (beta && cover === -1)}
             className="ol-primary" onClick={() => {
-              const patch = { pv: Math.max(0, stats.pv - hit),
-                ...((absorbed || stats.activePowers.some(e => e.singleHit)) && { activePowers: damage.activePowers }), ...(damage.used && { used: damage.used }), blocked: stats.blocked || (block && reduction) };
-              if (applyDamage) applyDamage(patch, armored);
+              const patch = trigger === "physical" ? { pv: after,
+                ...((absorbed || stats.activePowers.some(e => e.singleHit)) && { activePowers: damage.activePowers }), ...(damage.used && { used: damage.used }), blocked: stats.blocked || (block && reduction) }
+                : { [affectedTrack]: after };
+              if (scarActive) scar?.apply(trigger, patch);
+              else if (applyDamage) applyDamage(patch, armored,hit);
               else {
                 if (armored) spend();
                 update(patch);
               }
               close();
-            }}>Aplicar · −{hit} PV</button>}</div>}>
+            }}>Aplicar · −{hit} {affectedTrack.toUpperCase()}</button>}</div>}>
         {mode === "survival" ? beta ? <>
           <div className="od-banner"><HeartPulse />{down ? "Moribundo" : stats.pv ? "Em vigília" : "Verificar lesão"}</div>
           <p>A 0 PV ou ao sofrer dano nesse estado, use Lesão. Se estiver moribundo, faça o teste de morte ao fim das rodadas seguintes.</p>
@@ -159,7 +181,9 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
                 <Icon size={18}/>{name}<small>{trained(skill) ? detail : "Sem treino"}</small>
               </button>)}</div>
             {reaction ? <div className="od-row"><span>{reaction} usada</span><button onClick={() => {
-              update({ reaction: "" }); setReduction(false);
+              if (nextTurn) nextTurn();
+              else update({ reaction: "" });
+              setReduction(false);
             }}>Nova rodada</button></div> : <small>Uma reação por rodada. Bloqueio e contra-ataque exigem corpo a corpo.</small>}
           </>}
           <label>Dano recebido<input type="number" min={0} inputMode="numeric" value={amount}
@@ -170,12 +194,24 @@ export function OrdemGuard({ combatBar, stats, value, edition, update, host, ski
             {beta ? "Gastar 1 de armadura · RD 10" : "Aplicar bloqueio neste golpe"}
           </label>}
           {!beta && <label className="od-check">Tipo de dano
-            <select value={damageType} onChange={e => setDamageType(e.target.value)}>
-              <option>Físico</option><option>Paranormal</option>{elements.map(element => <option key={element}>{element}</option>)}<option>Outro</option>
+            <select value={damageType} onChange={e => { setDamageType(e.target.value); setScar(false); setPassedWill(false); }}>
+              <option>Físico</option><option>Mental</option>{scar && <option>Gasto de esforço</option>}<option>Paranormal</option>{elements.map(element => <option key={element}>{element}</option>)}<option>Outro</option>
             </select></label>}
-          {stats.activePowers.some(e => e.bonuses?.escape && !stats.used.includes(e.name)) &&
+          {canAvoid && <label className="od-check">
+            <input type="checkbox" checked={passedWill} onChange={e => setPassedWill(e.target.checked)} />
+            Inabalável · passou em Vontade contra um efeito que reduz o dano à metade
+          </label>}
+          {scar && <label className="od-check">
+            <input type="checkbox" checked={!!scarActive} disabled={!scar.available(trigger)} onChange={e => setScar(e.target.checked)} />
+            Cicatrizado · {trigger === "physical" ? "metade do dano por 1 " + scar.unit + " máximo" : "ignorar por 1 PV máximo"}
+          </label>}
+          {trigger === "physical" && stats.activePowers.some(e => e.bonuses?.escape && !stats.used.includes(e.name)) &&
             <label className="od-check"><input type="checkbox" checked={massive} onChange={e => setMassive(e.target.checked)} />Dano massivo</label>}
-          <div className="od-result" role="status">{damage.used && "Escapar da Morte · "}{absorbed > 0 && absorbed + " PV temporários · "}{extra.half && "Metade · "}RD {rd} · PV {stats.pv} → {Math.max(0, stats.pv - hit)}</div>
+          <div className="od-result" role="status">
+            {trigger === "physical" && <>{damage.used && "Escapar da Morte · "}{absorbed > 0 && absorbed + " PV temporários · "}{extra.half && "Metade · "}RD {rd} · </>}
+            {affectedTrack.toUpperCase()} {stats[affectedTrack]} → {after}
+            {scarActive && " · sacrifício permanente de 1 " + (trigger === "physical" ? scar?.unit : "PV")}
+          </div>
         </>}
       </Modal>
     </div>, host)}

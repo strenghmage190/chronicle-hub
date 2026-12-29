@@ -1,9 +1,12 @@
 "use client";
 
+import { balancedColumns } from "../character/gammaFear";
+import { useGamma } from "../character/GammaPanel";
 import { bonusSummary } from "./ordemBonuses";
 import { createPortal } from "react-dom";
-import { Credential, CredentialModal } from "./OrdemCredential";
-import { OrdemGuard } from "./OrdemGuard";
+import { Modal } from "@/components/ui/Modal";
+import { Credential, CredentialModal, Portrait } from "./OrdemCredential";
+import { OrdemGuard, type ScarReaction } from "./OrdemGuard";
 import { initialDanger } from "./ordemGuard";
 import { OrdemInterlude } from "./OrdemInterlude";
 import { peMax, pdMax } from "./ordemRest";
@@ -11,9 +14,10 @@ import { Notebook, NotebookStrip } from "./OrdemNotebook";
 import { sampleJournal } from "./ordemJournal";
 import { sampleIdentity } from "./ordemIdentity";
 import { useState, useId, type CSSProperties, type ReactNode } from "react";
-import { MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
+import { Camera, Pencil, MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
-import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
+import { vitalRows } from "./ordemVitals";
+export { vitalRows } from "./ordemVitals";
 import { OrdemAfflictions } from "./OrdemAfflictions";
 import type { Effect } from "./ordemEffects";
 import { advancePowerTurn, type ActivePower } from "./ordemPowers";
@@ -52,6 +56,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
     pe: low ? 0 : 12,
     pd: low ? 0 : 15,
     nex: empty ? 0 : 35,
+    survivorStage: 1,
     level: beta ? 3 : 6,
     load: 0,
     determination: beta,
@@ -82,13 +87,15 @@ export function Meter({ id, value, max, status, change }: {
   status?: string;
   change: (value: number) => void;
 }) {
+  const context=useGamma();const gamma=id==="pv"||id==="pd"?context:null;
+  const temp=gamma?(id==="pv"?gamma.g.tempPV:gamma.g.tempPD):0;
   const { label, unit, icon: Icon } = tracks[id];
   const [input, setInput] = useState<string | null>(null);
   const clamp = (number: number) => Math.max(0, Math.min(max, Math.round(number)));
   const deltas = [-1, 1];
   return (
     <div className="om-meter" data-track={id} data-empty={value === 0}
-      style={{ "--depletion": 1 - value / max } as CSSProperties}>
+      style={{ "--points": max, "--depletion": 1 - value / max } as CSSProperties}>
       <div className="om-label">
         <label>
           <Icon size={19} aria-hidden />
@@ -123,57 +130,50 @@ export function Meter({ id, value, max, status, change }: {
             {delta < 0 ? "−" : "+"}
           </button>;
         })}
-        <div className="om-track" role="meter" aria-label={label}
+        {gamma?<div className="gx-tally" role="group" aria-label={label+" · "+value+" de "+max}
+          style={{gridTemplateColumns:"repeat("+balancedColumns(max)+",minmax(0,1fr))"}}>
+          {Array.from({length:Math.min(max,200)},(_,i)=>{
+            const n=i+1,after=n===value?n-1:n;
+            return <button type="button" key={n} aria-pressed={n<=value} aria-label={label+" para "+after}
+              tabIndex={n===Math.min(200,Math.max(1,value))?0:-1}
+              onKeyDown={e=>{
+                const delta=e.key==="ArrowLeft"||e.key==="ArrowDown"?-1:e.key==="ArrowRight"||e.key==="ArrowUp"?1:0;
+                if(!delta)return;
+                e.preventDefault();
+                const next=clamp(value+delta);
+                change(next);
+                e.currentTarget.parentElement?.querySelectorAll("button")[Math.max(0,next-1)]?.focus();
+              }}
+              onClick={()=>change(after)}><i/></button>
+          })}
+          {temp>0&&<small>+{temp} temporários</small>}
+          {max>200&&<small>+{max-200} pontos na reserva</small>}
+        </div>:<div className="om-track" role="meter" aria-label={label}
           aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}
           aria-valuetext={`${value} de ${max} ${unit}`}>
           <ResourceFill current={value} max={max} className="om-fill" />
-          {id === "pv" && <svg aria-hidden="true" viewBox="0 0 400 60" preserveAspectRatio="none">
+          {!gamma && id === "pv" && <svg aria-hidden="true" viewBox="0 0 400 60" preserveAspectRatio="none">
             <path d={value === 0 ? "M0 32H400" :
               "M0 32H19Q24 22 29 32H42L46 39 52 5 58 53 63 31H71Q81 12 91 32H119Q124 22 129 32H142L146 39 152 5 158 53 163 31H171Q181 12 191 32H219Q224 22 229 32H242L246 39 252 5 258 53 263 31H271Q281 12 291 32H319Q324 22 329 32H342L346 39 352 5 358 53 363 31H371Q381 12 391 32H400"} />
           </svg>}
-        </div>
+        </div>}
       </div>
       {status && <strong className="om-warning" role="status">{status}</strong>}
     </div>
   );
 }
 
-export function vitalRows(values: Values, edition: Edition, peLimit = tracks.pe.max, pdLimit = tracks.pd.max) {
-  const beta = edition === "vigilia";
-  const { pvMax } = values;
-  const status = computeOrdemVitalStatus({
-    pvCurrent: values.pv, pvMax,
-    sanCurrent: values.san, sanMax: values.sanMax,
-    pdCurrent: values.pd, pdMax: pdLimit,
-    usePd: values.determination,
-  });
-  const alerts: Partial<Record<Track, string>> = {};
-  if (beta) {
-    if (!values.pv) alerts.pv = "Verificar lesão";
-    if (!values.pd && !values.danger.mad) alerts.pd = "Verificar origem do dano emocional";
-  } else {
-    if (values.danger.dying) alerts.pv = "Morrendo";
-    else if (status.isBloodied) alerts.pv = "Machucado";
-    if (values.danger.mad) alerts[values.determination ? "pd" : "san"] = "Enlouquecendo";
-    else if (values.san < values.sanMax / 2) alerts.san = "Perturbado";
-    if (!values.pe) alerts.pe = "Sem esforço";
-    if (!values.pd && !values.danger.mad) alerts.pd = "Sem determinação";
-  }
-  const vital: Exclude<Track, "load">[] = values.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
-  return vital.map(id => ({
-    id, value: values[id], unit: tracks[id].unit, status: alerts[id],
-    max: id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit : pdLimit,
-  }));
-}
-
-export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
+  nextTurn?: () => void;
+  turnEffort?: { spent: number; limit: number; unit: string };
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
   value: (key: string) => number;
   spend: () => void;
   load: { armor: number; used: number; limit: number | null };
   edition: Edition;
+  preview?: (amount:number)=>string;
   rankStamp?: string;
   onAdjust?: (key: Exclude<Track, "load">, value: number) => void;
   values: Values;
@@ -188,32 +188,57 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
   learned?: string[];
   finishScene?: (patch: Partial<Values>) => void;
   combatBar?: HTMLElement | null;
-  applyDamage?: (patch: Partial<Values>, spendArmor: boolean) => void;
+  scar?: ScarReaction;
+  applyDamage?: (patch: Partial<Values>, spendArmor: boolean,hit:number) => void;
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
-  const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
+  const [dialog, setDialog] = useState<"identity" | "portrait" | "progress" | "notes" | "rest" | null>(null);
   const editorId = useId();
   const beta = edition === "vigilia";
+  const gamma = useGamma();
+  const survivor = edition === "arquivo" && values.identity.role === "Sobrevivente";
   const secondary = beta
     ? [
         { id: "level", name: "Nível", display: values.level },
       ] as const
     : [
-        { id: "nex", name: "NEX", display: values.nex + "%" },
+        { id: "nex", name: survivor ? "Estágio" : "NEX", display: survivor ? values.survivorStage : values.nex + "%" },
         { id: "load", name: "Carga", display: load.used + "/" + load.limit },
       ] as const;
 
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
   return (
-    <section className="ol-sheet om-panel" aria-label="Medidores do agente">
+    <section className="ol-sheet om-panel" data-role={beta ? values.identity.role : undefined} aria-label="Medidores do agente">
       <header className="om-head">
-        <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />
+        {gamma && portraitEditor ? (
+          <div className="gx-credential">
+            <button type="button" className="gx-name" aria-haspopup="dialog"
+              aria-label={"Editar identidade de " + values.identity.name} onClick={() => setDialog("identity")}>
+              <strong>{values.identity.name || "Sem identificação"} <Pencil size={14} aria-hidden /></strong>
+              <span>{[values.identity.origin, values.identity.trail].filter(Boolean).join(" · ")}</span>
+            </button>
+            <div className="gx-rank">
+              <span>{values.identity.role}</span>
+              <button type="button" aria-haspopup="dialog" onClick={() => setDialog("progress")}>Nível {values.level}</button>
+            </div>
+            <button type="button" className="gx-portrait" aria-label="Trocar foto" title="Trocar foto"
+              aria-haspopup="dialog" onClick={() => setDialog("portrait")}>
+              <Portrait photo={values.identity.photo} portraitSrc={portraitSrc} />
+              <span><Camera size={15} aria-hidden /> Foto</span>
+            </button>
+          </div>
+        ) : <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />}
         {dialog && host && createPortal(<div {...skin}>
-          {dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
+          {dialog === "portrait" ? (
+            <Modal open title="Trocar foto" eyebrow={values.identity.name} frameClassName="ol-sheet oi-modal gx-photo-editor"
+              maxWidthClass="max-w-md" onClose={() => setDialog(null)}>
+              {portraitEditor}
+            </Modal>
+          ) : dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
             update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />
             : dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
             save={journal => update({ journal })} close={() => setDialog(null)} />
-            : <CredentialModal portraitSrc={portraitSrc} portraitEditor={portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
+            : <CredentialModal preview={preview} portraitSrc={portraitSrc} portraitEditor={gamma && portraitEditor ? <span>Para mudar a foto, use a câmera na ficha.</span> : portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
             close={() => setDialog(null)} update={update} />}
         </div>, host)}
         {restore && <button type="button" className="om-restore" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">
@@ -223,14 +248,16 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
         <Meter key={row.id} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
+      {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
-      <OrdemGuard combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      <OrdemGuard nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
-      {(values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
+      {(nextTurn || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">
           <div><strong>Efeitos ativos</strong>
-            {(values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen || item.bonuses?.fastHealing)) &&
+            {(nextTurn || values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen || item.bonuses?.fastHealing)) &&
               <button type="button" onClick={() => {
+                if (nextTurn) return nextTurn();
                 const regen = values.activePowers.find(e => e.bonuses?.regen)?.bonuses?.regen;
                 const fast = values.activePowers.find(e => e.bonuses?.fastHealing)?.bonuses?.fastHealing;
                 const gain = (fast ?? 0) + Math.min(regen ?? 0, Math.max(0, Math.floor(values.pvMax / 2) - values.pv));
@@ -257,7 +284,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
             <small key={name}>{name} · usado neste turno</small>)}
         </section>}
       <div className="om-index" data-beta={beta}>
-        {secondary.map(({ id, name, display }) => (
+        {!gamma && secondary.map(({ id, name, display }) => (
           <button type="button" key={id} aria-expanded={id === "load" ? expanded === id : undefined}
             aria-controls={id === "load" ? editorId : undefined} aria-haspopup={id !== "load" ? "dialog" : undefined}
             onClick={() => id === "load" ? setExpanded(expanded === id ? null : id) : setDialog("progress")}>

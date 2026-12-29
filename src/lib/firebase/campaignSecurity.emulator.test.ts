@@ -244,3 +244,17 @@ it.skipIf(!host)("isola destinatários, movimenta lotes e dispara a Wiki só na 
   await removeCampaignMember(id,player.user.uid);
   await expect(getDocFromServer(ref(player))).rejects.toMatchObject({code:"permission-denied"});
 },30000);
+
+it.skipIf(!host)("grava a edição inicial apenas em campanhas de Ordem", async () => {
+  for (const edition of ["arquivo", "vigilia", "legado", "generic"] as const) {
+    const owner = client("edition-" + edition + "-" + Date.now());
+    db = owner.connection;
+    const { id } = await createCampaign(owner.user, {
+      name: "Arquivo de campo",
+      system: edition === "generic" ? "generic" : "ordem_paranormal",
+      ordemEdition: edition === "generic" ? "vigilia" : edition,
+    });
+    const saved = await getDocFromServer(doc(db, "campaigns", id));
+    expect(saved.data()?.ordemEdition).toBe(edition === "generic" ? undefined : edition);
+  }
+}, 20000);

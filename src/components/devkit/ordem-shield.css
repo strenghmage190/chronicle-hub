@@ -118,7 +118,7 @@
 .osh-clock[data-full="true"] .osh-ticks i { background: repeating-linear-gradient(110deg,var(--stamp) 0 5px,var(--stock) 5px 7px); }
 .osh-clock .osh-status { gap: 4px; }
 .ordem-lab .osh-clock label { font-size: 11px; gap: 0; text-align: center; }
-.dk .osh-clock select { background: var(--stock); color: var(--ink); width: 49px; border: 1px solid var(--line); padding: 4px; font-size: 16px; }
+.ordem-lab .osh-clock select { background: var(--stock); color: var(--ink); width: 49px; border: 1px solid var(--line); padding: 4px; font-size: 16px; }
 .osh-columns { display: grid; grid-template-columns: 22% minmax(0,1fr) 28%; gap: 12px; }
 .osh-line { justify-content: space-between; border-bottom: 1px solid; padding-bottom: 8px; }
 .osh-line b { color: var(--stamp); }
@@ -265,4 +265,24 @@
 @container (min-width: 340px) {
   .osh-mini .om-panel .om-main .om-meter { grid-template-columns: 134px 1fr; gap: 10px; }
   .osh-mini .om-main .om-value { width: 100%; }
+}
+
+.ordem-live-shield .osh-edition {
+  display: grid;
+  font: 700 12px var(--label);
+  color: var(--stamp);
+  max-width: 100%;
+}
+.osh-edition select {
+  min-height: 44px;
+  background: var(--stock);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  font: 600 15px var(--heading);
+}
+.ordem-live-shield .osh-board { min-width: 0; }
+@container (max-width: 540px) {
+  .ordem-live-shield .osh-title { flex-basis: 100%; }
+  .ordem-live-shield .osh-edition { width: 100%; }
+  .ordem-live-shield .osh-head .osh-tabs button { flex-direction: row; }
 }

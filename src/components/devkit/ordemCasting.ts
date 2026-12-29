@@ -1,4 +1,4 @@
-import { coreBook, luckyRoll } from "./ordemCatalogEffects";
+import { coreBook, luckyRoll, requiredNex } from "./ordemCatalogEffects";
 import { bonus, activeEffect, effectChoices, type EffectTarget } from "./ordemBonuses";
 import { powerActivation, type ActivePower } from "./ordemPowers";
 import { ritualEffectFromField, rollRitualEffect, type RitualEffect } from "@/lib/systems/ordemRitualEffects";
@@ -34,10 +34,11 @@ export type Art = {
   forms: GrimoireForm[];
 };
 export type CastingStats = {
+  pdLimit?:number; healingBonus?:number;
   pe: number; pd: number; san: number; sanMax: number; pv: number; pvMax: number;
   powerElements?: Record<string,string>;
   activePowers?: ActivePower[]; turnUses?: string[];
-  determination: boolean; used: string[]; cursed?: boolean; affinity?: string; nex?: number;
+  determination: boolean; used: string[]; cursed?: boolean; affinity?: string; nex?: number; progressionNex?: number;
 };
 
 const heal: Art = {
@@ -122,7 +123,7 @@ export function consultationReason(art: Art, form: GrimoireForm, stats: CastingS
       (art.book === "Biblioteca Ritualística" && ["Limpeza Prática","Olhar Estático","Manto Cadavérico","Ritmo de Combate"].includes(art.name)))) return "";
   if (!requirement && fixed && art.kind === "Ritual" && coreBook.test(art.book ?? "") &&
       art.book !== "Ficha clássica" && !/permanentemente|pré-requisito|afinidade|círculo/i.test(form.text)) return "";
-  if (circle && getOrdemMaxRitualCircle(stats.nex ?? 0) >= Number(circle) &&
+  if (circle && getOrdemMaxRitualCircle(stats.progressionNex ?? stats.nex ?? 0) >= Number(circle) &&
       (!affinity || meetsAffinity(affinity)) &&
       (!form.costLabel || /^\d+ (PE|PD)$/.test(form.costLabel)) &&
       /^Requer (?:acesso ao )?[1-4]º círculo(?: e afinidade(?: com \p{L}+)?)?$/iu.test(requirement!)) return "";
@@ -160,7 +161,12 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
 }
 
 export function restriction(art: Art, index: number, stats: CastingStats) {
+  const nex = requiredNex(art);
+  const availableNex = /paranormal/i.test(art.group ?? "") ? stats.nex : stats.progressionNex ?? stats.nex;
+  if ((coreBook.test(art.book ?? "") || art.book === "Renascimento" || art.book === "Sobrevivendo ao Horror")
+      && nex > (availableNex ?? 0)) return "Requer NEX " + nex + "%";
   if (coreBook.test(art.book ?? "") && art.name === "Sangue Fervente" && (!stats.pv || stats.pv * 2 > stats.pvMax)) return "Requer estar machucado";
+  if (art.kind === "Pavor" && stats.activePowers?.some(p => p.preparedFear)) return "Pavor já preparado";
   if (art.curse && stats.cursed) return "Preparado para o próximo ataque";
   if (art.curse && (stats.nex ?? 0) < 35) return "Requer NEX 35%";
   const power = powerActivation(art, index, stats);
@@ -197,6 +203,12 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     const gain = Math.max(0, Math.trunc(target?.vigor ?? 0)) * (power?.linked ? 2 : 1);
     patch.pv = Math.min(stats.pvMax, stats.pv + gain);
   }
+  if (art.kind === "Pavor") {
+    patch.activePowers = [...(stats.activePowers ?? []).filter(p => !p.preparedFear), {
+      name: art.name, note: art.forms[index].text, duration: "Próximo ataque", affinity: "",
+      preparedFear: art.name === "Controlando o Pavor" ? "control" : "embrace",
+    }];
+  }
   const applied = activeEffect(art, index, power, target);
   if (applied?.duration === "1d4 rodadas") {
     applied.rounds = roll(4);
@@ -232,9 +244,9 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
     const formula = [...rolls, ...(bonus ? [bonus] : [])].join(" + ");
     let text;
     if (restore) {
-      const gain = Math.max(0, Math.min(total, (restore === "pv" ? stats.pvMax : 20) - stats[restore]));
+      const gain = Math.max(0, Math.min(total+(stats.healingBonus??0), (restore === "pv" ? stats.pvMax : stats.pdLimit??20) - stats[restore]));
       patch[restore] = stats[restore] + gain;
-      text = `+${gain} ${restore.toUpperCase()} · Dados ${formula}`;
+      text = `+${gain} ${restore.toUpperCase()} · Dados ${formula}${stats.healingBonus?" + "+stats.healingBonus+" de Curandeiro":""}`;
     } else {
       const effectName = art.kind === "Relação" ? "PD para o aliado" : label === "Esconderijo" ? label : "Dano";
       text = `${effectName} · ${formula} = ${total}`;

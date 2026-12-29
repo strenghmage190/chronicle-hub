@@ -24,6 +24,7 @@ export function powerInfo(text: string) {
 
 export type ActivePower = import("./ordemBonuses").Modifiers & {
   passive?: boolean;
+  preparedFear?: "control" | "embrace";
   singleHit?: boolean;
   shield?: number;
   physicalOnly?: boolean;

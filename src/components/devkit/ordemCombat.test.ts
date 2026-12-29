@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { arsenal, attackPool, hit, damage, attackRecord, damageRecord } from "./ordemCombat";
+import { type FearMode, lethalRecoveryDice, attackTraits, specialAttacks, ammoChanges, remainingAmmo, arsenal, attackPool, hit, damage, attackRecord, damageRecord } from "./ordemCombat";
 
 it("só multiplica os dados em acertos dentro da margem", () => {
   const [gun, blade] = arsenal.arquivo;
@@ -40,4 +40,47 @@ it("registra ataque e dano sem repetir a rolagem nem perder o crítico", () => {
   expect(damageRecord(blade, damage(blade, 1, false, [4, 2]), [], [4, 2])).toMatchObject({
     kind: "damage", total: 8, formula: "4 + 4", dice: [4, 2],
   });
+});
+
+it("separa munição de armas homônimas sem recarregar fichas antigas", () => {
+  const native = arsenal.arquivo[0];
+  const copy = { ...native, key: "item_a" };
+  const saved = { [native.name]: 0 };
+  expect(remainingAmmo(copy, saved)).toBe(0);
+  const reloaded = { ...saved, ...ammoChanges([native, copy], native, saved, 6) };
+  expect(remainingAmmo(copy, reloaded)).toBe(0);
+  expect(remainingAmmo(native, reloaded)).toBe(6);
+  expect(ammoChanges([native, copy], copy, reloaded, 4)).toEqual({ item_a: 4 });
+  expect(saved).toEqual({ [native.name]: 0 });
+});
+
+it("usa os marcos da trilha Guerreiro sem acumular o Ataque Especial do livro básico", () => {
+  for (const [nex, steps] of [[5,0], [10,1], [40,2], [60,3], [80,4], [99,4]]) {
+    const traits = attackTraits("legado", nex, "Guerreiro", [], []);
+    const options = specialAttacks([], true, traits);
+    expect(options.at(-1)?.cost ?? 0).toBe(steps ? steps + 1 : 0);
+    if (steps) expect(options.at(-1)?.damage).toBe(steps * (nex === 99 ? 10 : 5));
+  }
+  expect(attackTraits("legado", 30, "", ["Golpes Amaldiçoados"], []).curse).toBe(false);
+  expect(attackTraits("legado", 35, "", ["Golpes Amaldiçoados"], []).curse).toBe(true);
+  expect(attackTraits("arquivo", 25, "Combatente", [], []).steps).toBe(2);
+  expect(attackTraits("arquivo", 25, "Especialista", [], []).steps).toBe(0);
+});
+
+it("separa o dado de Pavor do ataque, do crítico e do dano da Vigília", () => {
+  const gun = arsenal.vigilia[1];
+  const attack = (mode: FearMode) => attackPool("vigilia", gun, 8, 8, 0, [], gun.skill, { sides: 6, mode });
+  expect(attack("control").faces).toEqual([8,8,4]);
+  expect(hit(attack("normal"),gun,[7,2,4],7)).toMatchObject({total:7,success:true,used:[7]});
+  expect(hit(attack("normal"),gun,[3,1,5],2)).toMatchObject({total:0,outcome:"Falha crítica"});
+  expect(hit(attack("normal"),gun,[6,2,6],7)).toMatchObject({total:6,critical:false});
+  const bonus = hit(attack("embrace"),gun,[8,6,6],30);
+  expect(bonus).toMatchObject({total:20,critical:true});
+  expect(damage(gun,0,true,bonus.used).fixed).toBe(24);
+  expect(attackRecord(attack("control"),gun,[2,3,1],7).fear?.ended).toBe(true);
+});
+
+it("calcula a recuperação de Técnica Letal renascida com o dano efetivo", () => {
+  expect([0, 14, 15, 29, 30, 45, 60, 150, -1, 15.5].map(lethalRecoveryDice))
+    .toEqual([1, 1, 1, 1, 2, 3, 4, 4, 0, 0]);
 });
