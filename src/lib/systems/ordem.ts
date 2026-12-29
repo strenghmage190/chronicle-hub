@@ -532,7 +532,7 @@ export function normalizeOrdemData(raw?: Record<string, unknown>): OrdemSystemDa
 
 // Renascimento Legado, pp. 9–11. 99% é o vigésimo passo.
 export function legacyLimits(nex: number, vig: number, pre: number) {
-  const advances = getOrdemExposureSteps(nex) - 1;
+  const advances = Math.max(0, getOrdemExposureSteps(nex) - 1);
   return {
     pv: 10 + 2 * vig + advances * (2 + 2 * vig),
     pe: 2 + 2 * pre + advances * (1 + 2 * pre),

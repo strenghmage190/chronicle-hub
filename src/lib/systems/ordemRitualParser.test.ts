@@ -11,8 +11,10 @@ describe("ordemRitualParser", () => {
     expect(formatOrdemExecution("reacao")).toBe("Reação");
     expect(formatOrdemExecution("Livre")).toBe("Livre");
 
+    expect(calcOrdemRitualDt(0, 2)).toBe(13);
     expect(calcOrdemRitualDt(5, 2)).toBe(13);
     expect(calcOrdemRitualDt(50, 3)).toBe(23);
+    expect(calcOrdemRitualDt(99, 4)).toBe(34);
     expect(calcOrdemRitualDt(0, 2, "Sobrevivente", 3)).toBe(13);
   });
 

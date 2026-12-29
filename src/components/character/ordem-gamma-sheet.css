@@ -17,7 +17,7 @@
     border-color: var(--gamma-brass);
     outline-color: #93652e;
   }
-  & .ol-sheet::after { opacity: 0; }
+  & .ol-desk .ol-sheet::after { opacity: 0; }
   & .sheet-cockpit > header { background: #050505; border-color: var(--gamma-brass); }
   & .ol-desk .ordem-live-tabs { background: #050505; }
   & .ol-desk .ordem-live-tabs button:not([aria-pressed="true"]):not(:hover) svg { color: var(--stamp); }

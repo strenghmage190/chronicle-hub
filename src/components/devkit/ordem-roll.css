@@ -55,7 +55,23 @@
 .or-dice small { font: 12px var(--label); }
 .or-dice [data-kept="true"] { color: var(--stamp-ink); background: var(--stamp); }
 [data-edition-study="vigilia"] .or-dice span { border: 3px double; border-radius: 18px 2px; width: 55px; }
-[data-edition-study="legado"] .or-dice span { box-shadow: 2px 2px #dfad16; transform: rotate(-3deg); }
+[data-edition-study="legado"] .or-dice span {
+  border-radius: 0;
+  border: 1px solid rgba(255, 207, 66, 0.55);
+  box-shadow: none;
+  transform: none;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+}
+[data-edition-study="legado"] .or-dice [data-kept="true"] {
+  background: #ffcf42;
+  color: #11100c;
+  border-color: #ffcf42;
+}
+[data-edition-study="legado"] .or-convert {
+  padding-left: 10px;
+  border-left: 3px solid #ffcf42;
+}
 .or-stage[data-compact="true"] {
   display: flex;
   flex-wrap: wrap;

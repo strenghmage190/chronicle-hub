@@ -19,6 +19,9 @@ import { ShieldSeal } from "../devkit/OrdemShieldSeal";
 import { readPressure, changePressure, initialPressure, type Pressure } from "../devkit/ordemShield";
 import "../devkit/ordem-lab.css";
 import "../devkit/ordem-shield.css";
+import "../character/ordem-arquivo-sheet.css";
+import "../character/ordem-gamma-sheet.css";
+import "../character/ordem-legado-sheet.css";
 
 type Edition = keyof typeof ordemEditions;
 type Resource = "pv" | "san" | "pe" | "pd";

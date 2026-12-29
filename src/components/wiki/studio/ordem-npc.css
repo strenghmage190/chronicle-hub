@@ -8,7 +8,7 @@
   --npc-health: #ff9a83;
   --npc-blend: multiply;
 }
-[data-ordem-edition="vigilia"] [data-ordem-dark] { --npc-stock: #122625; --npc-seal: #b7e0ce; --npc-on-seal: #102922; }
+[data-ordem-edition="vigilia"] [data-ordem-dark] { --npc-stock: #110e09; --npc-seal: #e1ae64; --npc-on-seal: #110e09; }
 [data-ordem-edition="legado"] [data-ordem-dark] { --npc-stock: #161512; --npc-seal: #ffd04b; --npc-on-seal: #151411; }
 [data-ordem-edition] [data-ordem-focus] {
   --npc-grain: none;
@@ -145,7 +145,7 @@
 }
 [data-ordem-edition] .enemy-card[data-injury=down]::before { opacity: .95; }
 [data-ordem-edition="vigilia"] .enemy-card { outline: 1px solid var(--border); outline-offset: -5px; }
-[data-ordem-edition="legado"] .enemy-card { border-top: 5px solid #dfad16; }
+[data-ordem-edition="legado"] .enemy-card { border-radius: 0; border-top-width: 1px; box-shadow: inset 0 4px 0 #ffcf42; }
 [data-ordem-edition] :is(.wiki-book,fieldset.enemy-form,.npc-summary) { min-width: 0; padding: 14px; }
 [data-ordem-edition] :is(.wiki-book,fieldset.enemy-form) > legend { background: var(--npc-stock); padding: 0 8px; font-size: 16px; }
 [data-ordem-edition] .wiki-entry {
@@ -193,7 +193,7 @@
   & .studio-segments button[aria-pressed=true] { background: var(--npc-stock); color: var(--npc-ink); text-decoration: none; }
   & .studio-next:hover { filter: brightness(1.12); }
 }
-[data-ordem-edition="vigilia"] .ordem-studio .ritual-studio .studio-next { background: #114c42; border: 3px double #dee5e3; border-radius: 16px 2px; }
+[data-ordem-edition="vigilia"] .ordem-studio .ritual-studio .studio-next { background: #ba8845; color: #110e09; border: 3px double #f3e6cf; border-radius: 0; }
 [data-ordem-edition="legado"] .ordem-studio .ritual-studio .studio-next { color: #151411; }
 @media (max-width: 640px) {
   [data-ordem-edition] .ordem-studio .ritual-studio {

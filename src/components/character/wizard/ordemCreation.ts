@@ -123,7 +123,7 @@ export function prepareAgent(edition: Variant, draft: AgentDraft) {
     ? "Preencha o perfil e a vocação." : "Escolha a origem e a trilha.");
   const attributes = attrs.map(({ key }) => values[key] = draft.values[key] ?? (beta ? 4 : 1));
   const points = 9 - attributes.reduce((sum, n) => sum + n, 0);
-  const initial = nex === 5;
+  const initial = nex === 0 || nex === 5;
   if (beta) {
     if (!attributes.every(n => dieSizes.includes(n))) errors.attributes.push("Confira os dados de atributo.");
     if (![pv, pd].every(n => Number.isInteger(n) && n > 0 && n <= 999)) errors.resources.push("Informe os máximos de PV e PD da ficha do playtest.");

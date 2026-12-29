@@ -39,7 +39,7 @@ const LEGADO_STEPS: readonly WizardStepDef[] = [
   { id: "arsenal", label: "Habilidades & Arsenal", caption: "Ato IV · Credencial" },
 ];
 
-const NEX_OPTIONS = [...Array.from({ length: 19 }, (_, i) => (i + 1) * 5), 99];
+const NEX_OPTIONS = [0, ...Array.from({ length: 19 }, (_, i) => (i + 1) * 5), 99];
 const TRAINING_LEVELS = [0, 5, 10, 15] as const;
 
 function isEmptyAgentDraft(draft: AgentDraft): boolean {
@@ -158,9 +158,11 @@ export function LegadoWizard(props: OrdemWizardStepsProps) {
     [attrs]
   );
 
+  const isInitialNex = agent.nex === 0 || agent.nex === 5;
+
   const attrChoices = useMemo(
-    () => (agent.nex === 5 ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5]),
-    [agent.nex]
+    () => (isInitialNex ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5]),
+    [isInitialNex]
   );
 
   const safePhoto = useMemo(
@@ -534,7 +536,7 @@ export function LegadoWizard(props: OrdemWizardStepsProps) {
               <section className="lg-panel" aria-labelledby="lg-step-attrs">
                 <div className="lg-panel-head">
                   <h3 id="lg-step-attrs">Atributos</h3>
-                  {agent.nex === 5 ? (
+                  {isInitialNex ? (
                     <span
                       className="lg-seal font-mono-num"
                       data-tone={
@@ -555,7 +557,7 @@ export function LegadoWizard(props: OrdemWizardStepsProps) {
                 </div>
 
                 <p className="lg-note">
-                  {agent.nex === 5
+                  {isInitialNex
                     ? "Distribua 9 pontos entre os cinco atributos. No máximo um pode ficar em 0 e o limite inicial é 4."
                     : "Registre os valores atuais, incluindo os avanços concedidos pelo NEX."}
                 </p>
@@ -601,7 +603,7 @@ export function LegadoWizard(props: OrdemWizardStepsProps) {
               <section className="lg-panel" aria-labelledby="lg-step-skills">
                 <div className="lg-panel-head">
                   <h3 id="lg-step-skills">Perícias</h3>
-                  {agent.nex === 5 ? (
+                  {isInitialNex ? (
                     <span
                       className="lg-seal font-mono-num"
                       data-tone={
@@ -620,7 +622,7 @@ export function LegadoWizard(props: OrdemWizardStepsProps) {
                 </div>
 
                 <p className="lg-note">
-                  {agent.nex === 5
+                  {isInitialNex
                     ? "Cada +5 consome 1 grau de treinamento (2 + 2 × INT). Até +15 na mesma perícia."
                     : "Inclua os treinamentos concedidos pela trilha."}
                 </p>

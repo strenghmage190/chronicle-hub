@@ -435,7 +435,7 @@
 }
 
 /* Camada de selo elemental + desgaste (suave para não prejudicar leitura) */
-.ordem-lab[data-edition-study="arquivo"] .ol-sheet::after {
+.ordem-lab[data-edition-study="arquivo"] .ol-desk .ol-sheet::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -449,10 +449,10 @@
   opacity: 0.14;
   mask-image: none;
 }
-.ordem-lab[data-edition-study="arquivo"][data-element="Morte"][data-paper="slate"] .ol-sheet::after {
+.ordem-lab[data-edition-study="arquivo"][data-element="Morte"][data-paper="slate"] .ol-desk .ol-sheet::after {
   filter: none;
 }
-.ordem-lab[data-edition-study="arquivo"][data-element=""]:not([data-scar="true"]) .ol-sheet::after {
+.ordem-lab[data-edition-study="arquivo"][data-element=""]:not([data-scar="true"]) .ol-desk .ol-sheet::after {
   background: linear-gradient(225deg, var(--arq-crease) 0 18px, transparent 18.5px);
   opacity: 0.9;
 }

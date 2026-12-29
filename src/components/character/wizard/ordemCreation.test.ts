@@ -107,6 +107,25 @@ it("quickAgent gera rascunhos prontos e válidos para Vigília e Legado", () => 
   expect(Object.values(legadoResult.limits).every(n => n > 0)).toBe(true);
 });
 
+it("Legado aceita NEX 0% com origem Zero de NEX e calcula recursos iniciais", () => {
+  const draft = newAgent("legado");
+  Object.assign(draft, {
+    name: "Caio",
+    origin: "Zero de NEX",
+    trail: "Perseverante",
+    nex: 0,
+    values: { agi: 1, for: 2, int: 2, pre: 2, vig: 2, Luta: 5, Vontade: 5, Atletismo: 5, Percepção: 5, Ocultismo: 5, Reflexos: 5 },
+  });
+  const result = prepareAgent("legado", draft);
+  expect(result.errors).toEqual({
+    identity: [],
+    attributes: [],
+    skills: [],
+    resources: [],
+  });
+  expect(result.limits).toEqual({ pv: 14, san: 15, pe: 6 });
+});
+
 it("quickArquivoPreset gera ficha Arquivo válida para jogador comum em modo rápido", () => {
   const preset = quickArquivoPreset();
   const originSkills = ORDEM_ORIGIN_DETAILS[preset.origem]?.skills ?? [];

@@ -859,9 +859,18 @@ function SessionWorkspace() {
         {!planner && <DueScenes onOpen={() => setPlanner(true)}/>}
         {openTrayAction}
         <ShieldActions>{masterActions}</ShieldActions>
-        <button aria-label={dark ? "Papel manila" : "Ardósia"} onClick={() => toggle("dark")}>
-          {dark ? <Sun size={18}/> : <Moon size={18}/>}
-        </button>
+        {edition !== "vigilia" && (
+          <button
+            aria-label={
+              edition === "legado"
+                ? dark ? "Cópia xerox" : "Carvão industrial"
+                : dark ? "Papel manila" : "Ardósia"
+            }
+            onClick={() => toggle("dark")}
+          >
+            {dark ? <Sun size={18}/> : <Moon size={18}/>}
+          </button>
+        )}
         <button aria-label="Modo foco" aria-pressed={focus} onClick={() => toggle("focus")}><Focus size={18}/></button>
         <button title={panelOpen ? "Recolher painel" : "Abrir rolagens, bilhetes, gerador e regras"} aria-label={panelOpen ? "Recolher painel" : "Abrir painel"} aria-expanded={panelOpen} ref={deskLayout.trigger} onClick={deskLayout.togglePanel}>
           {panelOpen ? <PanelRightClose size={18}/> : <PanelRightOpen size={18}/>}

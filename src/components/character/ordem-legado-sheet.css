@@ -584,6 +584,16 @@
     outline: none;
     box-shadow: inset 0 0 0 2px var(--accent);
   }
+  & :is(
+    .ordem-live-tabs button[aria-pressed="true"],
+    .op-nav button[aria-pressed="true"],
+    .ol-actions .ol-primary,
+    .oc-panel article .oc-fire,
+    .osh-tabs button[aria-pressed="true"],
+    .osh-action
+  ):focus-visible {
+    box-shadow: inset 0 0 0 2px #11100c;
+  }
   &[data-paper="manila"] :is(button, select, input, textarea, summary, a):focus-visible {
     box-shadow: inset 0 0 0 2px #11100c;
   }

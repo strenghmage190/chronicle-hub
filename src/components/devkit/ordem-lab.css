@@ -236,8 +236,7 @@
   white-space: nowrap;
 }
 .ordem-lab[data-edition-study="arquivo"] { --stroke: url("/images/ordem/papers/lab-stamp.webp"); --paint: #a11c1e; }
-.ordem-lab[data-edition-study="legado"] { --stroke: url("/images/ordem/papers/lab-marker.webp"); --paint: #dfb215; }
-.ordem-lab:is([data-edition-study="arquivo"], [data-edition-study="legado"]) .ol-primary {
+.ordem-lab[data-edition-study="arquivo"] .ol-primary {
   position: relative;
   isolation: isolate;
   color: white;
@@ -245,6 +244,16 @@
   border: none;
   padding-inline: 24px;
   box-shadow: none;
+}
+.ordem-lab[data-edition-study="legado"] .ol-primary {
+  position: relative;
+  isolation: isolate;
+  color: #11100c;
+  background: #ffcf42;
+  border: 0;
+  padding-inline: 18px;
+  box-shadow: none;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
 }
 .ordem-lab .ol-actions .ol-primary::before {
   content: "";
@@ -254,8 +263,9 @@
   pointer-events: none;
   background: var(--stroke, none) center / 100% 100% no-repeat;
 }
-.ordem-lab[data-edition-study="legado"] .ol-actions button.ol-primary { color: #111; box-shadow: none; }
-.ordem-lab[data-edition-study="legado"] .ol-primary::before { filter: brightness(1.22); }
+.ordem-lab[data-edition-study="legado"] .ol-actions button.ol-primary { color: #11100c; box-shadow: none; }
+.ordem-lab[data-edition-study="legado"] .ol-actions button.ol-primary:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #11100c; }
+.ordem-lab[data-edition-study="legado"] .ol-actions .ol-primary::before { display: none; content: none; }
 .ordem-lab .ol-sheet button:is(:hover,:focus-visible):enabled { text-decoration: underline; text-underline-offset: 4px; }
 .ordem-lab .ol-sheet button:active:enabled { transform: translateY(2px); }
 .ol-read { position: relative; overflow: hidden; }
@@ -319,17 +329,16 @@
   box-shadow: inset 0 0 0 3px var(--stock), inset 0 0 0 4px var(--line);
 }
 .ordem-lab[data-edition-study="legado"] .ol-file strong {
-  background: #ffd04b;
-  color: #111;
+  background: #ffcf42;
+  color: #11100c;
   border: none;
-  transform: rotate(3deg);
+  transform: none;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
 }
 .ordem-lab[data-edition-study="legado"] .ol-sheet :is(h4,h2) {
   text-transform: uppercase;
-  text-decoration: underline #dd9e12 4px;
-  text-underline-offset: 4px;
 }
-.ordem-lab[data-edition-study="legado"] .ol-actions button { box-shadow: 3px 3px #cc9616; }
+.ordem-lab[data-edition-study="legado"] .ol-actions button { box-shadow: none; }
 [data-fx="off"] :is(.ol-sheet, .ol-file, .ol-sheet .rpg-modal-head)::before,
 [data-fx="off"] .ol-sheet::after { display: none; }
 [data-fx="off"] .ol-desk { background-image: none; }

@@ -650,6 +650,88 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
     radial-gradient(ellipse 50% 35% at 90% 15%, rgba(200, 29, 37, 0.08), transparent 65%);
 }
 
+[data-campaign-shell][data-system="ordem"][data-ordem-edition="arquivo"] {
+  --bg-base: #13110e;
+  --bg-base-rgb: 19, 17, 14;
+  --bg-surface: #1c1814;
+  --bg-surface-elevated: #27211b;
+  --bg-sidebar: rgba(18, 15, 12, 0.96);
+  --accent: #e0655c;
+  --accent-hover: #f07b72;
+  --accent-foreground: #240908;
+  --accent-soft: rgba(224, 101, 92, 0.18);
+  --accent-muted: #f0c9b0;
+  --border: rgba(212, 184, 134, 0.16);
+  --border-strong: rgba(188, 152, 102, 0.44);
+  --radius-card: 2px;
+  --radius-control: 2px;
+  --hub-bg: #13110e;
+  --hub-surface: #1c1814;
+  --hub-border: rgba(188, 152, 102, 0.38);
+  --hub-accent: #8a211b;
+  --hub-accent-2: #d4b886;
+  --bg-pattern:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(138, 33, 27, 0.16), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 90% 15%, rgba(188, 152, 102, 0.1), transparent 65%);
+}
+
+[data-campaign-shell][data-system="ordem"][data-ordem-edition="vigilia"] {
+  --bg-base: #070707;
+  --bg-base-rgb: 7, 7, 7;
+  --bg-surface: #0e0b08;
+  --bg-surface-elevated: #17120c;
+  --bg-sidebar: rgba(9, 8, 6, 0.97);
+  --accent: #ba8845;
+  --accent-hover: #e1ae64;
+  --accent-foreground: #110e09;
+  --accent-soft: rgba(186, 136, 69, 0.18);
+  --accent-muted: #f1c27e;
+  --border: rgba(186, 136, 69, 0.22);
+  --border-strong: rgba(186, 136, 69, 0.52);
+  --text-primary: #f3e6cf;
+  --text-secondary: #cabba0;
+  --radius-card: 0px;
+  --radius-control: 0px;
+  --hub-bg: #070707;
+  --hub-surface: #0e0b08;
+  --hub-border: rgba(186, 136, 69, 0.45);
+  --hub-accent: #ba8845;
+  --hub-accent-2: #e1ae64;
+  --bg-pattern:
+    radial-gradient(ellipse 70% 40% at 50% -10%, rgba(186, 136, 69, 0.14), transparent 70%);
+}
+
+[data-campaign-shell][data-system="ordem"][data-ordem-edition="legado"] {
+  --bg-base: #0b0c0f;
+  --bg-base-rgb: 11, 12, 15;
+  --bg-surface: #121419;
+  --bg-surface-elevated: #1a1d24;
+  --bg-sidebar: rgba(10, 11, 14, 0.97);
+  --accent: #ffcf42;
+  --accent-hover: #e5b226;
+  --accent-foreground: #11100c;
+  --accent-soft: rgba(255, 207, 66, 0.16);
+  --accent-muted: #ffe285;
+  --border: rgba(255, 207, 66, 0.18);
+  --border-strong: rgba(255, 207, 66, 0.48);
+  --text-primary: #f4f1ea;
+  --text-secondary: #c2bdb2;
+  --radius-card: 0px;
+  --radius-control: 0px;
+  --hub-bg: #0b0c0f;
+  --hub-surface: #121419;
+  --hub-border: rgba(255, 207, 66, 0.42);
+  --hub-accent: #ffcf42;
+  --hub-accent-2: #d4a116;
+  --bg-pattern:
+    radial-gradient(ellipse 70% 40% at 50% -10%, rgba(255, 207, 66, 0.1), transparent 70%);
+}
+
+[data-fx="off"][data-campaign-shell][data-system="ordem"],
+[data-fx="off"] [data-campaign-shell][data-system="ordem"] {
+  --bg-pattern: none;
+}
+
 [data-system="beyonders"] {
   --hub-bg: #111014;
   --hub-surface: #181620;

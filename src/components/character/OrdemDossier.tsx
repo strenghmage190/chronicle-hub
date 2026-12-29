@@ -532,7 +532,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         [prefix + "meters.effortSpent"]: true,
       },
     })}
-    ritualDt={agent && calcOrdemRitualDt(progressionNex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
+    ritualDt={
+      standard && agent
+        ? calcOrdemRitualDt(progressionNex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])
+        : edition === "legado"
+          ? calcOrdemRitualDt(progressionNex, value("pre")) + bonus(meters.activePowers, ["ritualDt"])
+          : undefined
+    }
     onConjure={(label, receipt, repeat) => {
       const test = receipt.test;
       if (!user || !canEdit || !test) return;

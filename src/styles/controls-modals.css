@@ -142,6 +142,30 @@
     );
     text-transform: uppercase;
   }
+  [data-ordem-edition="arquivo"] .btn-accent {
+    background: #8a211b;
+    color: #fff6e1;
+    border-radius: 2px;
+    clip-path: none;
+  }
+  [data-ordem-edition="vigilia"] .btn-accent {
+    background: #ba8845;
+    color: #110e09;
+    border-radius: 0;
+    clip-path: none;
+    font-family: var(--font-cinzel), Georgia, serif;
+  }
+  [data-ordem-edition="legado"] .btn-accent {
+    background: #ffcf42;
+    color: #11100c;
+    border-radius: 0;
+    font-weight: 800;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  }
+  [data-ordem-edition="legado"] .btn-accent:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #11100c;
+  }
   :is([data-theme="assimilacao-overgrown"], [data-assim-shell]) .btn-accent {
     clip-path: none;
     background-image:
@@ -316,6 +340,30 @@
   box-shadow:
     inset 0 0 0 1px rgba(230, 223, 211, 0.06),
     0 24px 70px #000a;
+}
+[data-ordem-edition="arquivo"] .rpg-modal-frame {
+  border-top-width: 1px;
+  border-color: rgba(188, 152, 102, 0.45);
+  background: linear-gradient(#241d17, #17130f);
+  box-shadow: inset 0 2px 0 #8a211b, 0 24px 70px #000a;
+}
+[data-ordem-edition="vigilia"] .rpg-modal-frame {
+  border-radius: 0;
+  border-top-width: 1px;
+  border-color: #93652e;
+  background: linear-gradient(#14100b, #070707);
+  box-shadow: inset 0 2px 0 #e1ae64, 0 24px 70px #000b;
+}
+[data-ordem-edition="legado"] .rpg-modal-frame {
+  border-radius: 0;
+  border-top-width: 1px;
+  border-color: rgba(255, 207, 66, 0.45);
+  background: linear-gradient(#15181e, #0e1014);
+  box-shadow: inset 0 2px 0 #ffcf42, 0 24px 70px #000b;
+}
+[data-fx="off"] [data-ordem-edition] .rpg-modal-frame,
+[data-fx="off"][data-ordem-edition] .rpg-modal-frame {
+  background-image: none;
 }
 [data-system="ordem"] .rpg-modal-head {
   border-bottom: 1px dashed var(--border-strong);

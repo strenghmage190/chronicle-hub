@@ -130,7 +130,9 @@
 }
 [data-edition-study="vigilia"] .om-controls button { border-radius: 18px 2px; border: 3px double var(--line); }
 [data-edition-study="vigilia"] .om-track { border-block: 3px double var(--line); }
-[data-edition-study="legado"] .om-controls button { box-shadow: 2px 2px #ce9512; }
+[data-edition-study="legado"] .om-controls button { box-shadow: none; border: 1px solid var(--line-strong); border-radius: 0; clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px); }
+[data-edition-study="legado"] .om-controls button:focus-visible,
+[data-edition-study="legado"] .om-main button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--stamp); }
 [data-edition-study="legado"] .om-label label { text-transform: uppercase; font-size: 13px; }
 .ordem-lab:not([data-fx="off"]) .om-panel::after {
   opacity: calc(var(--wear) * .38);
@@ -257,11 +259,11 @@
   font: 800 15px var(--heading);
 }
 [data-edition-study="legado"] .om-main .om-label svg { color: var(--signal); }
-[data-edition-study="legado"] .om-main button { border-radius: 0; box-shadow: 2px 2px #dfad16; }
+[data-edition-study="legado"] .om-main button { border-radius: 0; box-shadow: none; border: 1px solid var(--line-strong); clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px); }
 [data-edition-study="legado"] .om-main .om-track {
   mask: none;
-  clip-path: polygon(0 8%, 23% 3%, 26% 7%, 68% 0, 85% 5%, 100% 2%, 99% 88%, 76% 96%, 72% 91%, 32% 100%, 1% 94%);
-  transform: rotate(-1deg);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  transform: none;
 }
 [data-edition-study="legado"] .om-main [data-track="pe"] .om-track::after {
   background: repeating-linear-gradient(108deg,transparent 0 4.6%, var(--stock) 4.6% 5.55556%);
