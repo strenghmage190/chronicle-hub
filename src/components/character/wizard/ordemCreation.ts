@@ -163,8 +163,8 @@ export function quickArquivoPreset(): {
   attributes: Record<OrdemAttributeKey, number>;
   manualSkills: OrdemSkillName[];
 } {
-  const firstOrigin = ORDEM_ORIGIN_DETAILS[0];
-  const originSet = new Set<string>(firstOrigin?.skills ?? []);
+  const origem = "Acadêmico";
+  const originSet = new Set<string>(ORDEM_ORIGIN_DETAILS[origem]?.skills ?? []);
   const classe: OrdemClass = "Especialista";
   const attributes: Record<OrdemAttributeKey, number> = {
     agi: 2,
@@ -191,7 +191,7 @@ export function quickArquivoPreset(): {
   }
   const manualSkills = [...picked].slice(0, totalNonOriginTarget);
   return {
-    origem: firstOrigin?.name ?? "Acadêmico",
+    origem,
     classe,
     nex: 5,
     patente: "Recruta",

@@ -109,7 +109,7 @@ it("quickAgent gera rascunhos prontos e válidos para Vigília e Legado", () => 
 
 it("quickArquivoPreset gera ficha Arquivo válida para jogador comum em modo rápido", () => {
   const preset = quickArquivoPreset();
-  const originSkills = ORDEM_ORIGIN_DETAILS.find((o) => o.name === preset.origem)?.skills ?? [];
+  const originSkills = ORDEM_ORIGIN_DETAILS[preset.origem]?.skills ?? [];
   const selectedSkills = [...new Set([...originSkills, ...preset.manualSkills])];
   const result = validateOrdemCreation({
     nex: preset.nex,
