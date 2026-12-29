@@ -15,7 +15,7 @@ async function identify(request: Request): Promise<Identity | null> {
     !(await acceptsApp(request.headers.get("X-Firebase-AppCheck")))
   )
     return null;
-  const idToken = auth.slice(7);
+  const idToken = auth.slice(7).trim();
   const uid = await verifyFirebaseIdToken(idToken);
   if (!uid) return null;
   const res = await fetch(
@@ -64,21 +64,48 @@ export async function POST(req: Request) {
       !process.env.DESKTOP_FIREBASE_CLIENT_EMAIL
     )
       return response({}, 503);
-    if (!req.headers.get("content-type")?.startsWith("application/json"))
+    if (
+      !req.headers
+        .get("content-type")
+        ?.toLowerCase()
+        .startsWith("application/json")
+    )
       return response({}, 415);
     const reader = req.body?.getReader();
     if (!reader) return response({}, 400);
+    const decoder = new TextDecoder();
+    let bytes = 0;
     let text = "";
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      if (text.length + value.length > 512) {
+      bytes += value.length;
+      if (bytes > 512) {
         await reader.cancel();
         return response({}, 413);
       }
-      text += new TextDecoder().decode(value);
+      text += decoder.decode(value, { stream: true });
     }
-    const result = await grant(JSON.parse(text), () => identify(req), issue);
+    text += decoder.decode();
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return response({}, 400);
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      return response({}, 400);
+    const clientIp =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip")?.trim() ||
+      "shared";
+    const result = await grant(
+      parsed as Record<string, unknown>,
+      () => identify(req),
+      issue,
+      undefined,
+      clientIp,
+    );
     return result ? response(result, 200) : response({}, 403);
   } catch {
     return response({}, 503);

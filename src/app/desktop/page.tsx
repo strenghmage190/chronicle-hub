@@ -92,7 +92,7 @@ export default function DesktopAuthorization() {
   }
   return (
     <main className="min-h-screen grid place-items-center p-5">
-      <section className="grid min-w-0 gap-5 w-full max-w-md p-6 rounded-[var(--radius-card)] bg-[var(--bg-panel)] text-[var(--text-primary)]">
+      <section className="grid min-w-0 gap-5 w-full max-w-md p-6 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
         <div className="text-sm font-semibold">Chronicle Hub</div>
         <h1 className="font-display text-2xl">Conectar ao Chronicle Desktop</h1>
         {loading || request === undefined ? (

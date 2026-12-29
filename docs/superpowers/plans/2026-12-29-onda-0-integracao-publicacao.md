@@ -20,11 +20,10 @@
 
 ## Review Focus
 
-- Campanha antiga gravada apenas em `mapZones` e campanha atual gravada em `mapTerritories`: exportação privada deve preservar ambas sem duplicar IDs e exportação compartilhada deve excluir zonas/marcadores privados da Névoa (coberto na Task 1).
-- Conflitos de CSS/layout ao mesclar `codex/v5-compacta` com `codex/controles-grade-hex` e `codex/assim-cinco-ajustes`: validar `designGuard.test.ts` e `npm run test:visual` após o lote (coberto na Task 3).
-- Quebra de import/tipo entre `codex/chronicle-svg` e os demais sistemas no `/devkit` e no `CampaignShell`: validar `npm run verify` e `npm run build` no lote 1 (coberto na Task 2).
-- Índices `gmLetters` e `playerWhispers` ainda não prontos no Firestore antes do push da `main`: publicar `firestore.rules` e `firestore.indexes.json` e aguardar estado ativo antes de liberar em produção (coberto na Task 5).
-- Regressão em regras de permissão após mesclar worktrees: executar suíte do emulador local do Firestore antes do deploy (coberto nas Tasks 3 e 5).
+- Campanha antiga gravada apenas em `mapZones` e campanha atual gravada em `mapTerritories`: backup privado deve preservar ambas sem duplicar IDs e `sharedChronicle` deve continuar omitindo territórios/zonas pela política da Névoa de Guerra (coberto na Task 1).
+- Integração de `codex/desktop-auth` sem quebrar segurança de token/PKCE, validação de entrada ou rotas `/desktop` e `/api/desktop`: validar `desktopGrant.test.ts`, `npm run verify` e `npm run build` (coberto na Task 2).
+- Não reverter evolução da `main` mesclando os 5 worktrees antigos já superados (`v5-compacta`, `controles-grade-hex`, `assim-cinco-ajustes`, `chronicle-svg`, `beyonders-poderes-local`) e manter `codex/etmos-npcs` reservado para checagem na Onda 2.
+- Índices `gmLetters` e `playerWhispers` ainda não prontos no Firestore antes do push da `main`: publicar `firestore.rules` e `firestore.indexes.json` mediante confirmação do usuário (coberto na Task 3).
 
 ---
 

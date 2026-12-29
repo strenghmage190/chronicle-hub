@@ -33,7 +33,9 @@ export async function grant(
   identify: () => Promise<Identity | null>,
   issue: (account: Identity) => Promise<Record<string, string>>,
   store: Command = redis,
+  exchangeKey = "shared",
 ) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const { challenge, code, verifier } = body;
   if (
     typeof challenge === "string" &&
@@ -69,6 +71,16 @@ export async function grant(
     !token.test(verifier) ||
     Object.keys(body).length !== 2
   )
+    return null;
+  const exchangeLimit =
+    namespace +
+    "exchange:" +
+    digest(exchangeKey || "shared") +
+    ":" +
+    Math.floor(Date.now() / 60000);
+  const exchangeAttempts = await store("INCR", exchangeLimit);
+  if (exchangeAttempts === 1) await store("EXPIRE", exchangeLimit, 120);
+  if (typeof exchangeAttempts !== "number" || exchangeAttempts > 20)
     return null;
   // GETDEL vincula a autorização ao verificador do próprio Desktop em uma operação.
   const raw = await store(

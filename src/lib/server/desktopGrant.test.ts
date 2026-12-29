@@ -35,3 +35,17 @@ it("exige conta, verificador original e uso único", async () => {
   expect(await grant({ code, verifier }, identify, issue, store)).toBeNull();
   expect(issue).toHaveBeenCalledTimes(1);
 });
+
+it("rejeita payload nulo/array e limita tentativas de troca por cota", async () => {
+  const issue = vi.fn(async ({ uid }: { uid: string }) => ({ uid }));
+  const identify = async () => ({ uid: "mestre" });
+  const noopStore = async () => null;
+  expect(await grant(null as unknown as Record<string, unknown>, identify, issue, noopStore)).toBeNull();
+  expect(await grant([] as unknown as Record<string, unknown>, identify, issue, noopStore)).toBeNull();
+
+  const verifier = randomBytes(32).toString("base64url");
+  const code = randomBytes(32).toString("base64url");
+  const overQuotaStore = async (op: string | number) => (op === "INCR" ? 21 : "unused");
+  expect(await grant({ code, verifier }, identify, issue, overQuotaStore, "1.2.3.4")).toBeNull();
+  expect(issue).not.toHaveBeenCalled();
+});
