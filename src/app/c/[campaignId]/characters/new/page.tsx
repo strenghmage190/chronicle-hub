@@ -10,6 +10,7 @@ import {
   OrdemWizard,
   supportsCreationPage,
   VampireWizard,
+  V20Wizard,
 } from "@/components/character/CharacterCreationWizard";
 import { creationDraftKey } from "@/components/character/wizard/useRitualDraft";
 import { SectionLoading } from "@/components/layout/SectionLoading";
@@ -52,6 +53,18 @@ export default function NewCharacterPage() {
             system={system}
             onClose={back}
             onCreated={(id, awakened) => router.replace(list + "/" + id + (awakened ? "?despertar=1" : ""))}
+          />
+        ) : system === "vtm_v20" ? (
+          <V20Wizard
+            open
+            presentation="page"
+            initialMode={fast ? "quick" : "guided"}
+            campaign={campaign}
+            userId={member.uid}
+            defaultPlayerName={member.displayName}
+            isStoryteller={isStoryteller}
+            onClose={back}
+            onCreated={(id) => router.replace(list + "/" + id)}
           />
         ) : system === "ordem_paranormal" ? (
           <OrdemWizard

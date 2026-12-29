@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { SheetPrivacy } from "../SheetPrivacy";
 import { CreationDraftStatus } from "./CreationDraftStatus";
 import type { useRitualDraft } from "./useRitualDraft";
+import { getThemeMeta } from "@/lib/systems/catalog";
 import type { CampaignSystem } from "@/lib/systems/types";
 import "../../../../packages/beyonders-sheet/components/pages/ritual-typography.css";
 import "./ritual-studio.css";
@@ -64,8 +65,8 @@ const profiles = {
   vtm_v5: ["Vampiro: A Máscara · V5", "Dossiê da Noite", "crimson-gothic"],
   vtm_v20: [
     "Vampiro: A Máscara · V20",
-    "Registro de linhagem",
-    "victorian-occult",
+    "Códice do Abraço",
+    "emerald-codex",
   ],
   ordem_paranormal: [
     "Ordo Realitas",
@@ -370,7 +371,7 @@ export function WizardShell({
       {!street && <img
         className="studio-landscape"
         alt=""
-        src={backdropUrl || "/images/themes/" + background + ".jpg"}
+        src={backdropUrl || (system === "vtm_v20" ? getThemeMeta(background).defaultBackdrop : "/images/themes/" + background + ".jpg")}
       />}
       <header className="studio-bar">
         <div className="studio-bar-inner">

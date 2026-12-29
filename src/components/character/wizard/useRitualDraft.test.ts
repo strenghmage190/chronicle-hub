@@ -7,12 +7,13 @@ describe("Rascunhos de criação", () => {
       creationDraftKey("generic", "a:b", "c"),
       creationDraftKey("generic", "a", "b:c"),
       creationDraftKey("generic", "a", "c"),
+      creationDraftKey("vtm_v5", "a", "c"),
       creationDraftKey("vtm_v20", "a", "c"),
       creationDraftKey("assimilacao", "a", "c"),
       creationDraftKey("ordem_paranormal", "a", "c"),
       creationDraftKey("beyonders", "a", "c"),
     ]);
-    expect(keys.size).toBe(7);
+    expect(keys.size).toBe(8);
   });
 
   it.each([[0, 5], [1, 8]])("restaura apenas etapas válidas a partir de %i", (first, count) => {

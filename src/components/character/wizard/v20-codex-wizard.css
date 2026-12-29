@@ -1,0 +1,83 @@
+.ritual-studio[data-edition="vtm_v20"] {
+  --bg-base: #06130f;
+  --bg-surface: #0b2019;
+  --bg-surface-elevated: #14382b;
+  --accent: #e2c283;
+  --accent-muted: #c9a66b;
+  --accent-foreground: #06130f;
+  --edition-on-accent: var(--accent-foreground);
+  --border: rgb(201 166 107 / 30%);
+  --border-strong: rgb(226 194 131 / 56%);
+  --text-primary: #f3efe2;
+  --text-secondary: #d5ceb8;
+  --text-muted: #b6c3b7;
+  --radius-control: 2px;
+  background: radial-gradient(ellipse at 30% 10%, #164233, var(--bg-base) 75%);
+
+  & .studio-landscape {
+    opacity: .45;
+  }
+  & .studio-heading {
+    position: relative;
+    border-bottom: 3px double var(--border-strong);
+    padding: 0 3rem .75rem 0;
+  }
+  & .studio-heading::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 2.5rem;
+    height: 3.75rem;
+    background: var(--accent);
+    mask: url("/images/wod/logos/vtm-ankh-white.webp") center / contain no-repeat;
+  }
+  & .studio-card {
+    border: 3px double var(--border-strong);
+    background: linear-gradient(115deg, var(--bg-surface-elevated), var(--bg-base) 55%, var(--bg-surface));
+  }
+  & .studio-controls { flex-wrap: wrap; }
+  & .studio-draft:empty { display: none; }
+  & .studio-main .input-dark { min-height: 44px; border-radius: var(--radius-control); }
+  & .studio-main button:not(.dot-rating button) { min-height: 44px; }
+  & .studio-main .dot-rating { gap: 0; }
+  & .dot-rating button {
+    position: relative;
+    margin: 0 14px;
+  }
+  & .dot-rating button::after {
+    content: "";
+    position: absolute;
+    inset: -15px;
+  }
+  & .dot-rating { min-height: 44px; }
+  & .studio-main [aria-pressed="true"]:not(.dot-rating button) {
+    border-color: var(--accent);
+    box-shadow: inset 3px 0 var(--accent);
+  }
+  & :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+.v20-identity, .v20-lineages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .85rem;
+}
+.v20-identity label {
+  display: grid;
+  gap: .3rem;
+  min-width: 0;
+}
+.v20-lineages { gap: .4rem 1rem; }
+.v20-lineages button {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem;
+  border-block: 1px solid var(--border);
+  text-align: left;
+  color: var(--accent);
+  background: var(--bg-surface);
+}
+.v20-lineages button:is(:hover, [aria-pressed="true"]) { background: var(--bg-surface-elevated); }
+.v20-lineages span { flex: 1; overflow-wrap: anywhere; }
+.v20-lineages small { display: block; color: var(--text-secondary); }

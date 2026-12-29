@@ -9,6 +9,7 @@ import type { Campaign } from "@/lib/v5/types";
 import type { WizardMode } from "./wizard/WizardShell";
 
 const vampire = () => import("./wizard/VampireWizardSteps").then(m => ({ default: m.VampireWizardSteps }));
+const v20 = () => import("./wizard/V20WizardSteps").then(m => ({ default: m.V20WizardSteps }));
 const ordem = () => import("./wizard/OrdemWizardSteps").then(m => ({ default: m.OrdemWizardSteps }));
 const assimilacao = () => import("./wizard/AssimilacaoWizardSteps").then(m => ({ default: m.AssimilacaoWizardSteps }));
 const etmos = () => import("./etmos/Wizard");
@@ -18,6 +19,7 @@ const beyonders = () => import("../../../packages/beyonders-sheet/wizard").then(
 
 export const VampireWizard = lazy(vampire);
 export const BeyondersWizard = lazy(beyonders);
+export const V20Wizard = lazy(v20);
 export const OrdemWizard = lazy(ordem);
 export const AssimilacaoWizard = lazy(assimilacao);
 const GenericWizard = lazy(generic);
@@ -25,6 +27,7 @@ const GenericWizard = lazy(generic);
 export function supportsCreationPage(system: CampaignSystem): boolean {
   return (
     system === "vtm_v5" ||
+    system === "vtm_v20" ||
     system === "beyonders" ||
     system === "ordem_paranormal" ||
     system === "assimilacao" ||
@@ -42,7 +45,7 @@ export function useCreationButton(campaign: Campaign, openDialog: () => void) {
   function prepare() {
     if (page) router.prefetch(url);
     const load = {
-      vtm_v5: vampire, vtm_v20: vampire, ordem_paranormal: ordem,
+      vtm_v5: vampire, vtm_v20: v20, ordem_paranormal: ordem,
       assimilacao, generic, beyonders, etmos,
     }[system];
     void load().catch(() => {});
@@ -85,7 +88,8 @@ export function CharacterCreationWizard(props: CharacterCreationWizardProps) {
     }>
       {system === "etmos" ? <EtmosWizard {...props} /> : system === "assimilacao" ? <AssimilacaoWizard {...props} /> :
         system === "ordem_paranormal" ? <OrdemWizard {...props} /> :
-        system === "vtm_v5" || system === "vtm_v20" ? <VampireWizard {...props} system={system} /> :
+        system === "vtm_v20" ? <V20Wizard {...props} /> :
+        system === "vtm_v5" ? <VampireWizard {...props} system={system} /> :
         <GenericWizard {...props} />}
     </Suspense>
   );
