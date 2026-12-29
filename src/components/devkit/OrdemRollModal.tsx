@@ -14,20 +14,28 @@ export const vertices: Record<string, [number, number]> = {
   fis: [120, 24], men: [203, 168], emo: [37, 168],
 };
 
-export function Ritual({ edition, selected, showEmblem }: { edition: Edition; selected?: string; showEmblem?: boolean }) {
+export function Ritual({ edition, selected, showEmblem, attributes }: { edition: Edition; attributes?: boolean; selected?: string; showEmblem?: boolean }) {
   const beta = edition === "vigilia";
   const legacy = edition === "legado";
+  const spiral = beta && attributes;
   return <svg aria-hidden="true" viewBox="0 0 240 240" fill="none" stroke="currentColor">
     <g className="os-rings">
       <circle cx="120" cy="120" r="97" strokeWidth="2" />
       <circle cx="120" cy="120" r="104" strokeDasharray="1 5" strokeWidth="6" />
       <circle cx="120" cy="120" r="86" />
-      <path strokeWidth="1.5" d={beta ? "M120 24 203 168H37Z M120 216 37 72H203Z"
+      {spiral ? ["fis", "men", "emo"].map((key, i) => (
+        <g key={key} transform={`rotate(${120*i} 120 120)`} opacity={!selected || selected === key ? 1 : 0.45}>
+          <path d="M120 24 C203 61 179 149 132 153" strokeWidth={selected === key ? 4 : 1.8} />
+          <path d="M142 45 C193 87 158 139 147 142 M150 40 Q183 66 181 108" />
+          <path d="M120 76 A44 44 0 0 1 163 130" strokeDasharray="1 4" strokeWidth="3" />
+          <path d="M191 79 l-2 -6 6 3 2 6Z" fill="currentColor" />
+        </g>
+      )) : <path strokeWidth="1.5" d={beta ? "M120 24 203 168H37Z M120 216 37 72H203Z"
         : legacy ? "M120 24 211 90 176 198 64 198 29 90Z M29 90 176 198 120 24 64 198 211 90"
-        : "M120 24 176 198 29 90H211L64 198Z"} />
+        : "M120 24 176 198 29 90H211L64 198Z"} />}
       {legacy && <path strokeWidth="3" d="M38 212 85 136 76 142 164 56 151 86 205 14 M35 220 89 142" />}
     </g>
-    {selected && <line x1="120" y1="120" x2={vertices[selected][0]} y2={vertices[selected][1]}
+    {selected && !spiral && <line x1="120" y1="120" x2={vertices[selected][0]} y2={vertices[selected][1]}
       strokeWidth="5" strokeLinecap="round" />}
     <circle cx="120" cy="120" r="35" strokeWidth={selected ? 3 : 1} fill={selected ? "var(--stamp)" : "var(--stock)"} />
     {showEmblem && <g transform="translate(120 120)" strokeWidth="2" strokeLinejoin="round"
