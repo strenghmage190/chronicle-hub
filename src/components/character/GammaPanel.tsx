@@ -1,3 +1,4 @@
+import {actionsLeft, analysisCost, impulseAfter, readiness} from "./gammaProfiles";
 import {
   reportAid,
   generalPower,
@@ -904,6 +905,7 @@ export function GammaTest({
         ...(aid && { mentorAid: null }),
         tempPD,
         impulse: g.impulse - Number(boost),
+        ...((weapon || helping) && actionsLeft(g)>0 && {actionsUsed:g.actionsUsed+1}),
         fear: p === 1 ? 0 : g.fear,
         fearMode: "",
         bonds: g.bonds.map((x) => (x === b ? { ...x, used: true } : x)),
@@ -1229,19 +1231,23 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
     [discard, drop] = useState(-1);
   const role = m.identity.role,
     analysis = role === "Analista";
-  const n = rolls.reduce((sum, v, i) => sum + Math.abs(v - r.rolls[i]), 0);
+  const cost = analysisCost(r.rolls,rolls,r.faces,g.analysis);
+  const n = cost ?? 0;
   const [noClue, missed] = useState(false);
-  const [relevant, markRelevant] = useState(false);
+  const [relevant, markRelevant] = useState(r.attack || !!r.condition);
   const result = finish(r, rolls, discard, relevant);
+  const failure = role==="Executor" && result.outcome.startsWith("Falha");
+  const impulse = impulseAfter(g.impulse,role,result.outcome,relevant);
   const missedClue = r.sources?.includes("Examinar") && clueMissed(result.total, r.clueDT, noClue);
   if (fearState(rolls, r.fear, discard) !== "all") delete result.criticalDie;
   if (n) result.sources = [...(r.sources ?? []), "Análise −" + n];
   function reroll(i: number) {
-    const paid = loss(m.pd, g.tempPD, 2);
+    const paid = readiness(g,m.pd,r.rolls[i]);
+    if (!paid || role !== "Vigilante" || g.receipt?.status==="aceita") return;
     save(
       {
-        readyUsed: true,
-        tempPD: paid.temp,
+        readyUsed: paid.readyUsed,
+        tempPD: paid.tempPD,
         pending: {
           ...r,
           rerolled: true,
@@ -1250,7 +1256,7 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
           rolls: r.rolls.map((v, j) => (i === j ? rollFace(r.faces[i]) : v)),
         },
       },
-      { "meters.pd": paid.current },
+      { "meters.pd": paid.pd },
     );
   }
   return (
@@ -1330,7 +1336,7 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
               ) : null}
             </span>
             {role === "Vigilante" && (
-              <button disabled={v === 1 || g.readyUsed || m.pd + g.tempPD < 2} onClick={() => reroll(i)}>
+              <button disabled={!readiness(g,m.pd,v) || g.receipt?.status==="aceita"} onClick={() => reroll(i)}>
                 Rerrolar · 2 PD
               </button>
             )}
@@ -1367,12 +1373,12 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
               ))}
             </>
           )}
-          <label>
-            <input type="checkbox" checked={relevant} onChange={(e) => markRelevant(e.target.checked)} /> Teste
-            relevante para a história
-          </label>
         </div>
       )}
+      {(failure || r.mentorAid) && <div className="gx-progression">
+        <label><input type="checkbox" checked={relevant} onChange={e=>markRelevant(e.target.checked)}/> Teste relevante para a história</label>
+        {failure && <strong>Ímpeto · {g.impulse} → {impulse} / 3</strong>}
+      </div>}
       {r.clueDT && (
         <p>
           Próxima pista · DT {r.clueDT} · {missedClue ? "Sem informação nova · −1 PD" : "Informação revelada"}
@@ -1394,7 +1400,7 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
       {g.receipt?.status === "aceita" && <p>Resolva a ajuda em Caso antes de publicar.</p>}
       <button
         className="gx-main"
-        disabled={g.receipt?.status === "aceita" || (rolls.length === 4 && discard < 0)}
+        disabled={cost===null || g.receipt?.status === "aceita" || (rolls.length === 4 && discard < 0)}
         onClick={async () => {
           const { fields, patch, summary } = resolveCondition(result, m, g, pdLimit);
           if (r.mentorAid)
@@ -1404,6 +1410,11 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
             patch.tempPD = paid.temp;
             fields["meters.pd"] = paid.current;
             result.consequence = "Sem informação nova · −1 PD";
+          }
+          if (failure) {
+            patch.impulse = impulse;
+            result.claimed = true;
+            if (impulse>g.impulse) result.sources=[...(result.sources??[]),"Ímpeto +1"];
           }
           const final = summary ? { ...result, consequence: summary } : result;
           if (await save({ ...patch, analysis: g.analysis - n, pending: null, last: final }, fields, final))

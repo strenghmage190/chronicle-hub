@@ -82,6 +82,7 @@ export const initial = {
   analysis: 0,
   impulse: 0,
   readyUsed: false,
+  actionsUsed: 0,
   extraAction: false,
   raised: "",
   fear: 0,
@@ -125,6 +126,7 @@ export function advance(g: Gamma, phase: Phase): Gamma {
     round: g.round + 1,
     offer: g.offer?.delivered || g.offer?.steps ? g.offer : null,
     readyUsed: false,
+    actionsUsed: 0,
     extraAction: false,
   };
   if (phase === "rodada") return next;

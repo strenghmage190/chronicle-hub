@@ -1,3 +1,4 @@
+import {analyze} from "./gammaProfiles";
 import { GammaInline } from "./GammaInline";
 import { useState } from "react";
 import { CircleHelp, SlidersHorizontal, Plus, Minus, RotateCcw } from "lucide-react";
@@ -44,7 +45,7 @@ export function GammaProfile() {
   const available = !g.readyUsed && m.pd + g.tempPD >= 2;
   const count = a ? g.analysis : x ? g.impulse : Number(available);
   const title = a ? "Análise" : x ? "Ímpeto" : "Prontidão";
-  const gain = !!g.last?.outcome.startsWith("Falha") && !g.last.claimed;
+  const action = analyze(g);
   const adjust = (n: number) => save(a ? { analysis: n } : { impulse: n });
   const toggle = (s: string) => open(panel === s ? "" : s);
   return (
@@ -103,30 +104,23 @@ export function GammaProfile() {
       <div className="gp-action">
         {a && (
           <button
-            disabled={busy || !!g.pending || count === max}
-            onClick={() => adjust(Math.min(max, count + 2))}
+            disabled={busy || !action}
+            onClick={() => action && save(action)}
           >
-            {count === max ? "Análise completa" : "Analisar (+" + Math.min(2, max - count) + ")"}
+            {count === max ? "Análise completa" : !action && !g.pending ? "Ação já gasta" : "Analisar (+" + Math.min(2, max - count) + ")"}
           </button>
         )}
-        {x && (
-          <button
-            disabled={busy || !!g.pending || (!gain && count < 3)}
-            onClick={() =>
-              count === 3
-                ? toggle("raise")
-                : g.last && save({ impulse: count + 1, last: { ...g.last, relevant: true, claimed: true } })
-            }
-          >
-            {count === 3 ? "Gastar 3 · +1 passo" : "+1 Ímpeto (falha)"}
+        {x && (count === 3 ? (
+          <button disabled={busy || !!g.pending || !!g.raised} onClick={() => toggle("raise")}>
+            {g.raised ? "Atributo elevado" : "Gastar 3 · +1 passo"}
           </button>
-        )}
+        ) : <span>+1 por falha relevante</span>)}
         {v && (
           <span>
             <RotateCcw size={15} /> 2 PD por reação
           </span>
         )}
-        <small>{a ? "1 ação" : x ? (count === 3 ? "3 espaços" : "Após falhar") : "Uma vez por rodada"}</small>
+        <small>{a ? "1 ação" : x ? (count === 3 ? "3 espaços" : "Automático") : "Uma vez por rodada"}</small>
       </div>
       <p>
         {a ? (
@@ -151,9 +145,9 @@ export function GammaProfile() {
       {panel === "info" && (
         <aside>
           {a
-            ? "Acumule até quatro marcadores. Use os controles − e + na rolagem antes de publicar. O saldo expira no fim da cena."
+            ? "Analisar consome uma ação da rodada. Acumule até quatro marcadores. Use os controles − e + na rolagem antes de publicar. O saldo expira no fim da cena."
             : x
-              ? "Cada falha relevante concede um espaço. Marque Ímpeto na preparação do teste para usar o d4. O saldo e o aumento expiram no fim da cena."
+              ? "Ao publicar uma falha, confirme se o teste foi relevante para ganhar um espaço. Marque Ímpeto na preparação do teste para usar o d4. O saldo e o aumento expiram no fim da cena."
               : "Mantenha a nova face mesmo se for menor. Para ajudar outro agente, abra Ajuda entre agentes em Caso."}
         </aside>
       )}
@@ -177,11 +171,11 @@ export function GammaProfile() {
           </button>
         </aside>
       )}
-      {panel === "raise" && count === 3 && (
+      {x && panel === "raise" && count === 3 && !g.raised && (
         <aside>
           <select aria-label="Elevar atributo" value={attr} onChange={(e) => choose(e.target.value)}>
             {Object.entries(attributes).map(([k, l]) => (
-              <option key={k} value={k}>
+              <option key={k} value={k} disabled={(values[k] ?? 4) >= 12}>
                 {l}
               </option>
             ))}

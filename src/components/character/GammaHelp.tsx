@@ -1,3 +1,4 @@
+import {eligibleDie,readiness} from "./gammaProfiles";
 import { mentorCredit, helpSteps, reportAid } from "./gammaVocations";
 import { useGamma, type Sheet } from "./GammaPanel";
 import { useState, useEffect, useRef } from "react";
@@ -5,7 +6,7 @@ import { subscribeCampaignCharacters, subscribeCharacter } from "@/lib/firebase/
 import { safeUuid } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
 import { readOrdemDossier } from "./ordemDossierData";
-import { skills, loss, rollFace, mentorEligible, vocationEffect, type Offer } from "./gamma";
+import { skills, rollFace, mentorEligible, vocationEffect, type Offer } from "./gamma";
 
 // Each actor writes only their own sheet. A transaction checks the other revision on every handoff.
 export function GammaHelp({ sheet }: { sheet: Sheet }) {
@@ -98,11 +99,12 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
     if (o.kind !== "Motivação" && (!other || other.id !== o.test || !other.faces[index])) return;
     const peer = { id: recipient.id, rev: recipient.rev };
     const delivery = { ...o, index, delivered: true };
-    if (o.kind === "Prontidão" && ready && other && other.rolls[index] > 1) {
-      const cost = loss(m.pd, g.tempPD, 2);
+    if (o.kind === "Prontidão" && ready && other) {
+      const cost = readiness(g,m.pd,other.rolls[index]);
+      if (!cost) return;
       save(
-        { offer: { ...delivery, amount: rollFace(other.faces[index]) }, readyUsed: true, tempPD: cost.temp },
-        { "meters.pd": cost.current },
+        { offer: { ...delivery, amount: rollFace(other.faces[index]) }, readyUsed: cost.readyUsed, tempPD: cost.tempPD },
+        { "meters.pd": cost.pd },
         undefined,
         peer,
       );
@@ -123,8 +125,18 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
       );
     }
   }
+  const applied = useRef("");
+  useEffect(()=>{
+    if (!watch || busy || !waiting || !matches || !active.delivered || active.kind!=="Prontidão" || p?.id!==active.test || !source) return;
+    const key = [active.id,source.rev,g.rev].join(":");
+    if (applied.current===key) return;
+    applied.current=key;
+    apply();
+  });
   function apply() {
     if (!source || !matches || !active.delivered || !waiting || !r) return;
+    if(active.kind==="Prontidão" && (!p || p.id!==active.test || r.index!==active.index ||
+       !(p.rolls[r.index]>1) || !Number.isInteger(active.amount) || active.amount<1 || active.amount>p.faces[r.index])) return;
     const receipt = { ...r, status: "aplicada" as const },
       peer = { id: source.id, rev: source.rev };
     const warn = active.kind + " · " + source.name + " · " + active.amount;
@@ -205,6 +217,7 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
                   (!a.test && p))
               )
                 return null;
+              const selected = a.kind==="Prontidão" && p ? eligibleDie(p.rolls,index) : index;
               const respond = (accept: boolean) => {
                 if (accept && a.steps) {
                   const aid = { id: a.id, source: c.id, steps: a.steps, amount: a.amount };
@@ -219,7 +232,7 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
                   );
                 }
                 return save(
-                  { receipt: { id: a.id, source: c.id, index, status: accept ? "aceita" : "recusada" } },
+                  { receipt: { id: a.id, source: c.id, index:selected, status: accept ? "aceita" : "recusada" } },
                   {},
                   undefined,
                   { id: c.id, rev: c.rev },
@@ -228,6 +241,7 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
               return (
                 <article key={a.id}>
                   {c.name} · {a.kind}
+                  {a.kind==="Prontidão" && <p>Ao aceitar, a nova face substituirá a anterior mesmo se for menor.</p>}
                   {a.steps ? (
                     <p>
                       {a.test ? "Teste já rolado" : a.steps + " passo(s) no próximo teste"}
@@ -237,7 +251,7 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
                     a.test &&
                     p && (
                       <select
-                        value={index}
+                        value={selected}
                         aria-label="Dado da ajuda"
                         onChange={(e) => select(+e.target.value)}
                       >
@@ -250,7 +264,7 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
                     )
                   )}
                   <button
-                    disabled={a.kind === "Prontidão" && (!p || !(p.rolls[index] > 1))}
+                    disabled={a.kind === "Prontidão" && (!p || selected<0)}
                     onClick={() => respond(true)}
                   >
                     Aceitar
@@ -263,7 +277,7 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
             <article>
               {o.kind} · {recipient?.name} · {response?.id === o.id ? response.status : "aguardando"}
               {response?.id === o.id && response.status === "aceita" && !o.delivered && (
-                <button onClick={deliver}>
+                <button disabled={o.kind==="Prontidão" && (!ready || !recipient?.g.pending || recipient.g.pending.id!==o.test || !(recipient.g.pending.rolls[response.index]>1))} onClick={deliver}>
                   Confirmar {o.kind}
                   {o.kind === "Prontidão" ? " · 2 PD" : ""}
                 </button>
@@ -296,7 +310,7 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
               </select>
               {recipient && (
                 <>
-                  {ready && recipient.g.pending && (
+                  {ready && recipient.g.pending && recipient.g.pending.rolls.some(v=>v>1) && (
                     <button onClick={() => offer("Prontidão")}>Oferecer Prontidão</button>
                   )}
                   {canAid &&

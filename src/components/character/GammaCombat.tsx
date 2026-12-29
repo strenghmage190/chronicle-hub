@@ -1,3 +1,4 @@
+import {actionsLeft} from "./gammaProfiles";
 import { Dices, Flag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { advance, skills } from "./gamma";
@@ -18,7 +19,7 @@ export function GammaCombat() {
   const { g, save, busy, scene, value } = useGamma()!;
   const [resume, setResume] = useState(false);
   const [phase, select] = useState("Geral");
-  const [spent, mark] = useState(false);
+  const remaining = actionsLeft(g);
   const [action, choose] = useState<Action>();
   const [test, setTest] = useState<Check>();
   function roll(check: Check) {
@@ -32,7 +33,6 @@ export function GammaCombat() {
   const [aim, target] = useState({ round: 0, name: "" });
   useEffect(() => {
     select("Geral");
-    mark(false);
     choose(undefined);
   }, [g.round]);
   const [helpSkill, setHelpSkill] = useState("");
@@ -44,8 +44,8 @@ export function GammaCombat() {
         <strong>
           <small>Cena {g.scene}</small>Rodada {g.round}
         </strong>
-        <button title="Marcador local desta rodada" aria-pressed={spent} onClick={() => mark(!spent)}>
-          Ação · {spent ? "Gasta" : "Disponível"}
+        <button title={remaining ? "Marcar uma ação como gasta" : "Restaurar uma ação"} disabled={busy} aria-pressed={!remaining} onClick={() => save({actionsUsed: g.actionsUsed + (remaining ? 1 : -1)})}>
+          Ação · {remaining === 2 ? "2 disponíveis" : remaining ? "Disponível" : "Gasta"}
         </button>
         <button
           disabled={blocked}
