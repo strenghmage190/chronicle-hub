@@ -195,6 +195,30 @@ export interface BeyondersOrgData {
   meetingLogs: BeyondersMeetingLog[];
 }
 
+export interface EtmosSanctuaryPortal {
+  id: string;
+  name: string;
+  destination: string;
+  condition: string;
+}
+
+export interface EtmosSanctuaryCharm {
+  id: string;
+  name: string;
+  effect: string;
+  active: boolean;
+}
+
+export interface EtmosSanctuaryData {
+  sanctuaryRank: string;
+  sanctuaryWorld: string;
+  resources: GroupResourceBar[];
+  inventory: GroupInventoryItem[];
+  contactsAndLeads: string;
+  portals: EtmosSanctuaryPortal[];
+  localCharms: EtmosSanctuaryCharm[];
+}
+
 export interface TeamGroupData {
   rankOrTier: string;
   resources: GroupResourceBar[];
@@ -207,6 +231,10 @@ export interface TeamGroupData {
   tarotSeats?: BeyondersTarotSeat[];
   sealedArtifacts?: BeyondersSealedArtifact[];
   meetingLogs?: BeyondersMeetingLog[];
+  sanctuaryRank?: string;
+  sanctuaryWorld?: string;
+  portals?: EtmosSanctuaryPortal[];
+  localCharms?: EtmosSanctuaryCharm[];
 }
 
 export interface GroupSheetData {
@@ -1094,6 +1122,28 @@ export function normalizeGroupSheet(
             })),
           }
         : {}),
+      ...(typeof rawTeam.sanctuaryRank === "string" ? { sanctuaryRank: rawTeam.sanctuaryRank } : {}),
+      ...(typeof rawTeam.sanctuaryWorld === "string" ? { sanctuaryWorld: rawTeam.sanctuaryWorld } : {}),
+      ...(Array.isArray(rawTeam.portals)
+        ? {
+            portals: rawTeam.portals.map((portal) => ({
+              id: String(portal.id ?? ""),
+              name: String(portal.name ?? ""),
+              destination: typeof portal.destination === "string" ? portal.destination : "",
+              condition: typeof portal.condition === "string" ? portal.condition : "",
+            })),
+          }
+        : {}),
+      ...(Array.isArray(rawTeam.localCharms)
+        ? {
+            localCharms: rawTeam.localCharms.map((charm) => ({
+              id: String(charm.id ?? ""),
+              name: String(charm.name ?? ""),
+              effect: typeof charm.effect === "string" ? charm.effect : "",
+              active: Boolean(charm.active),
+            })),
+          }
+        : {}),
     },
     updatedAt: raw.updatedAt,
     updatedBy: typeof raw.updatedBy === "string" ? raw.updatedBy : undefined,
@@ -1132,5 +1182,24 @@ export function normalizeBeyondersGroupData(sheet: GroupSheetData): BeyondersOrg
     meetingLogs: Array.isArray(t.meetingLogs)
       ? t.meetingLogs.map((log) => ({ ...log }))
       : [],
+  };
+}
+
+export function normalizeEtmosGroupData(sheet: GroupSheetData): EtmosSanctuaryData {
+  const t = sheet.team;
+  return {
+    sanctuaryRank:
+      typeof t.sanctuaryRank === "string" && t.sanctuaryRank.trim()
+        ? t.sanctuaryRank
+        : t.rankOrTier || "Escola de Bairro",
+    sanctuaryWorld:
+      typeof t.sanctuaryWorld === "string" && t.sanctuaryWorld.trim()
+        ? t.sanctuaryWorld
+        : "Fronteira",
+    resources: t.resources.map((r) => ({ ...r })),
+    inventory: t.inventory.map((item) => ({ ...item })),
+    contactsAndLeads: t.contactsAndLeads ?? "",
+    portals: Array.isArray(t.portals) ? t.portals.map((p) => ({ ...p })) : [],
+    localCharms: Array.isArray(t.localCharms) ? t.localCharms.map((c) => ({ ...c })) : [],
   };
 }

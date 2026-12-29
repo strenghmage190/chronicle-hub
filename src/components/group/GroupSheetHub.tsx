@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { AssimilacaoGroupSheet } from "@/components/group/AssimilacaoGroupSheet";
 import { BeyondersGroupSheet } from "@/components/group/BeyondersGroupSheet";
+import { EtmosGroupSheet } from "@/components/group/EtmosGroupSheet";
 import { OrdemGroupSheet } from "@/components/group/OrdemGroupSheet";
 import { TeamGroupSheet } from "@/components/group/TeamGroupSheet";
 import { VampireGroupSheet } from "@/components/group/VampireGroupSheet";
@@ -563,7 +564,20 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
         />
       )}
 
-      {(system === "generic" || system === "etmos") && (
+      {system === "etmos" && (
+        <EtmosGroupSheet
+          proezas={campaign.etmosProezas}
+          sheet={activeSheet}
+          draft={draft}
+          setDraft={setDraft}
+          editMode={editMode}
+          canEdit={canEdit}
+          characters={members}
+          onAdjustResource={handleResourceStep}
+        />
+      )}
+
+      {system === "generic" && (
         <TeamGroupSheet proezas={campaign.etmosProezas}
           system={system}
           sheet={activeSheet}

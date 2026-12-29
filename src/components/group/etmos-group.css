@@ -1,0 +1,173 @@
+/* Santuário — Etmos
+   Estética lambe-lambe / cordel / estêncil de rua: asfalto anil, tinta de ipê e urucum. */
+
+.etmos-group-root {
+  --et-ink-bg: var(--street-ink, #100f1c);
+  --et-panel: var(--street-panel, #1a162b);
+  --et-paper: var(--street-paper, #f6e5be);
+  --et-sun: var(--street-sun, #f2b830);
+  --et-mint: var(--street-mint, #7ef0c2);
+  --et-urucum: #d4412a;
+  color: var(--et-paper);
+}
+
+.etmos-group-banner,
+.etmos-group-panel {
+  position: relative;
+  border: 2px solid var(--et-paper);
+  border-radius: 0;
+  background-color: var(--et-panel);
+  box-shadow: inset 0 3px 0 var(--et-sun), 4px 4px #090918;
+  overflow-wrap: anywhere;
+}
+
+.etmos-group-banner {
+  padding: 1.15rem 1.35rem;
+  background-image: linear-gradient(112deg, #161c2e 45%, #2b1d3d 100%);
+}
+
+.etmos-group-title,
+.etmos-group-heading {
+  font-family: var(--street-title, var(--font-space-grotesk), system-ui, sans-serif);
+  color: var(--et-paper);
+}
+
+.etmos-group-stamp {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--et-mint);
+  color: #100f1c;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-1.5deg);
+}
+
+.etmos-group-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--et-sun);
+  background: var(--et-ink-bg);
+  color: var(--et-sun);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.etmos-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  border-left: 4px solid var(--et-urucum);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.etmos-group-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(246, 229, 190, 0.35);
+  border-left: 3px solid var(--et-mint);
+  background: var(--et-ink-bg);
+  overflow-wrap: anywhere;
+}
+
+.etmos-group-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: var(--et-paper);
+  color: #151124;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.etmos-group-tag[data-active="true"] {
+  background: var(--et-sun);
+  color: #151124;
+}
+
+.etmos-group-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgba(246, 229, 190, 0.42);
+  border-left: 4px solid var(--et-sun);
+  border-radius: 0;
+  background: var(--et-ink-bg);
+  color: var(--et-paper);
+  font-size: 0.875rem;
+  color-scheme: dark;
+}
+
+.etmos-group-input::placeholder {
+  color: #c8c9da;
+  opacity: 0.82;
+}
+
+.etmos-group-btn,
+.etmos-group-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 0;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.etmos-group-btn {
+  background: var(--et-sun);
+  color: #151124;
+  box-shadow: 3px 3px #090918;
+}
+
+.etmos-group-btn:hover {
+  background: var(--et-mint);
+}
+
+.etmos-group-ghost-btn {
+  border: 1px solid var(--et-paper);
+  background: var(--et-ink-bg);
+  color: var(--et-paper);
+}
+
+.etmos-group-ghost-btn:hover {
+  background: var(--et-sun);
+  color: #151124;
+}
+
+.etmos-group-root :is(button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--et-mint);
+  outline-offset: -2px;
+}
+
+.etmos-group-root[data-fx="off"] .etmos-group-banner,
+[data-fx="off"] .etmos-group-root .etmos-group-banner {
+  background-image: none;
+}
+
+.etmos-group-root[data-fx="off"] .etmos-group-stamp,
+[data-fx="off"] .etmos-group-root .etmos-group-stamp {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .etmos-group-root * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

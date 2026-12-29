@@ -14,6 +14,7 @@ import {
   normalizeGroupSheet,
   normalizeOrdemBaseData,
   normalizeBeyondersGroupData,
+  normalizeEtmosGroupData,
   placeRefugeBuilding,
   refugeRingRadius,
   resolveRefugeHexAssignments,
@@ -292,5 +293,20 @@ describe("economia e obras do Refúgio", () => {
     expect(org.tarotSeats).toEqual([]);
     expect(org.sealedArtifacts).toEqual([]);
     expect(org.meetingLogs).toEqual([]);
+  });
+
+  it("normaliza Santuário de Etmos preservando team legado sem mutar", () => {
+    const legacy = createDefaultGroupSheet("c-etmos", "etmos");
+    legacy.team.rankOrTier = "Casa da Encruzilhada";
+    legacy.team.contactsAndLeads = "Dona Ivone · Beco 7";
+    const snapshot = structuredClone(legacy);
+
+    const sanctuary = normalizeEtmosGroupData(legacy);
+    expect(legacy).toEqual(snapshot);
+    expect(sanctuary.sanctuaryRank).toBe("Casa da Encruzilhada");
+    expect(sanctuary.sanctuaryWorld).toBe("Fronteira");
+    expect(sanctuary.contactsAndLeads).toBe("Dona Ivone · Beco 7");
+    expect(sanctuary.portals).toEqual([]);
+    expect(sanctuary.localCharms).toEqual([]);
   });
 });

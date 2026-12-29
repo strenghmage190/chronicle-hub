@@ -68,3 +68,23 @@ it("persiste assentos de Tarô, artefatos selados e atas de Beyonders em team", 
     "team.meetingLogs": next.team.meetingLogs,
   });
 });
+
+it("persiste portais, encantamentos locais e dados do Santuário de Etmos em team", () => {
+  const before = createDefaultGroupSheet("c-etmos", "etmos");
+  const next = {
+    ...before,
+    team: {
+      ...before.team,
+      sanctuaryRank: "Santuário da Mata",
+      sanctuaryWorld: "Fantástico",
+      portals: [{ id: "p1", name: "Porta do Beco", destination: "Várzea", condition: "Chave de barro" }],
+      localCharms: [{ id: "c1", name: "Fogueira Muda", effect: "Esconde rastros à noite", active: true }],
+    },
+  };
+  expect(editableFields(before, next, "etmos", false)).toEqual({
+    "team.sanctuaryRank": "Santuário da Mata",
+    "team.sanctuaryWorld": "Fantástico",
+    "team.portals": next.team.portals,
+    "team.localCharms": next.team.localCharms,
+  });
+});

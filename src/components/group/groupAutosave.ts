@@ -48,6 +48,10 @@ export function editableFields(
       "tarotSeats",
       "sealedArtifacts",
       "meetingLogs",
+      "sanctuaryRank",
+      "sanctuaryWorld",
+      "portals",
+      "localCharms",
     ] as const)
       add("team." + key, previous.team[key], next.team[key]);
   }
