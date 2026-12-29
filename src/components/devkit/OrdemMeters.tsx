@@ -250,7 +250,7 @@ export function OrdemMeters({ nextTurn, turnEffort, scar, preview, combatBar, ra
         <Meter key={row.id} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
-      <OrdemGuard scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      <OrdemGuard nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
       {(nextTurn || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">

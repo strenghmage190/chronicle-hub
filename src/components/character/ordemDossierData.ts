@@ -1,3 +1,5 @@
+import { martialPowers, martialState } from "@/lib/systems/ordemMartial";
+import { orderedSecondary } from "./ordemTraining";
 import { commandMilestone } from "@/lib/systems/ordemCommands";
 import { classNex, experienceLevel } from "@/lib/systems/ordemEffort";
 import { initial, tier, step, vocationEffect } from "./gamma";
@@ -83,11 +85,19 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const experience = standard && original.classe !== "Sobrevivente" ? experienceLevel(character.systemData) : undefined;
   const progressionNex = classNex(rawMeters.nex, experience);
   const records = state.records ?? [];
+  const secondary = edition === "legado" ? orderedSecondary(state.training ?? {}) : [];
+  const earned = secondary.filter(choice => choice.at <= progressionNex && choice.trail !== rawMeters.identity.trail);
+  const secondaryPowers = records.filter(record => record.book === "Renascimento" && earned.some(choice =>
+    choice.power === record.name && choice.trail === record.branch,
+  ));
   const commandNex = !vigilia ? commandMilestone(edition, rawMeters.identity.trail, progressionNex,
-    Object.entries(state.training ?? {}).flatMap(([at, choice]) =>
-      Number(at) <= progressionNex && choice.trail === "Comandante de Campo" && records.some(record => record.name === choice.power && record.branch === choice.trail)
-        ? [choice.power] : [],
-    )) : 0;
+    (edition === "legado" ? earned : Object.entries(state.training ?? {}).flatMap(([at, choice]) =>
+      Number(at) <= progressionNex ? [choice] : [],
+    )).filter(choice => choice.trail === "Comandante de Campo" && records.some(record =>
+      record.name === choice.power && record.branch === choice.trail,
+    )).map(choice => choice.power)) : 0;
+  const martial = martialPowers(edition, rawMeters.identity.trail, progressionNex,
+    secondaryPowers.map(record => record.name.replace(/^NEX \d+% [-–—] /, "")));
   const classic = standard ? classicRecords(original) : [];
   const bag: Bag = { ...state.bag };
   if (standard) for (const item of original.ordemInventory) {
@@ -96,7 +106,9 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const basePE = standard ? original.peMax : state.peLimit ?? (vigilia ? 1 : original.peMax);
   const values: Record<string, number> = vigilia ? state.values ?? {} : { ...original.attributes, ...original.skills, ...state.values };
   // Só a leitura recebe os bônus. Gravações comparam com os limites e efeitos originais.
-  const allRecords = [...classic, ...records].filter(e => recordAllowed(edition, e));
+  const allRecords = [...classic, ...records].filter(e => recordAllowed(edition, e) &&
+    (e.book !== "Renascimento" || !secondary.some(choice => choice.power === e.name && choice.trail === e.branch) ||
+      e.branch === rawMeters.identity.trail || secondaryPowers.includes(e)));
   const passives = !vigilia ? passivePowers(allRecords.filter(e => e.section === "powers")
     .map(e => toArt(e, rawMeters.determination)), { ...rawMeters, progressionNex }) : [];
   const peLimit = basePE + bonus(passives, ["maxPE"]);
@@ -125,7 +137,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const defense = vigilia ? inventorySummary(edition, bag, 0, meters.load, equipment).armor
     : defenses(edition, value, protection - (vulnerable ? 2 : 0)).defense;
   return {
-    experience, progressionNex, commandNex,
+    experience, progressionNex, commandNex, martial, martialState: martialState(character.systemData, edition),
     effortSpent: Math.max(0, Number.isSafeInteger(stored?.effortSpent) ? stored!.effortSpent! : 0),
     stored: rawMeters, basePE, peLimit, passives, allRecords, base, value, defense, equipment, available, equipped,
     records, classic, meters, pathChoices: state.pathChoices ?? {},

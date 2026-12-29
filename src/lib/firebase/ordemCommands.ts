@@ -1,3 +1,4 @@
+import { martialPath } from "@/lib/systems/ordemMartial";
 import { spendEffortFields } from "./ordemEffort";
 import {
   collection,
@@ -202,7 +203,8 @@ export async function advanceInitiativeCharacter(
 
 async function writeTurn(tx: Transaction, agents: CollectionReference, id: string,
   own: CharacterData, edition: CommandEdition, leaders: string[]) {
-  const { meters } = readOrdemDossier(own, edition);
+  const { meters, martialState } = readOrdemDossier(own, edition);
+  const combatKey = "systemData." + martialPath(edition);
   const orders = ordersOf(own.systemData, edition);
   const prefix = prefixFor(edition);
   const claimed = { ...orders.claimedMovement };
@@ -265,6 +267,10 @@ async function writeTurn(tx: Transaction, agents: CollectionReference, id: strin
   tx.update(doc(agents, id), {
     updatedAt: serverTimestamp(),
     [prefix + "effortSpent"]: 0,
+    ...(Object.keys(martialState).length > 0 && {
+      [combatKey]: { ...martialState, strike: null, pending: null, prone: null, maneuver: null, counterUsed: false,
+        ...(martialState.extraRound === "manual" && { extraRound: null }) },
+    }),
     ...(gain > 0 && {
       [edition === "arquivo" ? "systemData.pvCurrent" : prefix + "pv"]: Math.min(
         meters.pvMax,

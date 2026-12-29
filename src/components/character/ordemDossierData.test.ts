@@ -190,3 +190,18 @@ it("aplica Gatuno da edição certa e ignora versões incompatíveis ao reabrir"
   expect(readOrdemDossier(data, "legado").allRecords).toHaveLength(1);
   expect(readOrdemDossier(data, "vigilia").passives).toEqual([]);
 });
+
+it("retira poderes secundários quando o NEX cai abaixo do marco que os concedeu", () => {
+  const name = "NEX 40% - Gatuno";
+  const ficha = (nex: number) => character({
+    ordemEdition: "legado", ordemDossiers: { legado: {
+      meters: { nex, profile: { trail: "Guerreiro" } },
+      records: [{ id: "oficial:gatuno", name, branch: "Infiltrador", section: "powers", kind: "Habilidade de trilha", book: "Renascimento", text: "" }],
+      training: { 55: { power: name, trail: "Infiltrador" } },
+    } },
+  });
+  const read = (nex: number) => readOrdemDossier(ficha(nex), "legado").passives.find(power => power.name === "Gatuno");
+  expect(read(55)?.bonuses?.Furtividade).toBe(5);
+  expect(read(45)).toBeUndefined();
+  expect(read(55)?.bonuses?.Furtividade).toBe(5);
+});

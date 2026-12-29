@@ -23,6 +23,7 @@ export type ScarReaction = {
 };
 
 type Props = {
+  nextTurn?: () => void;
   scar?: ScarReaction;
   edition: Edition;
   stats: Stats;
@@ -35,7 +36,7 @@ type Props = {
   spend: () => void;
   applyDamage?: (patch: Partial<Stats>, spendArmor: boolean, hit:number) => void;
 };
-export function OrdemGuard({ scar, combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
+export function OrdemGuard({ nextTurn, scar, combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
   const [mode, setMode] = useState<"defense" | "survival" | null>(null);
   const [amount, setAmount] = useState("");
   const [cover, setCover] = useState(0);
@@ -180,7 +181,9 @@ export function OrdemGuard({ scar, combatBar, stats, value, edition, update, hos
                 <Icon size={18}/>{name}<small>{trained(skill) ? detail : "Sem treino"}</small>
               </button>)}</div>
             {reaction ? <div className="od-row"><span>{reaction} usada</span><button onClick={() => {
-              update({ reaction: "" }); setReduction(false);
+              if (nextTurn) nextTurn();
+              else update({ reaction: "" });
+              setReduction(false);
             }}>Nova rodada</button></div> : <small>Uma reação por rodada. Bloqueio e contra-ataque exigem corpo a corpo.</small>}
           </>}
           <label>Dano recebido<input type="number" min={0} inputMode="numeric" value={amount}

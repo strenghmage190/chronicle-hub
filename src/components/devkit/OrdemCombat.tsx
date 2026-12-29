@@ -20,7 +20,9 @@ import type { AttackTraits, Fear, FearMode } from "./ordemCombat";
 import "./ordem-combat.css";
 
 type ArsenalInspiration = (test: OrdemRollRecord, receive: (result: OrdemRollRecord) => void) => ReactNode;
-type Sample = { savedShot?: ArsenalShot; inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number; weakness?:boolean }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
+import type { MartialFollowUp } from "@/lib/systems/ordemMartial";
+
+type Sample = { martial?: boolean; followUp?: MartialFollowUp; savedShot?: ArsenalShot; inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number; weakness?:boolean }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const curseCost = grimoire.legado.find(a => a.curse)!.forms[0].cost;
 const fearCosts = {
   normal: 0,
@@ -50,7 +52,7 @@ function criticalLabel(w: Weapon, edition: Edition) {
   return "threat" in w ? `${edition === "legado" ? "Defesa +10" : w.threat} / ×${w.multiplier}` : null;
 }
 
-export function OrdemCombat({ savedShot, inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ martial, followUp, savedShot, inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
   available?: Weapon[];
   bag: Bag;
@@ -133,6 +135,7 @@ export function OrdemCombat({ savedShot, inspiration, inspirationPending, order,
         ? <GammaTest weapon={active} rounds={remaining(active)} skill={active.skill} close={() => { setActive(null); clearAttack?.(); }} />
         : <AttackModal savedShot={resumed || undefined} inspiration={inspiration} inspirationPending={inspirationPending} order={quickAttack ? order : undefined} onAttack={gamma && remaining(active) !== 0 ? () => setActive({ key: active.key ?? active.name, inspect: false }) : undefined}
          key={edition + ":" + (resumed ? resumed.id : active.key ?? active.name)} inspect={!resumed && !quickAttack && selected?.inspect}
+        martial={martial} followUp={!resumed && quickAttack ? followUp : undefined}
         traits={traits} persist={persist} secret={secret} cursed={cursed} effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={resumed ? active : modifiedWeapon(active, activePowers)} edition={edition} value={value}
         rounds={remaining(active)} change={count => change(active, count)} close={() => { setResume(false); setActive(null); clearAttack?.(); }} />}
     </div>, host)}
@@ -167,7 +170,7 @@ function SpecialAttack({ options, selected, balance, unit, disabled, choose }: {
   </section>;
 }
 
-export function AttackModal({ savedShot, inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+export function AttackModal({ martial, followUp, savedShot, inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
   onAttack?: () => void;
   inspect?: boolean;
   weapon: Weapon;
@@ -178,9 +181,11 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
 }) {
   const [details, setDetails] = useState(inspect);
   const beta = edition === "vigilia";
+  const fixedFollowUp = followUp?.kind === "extra" && edition === "arquivo" ? undefined : followUp;
+  const [opponent, setOpponent] = useState(target?.name ?? followUp?.name ?? "");
   const attr = attribute(edition, weapon);
   const n = value(attr);
-  const [defense, setDefense] = useState(beta ? "7" : String(savedShot?.defense ?? order?.defense ?? target?.defense ?? 15));
+  const [defense, setDefense] = useState(beta ? "7" : String(savedShot?.defense ?? followUp?.defense ?? order?.defense ?? target?.defense ?? 15));
   const [trade, setTrade] = useState(0);
   const lastPublished = useRef(savedShot ? performance.now() : 0);
   const [shot, setShot] = useState<ArsenalShot | undefined>(savedShot);
@@ -252,7 +257,7 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
   }
   async function resolveStep() {
     if (impact || (result && !result.success)) {
-      if (order) { close(); return; }
+      if (order || followUp) { close(); return; }
       setSpecialIndex(-1);
       setAttackMod(0);
       setDamageMod(0);
@@ -270,7 +275,9 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
         // O limite compartilhado de publicações exige 250 ms entre registros.
         const remaining = 300 - (performance.now() - lastPublished.current);
         if (!beta && remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
-        await persist(weapon, record, 0, secret, shot && inspiration ? {finish:shot.id,rerolled:!!shot.rerolled} : undefined);
+        await persist(weapon, record, 0, secret,
+          shot && inspiration ? {finish:shot.id,rerolled:!!shot.rerolled} : undefined, 0,
+          martial && shot ? {id: shot.id} : undefined);
       }
       setWounds(wounds);
       onRoll?.(record);
@@ -284,7 +291,7 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
         fear?.mode === "control" && "Controlando o Pavor", fear?.mode === "embrace" && "Abraçando o Pavor",
         hurt && flow?.name, lucky && "Afortunado"].filter((name): name is string => !!name);
       const record = attackRecord(dice, weapon, attack, +defense, powers);
-      const id = inspiration && !beta && !secret ? safeUuid() : "";
+      const id = !beta && (martial || inspiration && !secret) ? safeUuid() : "";
       const test = inspiration && !beta && !secret ? { ...record, inspirationPool: {
         id, expires:Date.now()+120_000, count:dice.faces.length, bonus:dice.bonus,
         low:dice.low, extraD4:false, lucky:lucky && activePowers.some(power=>power.bonuses?.lucky && power.affinity), attack:true,
@@ -297,7 +304,11 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
       if (persist) {
         await persist(weapon, record, cost, secret, test ? {save:nextShot} : undefined,
           [selected ? 2 : 0, Number(pancada), buyCurse ? curseCost : 0]
-            .filter(Boolean).reduce((only, value) => only === 0 ? value : -1, 0));
+             .filter(Boolean).reduce((only, value) => only === 0 ? value : -1, 0),
+          martial || followUp ? {
+            id, followUp, target: order ? { name: order.target, defense: order.defense }
+              : opponent.trim() ? { name: opponent.trim(), defense: +defense } : undefined,
+          } : undefined);
         lastPublished.current = performance.now();
       } else {
         if (selected || pancada) effort?.spend?.((selected?.cost ?? 0) + Number(pancada));
@@ -308,7 +319,7 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
       onRoll?.(record);
     }
   }
-  const action = impact || (result && !result.success) ? (order ? "Concluir ataque" : "Novo ataque") :
+  const action = impact || (result && !result.success) ? (order || followUp ? "Concluir ataque" : "Novo ataque") :
     result ? (beta ? "Calcular dano" : "Rolar dano") : reload ? (beta ? "Confirmar recarga" : "Recarregar") : "Rolar ataque";
 
   const emblem = <WeaponMark recoil={!!result} key={impact ? "damage" : result ? "hit" : "ready"} weapon={weapon} edition={edition} />;
@@ -345,11 +356,15 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
     {persist && <small className="oc-rule">{secret ? "Somente o mestre" : "Visível à mesa"}{effort && " · Saldo " + effort.balance + " " + effort.unit}
       {!reload && cost > 0 && effort && (" · " + (result ? "Gasto" : "Custo total") + " " + cost + " " + effort.unit)}</small>}
     <div className="or-options" inert={busy}>
-      <span>{order ? "Brecha na Guarda · " + order.target : target ? "Alvo · " + target.name : weapon.detail}</span>
-      <label>{beta ? "DT" : "Defesa"}{result || order ? <b>{defense}</b> :
+      <span>{fixedFollowUp ? "Alvo · " + fixedFollowUp.name : order ? "Brecha na Guarda · " + order.target : target ? "Alvo · " + target.name : weapon.detail}</span>
+      <label>{beta ? "DT" : "Defesa"}{result || order || fixedFollowUp ? <b>{defense}</b> :
         <input type="number" min="1" max="999" aria-invalid={!valid}
           value={defense} onChange={e => setDefense(e.target.value)} />}</label>
     </div>
+    {martial && !shot && !reload && !fixedFollowUp && !target && !order && <label className="od-check">Alvo do ataque
+      <input aria-label="Alvo do ataque" maxLength={80} value={opponent}
+        disabled={busy} onChange={event => setOpponent(event.target.value)} />
+    </label>}
     {!!automatic.length && !reload && <small className="oc-rule">Efeitos · {automatic.join(" · ")}</small>}
     {!result && !reload && effort && <>
       {charged ? <small className="oc-rule">Golpes Amaldiçoados · Ocultismo já preparado</small> :

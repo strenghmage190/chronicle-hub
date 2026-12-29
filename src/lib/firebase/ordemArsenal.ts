@@ -1,3 +1,4 @@
+import { martialPath, type MartialFollowUp, type MartialTarget } from "@/lib/systems/ordemMartial";
 import { spendEffortFields } from "./ordemEffort";
 import { arsenalShotPath, readArsenalShot, type ArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import { inspirationState, validInspiration } from "@/lib/systems/ordemInspiration";
@@ -6,7 +7,7 @@ import { ordersPath, type BreachAttack } from "@/lib/systems/ordemCommands";
 import { applySheetFields } from "@/lib/systems/sheetPatch";
 import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import type { CharacterData } from "../v5/types";
-import { ordemEdition, spendWeapon } from "@/components/character/ordemDossierData";
+import { ordemEdition, readOrdemDossier, spendWeapon } from "@/components/character/ordemDossierData";
 import { remainingAmmo, type CombatRecord, type Weapon } from "@/components/devkit/ordemCombat";
 import type { Edition } from "../systems/ordemEdition";
 import { requireFirebaseDb } from "./config";
@@ -16,10 +17,11 @@ type Actor = {
   id: string; breach?: BreachAttack; fromShield?: boolean; edition: Edition; ammo: Record<string, number>; cursed: boolean; unit: string;
 };
 type ShotChange = { save:ArsenalShot } | { finish:string; rerolled:boolean };
-export type ArsenalCommit = (weapon: Weapon, event: CombatRecord | "reload", cost: number, secret: boolean, shotChange?: ShotChange, minimum?: number) => Promise<void>;
+type MartialRoll = { id: string; target?: MartialTarget; followUp?: MartialFollowUp };
+export type ArsenalCommit = (weapon: Weapon, event: CombatRecord | "reload", cost: number, secret: boolean, shotChange?: ShotChange, minimum?: number, martialRoll?: MartialRoll) => Promise<void>;
 
 export function arsenalCommit(cid: string, member: { uid: string; displayName: string }, actor: Actor): ArsenalCommit {
-  return async (weapon, event, cost, secret, shotChange, minimum = cost) => {
+  return async (weapon, event, cost, secret, shotChange, minimum = cost, martialRoll) => {
     const db = requireFirebaseDb();
     const ref = doc(db, "campaigns", cid, "characters", actor.id);
     const log = doc(collection(db, "campaigns", cid, secret ? "secretDiceLogs" : "diceLogs"));
@@ -41,6 +43,18 @@ export function arsenalCommit(cid: string, member: { uid: string; displayName: s
       if (shotChange && "finish" in shotChange && (waiting || !saved || saved.id!==shotChange.finish || !!saved.rerolled!==shotChange.rerolled || saved.wounds)) {
         throw Error("Esse ataque já foi resolvido ou está aguardando inspiração.");
       }
+      const combat = edition !== "vigilia" && event !== "reload" && martialRoll
+        ? readOrdemDossier(character, edition) : undefined;
+      if (event !== "reload" && event.kind === "attack" && martialRoll?.followUp) {
+        const offered = martialRoll.followUp;
+        const current = combat && combat.martialState.pending;
+        const eligible = current?.kind === "extra" ? combat?.martial.extra
+          : current?.kind === "counter" ? combat?.martial.counter : combat?.martial.force;
+        const freeTarget = current?.kind === "extra" && edition === "arquivo";
+        if (!current || !eligible || current.id !== offered.id || current.remaining !== offered.remaining ||
+            (!freeTarget && (current.defense !== event.difficulty || weapon.skill !== "Luta")))
+          throw Error("Ataque adicional indisponível. Confira a arma e o alvo.");
+      }
       if (event === "reload" || event.kind === "attack") {
         const orders = event !== "reload" && actor.breach && edition !== "vigilia"
           ? await consumeBreach(tx, collection(db,"campaigns",cid,"characters"),actor.id,edition,character,actor.breach,event.difficulty)
@@ -55,6 +69,20 @@ export function arsenalCommit(cid: string, member: { uid: string; displayName: s
             Object.entries(fields).map(([key, value]) => [key.slice("systemData.".length), value]),
           ));
         }
+        if (combat && martialRoll && event !== "reload") {
+          const state = combat.martialState;
+          const pending = martialRoll.followUp ? state.pending : undefined;
+          const target = pending && !(pending.kind === "extra" && edition === "arquivo") ? pending : martialRoll.target;
+          const strike = target && target.name.length > 0 && target.name.length <= 80 && target.name.trim() === target.name &&
+            target.defense === event.difficulty
+            ? { id: martialRoll.id, target: { name: target.name, defense: target.defense },
+                melee: weapon.skill === "Luta", hit: event.outcome.startsWith("Acerto") }
+            : null;
+          systemData = applySheetFields(systemData, { [martialPath(edition)]: {
+            ...state, strike, prone: null, maneuver: null,
+            ...(pending && { pending: pending.remaining > 1 ? { ...pending, remaining: pending.remaining - 1 } : null }),
+          } });
+        }
         if (orders && edition !== "vigilia") systemData = applySheetFields(systemData, { [ordersPath(edition)]: orders });
         if (shotChange && "save" in shotChange && edition !== "vigilia" && !secret) {
           // Weapon e pool contêm campos opcionais que o Firestore não aceita como undefined.
@@ -63,6 +91,12 @@ export function arsenalCommit(cid: string, member: { uid: string; displayName: s
         if (systemData !== character.systemData) tx.update(ref, { systemData, updatedAt: serverTimestamp() });
       }
       if (event === "reload") return;
+      if (event.kind === "damage" && combat && martialRoll &&
+          combat.martialState.strike?.id === martialRoll.id && combat.martialState.strike.damage === undefined) {
+        tx.update(ref, { ["systemData." + martialPath(edition) + ".strike"]: {
+          ...combat.martialState.strike, hit: true, damage: Math.max(0, event.total),
+        }, updatedAt: serverTimestamp() });
+      }
       if (event.kind === "damage" && shotChange && "finish" in shotChange && saved) {
         tx.update(ref, { ["systemData."+arsenalShotPath(edition)]: { ...saved, wounds:event.dice, test:null }, updatedAt:serverTimestamp() });
       }

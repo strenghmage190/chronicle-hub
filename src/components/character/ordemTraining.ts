@@ -13,6 +13,19 @@ export function trainingSelections(data: Record<string, unknown>, edition: Editi
   return dossiers?.[edition]?.training ?? {};
 }
 
+// Fichas antigas podiam gastar 85% antes de 15%. Preserve os poderes e ordene os marcos.
+export function orderedSecondary(selections: Selections) {
+  const choices = Object.entries(selections).flatMap(([at, choice]) =>
+    legacySlots.includes(Number(at)) && choice.trail ? [{ at: Number(at), power: choice.power, trail: choice.trail }] : [],
+  ).sort((a, b) => a.at - b.at);
+  const trail = choices[0]?.trail;
+  const same = choices.filter(choice => choice.trail === trail);
+  const powers = same.map(choice => choice.power).sort((a, b) =>
+    Number(a.match(/^NEX (\d+)%/)?.[1]) - Number(b.match(/^NEX (\d+)%/)?.[1]),
+  );
+  return same.map((choice, index) => ({ ...choice, power: powers[index] }));
+}
+
 export function trailRequirements(item: CompendiumItem, values: Record<string, number>) {
   const text = (item.prerequisitos ?? "").trim();
   if (!text) return true;
@@ -52,8 +65,10 @@ export function trainingChoices(args: {
   const paths = source.filter(item => item.categoria === "Trilha");
   const primary = paths.find(item => item.nome === trail);
   if (!primary || (legacy && !trailRequirements(primary, values))) return result;
-  const secondary = Object.values(selections).find(choice => choice.trail)?.trail;
-  const earned = Object.values(selections).filter(choice => choice.trail === secondary && !!secondary).length;
+  const chosen = legacy ? orderedSecondary(selections) : [];
+  if (chosen.some(choice => choice.at >= at)) return result;
+  const secondary = chosen[0]?.trail;
+  const earned = chosen.length;
   for (const candidate of paths) {
     if (candidate.nome === trail || (secondary && secondary !== candidate.nome) ||
         (!legacy && candidate.subcategoria !== role) || (legacy && !trailRequirements(candidate, values))) continue;

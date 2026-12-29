@@ -11,7 +11,9 @@ import { inspirationState } from "@/lib/systems/ordemInspiration";
 import { OrdemInspiration } from "./OrdemInspiration";
 import { survivorTalents, survivorChoicesPath, scarCost, type ScarTrigger } from "@/lib/systems/ordemSurvivor";
 import { normalizeSkill } from "@/components/devkit/ordemRoll";
-import { trainingChoices, trainingSelections } from "./ordemTraining";
+import { orderedSecondary, trainingChoices, trainingSelections } from "./ordemTraining";
+import { martialPath, type MartialFollowUp } from "@/lib/systems/ordemMartial";
+import { OrdemMartial } from "./OrdemMartial";
 import { OrdemAdvancement } from "./OrdemAdvancement";
 import { advanceFields, progressPreview, improveFields, trailFields } from "./ordemProgression";
 
@@ -182,6 +184,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const [healing, setHealing] = useState(false);
   const [tools, setTools] = useState(false);
   const [quickRoll, setQuickRoll] = useState("");
+  const [martialFollowUp, setMartialFollowUp] = useState<MartialFollowUp>();
   const [quickAttack, setQuickAttack] = useState("");
   const [breachAttack, setBreachAttack] = useState<BreachAttack>();
   const [recentDamage, setRecentDamage] = useState<RecentDamage>();
@@ -232,7 +235,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { gamma:g, values, stored, meters, experience, progressionNex, effortSpent, passives, portrait, rank, basePE, peLimit, pdLimit, base, value, bag, ammo, traits, learned, allRecords, records, pathChoices, equipment, available, equipped } = readOrdemDossier(character, edition);
+  const { gamma:g, values, stored, meters, experience, progressionNex, martial, martialState, effortSpent, passives, portrait, rank, basePE, peLimit, pdLimit, base, value, bag, ammo, traits, learned, allRecords, records, pathChoices, equipment, available, equipped } = readOrdemDossier(character, edition);
   const [trainingSlot, setTrainingSlot] = useState<number>();
   const [trainingChoice, setTrainingChoice] = useState("");
   const [trainingConfirmed, confirmTraining] = useState(false);
@@ -265,12 +268,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       .filter(entry => !ownedPowerNames.has(normalizeSkill(entry.name)))
     : [];
   const training = !vigilia && powers ? trainingSelections(character.systemData ?? {}, edition) : {};
+  const secondaryMarks = edition === "legado" ? orderedSecondary(training) : [];
+  const displayedTraining = { ...training, ...Object.fromEntries(secondaryMarks.map(({ at, power, trail }) => [at, {power, trail}])) };
   const slots = (standard ? [15, 30, 45, 50, 60, 75, 90] : [15, 35, 55, 65, 85])
     .filter(mark => mark <= progressionNex && !training[mark]);
   const trainingAt = trainingSlot && slots.includes(trainingSlot) ? trainingSlot : slots[0];
   const trainingOptions = !vigilia && powers ? trainingChoices({
     edition, level: progressionNex, role: meters.identity.role, trail: meters.identity.trail, values,
-    items: officialItems ?? [], records: allRecords, selections: training, slot: trainingAt,
+    items: officialItems ?? [], records: allRecords, selections: displayedTraining, slot: trainingAt,
   }) : [];
   const pendingTraining = trainingOptions.find(option => option.power.id === trainingChoice);
   const optionsForIniciado = talents.canInitiate && section === "grimoire" && !talents.initiated
@@ -448,7 +453,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), reaction: "", blocked: false,
       danger: { ...initialDanger(false), dying: meters.danger.dying, mad: meters.danger.mad },
       injuries: 0, traumas: 0, used: vigilia ? meters.used : [], ...patch,
-    });
+    }, Object.fromEntries(Object.entries({
+      strike: null, pending: null, prone: null, maneuver: null, extraRound: null, forceUsed: null, counterUsed: false,
+    }).map(([key, value]) => [martialPath(edition) + "." + key, value])));
   }
 
   function onRoll(roll: SkillRoll) {
@@ -698,6 +705,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                   uid={user.uid} edition={edition} roll={roll} onResult={onResult} /> : undefined}
               inspirationPending={!vigilia && !!inspirationState(character.systemData,edition).request?.pool.attack}
               order={breachAttack && {target:breachAttack.grant.signal.target, defense:breachAttack.grant.signal.defense, weakness:breachAttack.grant.weakness}}
+              martial={!vigilia && (martial.extra || martial.force || !!martialFollowUp)} followUp={martialFollowUp}
               traits={traits} effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE",
                 recover: edition === "legado" && canEdit ? amount => update({ [effortTrack]: meters[effortTrack] + amount }) : undefined }}
               persist={arsenalCommit(campaign.id, member, { id: character.id, edition, ammo, breach:breachAttack, cursed: meters.cursed,
@@ -710,7 +718,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                   id:safeUuid(), expires:Date.now()+120_000, total:roll.total,
                 });
               }}
-              bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => { setQuickAttack(""); setBreachAttack(undefined); }}
+              bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => { setQuickAttack(""); setBreachAttack(undefined); setMartialFollowUp(undefined); }}
               openInventory={() => navigate("inventory")} useSceneWeapon={false} value={value}
               actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
                 <div ref={setCombatBar} />
@@ -719,6 +727,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 </button>
               </div>}
               consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
+            {!vigilia && canEdit && Object.values(martial).some(Boolean) &&
+              <OrdemMartial cid={campaign.id} id={character.id} edition={edition} nex={progressionNex}
+                unit={effortTrack.toUpperCase()} powers={martial} state={martialState}
+                blocked={meters.reaction === "Bloqueio" && meters.blocked} vigor={value("vig")}
+                pv={meters.pv} pvMax={meters.pvMax} weapons={equipped} attack={(key, followUp) => {
+                  setBreachAttack(undefined); setMartialFollowUp(followUp); setQuickAttack(key);
+                }} />}
             {centeredProfile&&<GammaProfile/>}
             {vigilia && <GammaCombat key={rollScope + ":" + g.scene} />}
             {(!!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
@@ -737,7 +752,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
             owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
             {!vigilia && section === "powers" && records.some(entry => entry.section === "powers" && !allRecords.includes(entry)) &&
-              <p>Há poderes registrados de outra edição. Eles ficam guardados e não entram nas rolagens desta ficha.</p>}
+              <p>Há poderes guardados de outra edição ou com marco acima da progressão atual.</p>}
             {canEdit && !!newTrailPowers.length && <div className="ol-actions">
               <button type="button" onClick={() => saveFields({ [prefix + "records"]: [...records, ...newTrailPowers] })}>
                 Aprender habilidades da trilha ({newTrailPowers.length})
@@ -746,7 +761,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             {!vigilia && section === "powers" && (trainingAt || Object.keys(training).length > 0) &&
               <details className="ordem-live-limits ordem-advancement">
                 <summary>{standard ? "Poderes de classe e Versatilidade" : "Treinamentos Gerais e Multi-Trilhas"}</summary>
-                {Object.entries(training).map(([mark, choice]) =>
+                {Object.entries(displayedTraining).map(([mark, choice]) =>
                   <small key={mark}>{mark}% · {choice.power}{choice.trail ? " · " + choice.trail : ""}</small>)}
                 {canEdit && trainingAt && <>
                   <label>Marco disponível
@@ -777,6 +792,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                     <button type="button" disabled={!trainingConfirmed} onClick={() => {
                       const { at, power, trail } = pendingTraining;
                       saveFields({
+                        ...Object.fromEntries(secondaryMarks.filter(mark => training[mark.at]?.power !== mark.power)
+                          .map(mark => [prefix + "training." + mark.at, {power: mark.power, trail: mark.trail}])),
                         [prefix + "training." + at]: {power: power.name, ...(trail && {trail})},
                         ...(!allRecords.some(record => normalizeSkill(record.name) === normalizeSkill(power.name)) &&
                           {[prefix + "records"]: [...records, power]}),
