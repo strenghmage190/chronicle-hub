@@ -76,3 +76,31 @@
   font-family: var(--npc-label);
   border-radius: 0 0 2px;
 }
+
+[data-ordem-edition="arquivo"] :is(.wiki-entry, .wiki-feature, .world-index-card) {
+  border-color: rgba(188, 152, 102, 0.45);
+  border-top: 3px solid #8a211b;
+  border-radius: 2px;
+}
+
+[data-ordem-edition="vigilia"] :is(.wiki-entry, .wiki-feature, .world-index-card) {
+  border-color: #93652e;
+  border-top: 2px solid #e1ae64;
+  border-radius: 0;
+}
+
+[data-ordem-edition="legado"] :is(.wiki-entry, .wiki-feature, .world-index-card) {
+  border-color: rgba(255, 207, 66, 0.42);
+  border-top: 3px solid #ffcf42;
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+[data-ordem-edition="legado"] .world-graph [data-graph-node] {
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+[data-fx="off"] [data-ordem-edition] :is(.wiki-banner:not(:has(> img)), .relations-board-canvas, .world-graph .vvd-canvas-stage) {
+  background-image: none;
+}

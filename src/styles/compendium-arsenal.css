@@ -1237,3 +1237,18 @@
   color: #ffd04b;
   background: #151411;
 }
+[data-ordem-edition="arquivo"] .compendium .compendium-hero {
+  border-top: 3px solid #8a211b;
+  border-radius: 2px;
+}
+[data-ordem-edition="vigilia"] .compendium .compendium-hero {
+  border-color: #93652e;
+  border-top: 2px solid #e1ae64;
+  border-radius: 0;
+}
+[data-ordem-edition="legado"] .compendium .compendium-hero {
+  border-color: rgba(255, 207, 66, 0.45);
+  border-top: 3px solid #ffcf42;
+  border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}

@@ -107,3 +107,21 @@
 [data-fx="off"] .timeline-chip {
   transition: none;
 }
+
+[data-ordem-edition="arquivo"] .recap-hero {
+  border-top: 3px solid #8a211b;
+  border-radius: 2px;
+}
+
+[data-ordem-edition="vigilia"] .recap-hero {
+  border-color: #93652e;
+  border-top: 2px solid #e1ae64;
+  border-radius: 0;
+}
+
+[data-ordem-edition="legado"] .recap-hero {
+  border-color: rgba(255, 207, 66, 0.45);
+  border-top: 3px solid #ffcf42;
+  border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
