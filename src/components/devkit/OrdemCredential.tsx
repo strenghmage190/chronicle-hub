@@ -114,13 +114,14 @@ export function CredentialModal({ edition, values, progress, close, update, port
             {steps.map(n => <option key={n} value={n}>{format(n)}</option>)}
           </select>
         </label>
-        {beta && <label>Patamar<select aria-label="Patamar" disabled={!!gamma} value={gamma?tier(amount):rank} onChange={e => setRank(Number(e.target.value))}>
+        {gamma ? <div className="gx-tier">Patamar <strong>{ranks[tier(amount)]}</strong></div> :
+          beta && <label>Patamar<select aria-label="Patamar" value={rank} onChange={e => setRank(Number(e.target.value))}>
           {ranks.map((name, i) => <option key={name} value={i}>{name}</option>)}
         </select></label>}
         <div className="oi-path" aria-hidden>{steps.map(n =>
           <i key={n} data-lit={n <= amount} data-mark={marks.includes(n)} />)}</div>
         <div role="status" className="oi-status">
-          <strong>{format(values[id])} → {format(amount)}</strong>
+          <strong>{format(values[id])}{amount !== values[id] && " → " + format(amount)}</strong>
           {beta ? "O patamar modifica as tabelas de lesão e trauma." : marks.length ?
             next ? "Próximo poder de trilha em " + format(next) : "Último marco de trilha alcançado."
             : "Exposição registrada separadamente."}

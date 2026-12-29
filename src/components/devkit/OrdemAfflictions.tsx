@@ -51,7 +51,10 @@ export function OrdemAfflictions(props: Props) {
     update({ effects: effects.filter((_, i) => i !== index) });
   }
   function add(name: string, note: string, scene = false) {
-    if(gamma&&name==="Pavor"){void gamma.save({fear:fearStep(gamma.g.fear,1)});close();return;}
+    if (gamma && name === "Pavor") {
+      void gamma.save({ fear: fearStep(gamma.g.fear, 1) }).then(saved => { if (saved) close(); });
+      return;
+    }
     update({ effects: [...effects, { name, note, kind: "condition", scene }] });
   }
 
@@ -74,7 +77,8 @@ export function OrdemAfflictions(props: Props) {
       {page === "condition" ? <Modal open onClose={close} title="Condições e efeitos"
         eyebrow="Registro de campo" frameClassName="ol-sheet oe-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
-          <button type="button" onClick={props.startScene}>
+          <button type="button" disabled={!!gamma && (gamma.busy || !!gamma.g.pending)}
+            onClick={() => { if (gamma) close(); props.startScene(); }}>
             Nova cena</button>
           <button className="ol-primary" type="button" onClick={close}>Concluir</button>
         </div>}>
@@ -86,8 +90,12 @@ export function OrdemAfflictions(props: Props) {
           <label className="oe-duration"><input type="checkbox" checked={temporary}
             onChange={e => setTemporary(e.target.checked)} />Até o fim da cena</label>
           {(beta ? field : common).filter(([name]) => !effects.some(e => e.name === name)).map(([name, note]) =>
-            <button key={name} type="button" onClick={() => add(name, note, temporary)}>
-              <span>{name}<small>{note}</small></span><Plus size={17} />
+            <button key={name} type="button" onClick={() => add(name, note, temporary)}
+              disabled={!!gamma && name === "Pavor" && (gamma.busy || !!gamma.g.pending || gamma.g.fear === 20)}>
+              <span>{name}<small>{gamma && name === "Pavor"
+                ? gamma.g.pending ? "Conclua o teste pendente." : gamma.g.fear === 20 ? "Pavor máximo · d20"
+                  : `Receber d${fearStep(gamma.g.fear, 1)} · permanece entre cenas`
+                : note}</small></span><Plus size={17} />
             </button>)}
           {edition === "legado" && !effects.some(e => e.name.startsWith("Fobia ·")) &&
             <form onSubmit={e => {

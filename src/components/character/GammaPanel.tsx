@@ -1,4 +1,5 @@
-import { Dices } from "lucide-react";
+import type { Decision } from "./GammaDecision";
+import { Dices, X } from "lucide-react";
 import { GammaStage } from "./GammaStage";
 import { BondMember } from "./GammaSecret";
 import { resolveCondition } from "./gammaConsequences";
@@ -47,6 +48,7 @@ export type Sheet = {
     result?: Result,
     peer?: { id: string; rev: number },
   ) => Promise<boolean>;
+  ask: (request: Decision) => void;
   scene: (mission: boolean) => void;
   armImpulse?: boolean;
   setImpulse?: (active: boolean) => void;
@@ -119,7 +121,7 @@ function Settings({ s, set }: { s: typeof defaults; set: (v: typeof defaults) =>
   );
 }
 function Bonds({ invoke }: { invoke: (id: string) => void }) {
-  const { g, m, save, values, cid, busy } = useGamma()!;
+  const { g, m, save, values, cid, busy, ask } = useGamma()!;
   const [uid, link] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
@@ -138,6 +140,22 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
       used: g.bonds.find((b) => b.id === id)?.used ?? false,
     },
   ];
+  function confirmDevotion(person: string, accept: () => void) {
+    ask({
+      title: "Confirmar Devoção?",
+      message: `O jogador vinculado a ${person} poderá ler seu pecado se esta ficha for pública.`,
+      action: "Revelar e vincular",
+      accept,
+    });
+  }
+  async function saveRelation() {
+    if (await save({ bonds: next.map((b) => (b.id === "new" ? { ...b, id: safeUuid() } : b)) })) {
+      link("");
+      edit("");
+      setName("");
+      setNote("");
+    }
+  }
   const fits = (rows: Bond[]) =>
     g.readySheet
       ? grades.every((_, i) => rows.filter((b) => b.degree === i).length <= (i ? 1 : 2))
@@ -175,7 +193,10 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
                   aria-label={b.name + " · " + grades[target]}
                   disabled={busy || (!fits(bonds) && target > b.degree)}
                   onClick={() => {
-                    if (target === 3 && b.uid && !confirm("Revelar seu pecado ao jogador vinculado?")) return;
+                    if (target === 3 && b.uid) {
+                      confirmDevotion(b.name, () => save({ bonds }));
+                      return;
+                    }
                     save({ bonds });
                   }}
                 >
@@ -201,7 +222,12 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
           ) : (
             <button
               onClick={() => {
-                if (confirm("Remover " + b.name + "?")) save({ bonds: g.bonds.filter((x) => x !== b) });
+                ask({
+                  title: "Remover relação?",
+                  message: `O vínculo com ${b.name} e sua descrição serão removidos desta ficha.`,
+                  action: "Remover relação",
+                  accept: () => save({ bonds: g.bonds.filter((x) => x !== b) }),
+                });
               }}
             >
               Remover
@@ -219,38 +245,34 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
           )}
           {b.degree >= 2 && !b.used && (
             <button
-              onClick={() => {
-                const why = prompt(
-                  "Uso manual, sem envio de PD. Para enviar, use Ajuda entre agentes. Como você ajuda " +
-                    b.name +
-                    "?",
-                );
-                if (!why?.trim()) return;
-                const d = b.degree === 2 ? 4 : 8;
-                save({
-                  bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
-                  warn:
-                    b.name +
-                    " · " +
-                    why +
-                    " · Recuperar " +
-                    (rollFace(d) + rollFace(d)) +
-                    " PD na ficha de destino.",
-                });
-              }}
+              onClick={() => ask({
+                title: "Motivar " + b.name,
+                message: "Uso manual. Para enviar PD à outra ficha, use Ajuda entre agentes.",
+                reason: "Como você ajuda?",
+                action: "Usar relação",
+                accept: (why) => {
+                  const d = b.degree === 2 ? 4 : 8;
+                  save({
+                    bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
+                    warn: `${b.name} · ${why} · Recuperar ${rollFace(d) + rollFace(d)} PD na ficha de destino.`,
+                  });
+                },
+              })}
             >
               Motivar manualmente
             </button>
           )}
           {b.degree === 3 && !b.used && !g.extraAction && (
             <button
-              onClick={() => {
-                if (confirm("A pessoa está em perigo e será beneficiada?"))
-                  save({
-                    extraAction: true,
-                    bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
-                  });
-              }}
+              onClick={() => ask({
+                title: "Usar ação extra?",
+                message: `${b.name} está em perigo e será beneficiado pela ação?`,
+                action: "Usar ação extra",
+                accept: () => save({
+                  extraAction: true,
+                  bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
+                }),
+              })}
             >
               Ação extra
             </button>
@@ -280,13 +302,10 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
       </div>
       <button
         disabled={!name.trim() || (!fits(next) && used <= next.reduce((n, b) => n + b.degree, 0))}
-        onClick={async () => {
-          if (await save({ bonds: next.map((b) => (b.id === "new" ? { ...b, id: safeUuid() } : b)) })) {
-            link("");
-            edit("");
-            setName("");
-            setNote("");
-          }
+        onClick={() => {
+          if (degree === 3 && uid && !g.bonds.some(b => b.uid === uid && b.degree === 3)) {
+            confirmDevotion(name.trim(), saveRelation);
+          } else void saveRelation();
         }}
       >
         {id ? "Salvar relação" : "Adicionar relação"}
@@ -334,7 +353,7 @@ export function GammaVitals() {
 }
 export function GammaPanel() {
   const [invoking, invoke] = useState("");
-  const { g, m, save, scene, busy, values, pdLimit, armor, spend } = useGamma()!;
+  const { g, m, save, scene, ask, busy, values, pdLimit, armor, spend } = useGamma()!;
   const [s, set] = useState(g.settings);
 
   const [amount, change] = useState(1);
@@ -359,8 +378,13 @@ export function GammaPanel() {
     descanso: "Renova as invocações das relações.",
   };
   function end(p: Phase) {
-    if (p !== "rodada" && !confirm(resets[p] + " Confirmar?")) return;
     if (p === "cena" || p === "missão") scene(p === "missão");
+    else if (p === "descanso") ask({
+      title: "Descanso narrativo?",
+      message: resets.descanso,
+      action: "Renovar relações",
+      accept: () => save(advance(g, p)),
+    });
     else save(advance(g, p));
   }
   return (
@@ -720,6 +744,7 @@ export function GammaTest({
   return (
     <dialog
       className="gx gx-dialog"
+      aria-label={r?.name ?? title}
       ref={ref}
       onCancel={(e) => {
         e.preventDefault();
@@ -728,8 +753,8 @@ export function GammaTest({
     >
       <header>
         <strong>{r?.name ?? title}</strong>
-        <button disabled={busy} aria-label="Fechar teste" onClick={close}>
-          ×
+        <button disabled={busy} aria-label="Fechar teste" title={r ? "Recolher teste pendente" : "Fechar teste"} onClick={close}>
+          <X size={18} aria-hidden />
         </button>
       </header>
       <fieldset disabled={busy}>
@@ -847,6 +872,7 @@ export function GammaTest({
             )}
             {b && (
               <input
+                aria-label="Como essa relação ajuda?"
                 placeholder="Como essa relação ajuda?"
                 value={reason}
                 onChange={(e) => describe(e.target.value)}
@@ -858,8 +884,9 @@ export function GammaTest({
               {fear ? " · Pavor d" + fear : ""}
             </p>
             {warning && <p role="alert">{warning}</p>}
+            {b && !reason.trim() && <small>Descreva a ajuda da relação para liberar a rolagem.</small>}
             <button className="gx-main" disabled={!!warning || (!!b && !reason.trim())} onClick={roll}>
-              Rolar · {cost} PD
+              <Dices size={18} aria-hidden /> Rolar · {cost} PD
             </button>
           </>
         )}

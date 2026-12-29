@@ -44,9 +44,8 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
     g.last.outcome.startsWith("Sucesso") &&
     !g.last.claimed && g.last.id !== g.mentorTest;
   function offer(kind: Offer["kind"], bond = "") {
-    if (!recipient || (kind === "Prontidão" && !confirm("Alvo em alcance curto?"))) return;
-    if (kind === "Motivação" && !prompt("Descreva à mesa como este vínculo ajuda.")?.trim()) return;
-    save(
+    if (!recipient) return;
+    const send = () => save(
       {
         offer: {
           id: safeUuid(),
@@ -63,6 +62,17 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
       undefined,
       { id: recipient.id, rev: recipient.rev },
     );
+    if (kind === "Prontidão") {
+      sheet.ask({ title: "Oferecer Prontidão?", message: "O alvo está em alcance curto?", action: "Oferecer", accept: send });
+    } else if (kind === "Motivação") {
+      sheet.ask({
+        title: "Oferecer Motivação?",
+        message: "Descreva a ajuda à mesa. O texto não será enviado.",
+        reason: "Como este vínculo ajuda?",
+        action: "Oferecer",
+        accept: send,
+      });
+    } else send();
   }
   function deliver() {
     if (!o || !recipient || o.delivered || response?.id !== o.id || response.status !== "aceita") return;

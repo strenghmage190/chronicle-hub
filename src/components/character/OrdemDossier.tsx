@@ -1,4 +1,5 @@
 "use client";
+import { GammaDecision, type Decision } from "./GammaDecision";
 import { GammaCombat } from "./GammaCombat";
 
 import {GammaProfile} from "./GammaProfile";
@@ -199,6 +200,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const { gamma:g, meters: stored, portrait, rank, peLimit: basePE, pdLimit, values, bag, ammo, learned, classic, records, pathChoices } = readOrdemDossier(character, edition);
+  const [decision, setDecision] = useState<Decision>();
+  useEffect(() => { setDecision(undefined); }, [rollScope, g.rev]);
   const impulseKey = rollScope + ":" + g.scene;
   useEffect(() => { if (!g.impulse || impulseScope !== impulseKey) reserve(""); }, [g.impulse, impulseScope, impulseKey]);
   const alternate = sanitizeImageUrl(portrait);
@@ -339,11 +342,30 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   function finishScene(patch: Partial<OrdemMetersData> = {},mission=false) {
     if(vigilia){
       if(g.pending)return pushToast({title:"Resolva o teste antes de encerrar a cena.",variant:"error"});
-      const survived = meters.pv === 0 && patch.pv === undefined && confirm("Sobreviveu à cena com 0 PV? Confirme para recuperar 1 PV. Cancelar mantém 0 PV.");
-      void save(advance(g,mission?"missão":"cena"),Object.fromEntries(Object.entries({
-        activePowers:[],turnUses:[],cursed:false,effects:nextScene(meters.effects).filter(e=>!survived || !e.name.startsWith("Moribundo")),...(survived ? {pv:1} : {}),reaction:"",blocked:false,
-        injuries:0,traumas:0,used:mission?[]:meters.used,...patch
-      }).map(([k,v])=>["meters."+k,v])));
+      if (busy || !canEdit) return;
+      setDecision({
+        title: mission ? "Encerrar missão?" : `Encerrar cena ${g.scene}?`,
+        action: "Confirmar encerramento",
+        survival: meters.pv === 0 && patch.pv === undefined,
+        message: <>
+          <p>{mission ? "A missão termina. Os usos de missão são renovados e os pontos temporários são removidos." : `A cena ${g.scene + 1} começa na rodada 1.`} Só esta ficha será alterada.</p>
+          <ul>
+            {g.impulse > 0 && <li>Ímpeto · {g.impulse} → 0</li>}
+            {g.analysis > 0 && <li>Análise · {g.analysis} → 0</li>}
+            {g.raised && <li>Fim do aumento de atributo</li>}
+            {meters.effects.filter(effect => effect.scene).map((effect, i) => <li key={i}>Remover · {effect.name}</li>)}
+            {meters.activePowers.length > 0 && <li>Poderes ativos · {meters.activePowers.length} → 0</li>}
+            <li>Reiniciar ações e testes de lesão e trauma</li>
+          </ul>
+          <p>O Pavor e as condições sem prazo de cena permanecem.</p>
+        </>,
+        accept: (_, survived) => {
+          void save(advance(g,mission?"missão":"cena"),Object.fromEntries(Object.entries({
+            activePowers:[],turnUses:[],cursed:false,effects:nextScene(meters.effects).filter(e=>!survived || !e.name.startsWith("Moribundo")),...(survived ? {pv:1} : {}),reaction:"",blocked:false,
+            injuries:0,traumas:0,used:mission?[]:meters.used,...patch
+          }).map(([k,v])=>["meters."+k,v])));
+        },
+      });
       return;
     }
     update({
@@ -440,7 +462,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     </label>;
   }
 
-  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,visible:canEdit&&!character.isPrivate,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
+  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,ask:setDecision,visible:canEdit&&!character.isPrivate,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
     data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
     <div ref={setHost} />
     <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
@@ -629,5 +651,6 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <OrdemSkills key={rollScope} {...skillProps} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined} part="skills" recent={recent} quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill("")} favorites={favorites} toggleFavorite={toggleFavorite} /></fieldset>}
     />
     </div>
+    {vigilia && decision && <GammaDecision request={decision} close={() => setDecision(undefined)} />}
   </div></GammaContext.Provider>;
 }

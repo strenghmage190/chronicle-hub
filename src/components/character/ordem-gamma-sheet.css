@@ -807,13 +807,6 @@
     }
     & .gx-interrupted p {flex:1 1 210px;font-size:14px;margin:0;}
     & .gx-interrupted button:enabled {background:var(--stamp);color:var(--stamp-ink);}
-    & .gx-end-scene {
-      & header {cursor:default;}
-      & p {font:14px/1.5 var(--label);}
-      & ul {margin:12px 0;padding:8px 14px;background:var(--gx-wash);border-left:2px solid var(--stamp);}
-      & li {padding:4px 0;}
-      & footer {display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px;}
-    }
   }
   @container (width < 510px) {
     & .gx-round .gx-turn {display:grid;grid-template-columns:1fr 1fr;}
@@ -991,5 +984,92 @@
     & .gx-vitals .fear-top .gx-steps button {min-width:32px;min-height:40px;}
     & .gx-vitals .fear-top {flex-wrap:wrap;}
     & .oa-container .oa-sources button {min-height:44px;font-size:13px;padding-inline:2px;}
+  }
+}
+
+/* Janelas da Vigília. O mesmo papel e a mesma tinta da ficha também nos portais. */
+.ordem-live-skin.ordem-lab[data-edition-study=vigilia] {
+  & .rpg-modal-frame.ol-sheet, & dialog.gx-dialog:not(:has(.gx-show)) {
+    color:var(--ink);border:1px solid var(--stamp);border-radius:0;
+    background:linear-gradient(135deg,var(--gx-wash),var(--stock) 48%);
+    outline:1px solid var(--gx-rule);outline-offset:-6px;
+    box-shadow:0 16px 60px #0009;font:14px/1.5 var(--label);
+    & :is(button,select,textarea,input):focus-visible {outline:2px solid var(--stamp);outline-offset:2px;}
+    & :is(.rpg-modal-head,header) {
+      border-bottom:1px solid var(--gx-rule);
+      background:url("/images/ordem/gamma-corner.svg") left top / 44px 44px no-repeat;
+    }
+    & .rpg-modal-head {padding:21px 20px 14px 28px;gap:10px;}
+    & .rpg-modal-head h2 {color:var(--ink);font:800 24px/1.15 var(--heading);overflow-wrap:anywhere;}
+    & .rpg-modal-head p:first-child {font:700 12px/1.4 var(--label);color:var(--stamp);letter-spacing:.12em;margin-bottom:4px;}
+    & .rpg-modal-close, & header > button {
+      display:grid;place-items:center;width:40px;height:40px;color:var(--stamp);
+      background:var(--gx-wash);border:1px solid var(--gx-rule);border-radius:0;
+    }
+    & .rpg-modal-close:hover, & header > button:hover {background:var(--stamp);color:var(--stamp-ink);}
+    & .ol-actions {
+      display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:0;
+      & button {
+        display:flex;align-items:center;justify-content:center;gap:6px;flex:1 1 110px;
+        padding:9px 12px;min-height:44px;color:var(--ink);background:var(--stock);
+        border:1px solid var(--gx-rule);border-radius:0;font:700 14px/1.3 var(--label);
+      }
+      & .ol-primary {flex-grow:2;flex-basis:145px;color:var(--stamp-ink);background:var(--stamp);border-color:var(--stamp);}
+      & button:enabled:hover {border-color:var(--stamp);text-decoration:underline;text-underline-offset:4px;}
+      & button:disabled {color:color-mix(in srgb,var(--ink) 68%,var(--stock));background:var(--gx-wash);opacity:1;}
+    }
+    & > .chronicle-scroll + div {border-color:var(--gx-rule);background:var(--gx-wash);padding:14px 20px 18px;}
+  }
+  & dialog.gx-dialog:not(:has(.gx-show)) {
+    padding:0;
+    & header {padding:15px 15px 12px 26px;cursor:default;margin:0;}
+    & fieldset {padding:8px 18px 20px;}
+    & .gx-formula {letter-spacing:.04em;font-variant-numeric:tabular-nums;}
+    & button.gx-main {display:flex;align-items:center;justify-content:center;gap:8px;background:var(--stamp);color:var(--stamp-ink);}
+    & fieldset > button[aria-pressed] {min-height:40px;padding-inline:12px;}
+    & fieldset > button[aria-pressed=true] {border-color:var(--stamp);background:var(--gx-wash);color:var(--stamp);}
+    & fieldset > small {color:var(--ink);text-align:center;}
+  }
+  & .gx-decision {
+    & ul {margin-block:14px;padding:9px 14px;background:var(--gx-wash);border-left:2px solid var(--stamp);}
+    & li {padding-block:4px;}
+    & label {display:block;margin-top:14px;font-weight:700;}
+    & input[type=checkbox] {accent-color:var(--stamp);width:18px;height:18px;vertical-align:middle;}
+    & textarea {display:block;margin-top:6px;width:100%;color:var(--ink);background:var(--stock);border:1px solid var(--gx-rule);padding:10px;}
+  }
+  & .gx-tier {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding-block:6px;font-weight:700;
+    & strong {color:var(--stamp);font:800 16px var(--heading);}
+  }
+  & .oe-modal .oe-list {
+    & h3 {font:800 16px var(--heading);color:var(--stamp);letter-spacing:.04em;}
+    & .oe-duration {display:flex;align-items:center;gap:8px;min-height:44px;}
+    & input {accent-color:var(--stamp);height:18px;width:18px;}
+    & button {min-height:56px;padding:10px 6px;color:var(--ink);border-color:var(--gx-rule);font:700 15px var(--heading);}
+    & button svg {flex:none;color:var(--stamp);}
+    & button:hover:enabled {background:var(--gx-wash);}
+    & button:disabled {opacity:.65;}
+    & small {display:block;font:400 13px/1.5 var(--label);margin-block:3px;}
+  }
+  & .oi-record .oi-count button, & .og-modal .og-favorite {
+    min-width:42px;min-height:42px;padding:7px;color:var(--stamp);background:var(--gx-wash);
+    border:1px solid var(--gx-rule);border-radius:0;
+    &:enabled:hover {border-color:var(--stamp);}
+  }
+  & .og-modal .og-forms button[aria-pressed=true], & .og-modal .og-favorite[aria-pressed=true] {
+    background:var(--stamp);color:var(--stamp-ink);
+  }
+  & .or-rest {
+    & :is(select,input) {
+      min-height:42px;background:var(--gx-wash);border:1px solid var(--gx-rule);
+      padding:8px;color:var(--ink);font:600 14px var(--label);
+    }
+    & .or-gains {color:var(--stamp);font:800 16px var(--heading);}
+    & .or-record {border-left:2px solid var(--stamp);padding:12px;background:var(--gx-wash);}
+  }
+  @media (width < 480px) {
+    & .rpg-modal-frame.ol-sheet > .chronicle-scroll + div {padding:12px 14px max(16px,env(safe-area-inset-bottom));}
+    & .rpg-modal-frame.ol-sheet .ol-actions button {flex-basis:auto;padding-inline:8px;}
   }
 }

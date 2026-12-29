@@ -1,5 +1,5 @@
 import { Dices, Flag } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { advance } from "./gamma";
 import { GammaTest, useGamma } from "./GammaPanel";
 
@@ -16,10 +16,8 @@ type Action = keyof typeof actions;
 type Check = { action: string; skill: string; extraDie?: number };
 
 export function GammaCombat() {
-  const { g, m, save, busy, scene } = useGamma()!;
-  const confirmation = useRef<HTMLDialogElement>(null);
+  const { g, save, busy, scene } = useGamma()!;
   const [resume, setResume] = useState(false);
-  const expiring = m.effects.filter((effect) => effect.scene);
   const [phase, select] = useState("Geral");
   const [spent, mark] = useState(false);
   const [action, choose] = useState<Action>();
@@ -46,30 +44,10 @@ export function GammaCombat() {
         >
           Fim da rodada
         </button>
-        <button className="gx-end" disabled={blocked} onClick={() => confirmation.current?.showModal()}>
+        <button className="gx-end" disabled={blocked} onClick={() => scene(false)}>
           <Flag size={15} aria-hidden /> Encerrar cena
         </button>
       </div>
-      <dialog ref={confirmation} className="gx gx-dialog gx-end-scene" aria-label="Encerrar cena">
-        <header>Encerrar cena {g.scene}?</header>
-        <p>A cena {g.scene + 1} começa na rodada 1. Só esta ficha será alterada.</p>
-        <ul>
-          {g.impulse > 0 && <li>Ímpeto · {g.impulse} → 0</li>}
-          {g.analysis > 0 && <li>Análise · {g.analysis} → 0</li>}
-          {g.raised && <li>Fim do aumento de atributo</li>}
-          {expiring.map((effect, i) => <li key={i}>Remover · {effect.name}</li>)}
-          {m.activePowers.length > 0 && <li>Poderes ativos · {m.activePowers.length} → 0</li>}
-          <li>Reiniciar ações e testes de lesão e trauma</li>
-        </ul>
-        <p>O Pavor e as condições sem prazo de cena permanecem.</p>
-        <footer>
-          <button onClick={() => confirmation.current?.close()}>Cancelar</button>
-          <button className="gx-apply" disabled={blocked} onClick={() => {
-            confirmation.current?.close();
-            scene(false);
-          }}>Confirmar encerramento</button>
-        </footer>
-      </dialog>
       {g.pending && (
         <div className="gx-interrupted">
           <p>Conclua o teste de {g.pending.name} para rolar de novo ou avançar a rodada.</p>
