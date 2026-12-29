@@ -161,7 +161,9 @@
   }
 
   & .studio-segments button,
-  & .studio-exit {
+  & .studio-exit,
+  & .studio-issues .ritual-disclose,
+  & .studio-house {
     min-height: 44px;
     min-width: 44px;
     color: var(--ink-muted);

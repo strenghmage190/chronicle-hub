@@ -52,6 +52,7 @@ import { OrdemStepOrigins, type OrdemOriginEntry } from "./ordem/OrdemStepOrigin
 import { OrdemStepTrainingGear } from "./ordem/OrdemStepTrainingGear";
 import { OrdemCredentialCutIn } from "./ordem/OrdemCredentialCutIn";
 import { getOrdemNexExposureTier } from "./ordem/ordemWizardMotion";
+import { quickArquivoPreset } from "./ordemCreation";
 import { VigiliaWizard } from "./ordem/VigiliaWizard";
 import { LegadoWizard } from "./ordem/LegadoWizard";
 import "./ordem-dossier.css";
@@ -517,6 +518,19 @@ function ClassicWizard({
   const edition = ordemEditions[ordemEdition(campaign.ordemEdition)];
 
   // === MODO RÁPIDO (Mantido intacto via WizardShell) ===
+  useEffect(() => {
+    if (mode !== "quick") return;
+    if (!origem && manualSkills.length === 0) {
+      const preset = quickArquivoPreset();
+      setOrigem(preset.origem);
+      setClasse(preset.classe);
+      setNex(preset.nex);
+      setPatente(preset.patente);
+      setAttributes(preset.attributes);
+      setManualSkills(preset.manualSkills);
+    }
+  }, [mode, origem, manualSkills.length]);
+
   if (mode === "quick") {
     return (
       <WizardShell

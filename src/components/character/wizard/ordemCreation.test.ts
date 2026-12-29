@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { vocations } from "../gamma";
 import { readOrdemDossier } from "../ordemDossierData";
+import { ORDEM_ORIGENS } from "@/lib/systems/ordem";
+import { validateOrdemCreation } from "@/lib/systems/wizardRules";
 import {
   VIGILIA_PROFILES,
   VIGILIA_VOCATIONS,
@@ -8,6 +10,7 @@ import {
   newAgent,
   prepareAgent,
   quickAgent,
+  quickArquivoPreset,
 } from "./ordemCreation";
 
 it("reabre o registro do beta com os dados transcritos, sem bônus de treinamento clássicos", () => {
@@ -102,4 +105,24 @@ it("quickAgent gera rascunhos prontos e válidos para Vigília e Legado", () => 
     pe: expect.any(Number),
   });
   expect(Object.values(legadoResult.limits).every(n => n > 0)).toBe(true);
+});
+
+it("quickArquivoPreset gera ficha Arquivo válida para jogador comum em modo rápido", () => {
+  const preset = quickArquivoPreset();
+  const originSkills = ORDEM_ORIGENS.find((o) => o.name === preset.origem)?.skills ?? [];
+  const selectedSkills = [...new Set([...originSkills, ...preset.manualSkills])];
+  const result = validateOrdemCreation({
+    nex: preset.nex,
+    survivorStage: 1,
+    classe: preset.classe,
+    trilha: "",
+    patente: preset.patente,
+    attributes: preset.attributes,
+    originSkills,
+    selectedSkills,
+    selectedRituals: [],
+    selectedEquipment: [],
+  });
+  expect(result.isValid).toBe(true);
+  expect(result.errors).toEqual([]);
 });

@@ -1,4 +1,12 @@
-import { legacyLimits } from "@/lib/systems/ordem";
+import {
+  legacyLimits,
+  ORDEM_ORIGENS,
+  ORDEM_SKILLS,
+  type OrdemAttributeKey,
+  type OrdemClass,
+  type OrdemSkillName,
+} from "@/lib/systems/ordem";
+import { getOrdemSkillRules } from "@/lib/systems/wizardRules";
 import { ordemEditions, type Edition } from "@/lib/systems/ordemEdition";
 import { vocations } from "../gamma";
 import { legacyOrigins, trailOptions } from "../../devkit/ordemIdentity";
@@ -145,4 +153,36 @@ export function prepareAgent(edition: Variant, draft: AgentDraft) {
     .map(item => [item.name, { quantity: 1, equipped: item.kind === "Arma" }]));
   const data = { ordemEdition: edition, ordemDossiers: { [edition]: { ...resources, values, records, bag } } };
   return { data, limits, points, training, errors };
+}
+
+export function quickArquivoPreset(): {
+  origem: string;
+  classe: OrdemClass;
+  nex: number;
+  patente: string;
+  attributes: Record<OrdemAttributeKey, number>;
+  manualSkills: OrdemSkillName[];
+} {
+  const firstOrigin = ORDEM_ORIGENS[0];
+  const originSet = new Set<string>(firstOrigin?.skills ?? []);
+  const classe: OrdemClass = "Especialista";
+  const attributes: Record<OrdemAttributeKey, number> = {
+    agi: 2,
+    for: 1,
+    int: 2,
+    pre: 2,
+    vig: 2,
+  };
+  const { totalNonOriginTarget } = getOrdemSkillRules(classe, attributes.int);
+  const manualSkills = ORDEM_SKILLS.map((s) => s.name)
+    .filter((name) => !originSet.has(name))
+    .slice(0, totalNonOriginTarget);
+  return {
+    origem: firstOrigin?.name ?? "Acadêmico",
+    classe,
+    nex: 5,
+    patente: "Recruta",
+    attributes,
+    manualSkills,
+  };
 }
