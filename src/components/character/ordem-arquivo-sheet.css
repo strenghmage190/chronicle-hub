@@ -1,0 +1,1148 @@
+/* ==========================================================================
+   Ordem Paranormal · Edição Arquivo — Materialidade de Pasta Física
+   Escopo: .ordem-lab[data-edition-study="arquivo"]
+   Suporta: data-paper="manila" | "slate", 5 elementos, data-fx="off",
+            prefers-reduced-motion, 320px / 375px / 1280px.
+   Sem estética CRT/terminal; tipografia autoral de dossiê; foco em papel, abas,
+   clipe, vinco, carimbo protocolar #8a211b e contraste WCAG AA+.
+   ========================================================================== */
+
+/* 1. Tokens base — Papel Manila (dossiê físico da Ordo Realitas) */
+.ordem-lab[data-edition-study="arquivo"] {
+  --stock: #ece0c4;
+  --stock-deep: #ddcda9;
+  --stock-raised: #faf3e4;
+  --ink: #221a14;
+  --ink-soft: #4e4033;
+  --stamp: #8a211b;
+  --stamp-solid: #8a211b;
+  --stamp-ink: #fff6e1;
+  --edge: #6f2119;
+  --line: color-mix(in srgb, #2d2118 30%, transparent);
+  --line-strong: color-mix(in srgb, #2d2118 58%, transparent);
+  --label: var(--font-typewriter), ui-monospace, monospace;
+  --heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --num: var(--font-jetbrains), ui-monospace, monospace;
+  --arq-paper-tex: url("/images/ordem/scenes/manila-dossier-paper.webp");
+  --arq-paper-shade: linear-gradient(160deg, #f6edd7d6, #e6d6b3c7 58%, #d7c196d1);
+  --arq-desk-bg: #261d16;
+  --arq-desk-shade: linear-gradient(160deg, #211812eb, #140f0ce6);
+  --arq-clip: #5b5247;
+  --arq-tab-bg: #dccaa4;
+  --arq-tab-edge: #9f8962;
+  --arq-crease: #6b533824;
+  --arq-input-bg: #faf3e4;
+  --arq-input-border: #877152;
+  --arq-stamp-bg: color-mix(in srgb, #8a211b 8%, #faf3e4);
+  --arq-shadow:
+    inset 0 1px 0 #fff9ea99,
+    3px 4px 0 #c9b48d,
+    0 12px 24px #120c0840;
+  --arq-el: #8a211b;
+  --arq-el-alt: #6f2119;
+  --arq-el-ink: #fff6e1;
+  --arq-el-soft: color-mix(in srgb, #8a211b 10%, transparent);
+  --arq-el-seal: none;
+  --arq-el-tag: "";
+  --edition-grain: url("/images/ordem/scenes/manila-dossier-paper.webp");
+  --edition-glow: #dfd0ae;
+  --accent: var(--stamp);
+  --accent-foreground: var(--stamp-ink);
+  --accent-soft: color-mix(in srgb, var(--stamp) 12%, transparent);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-soft);
+  --text-muted: var(--ink-soft);
+  --bg-base: #e2d3b1;
+  --bg-surface: #f2e7cf;
+  --border: var(--line-strong);
+  --border-strong: var(--line-strong);
+  --meter-ink: #11524a;
+  --pulse: #8f181c;
+  --mind: #3f3372;
+  --signal: #7a4708;
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+/* 1b. Superfície Ardósia — Pasta investigativa escura fosca */
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"] {
+  --stock: #1e2125;
+  --stock-deep: #15181b;
+  --stock-raised: #272b31;
+  --ink: #f3e8d4;
+  --ink-soft: #c9bca6;
+  --stamp: #f0827a;
+  --stamp-solid: #8a211b;
+  --stamp-ink: #fff6e1;
+  --edge: #8a211b;
+  --line: color-mix(in srgb, #f3e8d4 20%, transparent);
+  --line-strong: color-mix(in srgb, #f3e8d4 44%, transparent);
+  --arq-paper-tex: url("/images/ordem/papers/lab-grafite.webp");
+  --arq-paper-shade: linear-gradient(160deg, #1d2024e0, #15181bea 68%);
+  --arq-desk-bg: #0f1114;
+  --arq-desk-shade: linear-gradient(160deg, #121518f0, #0a0b0deb);
+  --arq-clip: #b7ac9a;
+  --arq-tab-bg: #262a30;
+  --arq-tab-edge: #4e535b;
+  --arq-crease: #00000059;
+  --arq-input-bg: #13161a;
+  --arq-input-border: #5a6069;
+  --arq-stamp-bg: color-mix(in srgb, #8a211b 28%, #16191d);
+  --arq-shadow:
+    inset 0 1px 0 #ffffff10,
+    3px 4px 0 #0c0d10,
+    0 14px 28px #00000080;
+  --arq-el: #f0827a;
+  --arq-el-alt: #c7564f;
+  --arq-el-ink: #240908;
+  --arq-el-soft: color-mix(in srgb, #f0827a 14%, transparent);
+  --edition-grain: url("/images/ordem/scenes/ordo-desk.webp");
+  --edition-glow: #181a1d;
+  --accent: var(--stamp);
+  --accent-foreground: #240908;
+  --accent-soft: color-mix(in srgb, var(--stamp) 15%, transparent);
+  --bg-base: #131619;
+  --bg-surface: #1e2125;
+  --border: #4a4f56;
+  --meter-ink: #96dcd1;
+  --pulse: #ff8e88;
+  --mind: #cfc4ff;
+  --signal: #f5ca72;
+}
+
+/* 2. Reatividade aos 5 elementos — cor + forma de moldura + selo + rótulo textual */
+.ordem-lab[data-edition-study="arquivo"][data-element="Sangue"] {
+  --arq-el: #8a161c;
+  --arq-el-alt: #b6252c;
+  --arq-el-ink: #fff4ec;
+  --arq-el-soft: #8a161c17;
+  --arq-el-seal: url("/images/ordem/elements-cutout/sangue-dark.webp");
+  --arq-el-tag: "SANGUE";
+  --edge: #751117;
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"][data-element="Sangue"] {
+  --arq-el: #ff8880;
+  --arq-el-alt: #b3262e;
+  --arq-el-ink: #2a0709;
+  --arq-el-soft: #9e1b2236;
+  --arq-el-seal: url("/images/ordem/elements-cutout/sangue-light.webp");
+}
+
+.ordem-lab[data-edition-study="arquivo"][data-element="Morte"] {
+  --arq-el: #2b241f;
+  --arq-el-alt: #5a5047;
+  --arq-el-ink: #f4ece0;
+  --arq-el-soft: #2b241f18;
+  --arq-el-seal: url("/images/ordem/elements-cutout/morte-dark.webp");
+  --arq-el-tag: "MORTE";
+  --edge: #2b241f;
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"][data-element="Morte"] {
+  --arq-el: #dcd4c8;
+  --arq-el-alt: #776f65;
+  --arq-el-ink: #171310;
+  --arq-el-soft: #dcd4c81f;
+  --arq-el-seal: url("/images/ordem/elements-cutout/morte-light.webp");
+}
+
+.ordem-lab[data-edition-study="arquivo"][data-element="Conhecimento"] {
+  --arq-el: #755106;
+  --arq-el-alt: #b08018;
+  --arq-el-ink: #fff8e6;
+  --arq-el-soft: #9f73121c;
+  --arq-el-seal: url("/images/ordem/elements-cutout/conhecimento-dark.webp");
+  --arq-el-tag: "CONHECIMENTO";
+  --edge: #6f4c06;
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"][data-element="Conhecimento"] {
+  --arq-el: #ecc566;
+  --arq-el-alt: #9e731c;
+  --arq-el-ink: #1f1604;
+  --arq-el-soft: #ecc56622;
+  --arq-el-seal: url("/images/ordem/elements-cutout/conhecimento-light.webp");
+}
+
+.ordem-lab[data-edition-study="arquivo"][data-element="Energia"] {
+  --arq-el: #44267e;
+  --arq-el-alt: #136478;
+  --arq-el-ink: #f7f4ff;
+  --arq-el-soft: #44267e16;
+  --arq-el-seal: url("/images/ordem/elements-cutout/energia-dark.webp");
+  --arq-el-tag: "ENERGIA";
+  --edge: #35216e;
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"][data-element="Energia"] {
+  --arq-el: #92d4ff;
+  --arq-el-alt: #d89dff;
+  --arq-el-ink: #0d1322;
+  --arq-el-soft: #79b8ff24;
+  --arq-el-seal: url("/images/ordem/elements-cutout/energia-light.webp");
+}
+
+.ordem-lab[data-edition-study="arquivo"][data-element="Medo"] {
+  --arq-el: #0d0d10;
+  --arq-el-alt: #faf8f2;
+  --arq-el-ink: #ffffff;
+  --arq-el-soft: #0d0d100f;
+  --arq-el-seal: url("/images/ordem/elements-cutout/medo-dark.webp");
+  --arq-el-tag: "MEDO";
+  --edge: #0d0d10;
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"][data-element="Medo"] {
+  --arq-el: #f5f5f5;
+  --arq-el-alt: #08080a;
+  --arq-el-ink: #08080a;
+  --arq-el-soft: #ffffff1a;
+  --arq-el-seal: url("/images/ordem/elements-cutout/medo-light.webp");
+}
+
+/* 3. Shell da mesa, cabeçalho e abas de pasta (OrdemDossier + OrdemLab) */
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] {
+  background-color: var(--arq-desk-bg);
+  background-image: var(--arq-desk-shade), url("/images/ordem/scenes/ordo-desk.webp");
+  background-position: center;
+  background-size: cover;
+}
+
+.ordem-lab[data-edition-study="arquivo"] > .ol-desk {
+  background-color: var(--arq-desk-bg);
+  background-image: var(--arq-desk-shade), url("/images/ordem/scenes/ordo-desk.webp");
+  background-position: center;
+  background-size: cover;
+}
+
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] > .ol-desk {
+  background: none;
+}
+
+/* Bandeja de controles do DevKit legível nos dois papéis */
+.ordem-lab[data-edition-study="arquivo"] > .ol-controls {
+  background-color: var(--stock);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--arq-el);
+  padding: 12px;
+  box-shadow: var(--arq-shadow);
+  --accent-muted: var(--ink);
+}
+.ordem-lab[data-edition-study="arquivo"] > .ol-controls label {
+  color: var(--ink);
+  font-family: var(--label);
+}
+.ordem-lab[data-edition-study="arquivo"] > .ol-controls select {
+  background-color: var(--arq-input-bg);
+  color: var(--ink);
+  border: 1px solid var(--arq-input-border);
+  border-radius: 1px;
+  padding-inline: 10px;
+  font-family: var(--heading);
+  color-scheme: light;
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"] > .ol-controls select {
+  color-scheme: dark;
+}
+.ordem-lab[data-edition-study="arquivo"] > .ol-controls option {
+  background: var(--stock-raised);
+  color: var(--ink);
+}
+.ordem-lab[data-edition-study="arquivo"] > .ol-controls .op-toggle {
+  background: var(--stock-raised);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  font-family: var(--label);
+}
+.ordem-lab[data-edition-study="arquivo"] > .ol-controls .op-toggle[aria-pressed="true"] {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+  border-color: var(--stamp-solid);
+}
+
+/* Cabeçalho do cockpit — garante manila clara sem restos escuros */
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .sheet-cockpit > header {
+  background-color: var(--bg-base);
+  background-image: none;
+  color: var(--text-primary);
+  border-bottom: 2px solid var(--line-strong);
+  box-shadow: 0 2px 6px #00000024;
+  --text-muted: var(--text-secondary);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"][data-fx="on"] .sheet-cockpit > header {
+  background-image: var(--arq-paper-shade), var(--arq-paper-tex);
+  background-size: cover;
+  background-position: center;
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .sheet-cockpit > header :is(a, [role="status"], button[aria-haspopup="dialog"]) {
+  color: var(--text-primary);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .sheet-tool {
+  color: var(--text-secondary);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .sheet-tool:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--stamp);
+  background: var(--accent-soft);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-table {
+  color: var(--text-primary);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-table :is(svg, small) {
+  color: var(--stamp);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-edition {
+  background: var(--stock-raised);
+  color: var(--ink);
+  border-inline-start: 4px double var(--stamp-solid);
+  border-inline-end: 1px solid var(--line-strong);
+  font-family: var(--heading);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-edition svg {
+  color: var(--stamp);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-summary {
+  border-left: 1px dashed var(--line-strong);
+  font-family: var(--num);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"][data-paper="manila"] .ordem-live-summary [data-track="pv"] { --track: #8f181c; }
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"][data-paper="manila"] .ordem-live-summary [data-track="san"] { --track: #3f3372; }
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"][data-paper="manila"] .ordem-live-summary [data-track="pe"] { --track: #7a4708; }
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"][data-paper="manila"] .ordem-live-summary [data-track="pd"] { --track: #11524a; }
+
+/* Popovers de opções e mesa */
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-options {
+  background: var(--stock-raised);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--arq-el);
+  box-shadow: 0 12px 28px #0000004d;
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-options :is(a, button) {
+  color: var(--ink);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-options svg {
+  color: var(--stamp);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-editions strong,
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-party header {
+  color: var(--stamp);
+  border-color: var(--line-strong);
+  font-family: var(--label);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-party .ordem-privacy button {
+  color: var(--ink);
+  border-top-color: var(--line);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-party .ordem-privacy button::after {
+  color: var(--ink-soft);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-team a {
+  color: var(--ink);
+  border-top-color: var(--line);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-team a[aria-current] {
+  color: var(--stamp);
+  background: var(--arq-el-soft);
+}
+
+/* Abas físicas de pasta (topo das colunas) */
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-tabs,
+.ordem-lab[data-edition-study="arquivo"] .ol-desk .op-nav {
+  background: transparent;
+  border-bottom: 2px solid var(--line-strong);
+  border-top: 0;
+  gap: 4px;
+  padding: 6px 4px 0;
+  align-items: end;
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-tabs button,
+.ordem-lab[data-edition-study="arquivo"] .ol-desk .op-nav button {
+  position: relative;
+  min-height: 44px;
+  background: var(--arq-tab-bg);
+  color: var(--ink-soft);
+  border: 1px solid var(--arq-tab-edge);
+  border-bottom: 0;
+  border-radius: 0;
+  padding: 8px 6px 9px;
+  font-family: var(--label);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 1px 0 #ffffff33;
+  clip-path: polygon(0 100%, 0 6px, 7px 0, calc(100% - 7px) 0, 100% 6px, 100% 100%);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-tabs button:hover,
+.ordem-lab[data-edition-study="arquivo"] .ol-desk .op-nav button:hover {
+  background: var(--stock-raised);
+  color: var(--ink);
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-tabs button[aria-pressed="true"],
+.ordem-lab[data-edition-study="arquivo"] .ol-desk .op-nav button[aria-pressed="true"] {
+  background: var(--stock);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  border-top: 3px solid var(--arq-el);
+  margin-bottom: -2px;
+  padding-bottom: 11px;
+  z-index: 1;
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-tabs button[aria-pressed="true"]::before {
+  inset: 0 0 auto;
+  height: 0;
+  mask: none;
+  content: none;
+}
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  top: 5px;
+  right: 6px;
+  bottom: auto;
+  background: var(--arq-el);
+  border-radius: 50%;
+  outline: none;
+  transform: none;
+}
+
+/* 4. Folha / Pasta física (.ol-sheet) + geometria de dobra e clipe */
+.ordem-lab[data-edition-study="arquivo"] .ol-sheet {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--stock);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px 2px 2px 2px;
+  box-shadow: var(--arq-shadow);
+}
+
+/* Camada de textura de papel manila / ardósia investigativa */
+.ordem-lab[data-edition-study="arquivo"] .ol-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--arq-paper-shade), var(--arq-paper-tex);
+  background-size: 100% 100%, 560px auto;
+  background-position: center;
+  mix-blend-mode: normal;
+  opacity: 0.94;
+  mask-image: none;
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"] .ol-sheet::before {
+  mix-blend-mode: normal;
+  opacity: 0.96;
+}
+
+/* Camada de selo elemental + desgaste (suave para não prejudicar leitura) */
+.ordem-lab[data-edition-study="arquivo"] .ol-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border: 0;
+  box-shadow: none;
+  background:
+    var(--arq-el-seal) right -18px bottom -18px / min(180px, 44%) auto no-repeat,
+    linear-gradient(225deg, var(--arq-crease) 0 18px, transparent 18.5px);
+  opacity: 0.14;
+  mask-image: none;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Morte"][data-paper="slate"] .ol-sheet::after {
+  filter: none;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element=""]:not([data-scar="true"]) .ol-sheet::after {
+  background: linear-gradient(225deg, var(--arq-crease) 0 18px, transparent 18.5px);
+  opacity: 0.9;
+}
+
+/* Dobra / vinco central e margem perfurada nas fichas maiores */
+.ordem-lab[data-edition-study="arquivo"] .ol-desk :is(.op-case, .ordem-live-notebook)::before {
+  background-image:
+    linear-gradient(90deg, transparent 0 14px, color-mix(in srgb, var(--stamp-solid) 32%, transparent) 14px 15px, transparent 15px),
+    linear-gradient(225deg, var(--arq-crease) 0 22px, transparent 22.5px),
+    var(--arq-paper-shade),
+    var(--arq-paper-tex);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 560px auto;
+}
+
+/* Clipe metálico (arquivo-clip.svg) via mask para adaptar a cor do papel/elemento */
+.ordem-lab[data-edition-study="arquivo"][data-fx="on"] .ol-desk :is(.om-panel, .op-case, .ordem-live-notebook) {
+  overflow: visible;
+}
+.ordem-lab[data-edition-study="arquivo"][data-fx="on"] .ol-desk :is(.om-panel, .op-case, .ordem-live-notebook) > :first-child {
+  position: relative;
+}
+.ordem-lab[data-edition-study="arquivo"][data-fx="on"]:not([data-scar="true"]) .ol-desk .op-case > .ol-file::before,
+.ordem-lab[data-edition-study="arquivo"][data-fx="on"] .ol-desk .ordem-live-notebook > :first-child::before {
+  content: "";
+  position: absolute;
+  top: -18px;
+  right: 12px;
+  width: 18px;
+  height: 44px;
+  background-color: var(--arq-clip);
+  mask: url("/images/ordem/arquivo-clip.svg") center / contain no-repeat;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.9;
+  transform: rotate(7deg);
+}
+
+/* Molduras e silhuetas distintas para cada um dos 5 elementos */
+.ordem-lab[data-edition-study="arquivo"][data-element="Sangue"] .ol-desk .ol-sheet {
+  border: 2px solid var(--arq-el);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px var(--arq-el-soft),
+    inset 0 0 0 4px color-mix(in srgb, var(--arq-el) 32%, transparent),
+    var(--arq-shadow);
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Morte"] .ol-desk .ol-sheet {
+  border: 3px double var(--arq-el);
+  border-radius: 1px;
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--arq-el) 16%, transparent), var(--arq-shadow);
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Morte"][data-fx="on"] .ol-desk .ol-sheet::after {
+  background:
+    var(--arq-el-seal) right -18px bottom -18px / min(180px, 44%) auto no-repeat,
+    repeating-radial-gradient(circle at 100% 0, transparent 0 7px, color-mix(in srgb, var(--arq-el) 24%, transparent) 7px 8.5px, transparent 8.5px 15px);
+  opacity: 0.22;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Conhecimento"] .ol-desk .ol-sheet {
+  border: 1px solid var(--arq-el);
+  outline: 1px solid color-mix(in srgb, var(--arq-el) 65%, transparent);
+  outline-offset: -5px;
+  border-radius: 1px;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Conhecimento"][data-fx="on"] .ol-desk .ol-sheet::after {
+  background:
+    var(--arq-el-seal) right -16px bottom -16px / min(180px, 44%) auto no-repeat,
+    linear-gradient(135deg, var(--arq-el) 0 10px, transparent 10.5px),
+    linear-gradient(-45deg, var(--arq-el) 0 10px, transparent 10.5px);
+  opacity: 0.2;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Energia"] .ol-desk .ol-sheet {
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--arq-el) var(--arq-el-alt) var(--arq-el-alt) var(--arq-el);
+  border-radius: 0 10px 0 10px;
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, var(--arq-el) 35%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--arq-el-alt) 35%, transparent),
+    var(--arq-shadow);
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Energia"][data-fx="on"] .ol-desk .ol-sheet::after {
+  background:
+    var(--arq-el-seal) right -16px bottom -16px / min(176px, 44%) auto no-repeat,
+    linear-gradient(125deg, color-mix(in srgb, var(--arq-el) 22%, transparent) 0 14%, transparent 32%);
+  opacity: 0.24;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Medo"] .ol-desk .ol-sheet {
+  border: 2px solid var(--arq-el);
+  outline: 2px solid var(--arq-el-alt);
+  outline-offset: -5px;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--arq-el), 4px 4px 0 color-mix(in srgb, var(--arq-el) 28%, transparent);
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Medo"][data-paper="manila"] .ol-desk .ol-sheet {
+  --stock: #f6f3eb;
+  --arq-paper-shade: linear-gradient(180deg, #faf8f2ee, #efebe0e6);
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Medo"][data-paper="slate"] .ol-desk .ol-sheet {
+  --stock: #0b0b0d;
+  --arq-paper-shade: linear-gradient(180deg, #0e0e11f2, #070709f5);
+}
+
+/* Aba de identificação do elemento no topo de .om-panel (cor + texto + forma) */
+.ordem-lab[data-edition-study="arquivo"][data-element]:not([data-element=""]) .ol-desk .om-panel {
+  padding-top: 38px;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element]:not([data-element=""]) .ol-desk .om-panel .om-head::after {
+  content: var(--arq-el-tag);
+  position: absolute;
+  top: -38px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 10px;
+  background: var(--arq-el);
+  color: var(--arq-el-ink);
+  font: 700 11px/1 var(--num);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-radius: 0 0 4px 4px;
+  border: 1px solid var(--arq-el);
+  pointer-events: none;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Sangue"] .ol-desk .om-panel .om-head::after {
+  border-radius: 0 0 10px 2px;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Morte"] .ol-desk .om-panel .om-head::after {
+  border-radius: 0;
+  border-style: double;
+  border-width: 0 3px 3px;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Conhecimento"] .ol-desk .om-panel .om-head::after {
+  border-radius: 0;
+  outline: 1px solid var(--arq-el-ink);
+  outline-offset: -3px;
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Energia"] .ol-desk .om-panel .om-head::after {
+  border-radius: 0 0 0 10px;
+  border-inline-start: 3px solid var(--arq-el-alt);
+}
+.ordem-lab[data-edition-study="arquivo"][data-element="Medo"] .ol-desk .om-panel .om-head::after {
+  border-radius: 0;
+  border: 2px solid var(--arq-el);
+  border-top: 0;
+}
+
+/* Rótulos de aba física no topo das colunas de desktop */
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ol-desk .ordem-live-column,
+.ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ol-desk .ordem-live-skill-column {
+  position: relative;
+}
+@media (width >= 64rem) {
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .sheet-cockpit-columns > aside:first-child > .ordem-live-column::before {
+    content: "DOSSIÊ · AGENTE";
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: 5px 12px 4px;
+    margin-bottom: -10px;
+    margin-left: 8px;
+    background: var(--arq-tab-bg);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-bottom: 0;
+    border-top: 3px solid var(--arq-el);
+    border-radius: 0;
+    clip-path: polygon(0 100%, 0 5px, 6px 0, calc(100% - 6px) 0, 100% 5px, 100% 100%);
+    font: 700 10px/1.1 var(--num);
+    letter-spacing: 0.12em;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .ordem-live-skill-column::before {
+    content: "ÍNDICE · PERÍCIAS";
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: 5px 12px 4px;
+    margin-left: 8px;
+    background: var(--arq-tab-bg);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-bottom: 0;
+    border-top: 3px solid var(--stamp-solid);
+    border-radius: 0;
+    clip-path: polygon(0 100%, 0 5px, 6px 0, calc(100% - 6px) 0, 100% 5px, 100% 100%);
+    font: 700 10px/1.1 var(--num);
+    letter-spacing: 0.12em;
+    pointer-events: none;
+  }
+}
+
+/* 5. Carimbo protocolar #8a211b + algarismos tabulares */
+.ordem-lab[data-edition-study="arquivo"] :is(
+  .font-mono-num,
+  .ordem-rank,
+  .ordem-live-summary,
+  .omob-values,
+  .om-value,
+  .om-value input[type="number"],
+  .om-index b,
+  .os-index .os-entry b,
+  .os-attrs b,
+  .oc-profile dd,
+  .og-category span,
+  .oi-panel header b,
+  .oi-count output,
+  .ordem-encounter b
+) {
+  font-family: var(--num);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.ordem-lab[data-edition-study="arquivo"] .ordem-rank,
+.ordem-lab[data-edition-study="arquivo"] .oi-record strong {
+  background: var(--arq-stamp-bg);
+  color: var(--stamp);
+  border: 2px double var(--stamp);
+  border-radius: 1px;
+  padding: 4px 10px;
+  font: 700 11px/1.25 var(--num);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stamp) 22%, transparent);
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-file {
+  position: relative;
+  border-bottom: 1px dashed var(--line-strong);
+  color: var(--ink-soft);
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-file strong {
+  background: var(--arq-stamp-bg);
+  color: var(--stamp);
+  border: 3px double var(--stamp);
+  border-radius: 2px;
+  padding: 6px 12px;
+  font-family: var(--num);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.08em;
+  filter: none;
+  transform: rotate(-2deg);
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"] .ol-file strong {
+  color: #ffb8b2;
+  border-color: #f0827a;
+}
+
+/* Botões primários de carimbo vermelho #8a211b */
+.ordem-lab[data-edition-study="arquivo"] .ol-actions button {
+  background: var(--stock-raised);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  font-family: var(--label);
+  min-height: 44px;
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-actions .ol-primary,
+.ordem-lab[data-edition-study="arquivo"] .oc-panel article .oc-fire {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+  border: 2px double #fff6e180;
+  border-radius: 2px;
+  box-shadow: 0 2px 0 #4f110e;
+  min-height: 44px;
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-actions .ol-primary::before,
+.ordem-lab[data-edition-study="arquivo"] .oc-fire::before {
+  display: none;
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-actions .ol-primary:hover:enabled,
+.ordem-lab[data-edition-study="arquivo"] .oc-panel article .oc-fire:hover:enabled {
+  background: #701914;
+  color: #fff6e1;
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-actions .ol-danger {
+  background: #7a1714;
+  color: #fff6e1;
+  border: 2px double #fff6e180;
+}
+
+/* 6. Inputs, selects, textareas — 100% legíveis em Manila e Ardósia */
+.ordem-lab[data-edition-study="arquivo"] .ol-sheet :is(
+  input:not([type="checkbox"], [type="radio"], [type="file"]),
+  select,
+  textarea
+) {
+  color-scheme: light;
+  color: var(--ink);
+}
+.ordem-lab[data-edition-study="arquivo"][data-paper="slate"] .ol-sheet :is(
+  input:not([type="checkbox"], [type="radio"], [type="file"]),
+  select,
+  textarea
+) {
+  color-scheme: dark;
+}
+
+.ordem-lab[data-edition-study="arquivo"] .ol-sheet :is(
+  .og-search,
+  .oa-create input,
+  .oa-create textarea,
+  .oa-filters select,
+  .ordem-art-filter select,
+  .ordem-advancement select,
+  .oj-tools select,
+  .oj-tools input,
+  .ol-protocol input,
+  .ol-protocol select,
+  .ol-protocol textarea,
+  .ordem-live-limits input,
+  .os-list header label,
+  .omob-filter select
+) {
+  background-color: var(--arq-input-bg);
+  color: var(--ink);
+  border: 1px solid var(--arq-input-border);
+  border-radius: 2px;
+  min-height: 44px;
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-sheet .os-list header label input[type="search"] {
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-sheet :is(input, textarea)::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-sheet option {
+  background: var(--stock-raised);
+  color: var(--ink);
+}
+.ordem-lab[data-edition-study="arquivo"] :is(.oa-filters, .ordem-art-filter) select:not(:has(option:first-child:checked)) {
+  background-color: var(--arq-el-soft);
+  border-color: var(--arq-el);
+  box-shadow: inset 3px 0 var(--arq-el);
+}
+.ordem-lab[data-edition-study="arquivo"] :is(button, select, input, textarea, summary, a):focus-visible {
+  outline: 2px solid var(--arq-el);
+  outline-offset: 2px;
+}
+
+/* 7. Painéis internos — Medidores, Perícias, Combate, Acervo, Caderno e Anexos */
+.ordem-lab[data-edition-study="arquivo"] .om-head {
+  border-bottom: 2px double var(--line-strong);
+}
+.ordem-lab[data-edition-study="arquivo"] .om-head > .om-restore {
+  background: var(--stock-raised);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  font-family: var(--label);
+}
+.ordem-lab[data-edition-study="arquivo"] .om-meter input[type="number"] {
+  background: transparent;
+  border: 0;
+  color: var(--tint);
+}
+.ordem-lab[data-edition-study="arquivo"] .om-main .om-controls button {
+  background: var(--stock-raised);
+  color: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--tint) 55%, var(--line));
+  border-radius: 2px;
+}
+.ordem-lab[data-edition-study="arquivo"] .om-main .om-controls button:enabled:is(:hover, :focus-visible) {
+  background: var(--tint);
+  color: var(--stock-raised);
+}
+.ordem-lab[data-edition-study="arquivo"] .om-warning {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+  border: 1px solid #4f110e;
+  font-family: var(--num);
+  letter-spacing: 0.08em;
+}
+.ordem-lab[data-edition-study="arquivo"] .om-index button {
+  color: var(--ink);
+  font-family: var(--label);
+}
+.ordem-lab[data-edition-study="arquivo"] .om-index button[aria-expanded="true"] {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+}
+
+/* Perícias e selos de atributo */
+.ordem-lab[data-edition-study="arquivo"] .os-panel header,
+.ordem-lab[data-edition-study="arquivo"] .oc-panel header,
+.ordem-lab[data-edition-study="arquivo"] .oi-panel header {
+  border-bottom: 2px double var(--line-strong);
+}
+.ordem-lab[data-edition-study="arquivo"] .os-attrs b::before {
+  border-radius: 50%;
+  border: 2px solid var(--stamp);
+}
+.ordem-lab[data-edition-study="arquivo"] .os-attrs b::after {
+  border-radius: 50%;
+  inset: 4px;
+  border: 1px dashed var(--stamp);
+  transform: none;
+  opacity: 0.65;
+}
+.ordem-lab[data-edition-study="arquivo"] .os-panel .os-attrs button:is([aria-pressed="true"], :hover, :focus-visible) b {
+  color: #fff6e1;
+}
+.ordem-lab[data-edition-study="arquivo"] .os-panel .os-attrs button:is([aria-pressed="true"], :hover, :focus-visible) b::before {
+  background-color: var(--stamp-solid);
+  border-color: var(--stamp-solid);
+}
+.ordem-lab[data-edition-study="arquivo"] .os-index li {
+  border-bottom: 1px solid var(--line);
+}
+.ordem-lab[data-edition-study="arquivo"] .os-index li[data-open="true"],
+.ordem-lab[data-edition-study="arquivo"] .os-training {
+  background: var(--arq-el-soft);
+  box-shadow: inset 3px 0 var(--arq-el);
+}
+.ordem-lab[data-edition-study="arquivo"] .os-index .os-die {
+  background: color-mix(in srgb, var(--stamp) 7%, transparent);
+  color: var(--stamp);
+}
+.ordem-lab[data-edition-study="arquivo"] .os-index .os-die:is(:hover, :focus-visible),
+.ordem-lab[data-edition-study="arquivo"] .os-training button[aria-pressed="true"] {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+}
+
+/* Sub-abas de acervo e inventário */
+.ordem-lab[data-edition-study="arquivo"] .oa-sources button[aria-pressed="true"] {
+  color: var(--stamp);
+  background: var(--arq-el-soft);
+  box-shadow: inset 0 -3px var(--arq-el);
+}
+.ordem-lab[data-edition-study="arquivo"] .oa-collection button {
+  color: var(--stamp);
+}
+.ordem-lab[data-edition-study="arquivo"] .oa-collection .oa-create button {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+  border: 2px double #fff6e180;
+  min-height: 44px;
+}
+.ordem-lab[data-edition-study="arquivo"] .oi-tools [aria-pressed="true"] {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+  mask: none;
+  border-radius: 2px;
+}
+.ordem-lab[data-edition-study="arquivo"] .oi-panel li[data-equipped="true"] {
+  background: var(--arq-el-soft);
+  box-shadow: inset 3px 0 var(--arq-el);
+}
+
+/* Caderno de campo pautado com margem vermelha de protocolo */
+.ordem-lab[data-edition-study="arquivo"] .ordem-live-notebook .oj-index {
+  gap: 3px;
+  border-bottom: 2px solid var(--line-strong);
+  padding-top: 4px;
+}
+.ordem-lab[data-edition-study="arquivo"] .ordem-live-notebook .oj-index button {
+  min-height: 44px;
+  background: var(--arq-tab-bg);
+  color: var(--ink-soft);
+  border: 1px solid var(--arq-tab-edge);
+  border-bottom: 0;
+  border-radius: 0;
+  font-family: var(--label);
+}
+.ordem-lab[data-edition-study="arquivo"] .ordem-live-notebook .oj-index button[aria-pressed="true"] {
+  background: var(--stock-raised);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  border-top: 3px solid var(--arq-el);
+  clip-path: polygon(0 100%, 0 5px, 6px 0, calc(100% - 6px) 0, 100% 5px, 100% 100%);
+  margin-bottom: -2px;
+}
+.ordem-lab[data-edition-study="arquivo"] .oj-leaf {
+  background: var(--stock-raised);
+  border: 1px solid var(--line);
+  border-left: 1px solid var(--line-strong);
+  padding: 6px 12px 10px 26px;
+}
+.ordem-lab[data-edition-study="arquivo"] .oj-leaf::after {
+  inset: 0 auto 0 16px;
+  border-left: 2px solid color-mix(in srgb, var(--stamp-solid) 48%, transparent);
+  opacity: 1;
+}
+.ordem-lab[data-edition-study="arquivo"] .oj-leaf textarea {
+  color: var(--ink);
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-note p,
+.ordem-lab[data-edition-study="arquivo"] .ol-protocol textarea {
+  background-color: var(--arq-input-bg);
+  color: var(--ink);
+}
+
+/* Cartões de anexo do caso */
+.ordem-lab[data-edition-study="arquivo"] .ol-card {
+  background-color: var(--stock);
+  border-color: var(--line-strong);
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-card .ol-kind {
+  color: var(--stamp);
+}
+
+/* Modais do dossiê (portais) */
+.ordem-lab[data-edition-study="arquivo"] .rpg-modal-frame.ol-sheet {
+  border-width: 2px;
+  border-color: var(--arq-el);
+  box-shadow: 0 20px 52px #00000066;
+}
+.ordem-lab[data-edition-study="arquivo"] .rpg-modal-frame.ol-sheet .rpg-modal-head {
+  position: relative;
+  border-bottom: 1px dashed var(--line-strong);
+  background: var(--stock-raised);
+}
+.ordem-lab[data-edition-study="arquivo"][data-fx="on"] .rpg-modal-frame.ol-sheet .rpg-modal-head::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 54px;
+  width: 64px;
+  height: 64px;
+  background-color: var(--stamp);
+  mask: url("/images/ordem/arquivo-stamp.svg") center / contain no-repeat;
+  opacity: 0.16;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+.ordem-lab[data-edition-study="arquivo"] .rpg-modal-frame.ol-sheet .rpg-modal-close {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--stamp);
+}
+.ordem-lab[data-edition-study="arquivo"] .rpg-modal-frame.ol-sheet .rpg-modal-close:is(:hover, :focus-visible) {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-protocol button[aria-pressed] {
+  background: var(--arq-input-bg);
+  color: var(--ink);
+  border-color: var(--arq-input-border);
+  min-height: 44px;
+}
+.ordem-lab[data-edition-study="arquivo"] .ol-protocol button[aria-pressed="true"] {
+  background: var(--stamp-solid);
+  color: #fff6e1;
+  border-color: var(--stamp-solid);
+}
+
+/* 8. Mobile (320px / 375px / < 64rem) — sem estouro e alvos >= 44px */
+@media screen and (width < 64rem) {
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-recent {
+    background: var(--bg-base);
+    border-top: 2px solid var(--line-strong);
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-recent button {
+    color: var(--ink);
+    min-height: 44px;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-recent svg {
+    color: var(--stamp);
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"][data-paper="manila"] .omob-values svg {
+    color: #7a4708;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"][data-paper="manila"] .omob-values [data-track="pv"] svg {
+    color: #8f181c;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"][data-paper="manila"] .omob-values :is([data-track="pd"], [data-track="san"]) svg {
+    color: #3f3372;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob .omob-fab {
+    background: var(--stamp-solid);
+    color: #fff6e1;
+    border: 2px solid var(--stock-raised);
+    box-shadow: 0 4px 16px #00000059;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-drawer {
+    background: var(--stock);
+    color: var(--ink);
+    border-color: var(--line-strong);
+    border-top: 3px solid var(--arq-el);
+    border-radius: 0;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-drawer section {
+    background: none;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-grid [aria-current],
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-adjust [aria-pressed="true"],
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-adjust > button {
+    background: var(--stamp-solid);
+    color: #fff6e1;
+    mask: none;
+    border-radius: 3px;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-settings label select,
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-adjust input {
+    background: var(--arq-input-bg);
+    color: var(--ink);
+    border: 1px solid var(--arq-input-border);
+    min-height: 44px;
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .os-list header {
+    background: var(--stock);
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-filter select {
+    background: var(--arq-input-bg);
+    color: var(--ink);
+  }
+  .ordem-live-root.ordem-lab[data-edition-study="arquivo"] .omob-filter button[aria-pressed="true"] {
+    background: var(--stamp-solid);
+    color: #fff6e1;
+  }
+  .ordem-lab[data-edition-study="arquivo"] .ol-desk .ol-sheet {
+    padding: clamp(10px, 3cqi, 16px);
+  }
+  .ordem-lab[data-edition-study="arquivo"][data-element]:not([data-element=""]) .ol-desk .om-panel {
+    padding-top: 38px;
+  }
+  .ordem-lab[data-edition-study="arquivo"] > .ol-controls {
+    gap: 8px;
+    padding: 10px;
+  }
+  .ordem-lab[data-edition-study="arquivo"] > .ol-controls label {
+    flex: 1 1 130px;
+  }
+}
+
+@media (max-width: 360px) {
+  .ordem-lab[data-edition-study="arquivo"] .ol-desk .op-nav button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .ordem-lab[data-edition-study="arquivo"] .ordem-rank {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+}
+
+/* 9. Desativação limpa de texturas/adornos em modo foco e movimento reduzido */
+.ordem-lab[data-edition-study="arquivo"][data-fx="off"],
+[data-fx="off"] .ordem-lab[data-edition-study="arquivo"],
+.ordem-lab[data-edition-study="arquivo"][data-fx="off"] > .ol-desk,
+.ordem-lab[data-edition-study="arquivo"][data-fx="off"] .sheet-cockpit > header {
+  background-image: none;
+}
+
+.ordem-lab[data-edition-study="arquivo"][data-fx="off"] :is(
+  .ol-sheet,
+  .op-case > :first-child,
+  .ordem-live-notebook > :first-child,
+  .rpg-modal-head
+)::before,
+.ordem-lab[data-edition-study="arquivo"][data-fx="off"] :is(
+  .ol-sheet,
+  .rpg-modal-head
+)::after {
+  display: none;
+  content: none;
+}
+
+/* Mantém aba textual e forma geométrica do elemento visíveis mesmo com FX off */
+.ordem-lab[data-edition-study="arquivo"][data-fx="off"][data-element]:not([data-element=""]) .ol-desk .om-panel .om-head::after {
+  display: inline-flex;
+  content: var(--arq-el-tag);
+}
+
+.ordem-lab[data-edition-study="arquivo"][data-fx="off"] .ol-desk .ol-sheet {
+  box-shadow: none;
+}
+
+.ordem-lab[data-edition-study="arquivo"][data-fx="off"] .ol-desk :is(.op-case, .ordem-live-notebook) {
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordem-lab[data-edition-study="arquivo"],
+  .ordem-lab[data-edition-study="arquivo"] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.ordem-lab[data-edition-study="arquivo"][data-reduced="true"],
+.ordem-lab[data-edition-study="arquivo"][data-reduced="true"] * {
+  animation: none;
+  transition: none;
+}
