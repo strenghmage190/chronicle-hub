@@ -12,6 +12,7 @@ import {
   generateRefugeHexCoords,
   getChasseHuntingDifficulty,
   normalizeGroupSheet,
+  normalizeOrdemBaseData,
   placeRefugeBuilding,
   refugeRingRadius,
   resolveRefugeHexAssignments,
@@ -261,5 +262,18 @@ describe("economia e obras do Refúgio", () => {
 
     const normalized = normalizeGroupSheet({ assimilacao: { ...initial(), refugeRadius: 99 } }, "c1", "assimilacao", "main");
     expect(normalized.assimilacao.refugeRadius).toBe(8);
+  });
+
+  it("normaliza Base da Ordo Realitas preservando team legado sem campos extras", () => {
+    const legacy = createDefaultGroupSheet("c-ordem", "ordem_paranormal");
+    legacy.team.rankOrTier = "Agente Especial";
+    legacy.team.contactsAndLeads = "Veríssimo · Sala 4";
+    const base = normalizeOrdemBaseData(legacy);
+    expect(base.rankOrTier).toBe("Agente Especial");
+    expect(base.contactsAndLeads).toBe("Veríssimo · Sala 4");
+    expect(base.creditTier).toBe("Baixo (Cat. I)");
+    expect(base.operations).toEqual([]);
+    expect(base.facilities).toEqual([]);
+    expect(base.resources).toHaveLength(3);
   });
 });

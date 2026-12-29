@@ -143,11 +143,21 @@ export interface AssimilacaoGroupData {
   stockpile: GroupInventoryItem[];
 }
 
+export interface OrdemBaseOperation {
+  id: string;
+  title: string;
+  status: "ativa" | "concluida" | "arquivada";
+  notes: string;
+}
+
 export interface TeamGroupData {
   rankOrTier: string;
   resources: GroupResourceBar[];
   inventory: GroupInventoryItem[];
   contactsAndLeads: string;
+  creditTier?: string;
+  operations?: OrdemBaseOperation[];
+  facilities?: string[];
 }
 
 export interface GroupSheetData {
@@ -978,8 +988,40 @@ export function normalizeGroupSheet(
           }))
         : [],
       contactsAndLeads: typeof rawTeam.contactsAndLeads === "string" ? rawTeam.contactsAndLeads : "",
+      ...(typeof rawTeam.creditTier === "string" ? { creditTier: rawTeam.creditTier } : {}),
+      ...(Array.isArray(rawTeam.operations)
+        ? {
+            operations: rawTeam.operations.map((op) => ({
+              id: String(op.id ?? ""),
+              title: String(op.title ?? ""),
+              status:
+                op.status === "concluida" || op.status === "arquivada"
+                  ? op.status
+                  : "ativa",
+              notes: typeof op.notes === "string" ? op.notes : "",
+            })),
+          }
+        : {}),
+      ...(Array.isArray(rawTeam.facilities)
+        ? { facilities: rawTeam.facilities.map(String).filter(Boolean) }
+        : {}),
     },
     updatedAt: raw.updatedAt,
     updatedBy: typeof raw.updatedBy === "string" ? raw.updatedBy : undefined,
+  };
+}
+
+export function normalizeOrdemBaseData(sheet: GroupSheetData): Required<TeamGroupData> {
+  const t = sheet.team;
+  return {
+    rankOrTier: t.rankOrTier || "Recruta",
+    creditTier: typeof t.creditTier === "string" && t.creditTier.trim() ? t.creditTier : "Baixo (Cat. I)",
+    resources: t.resources.map((r) => ({ ...r })),
+    inventory: t.inventory.map((item) => ({ ...item })),
+    contactsAndLeads: t.contactsAndLeads ?? "",
+    operations: Array.isArray(t.operations)
+      ? t.operations.map((op) => ({ ...op }))
+      : [],
+    facilities: Array.isArray(t.facilities) ? [...t.facilities] : [],
   };
 }
