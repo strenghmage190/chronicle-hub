@@ -13,6 +13,7 @@ import {
   getChasseHuntingDifficulty,
   normalizeGroupSheet,
   normalizeOrdemBaseData,
+  normalizeBeyondersGroupData,
   placeRefugeBuilding,
   refugeRingRadius,
   resolveRefugeHexAssignments,
@@ -275,5 +276,21 @@ describe("economia e obras do Refúgio", () => {
     expect(base.operations).toEqual([]);
     expect(base.facilities).toEqual([]);
     expect(base.resources).toHaveLength(3);
+  });
+
+  it("normaliza Organização / Clube de Tarô preservando team legado sem mutar", () => {
+    const legacy = createDefaultGroupSheet("c-bey", "beyonders");
+    legacy.team.rankOrTier = "Sociedade da Névoa";
+    legacy.team.contactsAndLeads = "Sra. Daly · Backlund";
+    const snapshot = structuredClone(legacy);
+
+    const org = normalizeBeyondersGroupData(legacy);
+    expect(legacy).toEqual(snapshot);
+    expect(org.rankOrTier).toBe("Sociedade da Névoa");
+    expect(org.contactsAndLeads).toBe("Sra. Daly · Backlund");
+    expect(org.headquarters).toBe("");
+    expect(org.tarotSeats).toEqual([]);
+    expect(org.sealedArtifacts).toEqual([]);
+    expect(org.meetingLogs).toEqual([]);
   });
 });

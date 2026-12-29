@@ -44,6 +44,10 @@ export function editableFields(
       "creditTier",
       "operations",
       "facilities",
+      "headquarters",
+      "tarotSeats",
+      "sealedArtifacts",
+      "meetingLogs",
     ] as const)
       add("team." + key, previous.team[key], next.team[key]);
   }

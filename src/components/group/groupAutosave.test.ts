@@ -37,3 +37,34 @@ it("persiste creditTier, operations e facilities da Base da Ordo em team", () =>
     "team.operations": [{ id: "op1", title: "Caso Neblina", status: "ativa", notes: "" }],
   });
 });
+
+it("persiste assentos de Tarô, artefatos selados e atas de Beyonders em team", () => {
+  const before = createDefaultGroupSheet("c-bey", "beyonders");
+  const next = {
+    ...before,
+    team: {
+      ...before.team,
+      headquarters: "Palácio Acima da Névoa Cinzenta",
+      tarotSeats: [
+        {
+          id: "s1",
+          codename: "O Louco",
+          arcanaId: "fool",
+          pathway: "Tolo",
+          sequence: "9",
+          notes: "Anfitrião",
+        },
+      ],
+      sealedArtifacts: [
+        { id: "a1", name: "Dado da Probabilidade", grade: "1" as const, downside: "Azar em sequência", status: "selado" as const },
+      ],
+      meetingLogs: [{ id: "m1", date: "1349-10-04", summary: "Troca de fórmulas da Seq. 8" }],
+    },
+  };
+  expect(editableFields(before, next, "beyonders", false)).toEqual({
+    "team.headquarters": "Palácio Acima da Névoa Cinzenta",
+    "team.tarotSeats": next.team.tarotSeats,
+    "team.sealedArtifacts": next.team.sealedArtifacts,
+    "team.meetingLogs": next.team.meetingLogs,
+  });
+});

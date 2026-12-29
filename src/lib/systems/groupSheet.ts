@@ -150,6 +150,51 @@ export interface OrdemBaseOperation {
   notes: string;
 }
 
+export interface OrdemBaseData {
+  rankOrTier: string;
+  creditTier: string;
+  resources: GroupResourceBar[];
+  inventory: GroupInventoryItem[];
+  contactsAndLeads: string;
+  operations: OrdemBaseOperation[];
+  facilities: string[];
+}
+
+export interface BeyondersTarotSeat {
+  id: string;
+  codename: string;
+  arcanaId: string;
+  pathway: string;
+  sequence: string;
+  characterId?: string;
+  notes: string;
+}
+
+export interface BeyondersSealedArtifact {
+  id: string;
+  name: string;
+  grade: "0" | "1" | "2" | "3";
+  downside: string;
+  status: "selado" | "em_uso" | "perdido";
+}
+
+export interface BeyondersMeetingLog {
+  id: string;
+  date: string;
+  summary: string;
+}
+
+export interface BeyondersOrgData {
+  rankOrTier: string;
+  headquarters: string;
+  resources: GroupResourceBar[];
+  inventory: GroupInventoryItem[];
+  contactsAndLeads: string;
+  tarotSeats: BeyondersTarotSeat[];
+  sealedArtifacts: BeyondersSealedArtifact[];
+  meetingLogs: BeyondersMeetingLog[];
+}
+
 export interface TeamGroupData {
   rankOrTier: string;
   resources: GroupResourceBar[];
@@ -158,6 +203,10 @@ export interface TeamGroupData {
   creditTier?: string;
   operations?: OrdemBaseOperation[];
   facilities?: string[];
+  headquarters?: string;
+  tarotSeats?: BeyondersTarotSeat[];
+  sealedArtifacts?: BeyondersSealedArtifact[];
+  meetingLogs?: BeyondersMeetingLog[];
 }
 
 export interface GroupSheetData {
@@ -1005,13 +1054,53 @@ export function normalizeGroupSheet(
       ...(Array.isArray(rawTeam.facilities)
         ? { facilities: rawTeam.facilities.map(String).filter(Boolean) }
         : {}),
+      ...(typeof rawTeam.headquarters === "string" ? { headquarters: rawTeam.headquarters } : {}),
+      ...(Array.isArray(rawTeam.tarotSeats)
+        ? {
+            tarotSeats: rawTeam.tarotSeats.map((seat) => ({
+              id: String(seat.id ?? ""),
+              codename: String(seat.codename ?? ""),
+              arcanaId: String(seat.arcanaId ?? ""),
+              pathway: String(seat.pathway ?? ""),
+              sequence: String(seat.sequence ?? ""),
+              ...(typeof seat.characterId === "string" ? { characterId: seat.characterId } : {}),
+              notes: typeof seat.notes === "string" ? seat.notes : "",
+            })),
+          }
+        : {}),
+      ...(Array.isArray(rawTeam.sealedArtifacts)
+        ? {
+            sealedArtifacts: rawTeam.sealedArtifacts.map((art) => ({
+              id: String(art.id ?? ""),
+              name: String(art.name ?? ""),
+              grade:
+                art.grade === "0" || art.grade === "1" || art.grade === "2" || art.grade === "3"
+                  ? art.grade
+                  : "3",
+              downside: typeof art.downside === "string" ? art.downside : "",
+              status:
+                art.status === "em_uso" || art.status === "perdido"
+                  ? art.status
+                  : "selado",
+            })),
+          }
+        : {}),
+      ...(Array.isArray(rawTeam.meetingLogs)
+        ? {
+            meetingLogs: rawTeam.meetingLogs.map((log) => ({
+              id: String(log.id ?? ""),
+              date: String(log.date ?? ""),
+              summary: typeof log.summary === "string" ? log.summary : "",
+            })),
+          }
+        : {}),
     },
     updatedAt: raw.updatedAt,
     updatedBy: typeof raw.updatedBy === "string" ? raw.updatedBy : undefined,
   };
 }
 
-export function normalizeOrdemBaseData(sheet: GroupSheetData): Required<TeamGroupData> {
+export function normalizeOrdemBaseData(sheet: GroupSheetData): OrdemBaseData {
   const t = sheet.team;
   return {
     rankOrTier: t.rankOrTier || "Recruta",
@@ -1023,5 +1112,25 @@ export function normalizeOrdemBaseData(sheet: GroupSheetData): Required<TeamGrou
       ? t.operations.map((op) => ({ ...op }))
       : [],
     facilities: Array.isArray(t.facilities) ? [...t.facilities] : [],
+  };
+}
+
+export function normalizeBeyondersGroupData(sheet: GroupSheetData): BeyondersOrgData {
+  const t = sheet.team;
+  return {
+    rankOrTier: t.rankOrTier || "Círculo Secreto",
+    headquarters: typeof t.headquarters === "string" ? t.headquarters : "",
+    resources: t.resources.map((r) => ({ ...r })),
+    inventory: t.inventory.map((item) => ({ ...item })),
+    contactsAndLeads: t.contactsAndLeads ?? "",
+    tarotSeats: Array.isArray(t.tarotSeats)
+      ? t.tarotSeats.map((seat) => ({ ...seat }))
+      : [],
+    sealedArtifacts: Array.isArray(t.sealedArtifacts)
+      ? t.sealedArtifacts.map((art) => ({ ...art }))
+      : [],
+    meetingLogs: Array.isArray(t.meetingLogs)
+      ? t.meetingLogs.map((log) => ({ ...log }))
+      : [],
   };
 }

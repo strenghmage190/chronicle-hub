@@ -1,0 +1,181 @@
+/* Organização / Clube de Tarô — Beyonders
+   Estética vitoriana oculta: azul-meia-noite, latão antigo #c89b3c e névoa prateada. */
+
+.beyonders-group-root {
+  --bg-bey-surface: #0c0f1b;
+  --bg-bey-surface-2: #14192c;
+  --bey-ink: #efe6d4;
+  --bey-muted: #c2b8a3;
+  --bey-brass: #c89b3c;
+  --bey-brass-bright: #e5c16c;
+  --bey-brass-ink: #120f08;
+  --bey-line: rgba(200, 155, 60, 0.36);
+  color: var(--bey-ink);
+}
+
+.beyonders-group-banner,
+.beyonders-group-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--bey-line);
+  border-radius: 3px;
+  background-color: var(--bg-bey-surface);
+  background-image:
+    radial-gradient(110% 75% at 50% 0%, rgba(200, 155, 60, 0.12), transparent 62%),
+    linear-gradient(180deg, rgba(20, 25, 44, 0.94), rgba(10, 12, 22, 0.98));
+  box-shadow: inset 0 2px 0 var(--bey-brass), 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.beyonders-group-banner {
+  padding: 1.15rem 1.35rem;
+}
+
+.beyonders-group-title,
+.beyonders-group-heading {
+  font-family: var(--font-cinzel), Georgia, serif;
+  color: var(--bey-ink);
+}
+
+.beyonders-group-seal {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--bey-brass);
+  color: var(--bey-brass-ink);
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.beyonders-group-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--bey-line);
+  background: var(--bg-bey-surface-2);
+  color: var(--bey-brass-bright);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.beyonders-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--bey-brass);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.beyonders-seat-card {
+  border: 1px solid var(--bey-line);
+  border-radius: 3px;
+  background: var(--bg-bey-surface-2);
+  box-shadow: inset 0 2px 0 rgba(200, 155, 60, 0.55);
+  padding: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.beyonders-group-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--bey-line);
+  border-radius: 2px;
+  background: var(--bg-bey-surface-2);
+  overflow-wrap: anywhere;
+}
+
+.beyonders-grade-tag,
+.beyonders-status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid var(--bey-line);
+  background: #0a0d17;
+  color: var(--bey-brass-bright);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.beyonders-status-tag[data-status="perdido"] {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+
+.beyonders-group-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--bey-line);
+  border-radius: 2px;
+  background: #090c16;
+  color: var(--bey-ink);
+  font-size: 0.875rem;
+  color-scheme: dark;
+}
+
+.beyonders-group-input::placeholder {
+  color: var(--bey-muted);
+  opacity: 0.8;
+}
+
+.beyonders-group-btn,
+.beyonders-group-ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 2px;
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.beyonders-group-btn {
+  background: var(--bey-brass);
+  color: var(--bey-brass-ink);
+}
+
+.beyonders-group-btn:hover {
+  background: var(--bey-brass-bright);
+}
+
+.beyonders-group-ghost-btn {
+  border: 1px solid var(--bey-line);
+  background: var(--bg-bey-surface-2);
+  color: var(--bey-ink);
+}
+
+.beyonders-group-ghost-btn:hover {
+  border-color: var(--bey-brass);
+  color: var(--bey-brass-bright);
+}
+
+.beyonders-group-root :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--bey-brass-bright);
+  outline-offset: -2px;
+}
+
+.beyonders-group-root[data-fx="off"] :is(.beyonders-group-banner, .beyonders-group-panel),
+[data-fx="off"] .beyonders-group-root :is(.beyonders-group-banner, .beyonders-group-panel) {
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beyonders-group-root * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}
