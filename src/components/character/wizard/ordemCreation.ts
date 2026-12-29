@@ -173,10 +173,23 @@ export function quickArquivoPreset(): {
     pre: 2,
     vig: 2,
   };
-  const { totalNonOriginTarget } = getOrdemSkillRules(classe, attributes.int);
-  const manualSkills = ORDEM_SKILLS.map((s) => s.name)
-    .filter((name) => !originSet.has(name))
-    .slice(0, totalNonOriginTarget);
+  const { totalNonOriginTarget, mandatoryFixed, mandatoryGroups } = getOrdemSkillRules(
+    classe,
+    attributes.int,
+  );
+  const picked = new Set<OrdemSkillName>();
+  for (const sk of mandatoryFixed) {
+    if (!originSet.has(sk)) picked.add(sk);
+  }
+  for (const group of mandatoryGroups) {
+    const first = group.find((sk) => !originSet.has(sk));
+    if (first && !group.some((sk) => originSet.has(sk))) picked.add(first);
+  }
+  for (const { name } of ORDEM_SKILLS) {
+    if (picked.size >= totalNonOriginTarget) break;
+    if (!originSet.has(name)) picked.add(name);
+  }
+  const manualSkills = [...picked].slice(0, totalNonOriginTarget);
   return {
     origem: firstOrigin?.name ?? "Acadêmico",
     classe,
