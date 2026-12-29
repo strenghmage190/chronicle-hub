@@ -628,6 +628,8 @@ type TestProps = {
   skill?: string;
   attribute?: string;
   close: () => void;
+  nextSkill?: string;
+  onResolved?: () => void;
   weapon?: { name: string; highBonus: number; accuracy: number; capacity?: number };
   rounds?: number;
   action?: string;
@@ -640,6 +642,8 @@ export function GammaTest({
   skill: initialSkill,
   attribute = "fis",
   close,
+  nextSkill,
+  onResolved,
   weapon,
   rounds,
   action,
@@ -786,7 +790,10 @@ export function GammaTest({
       </header>
       <fieldset disabled={busy}>
         {r ? (
-          <Resolve key={r.id + r.rolls.join("-") + String(r.rerolled)} r={r} close={close} />
+          <>
+            {nextSkill && <p className="gx-wait">Confirme {r.name} para abrir o teste de {nextSkill}.</p>}
+            <Resolve key={r.id + r.rolls.join("-") + String(r.rerolled)} r={r} close={onResolved ?? close} />
+          </>
         ) : (
           <>
             <div className="gx-pair">

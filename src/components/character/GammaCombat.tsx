@@ -21,7 +21,15 @@ export function GammaCombat() {
   const [phase, select] = useState("Geral");
   const [spent, mark] = useState(false);
   const [action, choose] = useState<Action>();
-  const [test, roll] = useState<Check>();
+  const [test, setTest] = useState<Check>();
+  function roll(check: Check) {
+    setTest(check);
+    setResume(!!g.pending);
+  }
+  function close() {
+    setTest(undefined);
+    setResume(false);
+  }
   const [aim, target] = useState({ round: 0, name: "" });
   useEffect(() => {
     select("Geral");
@@ -50,11 +58,10 @@ export function GammaCombat() {
       </div>
       {g.pending && (
         <div className="gx-interrupted">
-          <p>Conclua o teste de {g.pending.name} para rolar de novo ou avançar a rodada.</p>
+          <p>Teste de {g.pending.name} pendente. Escolha a próxima rolagem ou retome o teste.</p>
           <button disabled={busy} onClick={() => setResume(true)}>
             <Dices size={17} aria-hidden /> Retomar teste
           </button>
-          {resume && <GammaTest close={() => setResume(false)} />}
         </div>
       )}
       <div className="gx-phases" aria-label="Fases da rodada">
@@ -73,7 +80,7 @@ export function GammaCombat() {
       </div>
       {aim.round + 1 === g.round && aim.name && (
         <button
-          disabled={blocked}
+          disabled={busy}
           onClick={() => roll({ action: "Mirar · " + aim.name, skill: "Pontaria", extraDie: 6 })}
         >
           <Dices size={16} aria-hidden /> Pontaria + d6 · {aim.name}
@@ -84,18 +91,18 @@ export function GammaCombat() {
           <p>{actions[action]}</p>
           {action === "Defender-se" &&
             ["Acrobacia", "Luta"].map((skill) => (
-              <button key={skill} disabled={blocked} onClick={() => roll({ action, skill, extraDie: 6 })}>
+              <button key={skill} disabled={busy} onClick={() => roll({ action, skill, extraDie: 6 })}>
                 <Dices size={16} aria-hidden /> {skill} + d6
               </button>
             ))}
           {action === "Fintar" && (
-            <button disabled={blocked} onClick={() => roll({ action, skill: "Enganação" })}>
+            <button disabled={busy} onClick={() => roll({ action, skill: "Enganação" })}>
               <Dices size={16} aria-hidden /> Rolar Enganação
             </button>
           )}
           {action === "Ajudar" &&
             ["Enganação", "Intimidar", "Pontaria"].map((skill) => (
-              <button key={skill} disabled={blocked} onClick={() => roll({ action, skill })}>
+              <button key={skill} disabled={busy} onClick={() => roll({ action, skill })}>
                 <Dices size={16} aria-hidden /> {skill}
               </button>
             ))}
@@ -116,18 +123,26 @@ export function GammaCombat() {
                   <option key={m}>{m}</option>
                 ))}
               </select>
-              <button disabled={blocked} onClick={() => roll({ action: maneuver, skill: "Luta" })}>
+              <button disabled={busy} onClick={() => roll({ action: maneuver, skill: "Luta" })}>
                 <Dices size={16} aria-hidden /> Rolar Luta
               </button>
             </>
           )}
         </div>
       )}
-      {test && (
+      {resume && g.pending ? (
+        <GammaTest
+          key={g.pending.id}
+          nextSkill={test?.skill}
+          close={close}
+          onResolved={() => setResume(false)}
+        />
+      ) : test && (
         <GammaTest
           {...test}
+          action={test.action + " · " + test.skill}
           attribute={["Enganação", "Intimidar"].includes(test.skill) ? "emo" : "fis"}
-          close={() => roll(undefined)}
+          close={close}
         />
       )}
     </section>
