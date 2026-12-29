@@ -151,6 +151,15 @@
     background: var(--lg-signal);
   }
 
+  & .studio-checklist button[aria-current="step"] span {
+    color: var(--lg-signal-ink);
+  }
+
+  & .studio-issues .ritual-disclose,
+  & .studio-house {
+    min-height: 44px;
+  }
+
   & .studio-back,
   & .studio-mobile-card {
     min-height: 44px;
