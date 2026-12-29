@@ -1,0 +1,1146 @@
+/* Ritual autoral de criação — Ordem Paranormal: Contos da Vigília (Gamma) */
+
+.vigilia-wizard-root {
+  --stock: #050505;
+  --stock-elevated: #0c0b09;
+  --ink: #fffdf8;
+  --ink-muted: #ccc4b4;
+  --stamp: #e1ae64;
+  --stamp-ink: #090906;
+  --gamma-brass: #ba8845;
+  --gamma-gilt: linear-gradient(96deg, #c38b46, #f1c27e 55%, #d39b53);
+  --profile: var(--stamp);
+  --profile-base: #79592a;
+  --profile-accent-soft: color-mix(in srgb, var(--profile-base) 22%, var(--stock));
+  --profile-accent-border: color-mix(in srgb, var(--profile) 62%, #151514);
+  --profile-glow: color-mix(in srgb, var(--profile) 18%, transparent);
+  --line: color-mix(in srgb, var(--gamma-brass) 38%, var(--stock));
+  --vigilia-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --vigilia-body: var(--font-inter), system-ui, sans-serif;
+
+  &[data-paper="manila"] {
+    --stock: #110e09;
+    --stock-elevated: #1a150e;
+  }
+
+  &[data-role="Analista"] {
+    --profile-accent: #8cb4ee;
+    --profile-base: #2958a0;
+  }
+
+  &[data-role="Executor"] {
+    --profile-accent: #ed8881;
+    --profile-base: #922638;
+  }
+
+  &[data-role="Vigilante"] {
+    --profile-accent: #86c59d;
+    --profile-base: #26674b;
+  }
+
+  &[data-role] {
+    --profile: var(--profile-accent, #deb578);
+    --stamp: var(--profile);
+    --profile-accent-soft: color-mix(in srgb, var(--profile-base, #79592a) 21%, var(--stock));
+    --profile-accent-border: color-mix(in srgb, var(--profile) 62%, #151514);
+    --profile-glow: color-mix(in srgb, var(--profile) 17%, transparent);
+    --line: color-mix(in srgb, var(--profile) 32%, var(--stock));
+    --accent: var(--profile);
+    --gamma-brass: var(--profile-accent-border);
+    --gamma-gilt: linear-gradient(
+      100deg,
+      var(--gamma-brass),
+      var(--stamp) 42%,
+      var(--stamp) 80%,
+      var(--gamma-brass)
+    );
+  }
+
+  & [data-step="4"] { --die-color: #a8a6a0; }
+  & [data-step="6"] { --die-color: #ffd358; }
+  & [data-step="8"] { --die-color: #8ee996; }
+  & [data-step="10"] { --die-color: #80d1ff; }
+  & [data-step="12"] { --die-color: #e2adff; }
+
+  /* Integração com WizardShell */
+  & .ritual-studio {
+    --bg-base: var(--stock);
+    --bg-surface: var(--stock-elevated);
+    --bg-surface-elevated: #17140f;
+    --text-primary: var(--ink);
+    --text-secondary: var(--ink-muted);
+    --border: var(--line);
+    --border-strong: var(--gamma-brass);
+    --accent: var(--profile);
+    background-color: var(--stock);
+    color: var(--ink);
+    font-family: var(--vigilia-body);
+  }
+
+  & .studio-landscape {
+    opacity: 0.14;
+    filter: grayscale(0.9) contrast(1.08);
+  }
+
+  & .ritual-studio::before {
+    background:
+      radial-gradient(
+        ellipse at 50% 18%,
+        color-mix(in srgb, var(--profile-base) 18%, transparent),
+        var(--stock) 78%
+      ),
+      linear-gradient(180deg, var(--stock) 0%, transparent 25%, var(--stock) 100%);
+  }
+
+  & .studio-bar,
+  & .studio-footer {
+    background: color-mix(in srgb, var(--stock) 96%, #000);
+    border-color: var(--gamma-brass);
+  }
+
+  & .studio-bar h1,
+  & .ritual-act-title {
+    font-family: var(--vigilia-heading);
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  & .ritual-inscription {
+    font-family: var(--vigilia-heading);
+    font-weight: 700;
+    color: var(--stamp);
+    letter-spacing: 0.18em;
+  }
+
+  & .studio-card {
+    position: relative;
+    background: var(--stock-elevated);
+    border-left: 1px solid var(--gamma-brass);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-brass) 24%, transparent);
+    overflow-wrap: anywhere;
+  }
+
+  & .studio-card::before,
+  & .vg-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--profile);
+    mask:
+      url("/images/ordem/gamma-corner.svg") top left / 56px no-repeat,
+      url("/images/ordem/gamma-corner.svg#bottom") bottom right / 44px no-repeat;
+    opacity: 0.85;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  & .studio-card::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 6px;
+    height: 30px;
+    background: var(--profile);
+    mask: url("/images/ordem/gamma-filigree.svg") center bottom / min(64%, 200px) auto no-repeat;
+    opacity: 0.65;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  & .studio-card-content,
+  & .studio-checklist {
+    position: relative;
+    z-index: 1;
+  }
+
+  & .studio-segments {
+    border-color: var(--gamma-brass);
+    border-radius: 2px;
+  }
+
+  & .studio-segments button,
+  & .studio-exit {
+    min-height: 44px;
+    min-width: 44px;
+    color: var(--ink-muted);
+    font-family: var(--vigilia-heading);
+    font-weight: 700;
+  }
+
+  & .studio-segments button[aria-pressed="true"] {
+    background: var(--profile-accent-soft);
+    color: var(--stamp);
+  }
+
+  & .studio-checklist button {
+    min-height: 44px;
+    font-family: var(--vigilia-heading);
+    font-weight: 700;
+  }
+
+  & .studio-checklist button[aria-current="step"] {
+    color: var(--stamp);
+    border-color: var(--gamma-brass);
+    background: var(--profile-accent-soft);
+  }
+
+  & .studio-back,
+  & .studio-mobile-card {
+    min-height: 44px;
+    border: 1px solid var(--gamma-brass);
+    border-radius: 2px;
+    background: var(--stock-elevated);
+    color: var(--ink);
+    font-family: var(--vigilia-heading);
+    font-weight: 700;
+    padding-inline: 14px;
+  }
+
+  & .studio-next {
+    min-height: 44px;
+    background: var(--gamma-gilt);
+    color: var(--stamp-ink);
+    border: 0;
+    border-radius: 0;
+    font-family: var(--vigilia-heading);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding-inline: 20px;
+    clip-path: polygon(2% 6%, 98% 0, 100% 52%, 97% 95%, 1% 100%);
+    transition: filter 140ms ease;
+  }
+
+  & .studio-next:hover:enabled {
+    filter: brightness(1.12);
+  }
+
+  & .studio-next:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    filter: grayscale(0.4);
+  }
+
+  & :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Conteúdo autoral do formulário */
+.vg-form {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+}
+
+.vg-panel {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 24px);
+  background: var(--stock-elevated);
+  border: 1px solid var(--gamma-brass);
+  outline: 1px solid color-mix(in srgb, var(--gamma-brass) 35%, transparent);
+  outline-offset: -5px;
+  overflow-wrap: anywhere;
+
+  & > * {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+  }
+}
+
+.vg-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+
+  & h3 {
+    margin: 0;
+    font-family: var(--vigilia-heading);
+    font-size: 1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--stamp);
+  }
+
+  & span,
+  & small {
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
+}
+
+.vg-note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.vg-quick-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--profile-accent-soft);
+  border: 1px solid var(--gamma-brass);
+}
+
+.vg-gilt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 18px;
+  border: 0;
+  background: var(--gamma-gilt);
+  color: var(--stamp-ink);
+  font-family: var(--vigilia-heading);
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: polygon(2% 6%, 98% 0, 100% 52%, 97% 95%, 1% 100%);
+  transition: filter 140ms ease;
+
+  &:hover:enabled {
+    filter: brightness(1.12);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.vg-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 14px;
+}
+
+.vg-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+
+  & > span {
+    font-family: var(--vigilia-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  & input:not([type="checkbox"]),
+  & select,
+  & textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--gamma-brass) 55%, #2b2924);
+    border-radius: 2px;
+    background: var(--stock);
+    color: var(--ink);
+    font-family: var(--vigilia-body);
+    font-size: 0.9375rem;
+    transition: border-color 140ms ease;
+  }
+
+  & input:not([type="checkbox"]):focus-visible,
+  & select:focus-visible,
+  & textarea:focus-visible {
+    border-color: var(--stamp);
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+  }
+
+  & textarea {
+    resize: vertical;
+    line-height: 1.5;
+  }
+}
+
+.vg-wide {
+  grid-column: 1 / -1;
+}
+
+/* Alternador de papel (abismo / manila) */
+.vg-paper-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--gamma-brass);
+  border-radius: 2px;
+  overflow: hidden;
+  width: fit-content;
+  max-width: 100%;
+
+  & button {
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 0;
+    background: var(--stock);
+    color: var(--ink-muted);
+    font-family: var(--vigilia-heading);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  & button[aria-pressed="true"] {
+    background: var(--profile-accent-soft);
+    color: var(--stamp);
+  }
+
+  & button:hover:not([aria-pressed="true"]) {
+    color: var(--ink);
+  }
+}
+
+/* Cartões de perfil (Analista / Executor / Vigilante) */
+.vg-profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+
+.vg-profile-card {
+  --card-accent: #e1ae64;
+  --card-base: #79592a;
+  position: relative;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  min-height: 104px;
+  padding: 14px 14px 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 36%, #23211d);
+  background: var(--stock);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--card-accent);
+    opacity: 0.65;
+  }
+
+  &[data-profile="Analista"] {
+    --card-accent: #8cb4ee;
+    --card-base: #2958a0;
+  }
+
+  &[data-profile="Executor"] {
+    --card-accent: #ed8881;
+    --card-base: #922638;
+  }
+
+  &[data-profile="Vigilante"] {
+    --card-accent: #86c59d;
+    --card-base: #26674b;
+  }
+
+  & .vg-profile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--card-accent);
+  }
+
+  & strong {
+    font-family: var(--vigilia-heading);
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  & small {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+
+  &:hover {
+    border-color: var(--card-accent);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--card-accent);
+    background: color-mix(in srgb, var(--card-base) 26%, var(--stock));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 55%, transparent);
+
+    &::before {
+      opacity: 1;
+      width: 5px;
+    }
+
+    & strong {
+      color: var(--card-accent);
+    }
+  }
+}
+
+/* Grade de vocações */
+.vg-vocations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  gap: 8px;
+}
+
+.vg-vocation-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--gamma-brass) 40%, #24221d);
+  border-radius: 2px;
+  background: var(--stock);
+  color: var(--ink-muted);
+  font-family: var(--vigilia-heading);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    border-color: var(--stamp);
+    color: var(--ink);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--gamma-gilt);
+    border-color: var(--stamp);
+    color: var(--stamp-ink);
+  }
+}
+
+/* Etapa 2: Espiral Tripla de Atributos */
+.vg-attr-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.vg-spiral-box {
+  position: relative;
+  width: min(100%, 272px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  margin-block: 14px;
+
+  & > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    color: var(--profile);
+  }
+}
+
+.vg-vertex-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--stock) 90%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+
+  &:hover,
+  &[aria-pressed="true"] {
+    border-color: var(--profile);
+    background: var(--profile-accent-soft);
+  }
+
+  & span {
+    font-family: var(--vigilia-heading);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--stamp);
+  }
+}
+
+/* Polígono de dado Gamma (d4–d12) */
+.vg-die {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 32px;
+  background: var(--die-color, #a8a6a0);
+  color: #070807;
+  font-family: var(--vigilia-heading);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+
+  &[data-step="4"] {
+    clip-path: polygon(50% 0, 100% 96%, 0 96%);
+    padding-top: 7px;
+  }
+
+  &[data-step="6"] {
+    clip-path: inset(8%);
+  }
+
+  &[data-step="10"] {
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+
+  &[data-step="12"] {
+    clip-path: polygon(50% 0, 100% 35%, 82% 94%, 18% 94%, 0 35%);
+  }
+}
+
+.vg-attr-controls {
+  display: grid;
+  gap: 12px;
+}
+
+.vg-attr-row {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--stock);
+  border: 1px solid var(--line);
+  transition: border-color 140ms ease, background-color 140ms ease;
+
+  &[data-active="true"] {
+    border-color: var(--profile);
+    background: var(--profile-accent-soft);
+  }
+}
+
+.vg-attr-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  & strong {
+    font-family: var(--vigilia-heading);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+  }
+
+  & small {
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+  }
+}
+
+.vg-die-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vg-die-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 52px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--die-color, #a8a6a0) 35%, #23211d);
+  border-radius: 2px;
+  background: var(--stock-elevated);
+  color: var(--ink-muted);
+  font-family: var(--vigilia-heading);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    border-color: var(--die-color);
+    color: var(--ink);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--die-color);
+    background: color-mix(in srgb, var(--die-color) 20%, var(--stock));
+    color: var(--die-color);
+  }
+}
+
+/* Etapa 3: Perícias & Arsenal */
+.vg-skill-toolbar {
+  display: grid;
+  gap: 10px;
+}
+
+.vg-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  & > svg {
+    position: absolute;
+    left: 12px;
+    color: var(--stamp);
+    pointer-events: none;
+  }
+
+  & input[type="search"] {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 46px 8px 38px;
+    border: 1px solid var(--gamma-brass);
+    border-radius: 2px;
+    background: var(--stock);
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+
+  & button {
+    position: absolute;
+    right: 0;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+}
+
+.vg-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  & button {
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--gamma-brass) 40%, #24221d);
+    border-radius: 2px;
+    background: var(--stock);
+    color: var(--ink-muted);
+    font-family: var(--vigilia-heading);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+
+  & button[aria-pressed="true"] {
+    border-color: var(--profile);
+    background: var(--profile-accent-soft);
+    color: var(--stamp);
+  }
+}
+
+.vg-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.vg-skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 6px 10px;
+  background: var(--stock);
+  border: 1px solid color-mix(in srgb, var(--gamma-brass) 28%, #1e1c18);
+
+  &[data-trained="true"] {
+    border-color: color-mix(in srgb, var(--die-color) 55%, #1e1c18);
+  }
+
+  & .vg-skill-meta {
+    min-width: 0;
+    display: grid;
+    gap: 1px;
+
+    & strong {
+      font-family: var(--vigilia-heading);
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    & small {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+  }
+
+  &[data-trained="true"] .vg-skill-meta strong {
+    color: var(--die-color);
+  }
+
+  & select {
+    min-height: 44px;
+    min-width: 64px;
+    padding: 4px 6px;
+    border: 1px solid color-mix(in srgb, var(--gamma-brass) 45%, #2b2924);
+    border-radius: 2px;
+    background: var(--stock-elevated);
+    color: var(--ink);
+    font-family: var(--vigilia-heading);
+    font-weight: 800;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Arsenal & equipamento */
+.vg-gear-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+
+.vg-gear-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--gamma-brass) 35%, #23211d);
+  background: var(--stock);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+
+  &:hover {
+    border-color: var(--stamp);
+  }
+
+  &:has(:checked) {
+    border-color: var(--profile);
+    background: var(--profile-accent-soft);
+  }
+
+  & input[type="checkbox"] {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    accent-color: var(--profile);
+  }
+
+  & .vg-gear-copy {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  & strong {
+    font-family: var(--vigilia-heading);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  & .vg-gear-kind {
+    font-family: var(--vigilia-heading);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--stamp);
+  }
+
+  & small {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Etapa 4: Recursos & Credencial */
+.vg-resources-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.vg-stat-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Credencial (usada na prévia lateral e no passo 4) */
+.vg-credential {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--stock);
+  border: 1px solid var(--gamma-brass);
+  outline: 1px solid color-mix(in srgb, var(--gamma-brass) 35%, transparent);
+  outline-offset: -4px;
+  text-align: center;
+  color: var(--ink);
+}
+
+.vg-credential-seal {
+  position: relative;
+  width: min(56%, 124px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+
+  & > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    color: var(--profile);
+  }
+}
+
+.vg-credential-photo {
+  width: 78px;
+  height: 92px;
+  margin-inline: auto;
+  object-fit: cover;
+  border: 1px solid var(--gamma-brass);
+  box-shadow: -2px 2px 0 color-mix(in srgb, var(--profile) 65%, transparent);
+}
+
+.vg-credential-name {
+  margin: 0;
+  font-family: var(--vigilia-heading);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.vg-role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-inline: auto;
+  padding: 3px 10px;
+  background: var(--gamma-gilt);
+  color: var(--stamp-ink);
+  font-family: var(--vigilia-heading);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  clip-path: polygon(3% 8%, 97% 0, 100% 54%, 96% 96%, 1% 100%);
+}
+
+.vg-credential-meta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.vg-credential-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vg-credential-stat {
+  display: grid;
+  gap: 2px;
+  padding: 8px 6px;
+  background: var(--stock-elevated);
+  border: 1px solid var(--line);
+
+  & span {
+    font-family: var(--vigilia-heading);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--stamp);
+  }
+
+  & strong {
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.vg-credential-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.vg-credential-attr {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--vigilia-heading);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.vg-issues-box {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--stamp);
+  background: color-mix(in srgb, var(--stamp) 10%, var(--stock));
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Responsividade (320px / 375px / 768px / 1280px) */
+@media (max-width: 780px) {
+  .vg-attr-stage {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+}
+
+@media (max-width: 480px) {
+  .vigilia-wizard-root .ritual-studio {
+    & .studio-bar-inner {
+      position: relative;
+      flex-wrap: wrap;
+      padding-right: 12px;
+      gap: 8px;
+    }
+
+    & .studio-bar-inner h1 {
+      padding-right: 48px;
+    }
+
+    & .studio-exit {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 44px;
+      height: 44px;
+    }
+
+    & .studio-controls {
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    & .studio-segments button {
+      padding-inline: 10px;
+    }
+
+    & .studio-actions {
+      flex-wrap: wrap;
+    }
+  }
+
+  .vg-spiral-box {
+    width: min(100%, 248px);
+  }
+}
+
+/* Respeito estrito a data-fx="off" e prefers-reduced-motion */
+[data-fx="off"] .vigilia-wizard-root,
+.vigilia-wizard-root[data-fx="off"] {
+  & *,
+  & *::before,
+  & *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  & .studio-landscape {
+    display: none;
+  }
+
+  & .ritual-studio::before {
+    background: var(--stock);
+  }
+
+  & .studio-card::before,
+  & .studio-card::after,
+  & .vg-panel::before {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vigilia-wizard-root,
+  .vigilia-wizard-root *,
+  .vigilia-wizard-root *::before,
+  .vigilia-wizard-root *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
