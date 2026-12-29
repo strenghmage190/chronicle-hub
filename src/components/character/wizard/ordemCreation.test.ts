@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { vocations } from "../gamma";
 import { readOrdemDossier } from "../ordemDossierData";
-import { ORDEM_ORIGENS } from "@/lib/systems/ordem";
+import { ORDEM_ORIGIN_DETAILS } from "@/lib/systems/ordemCatalogData";
 import { validateOrdemCreation } from "@/lib/systems/wizardRules";
 import {
   VIGILIA_PROFILES,
@@ -109,7 +109,7 @@ it("quickAgent gera rascunhos prontos e válidos para Vigília e Legado", () => 
 
 it("quickArquivoPreset gera ficha Arquivo válida para jogador comum em modo rápido", () => {
   const preset = quickArquivoPreset();
-  const originSkills = ORDEM_ORIGENS.find((o) => o.name === preset.origem)?.skills ?? [];
+  const originSkills = ORDEM_ORIGIN_DETAILS.find((o) => o.name === preset.origem)?.skills ?? [];
   const selectedSkills = [...new Set([...originSkills, ...preset.manualSkills])];
   const result = validateOrdemCreation({
     nex: preset.nex,

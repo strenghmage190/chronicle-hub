@@ -1,11 +1,11 @@
 import {
   legacyLimits,
-  ORDEM_ORIGENS,
   ORDEM_SKILLS,
   type OrdemAttributeKey,
   type OrdemClass,
   type OrdemSkillName,
 } from "@/lib/systems/ordem";
+import { ORDEM_ORIGIN_DETAILS } from "@/lib/systems/ordemCatalogData";
 import { getOrdemSkillRules } from "@/lib/systems/wizardRules";
 import { ordemEditions, type Edition } from "@/lib/systems/ordemEdition";
 import { vocations } from "../gamma";
@@ -163,7 +163,7 @@ export function quickArquivoPreset(): {
   attributes: Record<OrdemAttributeKey, number>;
   manualSkills: OrdemSkillName[];
 } {
-  const firstOrigin = ORDEM_ORIGENS[0];
+  const firstOrigin = ORDEM_ORIGIN_DETAILS[0];
   const originSet = new Set<string>(firstOrigin?.skills ?? []);
   const classe: OrdemClass = "Especialista";
   const attributes: Record<OrdemAttributeKey, number> = {
