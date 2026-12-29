@@ -92,6 +92,15 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
     if (art.name === "Arma de Sangue" && !linked) bonuses.bloodWeapon = 1;
     if (art.name === "NEX 40% - Discurso Motivador") bonuses.skillDice = form.cost / 4;
   }
+  if ((coreBook.test(art.book ?? "") && art.name === "NEX 65% - Surto de Adrenalina") ||
+      (art.book === "Renascimento" && art.name === "NEX 60% - Surto de Adrenalina")) {
+    bonuses[form.label === "Ação de movimento" ? "extraMove" : "extraStandard"] = 1;
+    duration = "Turno";
+  }
+  if (art.book === "Renascimento" && art.name === "NEX 70% - Pulmões Potentes") {
+    bonuses.ignoreTerrain = 1;
+    duration = "Turno";
+  }
   if (art.book === "Renascimento" && art.name === "Mirar na Cabeça") {
     bonuses.Pontaria = 5;
     duration = "Turno";
@@ -285,6 +294,7 @@ const labels: Record<string, string> = {
   agiSkills: "perícias de Agilidade", preSkills: "perícias de Presença", forSkills: "perícias de Força", vigSkills: "perícias de Vigor",
   intSkills: "perícias de Intelecto", disguise: "Enganação para disfarce", charm: "Diplomacia com o alvo",
   calm: "Religião ao acalmar", identify: "Ocultismo para identificar", hack: "Tecnologia para invadir",
+  extraMove: "ação de movimento adicional", extraStandard: "ação padrão adicional", ignoreTerrain: "ignora terreno difícil e escalada",
   mystery: "Enganação e Intimidação contra leigos",  capacity: "espaços de carga", fastHealing: "cura por turno", speed: "m de deslocamento", maxPV: "PV máximos", maxPE: "PE máximos", regen: "cura por turno", ritualDt: "DT dos rituais",
   gunDamage: "dano com arma de fogo", meleeThreat: "margem de ameaça corpo a corpo",
   resistRitual: "resistência paranormal", defense: "Defesa", armor: "proteção", rd: "RD", physical: "RD física", paranormal: "RD paranormal",

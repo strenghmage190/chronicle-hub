@@ -1,4 +1,5 @@
 "use client";
+import { OrdemInspiration } from "./OrdemInspiration";
 import { survivorTalents, survivorChoicesPath, scarCost, type ScarTrigger } from "@/lib/systems/ordemSurvivor";
 import { normalizeSkill } from "@/components/devkit/ordemRoll";
 import { OrdemAdvancement } from "./OrdemAdvancement";
@@ -698,6 +699,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             <div className="gx">{sin}</div>
           </section>}
           <div hidden={tab !== "case"}>
+            {!vigilia && canEdit && user && character.userId === user.uid && !character.isPrivate && tab === "case" &&
+              <OrdemInspiration key={rollScope} campaignId={campaign.id} character={character} uid={user.uid} edition={edition}
+                roll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined}
+                onResult={roll=>setLastSkillRoll({scope:rollScope,roll})} />}
             {canEdit ? <Notebook inline draftKey={`ordem:caso:${scope}:${campaign.id}:${character.id}:${edition}`} journal={meters.journal} edition={edition} save={journal => update({ journal })}
               quickHost={quickNotes ? host : null} skin={skin} close={() => setQuickNotes(false)} />
               : <section className="ol-sheet ordem-live-notebook"><h2>Caderno</h2>

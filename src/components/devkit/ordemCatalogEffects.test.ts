@@ -189,3 +189,16 @@ it("distingue Inabalável original e renascido", () => {
   expect(original[0].bonuses).toEqual({paranormal:10,mental:10,avoidOnWill:1});
   expect(legacy[0].bonuses).toEqual({paranormal:15,mental:15,avoidOnWill:1,mentalTurns:5});
 });
+
+it("libera Surto de Adrenalina em NEX distinto por livro e marca o uso na rodada",()=>{
+  for (const [book, nex] of [["Livro de Regras",65],["Renascimento",60]] as const) {
+    const art = find("NEX "+nex+"% - Surto de Adrenalina",book);
+    expect(prepareArt(art,{...stats,nex:nex-5}).reference).toBe(true);
+    const sheet = {...stats,nex};
+    const prepared = prepareArt(art,sheet);
+    expect(prepared.forms.map(form=>form.cost)).toEqual([5,5]);
+    expect(cast(prepared,1,sheet,null,()=>1).patch).toMatchObject({
+      pe:45, turnUses:[prepared.name], activePowers:[{duration:"Turno",bonuses:{extraMove:1}}],
+    });
+  }
+});

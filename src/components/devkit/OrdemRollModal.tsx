@@ -1,3 +1,5 @@
+import { safeUuid } from "@/lib/utils";
+import type { InspirationPool } from "@/lib/systems/ordemInspiration";
 import type { ActivePower } from "./ordemPowers";
 import { luckyRoll } from "./ordemCatalogEffects";
 import { bonus, skillDice, checkBonus } from "./ordemBonuses";
@@ -64,7 +66,7 @@ export function DiceTrade({ count, trade, change }: { count: number; trade: numb
   </div>;
 }
 
-export type OrdemRollRecord = { skill?: boolean; label: string; formula: string; diceSides?: number[]; dice: number[]; total: number; outcome: string; difficulty: number };
+export type OrdemRollRecord = { inspirationPool?: InspirationPool & { id:string; expires:number }; skill?: boolean; label: string; formula: string; diceSides?: number[]; dice: number[]; total: number; outcome: string; difficulty: number };
 
 export type SkillEffort = { balance:number; unit:string; spend: () => void };
 
@@ -148,7 +150,10 @@ export function OrdemRollModal({ empenho, entendido = [], scarDanger, lastRoll, 
     setAttempt({ id: attempt.id + 1, rolls, extra });
     if (onRoll) {
       const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
-      onRoll({ skill: !!paired, label: paired ?? attribute.label,
+      onRoll({ ...(edition !== "vigilia" && {inspirationPool: {
+          id: safeUuid(), expires: Date.now() + 120_000, count: dice.faces.length, bonus: dice.bonus, low: dice.low, extraD4: withEntendido,
+          lucky: lucky && activePowers.some(effect => !!effect.bonuses?.lucky && !!effect.affinity),
+        }}), skill: !!paired, label: paired ?? attribute.label,
         formula: extra ? dice.formula + " + 1d4 (Entendido)" : dice.formula,
         diceSides: extra ? [...dice.faces, 4] : dice.faces, dice: extra ? [...rolls, extra] : rolls,
         total: result.total, outcome: result.outcome, difficulty: Number(dt) });

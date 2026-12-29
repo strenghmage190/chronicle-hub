@@ -1,0 +1,169 @@
+import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
+import { readOrdemDossier, ordemEdition } from "@/components/character/ordemDossierData";
+import {
+  commander,
+  inspirationPath,
+  inspirationState,
+  inspiredRoll,
+  validInspiration,
+  type InspirationPool,
+} from "@/lib/systems/ordemInspiration";
+import type { Edition } from "@/lib/systems/ordemEdition";
+import type { CharacterData } from "../v5/types";
+import { requireFirebaseDb } from "./config";
+import { markRoll, publicRollData } from "./dice";
+
+type Context = { campaignId: string; id: string; uid: string; edition: Exclude<Edition, "vigilia"> };
+type Action =
+  | {
+      kind: "request";
+      leader: string;
+      label: string;
+      difficulty: number;
+      pool: InspirationPool & { id: string; expires: number };
+    }
+  | { kind: "grant"; target: string; requestId: string; extra: boolean }
+  | { kind: "reroll" | "cancel"; requestId: string };
+
+export async function changeInspiration(context: Context, action: Action) {
+  const { campaignId, id, uid, edition } = context;
+  const db = requireFirebaseDb();
+  const agents = collection(db, "campaigns", campaignId, "characters");
+  const own = doc(agents, id);
+  const log = doc(collection(db, "campaigns", campaignId, "diceLogs"));
+  const path = inspirationPath(edition);
+  // Freeze the draws before the first transaction attempt.
+  const numbers = Array.from({ length: 36 }, () => Math.random());
+  return runTransaction(db, async (tx) => {
+    async function read(characterId: string) {
+      const snap = await tx.get(doc(agents, characterId));
+      const character = snap.data() as CharacterData | undefined;
+      if (
+        !character ||
+        character.isPrivate ||
+        character.system !== "ordem_paranormal" ||
+        ordemEdition(character.systemData?.ordemEdition) !== edition
+      )
+        throw Error("Ficha indisponível para Inspirar Confiança.");
+      return character;
+    }
+    const actor = await read(id);
+    if (actor.userId !== uid) throw Error("Use a sua própria ficha para Inspirar Confiança.");
+    const now = Date.now();
+    const current = inspirationState(actor.systemData, edition);
+    const update = (fields: Record<string, unknown>) =>
+      tx.update(own, { ...fields, updatedAt: serverTimestamp() });
+    const field = (name: string) => "systemData." + path + "." + name;
+    const leadership = (character: CharacterData) => {
+      const { meters } = readOrdemDossier(character, edition);
+      return commander(edition, meters.identity.role, meters.identity.trail, meters.nex);
+    };
+    if (action.kind === "request") {
+      const leader = await read(action.leader);
+      if (leader.userId === uid || !leadership(leader))
+        throw Error("Escolha um Comandante de Campo disponível.");
+      const { id: testId, expires, ...pool } = action.pool;
+      if (
+        !testId ||
+        testId === current.lastTest ||
+        (current.request && validInspiration(current.request, now))
+      ) {
+        throw Error("Já existe um pedido para esse teste.");
+      }
+      const request = {
+        id: testId,
+        leader: action.leader,
+        label: action.label,
+        difficulty: action.difficulty,
+        pool,
+        expires: Math.min(expires, now + 120_000),
+      };
+      if (!validInspiration(request, now)) throw Error("Teste indisponível para rerrolagem.");
+      update({ [field("request")]: request, [field("lastTest")]: testId });
+      return;
+    }
+    if (action.kind === "grant") {
+      const rules = leadership(actor);
+      const target = await read(action.target);
+      const request = inspirationState(target.systemData, edition).request;
+      if (
+        !rules ||
+        (action.extra && !rules.potential) ||
+        target.userId === uid ||
+        !request ||
+        request.id !== action.requestId ||
+        request.leader !== id ||
+        !validInspiration(request, now)
+      ) {
+        throw Error("Pedido indisponível ou expirado.");
+      }
+      const { meters } = readOrdemDossier(actor, edition);
+      const resource = meters.determination ? "pd" : "pe";
+      const cost = action.extra ? 4 : 2;
+      if (current.grant?.id === request.id || meters.reaction || meters[resource] < cost) {
+        throw Error("Confira a reação e o saldo de esforço.");
+      }
+      const prefix = "systemData.ordemDossiers." + edition + ".meters.";
+      update({
+        [field("grant")]: { id: request.id, target: action.target, extra: action.extra },
+        [prefix + "reaction"]: "Inspirar Confiança",
+        [edition === "arquivo" ? "systemData." + resource + "Current" : prefix + resource]:
+          meters[resource] - cost,
+      });
+      return;
+    }
+    const request = current.request;
+    if (!request || request.id !== action.requestId) throw Error("O pedido mudou.");
+    if (action.kind === "cancel") {
+      update({ [field("request")]: null });
+      return;
+    }
+    const leader = await read(request.leader);
+    const grant = inspirationState(leader.systemData, edition).grant;
+    if (
+      !validInspiration(request, now) ||
+      !grant ||
+      grant.target !== id ||
+      grant.id !== request.id ||
+      !leadership(leader) ||
+      (grant.extra && !leadership(leader)?.potential)
+    )
+      throw Error("A inspiração expirou ou ainda não foi concedida.");
+    let i = 0;
+    const result = inspiredRoll(
+      edition,
+      request,
+      grant.extra,
+      (faces) => 1 + Math.floor(numbers[i++] * faces),
+    );
+    update({ [field("request")]: null });
+    markRoll(tx, uid, log);
+    tx.set(
+      log,
+      publicRollData(campaignId, {
+        rollerUid: uid,
+        rollerName: actor.playerName || actor.name,
+        system: "ordem_paranormal",
+        rollType: "ordem_check",
+        label: result.label,
+        summary: [
+          "Inspirar Confiança",
+          result.formula + " = " + result.total,
+          "DT " + result.difficulty,
+          result.outcome,
+        ].join(" · "),
+        outcome: result.outcome.startsWith("Falha") ? "failure" : "success",
+        details: {
+          characterId: id,
+          edition,
+          dice: result.dice,
+          diceSides: result.diceSides,
+          formula: result.formula,
+          total: result.total,
+          difficulty: result.difficulty,
+        },
+      }),
+    );
+    return result;
+  });
+}

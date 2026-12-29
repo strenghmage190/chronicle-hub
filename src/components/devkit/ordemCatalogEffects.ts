@@ -198,6 +198,13 @@ export function prepareArt(art: Art, stats: CastingStats): Art {
   const step = [40,65,99].filter(n => nex >= n).length;
   if (requiredNex(art) > nex) return art;
   const ready = (cost: number, text = base.text): Art => ({ ...art, reference: false, forms: [{ ...base, text, cost }] });
+  if ((coreBook.test(art.book) && art.name === "NEX 65% - Surto de Adrenalina") ||
+      (art.book === "Renascimento" && art.name === "NEX 60% - Surto de Adrenalina")) {
+    return { ...ready(5), once: "turno", forms: ["Ação padrão", "Ação de movimento"].map(label => ({
+      ...base, label, cost: 5,
+    })) };
+  }
+  if (art.book === "Renascimento" && art.name === "NEX 70% - Pulmões Potentes") return ready(1);
   if (coreBook.test(art.book)) {
     switch (art.name) {
       case "Surto Temporal": return { ...ready(3), once: "cena" };
