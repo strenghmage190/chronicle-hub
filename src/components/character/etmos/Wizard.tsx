@@ -34,6 +34,7 @@ export default function Wizard(p: {
   open: boolean;
   onClose: () => void;
   isStoryteller: boolean;
+  presentation?: "page" | "dialog";
 }) {
   const proezas = !!p.campaign.etmosProezas;
   const [isPrivate, setPrivate] = useState(false);
@@ -153,6 +154,7 @@ export default function Wizard(p: {
   const poster = { d, name, concept, avatar, proezas };
   return (
     <WizardShell
+      presentation={p.presentation}
       privacy={{ checked: isPrivate, onChange: setPrivate }}
       open={p.open}
       onClose={p.onClose}

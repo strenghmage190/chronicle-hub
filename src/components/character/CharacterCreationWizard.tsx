@@ -12,18 +12,24 @@ const vampire = () => import("./wizard/VampireWizardSteps").then(m => ({ default
 const ordem = () => import("./wizard/OrdemWizardSteps").then(m => ({ default: m.OrdemWizardSteps }));
 const assimilacao = () => import("./wizard/AssimilacaoWizardSteps").then(m => ({ default: m.AssimilacaoWizardSteps }));
 const etmos = () => import("./etmos/Wizard");
-const EtmosWizard = lazy(etmos);
+export const EtmosWizard = lazy(etmos);
 const generic = () => import("./wizard/GenericWizardSteps").then(m => ({ default: m.GenericWizardSteps }));
 const beyonders = () => import("../../../packages/beyonders-sheet/wizard").then(m => ({ default: m.CharacterCreationWizard }));
 
 export const VampireWizard = lazy(vampire);
 export const BeyondersWizard = lazy(beyonders);
 export const OrdemWizard = lazy(ordem);
-const AssimilacaoWizard = lazy(assimilacao);
+export const AssimilacaoWizard = lazy(assimilacao);
 const GenericWizard = lazy(generic);
 
 export function supportsCreationPage(system: CampaignSystem): boolean {
-  return system === "vtm_v5" || system === "beyonders" || system === "ordem_paranormal";
+  return (
+    system === "vtm_v5" ||
+    system === "beyonders" ||
+    system === "ordem_paranormal" ||
+    system === "assimilacao" ||
+    system === "etmos"
+  );
 }
 
 export function useCreationButton(campaign: Campaign, openDialog: () => void) {

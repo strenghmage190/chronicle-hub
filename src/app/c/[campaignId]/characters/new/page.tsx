@@ -3,7 +3,14 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCampaign } from "@/components/providers/CampaignProvider";
-import { BeyondersWizard, OrdemWizard, supportsCreationPage, VampireWizard } from "@/components/character/CharacterCreationWizard";
+import {
+  AssimilacaoWizard,
+  BeyondersWizard,
+  EtmosWizard,
+  OrdemWizard,
+  supportsCreationPage,
+  VampireWizard,
+} from "@/components/character/CharacterCreationWizard";
 import { creationDraftKey } from "@/components/character/wizard/useRitualDraft";
 import { SectionLoading } from "@/components/layout/SectionLoading";
 import { createCharacter } from "@/lib/firebase/characters";
@@ -26,7 +33,7 @@ export default function NewCharacterPage() {
   const back = () => router.replace(list);
   return (
     <Suspense fallback={<SectionLoading creation title="Preparando a criação de personagem…" />}>
-      <div data-creation-scene key={campaign.id + ":" + member.uid + ":" + (campaign.ordemEdition ?? "arquivo")}>
+      <div data-creation-scene key={campaign.id + ":" + system + ":" + member.uid + ":" + (campaign.ordemEdition ?? "arquivo")}>
         {system === "vtm_v5" ? (
           <VampireWizard initialMode={fast?"quick":"guided"}
             open
@@ -41,6 +48,30 @@ export default function NewCharacterPage() {
           />
         ) : system === "ordem_paranormal" ? (
           <OrdemWizard
+            open
+            presentation="page"
+            initialMode={fast ? "quick" : "guided"}
+            campaign={campaign}
+            userId={member.uid}
+            defaultPlayerName={member.displayName}
+            isStoryteller={isStoryteller}
+            onClose={back}
+            onCreated={(id) => router.replace(list + "/" + id)}
+          />
+        ) : system === "assimilacao" ? (
+          <AssimilacaoWizard
+            open
+            presentation="page"
+            initialMode={fast ? "quick" : "guided"}
+            campaign={campaign}
+            userId={member.uid}
+            defaultPlayerName={member.displayName}
+            isStoryteller={isStoryteller}
+            onClose={back}
+            onCreated={(id) => router.replace(list + "/" + id)}
+          />
+        ) : system === "etmos" ? (
+          <EtmosWizard
             open
             presentation="page"
             initialMode={fast ? "quick" : "guided"}

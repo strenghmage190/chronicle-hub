@@ -63,6 +63,7 @@ interface AssimilacaoWizardStepsProps {
   isStoryteller: boolean;
   onCreated: (characterId: string) => void;
   initialMode?: WizardMode;
+  presentation?: "page" | "dialog";
 }
 
 const STEPS: readonly WizardStepDef[] = [
@@ -95,6 +96,7 @@ export function AssimilacaoWizardSteps({
   isStoryteller,
   onCreated,
   initialMode = "guided",
+  presentation,
 }: AssimilacaoWizardStepsProps) {
   const effects = useEntryEffects();
   const { pushToast } = useToast();
@@ -628,6 +630,7 @@ export function AssimilacaoWizardSteps({
   return (
     <div {...fieldInput} className="ae-creation" data-depth={livingStage(tugOfWar.assimilationLevel)} data-fx={effects.fx}>
     <WizardShell
+      presentation={presentation}
       privacy={{ checked: isPrivate, onChange: setPrivate }}
       headerAction={effects.control}
       draft={draft}
