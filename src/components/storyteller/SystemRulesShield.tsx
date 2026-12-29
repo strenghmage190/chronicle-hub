@@ -5,6 +5,7 @@ import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
+import { V20_GENERATION_TABLE, V20_HEALTH_LEVELS } from "@/lib/systems/v20";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { ordemEditions, type Edition } from "@/lib/systems/ordemEdition";
 import type { CampaignSystem } from "@/lib/systems/types";
@@ -94,39 +95,42 @@ export function SystemRulesShield({
               </div>
             </div>
           ) : system === "vtm_v20" ? (
-            <div className="grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
-              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                <p className="font-semibold text-amber-300">Dificuldades (d10)</p>
-                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
-                  <li><span className="font-mono-num text-white">3</span> Trivial · <span className="font-mono-num text-white">4</span> Fácil · <span className="font-mono-num text-white">6</span> Padrão</li>
-                  <li><span className="font-mono-num text-white">7</span> Desafiadora · <span className="font-mono-num text-white">8</span> Difícil · <span className="font-mono-num text-white">9</span> Quase Imp.</li>
-                  <li><span className="text-rose-300">1</span> cancela 1 sucesso; só 1s = Falha Crítica.</li>
-                </ul>
+            <div className="v20-rules grid gap-4 @min-[550px]:grid-cols-2">
+              <table>
+                <caption>Sangue por geração</caption>
+                <thead><tr><th>Geração</th><th>Reserva</th><th>Por turno</th></tr></thead>
+                <tbody>
+                  {V20_GENERATION_TABLE.map(row => (
+                    <tr key={row.generation} className="font-mono-num">
+                      <th scope="row">{row.generation}ª</th><td>{row.bloodPoolMax}</td><td>{row.bloodPerTurn}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div>
+                <table>
+                  <caption>Dificuldades (d10)</caption>
+                  <tbody>
+                    {["Trivial", "Fácil", "Moderada", "Padrão", "Desafiadora", "Difícil", "Quase impossível"].map((label, i) => (
+                      <tr key={label}><th scope="row">{label}</th><td className="font-mono-num">{i + 3}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p>Cada 1 cancela um sucesso. Sem nenhum sucesso antes do cancelamento, um ou mais 1s causam falha crítica se não houver sucesso automático.</p>
               </div>
-              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                <p className="font-semibold text-rose-300">Penalidades de Ferimento</p>
-                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
-                  <li>Escoriado: <span className="font-mono-num text-white">0</span> · Machucado / Ferido: <span className="font-mono-num text-amber-200">−1</span></li>
-                  <li>Ferido Grav. / Espancado: <span className="font-mono-num text-orange-300">−2</span></li>
-                  <li>Aleijado: <span className="font-mono-num text-rose-300">−5</span> · Incapacitado: sem ação</li>
-                </ul>
-              </div>
-              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                <p className="font-semibold text-rose-300">Sangue / Turno (Geração)</p>
-                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
-                  <li>13ª–10ª Ger.: Máx 10–13 · <span className="font-mono-num text-white">1/turno</span></li>
-                  <li>9ª Ger.: Máx 14 · <span className="font-mono-num text-white">2/turno</span></li>
-                  <li>8ª Ger.: Máx 15 · <span className="font-mono-num text-white">3/turno</span></li>
-                  <li>7ª Ger.: Máx 20 · <span className="font-mono-num text-white">4/turno</span></li>
-                </ul>
-              </div>
-              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                <p className="font-semibold text-violet-300">Frenesi &amp; Virtudes</p>
-                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
-                  <li>Autocontrole / Instinto: Dif. <span className="font-mono-num text-white">4–8</span> (5 sucessos).</li>
-                  <li>Rötschreck (Coragem): Dif. <span className="font-mono-num text-white">5–8</span>.</li>
-                  <li>1 ponto de FdV = 1 sucesso automático ou suprime por 1 turno.</li>
-                </ul>
+              <table>
+                <caption>Penalidades de ferimento</caption>
+                <tbody>
+                  {V20_HEALTH_LEVELS.map(level => (
+                    <tr key={level.index}><th scope="row">{level.label}</th><td className="font-mono-num">{level.penalty ?? "Sem ação"}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <div>
+                <h3>Frenesi e Rötschreck</h3>
+                <p>Frenesi · Autocontrole ou Instinto, dificuldade 4–8 (5 sucessos).</p>
+                <p>Rötschreck · Coragem, dificuldade 5–8.</p>
+                <p>Um ponto de Força de Vontade concede um sucesso automático em testes permitidos ou suprime o frenesi por um turno.</p>
               </div>
             </div>
           ) : system === "ordem_paranormal" ? (() => {

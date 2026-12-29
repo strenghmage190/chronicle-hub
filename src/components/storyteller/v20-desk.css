@@ -1,0 +1,82 @@
+.v20-desk,
+.v20-mini > article {
+  background: linear-gradient(105deg, #06130ff5, #0b2019d9), url("/images/themes/emerald-codex.svg") center / cover;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+
+.v20-desk {
+  grid-column: 1 / -1;
+  container-type: inline-size;
+  padding: .75rem;
+  border-block: 3px double var(--border-strong);
+}
+
+.v20-desk h2 {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding-bottom: .5rem;
+  color: var(--accent-muted);
+}
+
+.v20-desk h2::after {
+  content: "";
+  flex: 1;
+  border-top: 3px double var(--border-strong);
+}
+
+.v20-desk a {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .2rem .5rem;
+  min-height: 44px;
+  padding: .5rem .25rem;
+  border-top: 1px solid var(--border);
+  font-size: .8125rem;
+  overflow-wrap: anywhere;
+}
+
+.v20-desk a > span:nth-child(3) {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.v20-desk a > span:nth-child(4) {
+  grid-column: 2;
+}
+
+.v20-desk a > span:last-child {
+  text-align: right;
+  color: var(--accent-muted);
+}
+
+@container (min-width: 32rem) {
+  .v20-desk a { grid-template-columns: 2.25rem 1fr 5rem 5.5rem 7rem; }
+  .v20-desk a > span:nth-child(4) { grid-column: auto; }
+}
+
+.v20-desk a:is(:hover, :focus-visible) { background: var(--accent-soft); }
+.v20-desk .lucide-droplet,
+.v20-mini .lucide-droplet { color: #ed7178; fill: #a82739; }
+.v20-mini { min-width: 0; scroll-margin-top: 6rem; overflow-wrap: anywhere; }
+.v20-mini:target { outline: 2px solid var(--accent); outline-offset: 2px; }
+.v20-mini :is(button, a) { min-width: 44px; min-height: 44px; }
+.v20-mini [title="Segredos do Mestre"] { color: var(--accent-muted); }
+
+.v20-rules { align-items: start; line-height: 1.5; }
+.v20-rules table { width: 100%; }
+.v20-rules :is(caption, h3) {
+  text-align: left;
+  color: var(--accent-muted);
+  font: 600 .85rem var(--font-display);
+  border-bottom: 3px double var(--border-strong);
+  padding-bottom: .4rem;
+}
+
+.v20-rules :is(th, td) { text-align: right; padding: .3rem .1rem; border-bottom: 1px solid var(--border); }
+.v20-rules th:first-child { text-align: left; }
+.v20-rules tbody th { font-weight: 400; }
+.v20-rules p { margin-top: .6rem; color: var(--text-secondary); }

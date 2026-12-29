@@ -15,6 +15,7 @@ import { forceRouseCheck } from "@/lib/firebase/dice";
 import { RollBridge } from "./RollBridge";
 import { Check, Clock, Copy, Dices, Focus, Moon, Sun, Maximize, Minimize, PanelRightClose, PanelRightOpen, KeyRound, Shield, UserPlus } from "lucide-react";
 import dynamic from "next/dynamic";
+import "./v20-desk.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
@@ -125,6 +126,7 @@ const SecretNotesPanel = dynamic(() => import("@/components/character/SecretNote
 const SessionTension = dynamic(() => import("./SessionTension").then(m => m.SessionTension));
 const InitiativeTracker = dynamic(() => import("@/components/live/InitiativeTracker").then(m => m.InitiativeTracker));
 const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => m.V5MiniSheet), { loading: LoadingSheet });
+const V20Desk = dynamic(() => import("./V20Desk").then(m => m.V20Desk));
 const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m => m.V20MiniSheet), { loading: LoadingSheet });
 const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
 import { adjustDossier, ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
@@ -235,7 +237,7 @@ function SessionWorkspace() {
     {
       beyonders: "/images/themes/victorian-occult.jpg",
       vtm_v5: "/images/themes/crimson-gothic.jpg",
-      vtm_v20: "/images/themes/crimson-gothic.jpg",
+      vtm_v20: "/images/themes/emerald-codex.svg",
       ordem_paranormal: "/images/ordem/papers/paper-page-01.webp",
       assimilacao: "/images/assimilacao/artes/arte-03.webp",
   etmos: "/images/themes/etmos.svg",
@@ -904,7 +906,7 @@ function SessionWorkspace() {
 
             <h1 className="font-display text-3xl sm:text-4xl">{({
               vtm_v5: "A Noite do Narrador",
-              vtm_v20: "Escudo do Mestre",
+              vtm_v20: "Escudo do Narrador",
               assimilacao: "Escudo do Assimilador",
               beyonders: "Salão Sefirah",
               etmos: "Santuário do Mestre",
@@ -1128,6 +1130,7 @@ function SessionWorkspace() {
                     ? "grid grid-cols-1 items-start gap-4"
                     : "grid grid-cols-1 items-start gap-4 @min-[720px]:grid-cols-2"
               }>
+                {campaignSystem === "vtm_v20" && <V20Desk characters={characters} />}
                 {characters.map((char, idx) => {
                   const charSystem = char.system ?? campaignSystem;
                   const onWhisper = () => {

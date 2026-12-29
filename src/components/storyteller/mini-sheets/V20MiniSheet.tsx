@@ -74,11 +74,11 @@ export function V20MiniSheet({
     Boolean(v20.nature) ||
     Boolean(v20.demeanor);
 
-  return (
+  const card = (
     <MiniSheetCardShell
       character={char}
       campaignId={campaignId}
-      accentBarClass="from-red-700/85 via-amber-500/40 to-transparent"
+      accentBarClass="from-[var(--accent)] via-[var(--accent-muted)] to-transparent"
       cardClassName="@container ring-1 ring-inset ring-amber-500/15"
       watermark={
         <WodSymbol
@@ -88,7 +88,7 @@ export function V20MiniSheet({
         />
       }
       alertClassName={
-        woundPenalty === null ? "border-rose-500/60" : undefined
+        woundPenalty === null ? "border-[var(--accent)]" : undefined
       }
       subtitle={
         <>
@@ -106,19 +106,19 @@ export function V20MiniSheet({
         hasBadges ? (
           <>
             {woundPenalty === null ? (
-              <StatusBadge tone="danger" icon={<AlertOctagon className="h-2.5 w-2.5" />}>
+              <StatusBadge tone="warn" icon={<AlertOctagon className="h-2.5 w-2.5" />}>
                 Incapacitado
               </StatusBadge>
             ) : woundPenalty < 0 ? (
               <StatusBadge
-                tone={woundPenalty <= -2 ? "danger" : "warn"}
+                tone="warn"
                 icon={<AlertOctagon className="h-2.5 w-2.5" />}
               >
-                {worstLabel} ({woundPenalty} dados)
+                {worstLabel} ({woundPenalty} {woundPenalty === -1 ? "dado" : "dados"})
               </StatusBadge>
             ) : null}
             {lowBlood ? (
-              <StatusBadge tone="danger" icon={<Droplet className="h-2.5 w-2.5" />}>
+              <StatusBadge tone="warn" icon={<Droplet className="h-2.5 w-2.5" />}>
                 Sangue Crítico
               </StatusBadge>
             ) : null}
@@ -127,7 +127,7 @@ export function V20MiniSheet({
       }
       statStrip={
         <div className="grid grid-cols-2 @[21rem]:grid-cols-4 gap-1">
-          <StatPill label="Sg/Tr" value={genRules.bloodPerTurn} tone="rose" />
+          <StatPill label="Sg/Tr" value={genRules.bloodPerTurn} tone="accent" />
           <StatPill
             label={v20.virtues.conscienceLabel.slice(0, 4)}
             value={v20.virtues.conscience}
@@ -163,7 +163,7 @@ export function V20MiniSheet({
                   <button type="button" key={d.id} className="btn-ghost-glass min-h-11 rounded-md px-2 text-xs"
                     onClick={() => requestDiceRoll({ label: d.name, characterId: char.id, characterName: char.name, v20RollType: "v20_discipline" })}>
                     {d.name}{" "}
-                    <span className="font-mono-num font-semibold text-rose-300">
+                    <span className="font-mono-num font-semibold text-[var(--accent)]">
                       {d.level}
                     </span>
                   </button>
@@ -189,29 +189,27 @@ export function V20MiniSheet({
           onClick={() => onAdjustV20("blood", -1)}
           aria-label="Gastar 1 Sangue"
         >
-          <Droplet size={16} aria-hidden className="text-rose-300" />−1 Sangue
+          <Droplet size={16} aria-hidden className="text-[var(--accent)]" />−1 Sangue
         </button>
-        <button
-          type="button"
-          className={quickAction}
-          aria-label="Teste de Frenesi"
-          onClick={() => requestDiceRoll({
-            label: "Teste de Frenesi", characterId: char.id, characterName: char.name,
-            v20Pool: v20.virtues.selfControl, v20Diff: 6, v20RollType: "v20_frenzy",
-          })}
-        >
-          <Dices size={16} aria-hidden /> Frenesi
-        </button>
+        {([["Frenesi", v20.virtues.selfControl], ["Rötschreck", v20.virtues.courage]] as const).map(([test, pool]) => (
+          <button key={test} type="button" className={quickAction} aria-label={`Teste de ${test}`}
+            onClick={() => requestDiceRoll({
+              label: `Teste de ${test}`, characterId: char.id, characterName: char.name,
+              v20Pool: pool, v20Diff: 6, v20RollType: "v20_frenzy",
+            })}>
+            <Dices size={16} aria-hidden /> {test}
+          </button>
+        ))}
         <button type="button" className={quickAction} onClick={onWhisper} title="Sussurrar" aria-label="Sussurrar">
           <MessageCircle size={16} aria-hidden />
         </button>
       </div>
       <GaugeResourceRow
         label="Reserva de Sangue"
-        icon={<Droplet className="h-3.5 w-3.5 text-rose-400" />}
+        icon={<Droplet className="h-3.5 w-3.5 text-[var(--accent)]" />}
         current={v20.bloodPoolCurrent}
         max={v20.bloodPoolMax}
-        color="rose"
+        color="accent"
         step5={v20.bloodPoolMax >= 20}
         sublabel={`Máx. ${genRules.bloodPerTurn} por turno`}
         onDelta={(d) => onAdjustV20("blood", d)}
@@ -221,7 +219,7 @@ export function V20MiniSheet({
       <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/45 p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
-            <Heart className="h-3.5 w-3.5 text-rose-400" />
+            <Heart className="h-3.5 w-3.5 text-[var(--accent)]" />
             Vitalidade{" "}
             <span className="font-mono-num text-[var(--text-muted)]">
               ({worstLabel})
@@ -244,7 +242,7 @@ export function V20MiniSheet({
                   onClick={() => onSetHealthKind(kind)}
                   className={cn(
                     "min-h-11 min-w-11 rounded-md px-2 py-0.5",
-                    active ? "bg-rose-800 text-white" : "text-[var(--text-muted)]"
+                    active ? "bg-[var(--accent)] text-[var(--accent-foreground)]" : "text-[var(--text-muted)]"
                   )}
                 >
                   {label}
@@ -256,12 +254,10 @@ export function V20MiniSheet({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="grid min-w-0 flex-1 basis-[332px] grid-cols-4 @[388px]:grid-cols-7 gap-1">
-            {Array.from({ length: 7 }, (_, i) => {
+            {V20_HEALTH_LEVELS.map((lvl, i) => {
               const dmg = v20.healthBoxes[i] ?? "none";
-              const lvl = V20_HEALTH_LEVELS[i];
-              const lvlDesc = lvl
-                ? `${lvl.label}${lvl.penalty !== null ? ` (${lvl.penalty})` : " (Incapacitado)"}`
-                : `Nível ${i + 1}`;
+              const state = { none: "Ileso", bashing: "Contusão", lethal: "Letal", aggravated: "Agravado" }[dmg];
+              const lvlDesc = `${lvl.label} (${lvl.penalty ?? "sem ação"}) · ${state}`;
               return (
                 <button
                   key={i}
@@ -270,17 +266,20 @@ export function V20MiniSheet({
                   title={`${lvlDesc} — clique para alternar`}
                   aria-label={`Alternar dano em ${lvlDesc}`}
                   className={cn(
-                    "flex min-h-11 items-center justify-center rounded border text-sm font-bold leading-none transition-colors hover:border-white/40",
+                    "flex flex-col gap-1 min-h-11 items-center justify-center rounded border text-sm font-bold leading-none transition-colors hover:border-white/40",
                     dmg === "aggravated"
-                      ? "border-rose-500/80 bg-rose-900/80 text-rose-100"
+                      ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]"
                       : dmg === "lethal"
-                        ? "border-orange-500/70 bg-orange-950/80 text-orange-200"
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                         : dmg === "bashing"
                           ? "border-amber-500/60 bg-amber-950/75 text-amber-200"
                           : "border-white/15 bg-black/50 text-transparent"
                   )}
                 >
                   {dmg === "aggravated" ? <Asterisk aria-hidden className="mx-auto size-3"/> : dmg === "lethal" ? "X" : dmg === "bashing" ? "/" : "·"}
+                  <span className={cn("font-mono-num text-[10px]", dmg === "none" && "text-[var(--text-secondary)]")}>
+                    {lvl.penalty ?? "Incap."}
+                  </span>
                 </button>
               );
             })}
@@ -289,7 +288,7 @@ export function V20MiniSheet({
             <button
               type="button"
               onClick={() => onAdjustV20Health(healthKind, 1)}
-              className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/60 px-2.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/70"
+              className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 text-[11px] font-semibold text-[var(--accent)] hover:underline"
             >
               <Minus className="h-3 w-3" /> Dano
             </button>
@@ -304,13 +303,13 @@ export function V20MiniSheet({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 @[32rem]:grid-cols-2">
         <GaugeResourceRow
           label="FdV Temp."
-          icon={<Shield className="h-3.5 w-3.5 text-violet-400" />}
+          icon={<Shield className="h-3.5 w-3.5 text-[var(--accent)]" />}
           current={v20.willpowerTemp}
           max={v20.willpowerPerm}
-          color="violet"
+          color="emerald"
           onDelta={(d) => onAdjustV20("willpowerTemp", d)}
         />
         <GaugeResourceRow
@@ -324,4 +323,5 @@ export function V20MiniSheet({
       </div>
     </MiniSheetCardShell>
   );
+  return <div id={`v20-${char.id}`} tabIndex={-1} className="v20-mini">{card}</div>;
 }
