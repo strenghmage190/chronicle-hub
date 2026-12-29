@@ -86,6 +86,7 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
   const d = entry.details;
   const kind: DiceFaceKind =
     entry.system === "vtm_v20" ? "v20" : entry.system === "ordem_paranormal" ? "ordem" : "generic";
+  const difficulty = kind === "v20" && typeof d?.difficulty === "number" ? d.difficulty : undefined;
   function faces(raw: unknown, kind: DiceFaceKind) {
     if (!Array.isArray(raw)) return null;
     return raw.map((v, i) => {
@@ -95,13 +96,14 @@ function MiniDice({ entry }: { entry: DiceLogEntry }) {
             {v}
           </span>
         );
-      if (typeof v === "number") return <DiceFace key={i} kind={kind} value={v} size="sm" />;
+      if (typeof v === "number") return <DiceFace key={i} kind={kind} value={v} difficulty={difficulty} size="sm" />;
       if (typeof v?.value !== "number") return null;
       return (
         <span key={i} className={v.kept === false ? "feed-die-discarded opacity-50" : ""}>
           <DiceFace
             kind={entry.system === "beyonders" ? "beyonders" : kind}
             value={v.value}
+            difficulty={difficulty}
             sides={v.sides}
             symbols={Array.isArray(v.symbols) ? v.symbols : undefined}
             size="sm"

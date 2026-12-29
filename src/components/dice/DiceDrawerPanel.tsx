@@ -1,5 +1,6 @@
 "use client";
 
+import { V20DicePanel } from "./v20/V20DicePanel";
 import { V5History } from "./v5/V5History";
 import { V5Judgment } from "./v5/V5Judgment";
 import { evaluateDiceFormula } from "@/lib/dice/formula";
@@ -225,7 +226,8 @@ function StandardDiceDrawer({
 
   // V20 controls
   const [v20Label, setV20Label] = useState("Teste de Atributo + Habilidade");
-  const [v20Pool, setV20Pool] = useState(6);
+  const [requestedV20Pool, setV20Pool] = useState(6);
+  const v20Pool = Math.min(30, Math.trunc(requestedV20Pool));
   const [v20Diff, setV20Diff] = useState(6);
   const [v20Specialty, setV20Specialty] = useState(false);
   const [v20Willpower, setV20Willpower] = useState(false);
@@ -342,7 +344,8 @@ function StandardDiceDrawer({
   const [attributeKey, setAttributeKey] = useState(rollRequest?.detail.attributeKey ?? "");
   const [skillKey, setSkillKey] = useState(rollRequest?.detail.skillKey ?? "");
   const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);
-  const v20HasWillpower = system === "vtm_v20" && currentSheet && (currentSheet.system ?? campaign.system) === "vtm_v20"
+  const v20CanSpend = system === "vtm_v20" && rollRequest?.detail.v20RollType !== "v20_frenzy"
+    && !!currentSheet && (currentSheet.system ?? campaign.system) === "vtm_v20"
     && normalizeV20Data(currentSheet.systemData, currentSheet.generation).willpowerTemp > 0;
   const v20Ability = system === "vtm_v20" && !rollRequest?.detail.npcRoll
     ? V20_ABILITIES.find((ability) => ability.key === skillKey)
@@ -867,7 +870,7 @@ function StandardDiceDrawer({
 
   const handleRollV20 = async () => {
     if (!user || v20Busy.current || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1) return;
-    if (v20Willpower && (!v20HasWillpower || !currentSheet)) return;
+    if (v20Willpower && (!v20CanSpend || !currentSheet)) return;
     v20Busy.current = true;
     setRolling(true);
     try {
@@ -1440,64 +1443,19 @@ function StandardDiceDrawer({
                 )}
               </div>
             ) : system === "vtm_v20" ? (
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  value={v20Label}
-                  onChange={(e) => setV20Label(e.target.value)}
-                  placeholder="Nome do teste (ex.: Destreza + Furtividade)"
-                  className="min-h-[40px] w-full rounded-xl border border-[var(--border)] bg-[var(--bg-base)] px-3 py-2 text-xs text-[var(--text-primary)]"
-                />
-                <div className="grid gap-2">
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-base)] p-2 text-center">
-                    <label className="text-[10px] text-[var(--text-muted)] uppercase">
-                      Parada (d10)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={30}
-                      value={v20Pool}
-                      onChange={(e) => setV20Pool(Math.max(1, Number(e.target.value) || 1))}
-                      className="font-mono-num mt-0.5 w-full bg-transparent text-center text-base font-bold text-[var(--text-primary)]"
-                    />
-                  </div>
-                </div>
-                <ChoiceChips label="Dificuldade base" value={v20Diff}
-                  choices={[4, 5, 6, 7, 8, 9, ...([4, 5, 6, 7, 8, 9].includes(v20Diff) ? [] : [v20Diff])]
-                    .map(value => ({ value, label: value }))}
-                  onChange={setV20Diff}
-                />
-                <button type="button" className="btn-ghost-glass min-h-11 px-2 text-xs"
-                  aria-pressed={v20Willpower}
-                  disabled={(!v20HasWillpower && !v20Willpower) || rolling || rollRequest?.detail.v20RollType === "v20_frenzy"}
-                  onClick={() => setV20Willpower(value => !value)}
-                >Gastar 1 FdV (+1 sucesso automático)</button>
-                <label className="flex min-h-[36px] items-center gap-2 text-xs text-[var(--text-secondary)]">
-                  <input
-                    type="checkbox"
-                    checked={v20Specialty}
-                    onChange={(e) => setV20Specialty(e.target.checked)}
-                    className="h-4 w-4 accent-[var(--accent)]"
-                  />
-                  Especialização ativa (10 conta 2 sucessos)
-                </label>
-                {v20NeedsAttribute ? (
-                  <p className="text-xs text-[var(--text-secondary)]">Selecione o atributo do teste.</p>
-                ) : v20UntrainedKnowledge ? (
-                  <p className="text-xs text-amber-300">Este Conhecimento exige pelo menos 1 ponto. Para uma exceção autorizada pelo Narrador, limpe a Habilidade e prepare a parada manualmente.</p>
-                ) : v20UntrainedSkill ? (
-                  <p className="text-xs text-amber-300">Perícia sem pontos. A dificuldade aumenta em 1.</p>
-                ) : null}
-                <button
-                  type="button"
-                  disabled={rolling || (v20Willpower && !v20HasWillpower) || v20NeedsAttribute || v20UntrainedKnowledge || v20Pool < 1}
-                  onClick={handleRollV20}
-                  className="btn-accent min-h-[44px] w-full rounded-xl text-xs font-bold"
-                >
-                  Rolar {v20Pool}d10 (Dif {v20EffectiveDifficulty})
-                </button>
-              </div>
+              <V20DicePanel
+                label={v20Label} onLabel={setV20Label}
+                pool={v20Pool} onPool={setV20Pool}
+                difficulty={v20Diff} onDifficulty={setV20Diff}
+                effectiveDifficulty={v20EffectiveDifficulty}
+                specialty={v20Specialty} onSpecialty={setV20Specialty}
+                willpower={v20Willpower} onWillpower={setV20Willpower}
+                canSpend={v20CanSpend} rolling={rolling}
+                needsAttribute={v20NeedsAttribute}
+                untrainedSkill={v20UntrainedSkill}
+                untrainedKnowledge={v20UntrainedKnowledge}
+                onRoll={handleRollV20}
+              />
             ) : system === "ordem_paranormal" ? (
               <div className="space-y-2">
                 {(!rollRequest || rollRequest.detail.ordemTest) && <OrdemDrawerTests
@@ -2097,8 +2055,7 @@ function StandardDiceDrawer({
                   </div>
                 ) : trayResult.kind === "v5" || trayResult.kind === "rouse" ? null : trayResult.kind === "v20" ? (
                   <div className="space-y-3">
-                    {trayResult.res.outcome === "botch" && <strong role="status" className="block text-center text-rose-300">Falha Crítica (Botch)</strong>}
-                    <p className="text-center text-xs font-semibold text-[var(--text-primary)]">
+                    <p role="status" className="text-center text-sm font-semibold text-[var(--text-primary)]">
                       {trayResult.res.summary}
                     </p>
                     <div key={rollAnimKey} className="flex flex-wrap justify-center gap-2">
@@ -2107,6 +2064,7 @@ function StandardDiceDrawer({
                           key={`v20-${idx}`}
                           value={val}
                           kind="v20"
+                          difficulty={trayResult.res.difficulty}
                           animate
                           delayMs={idx * 40}
                         />

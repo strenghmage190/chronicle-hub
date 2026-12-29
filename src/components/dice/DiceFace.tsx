@@ -19,6 +19,7 @@ interface DiceFaceProps {
   title?: string;
   symbols?: readonly string[];
   sides?: number;
+  difficulty?: number;
 }
 
 function FallbackPolygonSvg({
@@ -72,7 +73,7 @@ export function DiceFace({
   selectable = false,
   selected = false,
   onToggleSelect,
-  title, symbols, sides,
+  title, symbols, sides, difficulty = 6,
 }: DiceFaceProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -96,6 +97,24 @@ export function DiceFace({
         aria-pressed={selected} onClick={onToggleSelect}>{face}</button>;
     }
     return face;
+  }
+
+  if (kind === "v20") {
+    const success = value >= difficulty;
+    const result = value === 1 ? "cancela um sucesso" : success ? "sucesso" : "sem sucesso";
+    return (
+      <span className={cn(
+        "font-mono-num relative grid aspect-square place-items-center",
+        size === "sm" ? "w-9 text-xs" : "w-14",
+        success ? "text-[var(--accent-muted)] underline underline-offset-2" : "text-[var(--text-secondary)]",
+        animate && "animate-dice-tumble",
+      )}
+        role="img" aria-label={`${value} · ${result}`}
+        style={animate ? { animationDelay: `${delayMs}ms` } : undefined}>
+        <FallbackPolygonSvg sides={10} className="absolute inset-0" />
+        <strong className="relative">{value}</strong>
+      </span>
+    );
   }
 
   const isOrdem = kind === "ordem";

@@ -1,0 +1,57 @@
+.v20-dice-tray {
+  --v20-leaf: #dec388;
+  --accent: var(--v20-leaf);
+  --accent-foreground: #091c16;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border-block: 3px double var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text-primary);
+  background:
+    linear-gradient(122deg, transparent 36%, #a2ceb00b 37%, transparent 37.5% 68%, #a2ceb00b 69%, transparent 71%),
+    radial-gradient(ellipse at top left, #174537, var(--bg-base) 80%);
+}
+
+.v20-dice-tray fieldset button {
+  justify-content: center;
+  flex: 1;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.95rem;
+}
+
+.v20-dice-tray fieldset button[aria-pressed="true"] {
+  color: var(--v20-leaf);
+  border: 3px double currentColor;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.v20-dice-tray label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.625rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.v20-dice-tray input[type="checkbox"] {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--v20-leaf);
+}
+
+.v20-dice-tray label:has(:disabled) {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.v20-dice-tray .btn-accent {
+  --btn-top: var(--accent);
+  --btn-bottom: #bd984d;
+  --btn-ink: var(--accent-foreground);
+  --btn-rim: var(--v20-leaf);
+}
