@@ -68,6 +68,7 @@ import { OrdemBar } from "./shared/OrdemBar";
 import { TrackerSymbol } from "@/components/ui/TrackerSymbol";
 import { clearActiveCharacter, setActiveCharacter } from "@/lib/dice/activeCharacter";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
+import { resolveRitual } from "@/lib/systems/ordemCombat";
 import { rollOrdemCheck } from "@/lib/dice/engine";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
@@ -93,7 +94,6 @@ import {
   ORDEM_TRILHAS_BY_CLASS,
   calcOrdemMaxLoad,
   calcOrdemPdMax,
-  calcParanormalCost,
   changeOrdemAttribute,
   changeOrdemNex,
   calcOrdemUsedLoad,
@@ -507,13 +507,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
       handleAdjustResource(usePd ? "pd" : "pe", -version.costPe);
     }
 
-    const occultAttr = ordem.attributes.int;
-    const occultBonus = ordem.skills["Ocultismo"] ?? 0;
-    const occultRes = rollOrdemCheck(occultAttr, occultBonus, Math.random, 20, 0);
-    const costInfo = calcParanormalCost(version.costPe);
-    const passed = occultRes.total >= costInfo.dt;
-    const severeFail = !passed && costInfo.dt - occultRes.total >= costInfo.permanentLossMargin;
-    const dmgRes = version.damage ? rollOrdemDiceFormula(version.damage.formula) : null;
+    const { occultAttr, occultBonus, occultRes, costInfo, passed, severeFail, dmgRes, summary } =
+      resolveRitual(ordem, version);
 
     setDirectRollToast({
       id: makeId(),
@@ -550,19 +545,13 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     });
 
     if (!user) return;
-    const summaryParts = [
-      `Ocultismo: ${occultRes.summary} (DT ${costInfo.dt} · ${passed ? "Passou" : severeFail ? "Falha ≥5" : "Falhou"})`,
-    ];
-    if (dmgRes && version.damage) {
-      summaryParts.push(`${version.damage.kind === "cura" ? "Cura" : "Dano"} ${dmgRes.summary}`);
-    }
     void logDiceRoll(campaign.id, {
       rollerUid: user.uid,
       rollerName: character.name,
       system: "ordem_paranormal",
       rollType: "ordem_ritual",
       label: `${ritual.name} · ${version.label} (${version.costPe} PE)`,
-      summary: summaryParts.join(" | "),
+      summary,
       details: {
         characterId,
         dice: occultRes.dice,

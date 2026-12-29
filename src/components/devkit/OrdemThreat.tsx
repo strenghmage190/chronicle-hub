@@ -1,9 +1,11 @@
 "use client";
 
+import { useThreatRoll, type Publish } from "./useThreatRoll";
 import { useState } from "react";
 import { Dices, Plus, Trash2, Zap } from "lucide-react";
 import { ORDEM_ELEMENT_SYMBOLS } from "@/lib/systems/ordemAssets";
 import type { Fighter } from "./ordemEncounter";
+import { pool, resolve, type Edition } from "./ordemRoll";
 import { profile, rollAction, suggestion, wound, type ThreatAction, type ThreatProfile } from "./ordemThreat";
 import "./ordem-threat.css";
 
@@ -25,23 +27,30 @@ function remove(label: string, click: () => void) {
   return <button type="button" aria-label={"Excluir " + label} title={"Excluir " + label} onClick={click}><Trash2 size={16}/></button>;
 }
 
-export function ActionRoll({ action, apply }: { action: ThreatAction; apply?: (value: number) => void }) {
+export function ActionRoll({ action, apply, publish, defense, edition }: { publish?: Publish; defense?: number; edition?: Edition; action: ThreatAction; apply?: (value: number) => void }) {
+  const { record, pending, failed } = useThreatRoll(publish);
   const [result, set] = useState<{ message: string; damage?: number }>();
   function roll(test: boolean) {
     const value = rollAction(test ? action.test : action.damage,test);
     if (!value) return set({ message: test ? "Use um teste como 3d20+10." : "Use dano como 2d8+6 Energia." });
-    set({ message: (test ? "Teste" : "Dano") + " · " + (value.rolls.length ? "[" + value.rolls.join(", ") + "] → " : "") + value.total,
+    const check = test && edition && defense != null
+      ? resolve(pool(edition,value.rolls.length,value.bonus),value.rolls,defense) : undefined;
+    void record({ ...value, verdict: check?.outcome ?? (test ? "Teste" : "Dano"),
+      difficulty: test ? defense : undefined, keptIndex: check?.keptIndex });
+    set({ message: (test ? check?.outcome ?? "Teste" : "Dano") + " · " + (value.rolls.length ? "[" + value.rolls.join(", ") + "] → " : "") + value.total,
       damage: test ? undefined : value.total });
   }
-  return <div className="oth-roll">
+  return <fieldset disabled={pending} className="oth-roll">
     <button type="button" disabled={!action.test.trim()} onClick={() => roll(true)}><Dices size={16}/>Rolar teste</button>
     <button type="button" disabled={!action.damage.trim()} onClick={() => roll(false)}><Dices size={16}/>Rolar dano</button>
     {result && <output>{result.message}</output>}
-    {apply && result?.damage != null && result.damage > 0 && <button type="button" onClick={() => apply(result.damage!)}>Aplicar dano</button>}
-  </div>;
+    {pending && <small role="status">Registrando…</small>}
+    {failed && <span role="alert">Falha no histórico. <button type="button" onClick={() => record(failed)}>Reenviar resultado</button></span>}
+    {!failed && apply && result?.damage != null && result.damage > 0 && <button type="button" onClick={() => apply(result.damage!)}>Aplicar dano</button>}
+  </fieldset>;
 }
 
-export function ThreatEditor({ row, set }: { row: Fighter; set: (r: Fighter) => void }) {
+export function ThreatEditor({ row, set, npc }: { npc?: React.ReactNode; row: Fighter; set: (r: Fighter) => void }) {
   const [tab, select] = useState(0);
   const [preview, show] = useState(false);
   const p = profile(row);
@@ -56,7 +65,7 @@ export function ThreatEditor({ row, set }: { row: Fighter; set: (r: Fighter) => 
   const values = [row.agility,p.for,p.int,p.pre,p.vig];
   const injured = row.hp <= wound(row.max);
   return <div className="oth">
-    <div className="oth-tabs" role="group" aria-label="Seções da ameaça">
+    <div className="oth-tabs" role="group" aria-label="Seções do participante">
       {tabs.map((label,i) => <button type="button" key={label} aria-pressed={tab === i} onClick={e => {
         if (e.currentTarget.form?.reportValidity()) {
           select(i);
@@ -65,7 +74,7 @@ export function ThreatEditor({ row, set }: { row: Fighter; set: (r: Fighter) => 
       }}>{label}</button>)}
     </div>
     {tab !== 0 && !row.name.trim() && <small>Informe o nome em Combate para salvar.</small>}
-    {tab === 0 && <>
+    {tab === 0 && (npc ?? <>
       <div className="oth-name">
         <label>Nome<input maxLength={60} value={row.name} onChange={e => set({ ...row, name: e.target.value })}/></label>
         {number("VD",p.vd,vd => patch({ vd }),0,999)}
@@ -111,7 +120,7 @@ export function ThreatEditor({ row, set }: { row: Fighter; set: (r: Fighter) => 
       {row.presence && row.presence !== `Vontade DT ${p.dt} · ${p.mental} mental` && <details><summary>Registro original</summary>{row.presence}</details>}
       <label className="oth-flag"><input type="checkbox" checked={row.enigma} onChange={e => set({ ...row, enigma: e.target.checked })}/>Enigma do Medo resolvido</label>
       <label>Condições e notas do mestre<textarea rows={2} value={row.notes} onChange={e => set({ ...row, notes: e.target.value })}/></label>
-    </>}
+    </>)}
     {tab === 1 && <>
       <div className="oth-stats">
         {field("agility","AGI",0,10)}

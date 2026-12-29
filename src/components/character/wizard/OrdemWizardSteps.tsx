@@ -52,9 +52,10 @@ import { OrdemStepOrigins, type OrdemOriginEntry } from "./ordem/OrdemStepOrigin
 import { OrdemStepTrainingGear } from "./ordem/OrdemStepTrainingGear";
 import { OrdemCredentialCutIn } from "./ordem/OrdemCredentialCutIn";
 import { getOrdemNexExposureTier } from "./ordem/ordemWizardMotion";
+import { VariantWizard } from "./VariantWizard";
 import "./ordem-dossier.css";
 
-interface OrdemWizardStepsProps {
+export interface OrdemWizardStepsProps {
   open: boolean;
   onClose: () => void;
   campaign: Campaign;
@@ -65,6 +66,8 @@ interface OrdemWizardStepsProps {
   initialMode?: WizardMode;
 }
 
+import { ordemEdition, ordemEditions } from "../ordemDossierData";
+
 const DOSSIER_STEPS: readonly WizardStepDef[] = [
   { id: "intro", label: "Introdução" },
   { id: "atributos", label: "Atributos" },
@@ -74,7 +77,14 @@ const DOSSIER_STEPS: readonly WizardStepDef[] = [
   { id: "autenticacao", label: "Autenticação" },
 ];
 
-export function OrdemWizardSteps({
+
+export function OrdemWizardSteps(props: OrdemWizardStepsProps) {
+  const edition = ordemEdition(props.campaign.ordemEdition);
+  return edition === "arquivo" ? <ClassicWizard {...props} />
+    : <VariantWizard key={edition} {...props} edition={edition} />;
+}
+
+function ClassicWizard({
   open,
   onClose,
   campaign,
@@ -409,6 +419,7 @@ export function OrdemWizardSteps({
       const resolvedSignature = dossierMeta.signature?.trim() || cleanName;
       const systemData = {
         ...defaults,
+        ordemEdition: campaign.ordemEdition ?? "arquivo",
         classe,
         trilha: trilha.trim(),
         origem: origem || "Desconhecida",
@@ -487,6 +498,7 @@ export function OrdemWizardSteps({
   }, [open, mode, cutInPayload, onClose]);
 
   if (!open) return null;
+  const edition = ordemEditions[ordemEdition(campaign.ordemEdition)];
 
   // === MODO RÁPIDO (Mantido intacto via WizardShell) ===
   if (mode === "quick") {
@@ -498,7 +510,8 @@ export function OrdemWizardSteps({
         onClose={onClose}
         system="ordem_paranormal"
         title="Novo Agente — Criação Rápida"
-        subtitle={campaign.name}
+        backdropUrl="/images/ordem/scenes/ordo-desk.webp"
+        subtitle={campaign.name + " · " + edition}
         mode={mode}
         onModeChange={setMode}
         steps={DOSSIER_STEPS}
@@ -757,7 +770,7 @@ export function OrdemWizardSteps({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="ordem-typewriter truncate text-xs font-bold tracking-[0.2em] text-[var(--dossier-ink)]">
-                    ORDO REALITAS
+                    ORDO REALITAS · {edition}
                   </p>
                   {nexTier === "high" ? (
                     <span className="ordem-typewriter inline-flex items-center gap-1 rounded bg-[var(--dossier-crimson)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[var(--dossier-paper-bright)]">

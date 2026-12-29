@@ -189,3 +189,11 @@ it("respeita a determinação da ficha Gamma e soma Curandeiro uma vez",()=>{
  expect(cast(rune,1,gamma,null,()=>10).patch.pd).toBe(30);
  expect(cast(rune,0,gamma,null,()=>2).patch.pv).toBe(20);
 });
+
+it("reserva Pavor para um ataque sem permitir uma segunda cobrança", () => {
+  const statsPD = { ...stats, determination: true };
+  const powers = grimoire.vigilia.filter(art => art.kind === "Pavor");
+  const { patch } = cast(powers[0], 0, statsPD, null, () => 1);
+  expect(patch).toMatchObject({ pd: 14, activePowers: [{preparedFear:"control"}] });
+  expect(restriction(powers[1], 0, {...statsPD, ...patch})).toBe("Pavor já preparado");
+});

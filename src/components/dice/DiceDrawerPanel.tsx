@@ -91,6 +91,7 @@ import { cn, safeUuid } from "@/lib/utils";
 import { getBloodPotencyInfo, getV5RemorsePool, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
+const OrdemDrawerTests = dynamic(() => import("./OrdemDrawerTests"));
 const RollFeed = dynamic(() => import("@/components/storyteller/SessionRollFeed").then(m => m.RollFeed));
 const ResonanceOracle = dynamic(() => import("./ResonanceOracle").then(m => m.ResonanceOracle));
 const AssimilationEventDeck = dynamic(() => import("./AssimilationEventDeck").then(m => m.AssimilationEventDeck));
@@ -1499,6 +1500,19 @@ function StandardDiceDrawer({
               </div>
             ) : system === "ordem_paranormal" ? (
               <div className="space-y-2">
+                {(!rollRequest || rollRequest.detail.ordemTest) && <OrdemDrawerTests
+                  key={rollRequest?.seq ?? "manual"} initial={rollRequest?.detail} character={currentSheet} actor={rollerName}
+                  secret={isStoryteller && secretRoll} busy={rolling}
+                  send={async entry => {
+                    if (!user || rolling) return;
+                    setRolling(true);
+                    try { await saveRoll(entry); }
+                    catch (error) {
+                      pushToast({ title: "Rolagem não enviada", description: formatFirebaseError(error), variant: "error" });
+                    } finally { setRolling(false); }
+                  }} />}
+                <details key={rollRequest?.seq ?? "manual"} open={!!rollRequest && !rollRequest.detail.ordemTest} className="space-y-2">
+                  <summary className="cursor-pointer py-2 text-xs font-semibold">Teste manual de d20 e ataque</summary>
                 {/* Linha 1: 5 Atributos + Livre + Contador inline de d20 */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <div className="grid flex-1 grid-cols-6 gap-1">
@@ -1799,6 +1813,7 @@ function StandardDiceDrawer({
                   </div>
                 ) : null}
 
+                </details>
                 {/* Linha 5: Dados Livres Compactos */}
                 <div className="grid grid-cols-6 gap-1 pt-0.5">
                   {[4, 6, 8, 10, 12, 100].map((s) => (

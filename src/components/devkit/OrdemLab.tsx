@@ -40,15 +40,7 @@ const accessOptions = [
   { value: "Equipe", label: <><Users size={15} />Equipe</> },
 ];
 
-function Cassette() {
-  return (
-    <div className="ol-tape" aria-hidden="true">
-      <div>FITA K7 <span>60</span></div>
-      <div className="ol-track"><i /><b /><i /></div>
-      <div>LADO A <span>◀ ◀　■　▶</span></div>
-    </div>
-  );
-}
+import { Cassette } from "./OrdemCassette";
 
 const studies = {
   arquivo: { agent: "Credencial", photo: "Fotografia", report: "Relatório", ritual: "Ritual" },

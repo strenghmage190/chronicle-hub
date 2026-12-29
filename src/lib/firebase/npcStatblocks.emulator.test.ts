@@ -10,6 +10,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
+import { createTimelineEvent, updateTimelineEvent } from "./timeline";
 import { createNpc, deleteNpc } from "./wiki";
 import {
   adjustNpcEnemyHp,
@@ -28,7 +29,7 @@ vi.mock("./config", () => ({
   getFirebaseDb: () => db,
 }));
 const host = process.env.FIRESTORE_EMULATOR_HOST;
-it.skipIf(!host).each(["generic", "beyonders", "assimilacao", "etmos"] as const)(
+it.skipIf(!host).each(["generic", "beyonders", "assimilacao", "etmos", "ordem_paranormal"] as const)(
   "%s mantém a ficha revelada privada, cria atomicamente e separa os PV de cada cópia",
   async (system) => {
     const projectId = "demo-vampiras-qa",
@@ -112,7 +113,21 @@ it.skipIf(!host).each(["generic", "beyonders", "assimilacao", "etmos"] as const)
         updateDoc(ref(player, "npcStatblocks", id), { hpCurrent: 1 }),
       ).rejects.toMatchObject({ code: "permission-denied" });
       await sendEnemyToInitiative(campaign, id, 2);
-      const entries = (await read(player, "liveState", "initiative"))!.entries;
+      const initiative = await read(player, "liveState", "initiative");
+      expect(initiative?.active).toBe(system !== "ordem_paranormal");
+      if (system === "ordem_paranormal") {
+        const clue = await createTimelineEvent(campaign, {
+          era: "Investigação · Arquivo", title: "Fita", summary: "Gravação", eventType: "mystery",
+          orderIndex: 0, inGameDate: "", linkedNpcIds: [], linkedLocationIds: [], linkedFactionIds: [], isVisible: false,
+        });
+        await expect(read(player, "timelineEvents", clue)).rejects.toMatchObject({code: "permission-denied"});
+        await expect(updateDoc(ref(player, "timelineEvents", clue), {isVisible: true})).rejects.toMatchObject({code: "permission-denied"});
+        await updateTimelineEvent(campaign, clue, {isVisible: true});
+        expect((await read(player, "timelineEvents", clue))?.title).toBe("Fita");
+        await updateTimelineEvent(campaign, clue, {isVisible: false});
+        await expect(read(player, "timelineEvents", clue)).rejects.toMatchObject({code: "permission-denied"});
+      }
+      const entries = initiative!.entries;
       expect(entries).toHaveLength(2);
       expect(Object.keys(entries[0]).sort()).toEqual(
         [
@@ -222,7 +237,7 @@ it.skipIf(!host).each(["generic", "beyonders", "assimilacao", "etmos"] as const)
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            fields: { quickStats: { stringValue: system === "assimilacao" ? "Garras: 2d6+1d10" : "Garras: 2d6+1" } },
+            fields: { quickStats: { stringValue: system === "assimilacao" ? "Garras: 2d6+1d10" : system === "ordem_paranormal" ? "Garras: 2d20+5" : "Garras: 2d6+1" } },
           }),
         },
       );

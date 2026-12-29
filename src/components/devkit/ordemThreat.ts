@@ -48,5 +48,5 @@ export function rollAction(text: string, test: boolean, rng = Math.random) {
   const result = evaluateDiceFormula(formula, { rng });
   const rolls = result.diceTerms.flatMap(t => t.rolls);
   const total = test ? Math.max(...rolls) + result.flatBonus : result.total;
-  return Number.isSafeInteger(total) ? { total, rolls } : null;
+  return Number.isSafeInteger(total) ? { total, rolls, formula, bonus: result.flatBonus, faces: result.diceTerms.flatMap(t => t.rolls.map(() => t.sides)) } : null;
 }

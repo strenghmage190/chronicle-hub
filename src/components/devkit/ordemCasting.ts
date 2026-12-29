@@ -162,6 +162,7 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
 
 export function restriction(art: Art, index: number, stats: CastingStats) {
   if (coreBook.test(art.book ?? "") && art.name === "Sangue Fervente" && (!stats.pv || stats.pv * 2 > stats.pvMax)) return "Requer estar machucado";
+  if (art.kind === "Pavor" && stats.activePowers?.some(p => p.preparedFear)) return "Pavor já preparado";
   if (art.curse && stats.cursed) return "Preparado para o próximo ataque";
   if (art.curse && (stats.nex ?? 0) < 35) return "Requer NEX 35%";
   const power = powerActivation(art, index, stats);
@@ -197,6 +198,12 @@ export function cast(art: Art, index: number, stats: CastingStats, check: { tota
   if (art.book === "Projeto Achromatopsia" && art.name === "Absorver Hemoglobina" && !target?.other) {
     const gain = Math.max(0, Math.trunc(target?.vigor ?? 0)) * (power?.linked ? 2 : 1);
     patch.pv = Math.min(stats.pvMax, stats.pv + gain);
+  }
+  if (art.kind === "Pavor") {
+    patch.activePowers = [...(stats.activePowers ?? []).filter(p => !p.preparedFear), {
+      name: art.name, note: art.forms[index].text, duration: "Próximo ataque", affinity: "",
+      preparedFear: art.name === "Controlando o Pavor" ? "control" : "embrace",
+    }];
   }
   const applied = activeEffect(art, index, power, target);
   if (applied?.duration === "1d4 rodadas") {

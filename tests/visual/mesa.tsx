@@ -1,5 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { ClueBoard } from "@/components/devkit/OrdemClueBoard";
+import { initialClues } from "@/components/devkit/ordemClues";
+import "@/components/devkit/ordem-shield.css";
 import Image from "next/image";
 import { OrdemPath } from "@/components/devkit/OrdemPowerDetails";
 import "@/components/devkit/ordem-grimoire.css";
@@ -61,11 +65,23 @@ const rolls: DiceLogEntry[] = ["20 Natural", "Falha por 5+"].map((summary, i) =>
 }));
 
 export default function Mesa() {
+  const [combat, setCombat] = useState(false);
+  const [clues, setClues] = useState(() => initialClues("arquivo", [
+    "Janela da estação", "Correspondência sem remetente", "Gravação do último trem",
+  ]));
   return <main data-campaign-shell data-theme="terminal-ecdise" data-system="ordem" data-fx="off"
     className="space-y-6 bg-[var(--bg-base)] p-3 text-[var(--text-primary)]">
-    <section aria-label="Escudo">
-      <OrdemDesk cid={campaignId} uid="mestre" characters={agents}
-        onAdjustOrdem={noop} onOpenDice={noop} onOpenForge={noop} />
+    <section aria-label="Escudo" style={{ container: "ordem-mesa / inline-size" }}>
+      <nav className="flex gap-4 py-2">
+        <button type="button" aria-pressed={!combat} onClick={() => setCombat(false)}>Investigação</button>
+        <button type="button" aria-pressed={combat} onClick={() => setCombat(true)}>Combate</button>
+      </nav>
+      <OrdemDesk combat={combat} cid={campaignId} uid="mestre" characters={agents}
+        onAdjustOrdem={noop} onOpenForge={noop}
+        initiative={<ol aria-label="Iniciativa">{agents.map(agent => <li key={agent.id}>{agent.name}</li>)}</ol>}
+        investigation={() => <div className="dk osh [--paper:none]"><div className="ordem-lab" data-paper="slate">
+          <ClueBoard clues={clues} update={setClues} stage={0} host={null} skin={{}} tape="Fita K7" />
+        </div></div>} />
     </section>
     <section aria-label="Wiki" className="world-studio max-w-md" data-wiki-system="ordem_paranormal">
       <Image unoptimized loading="eager" width={448} height={96} alt="Operação Névoa" className="h-24 w-full object-cover" src="/images/campaign-banner.jpg" />

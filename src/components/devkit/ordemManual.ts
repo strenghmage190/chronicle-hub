@@ -74,7 +74,7 @@ const vigil: ManualPage[] = [
 ];
 
 const scene: ManualPage = {
-  id: "scene", title: "Membrana e urgência", seal: "membrana", source: "Controles do escudo · DevKit",
+  id: "scene", title: "Membrana e urgência", seal: "membrana", source: "Controles do escudo",
   note: "A Membrana altera o desgaste da mesa. Mudar a urgência não avança a Membrana nem modifica os recursos dos agentes.",
   rows: [],
 };

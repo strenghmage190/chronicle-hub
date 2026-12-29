@@ -22,3 +22,12 @@ export function saveNote(notes: Notes, draft: MasterNote): Notes {
   const pages = editing ? notes.pages.map(p => p.id === page.id ? page : p) : [page, ...notes.pages];
   return { scratch: editing ? notes.scratch : "", pages };
 }
+
+export function readPressure(data?: Record<string, unknown>) {
+  const fallback = initialPressure(false);
+  return changePressure(fallback, {
+    membrane: Number(data?.value ?? fallback.membrane),
+    current: Number(data?.current ?? fallback.current),
+    limit: Number(data?.limit ?? fallback.limit),
+  });
+}

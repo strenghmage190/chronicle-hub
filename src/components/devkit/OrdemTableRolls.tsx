@@ -7,7 +7,7 @@ import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { OrdemRollModal } from "./OrdemRollModal";
 import { ritualStyle, skillCatalog } from "./OrdemSkills";
 import { ShieldSeal } from "./OrdemShieldSeal";
-import { tableHistory, type Audience, type TableRoll } from "./ordemTable";
+import { tableHistory, type Audience, type HistoryRow, type TableRoll } from "./ordemTable";
 import type { Edition } from "./ordemRoll";
 import "./ordem-table.css";
 
@@ -18,13 +18,13 @@ const profiles: Record<string, number>[] = [
     fis: 6, men: 8, emo: 10, Bruxaria: 10, Disciplina: 8 },
 ];
 
-function Entry({ row, expanded, toggle }: { row: TableRoll; expanded: boolean; toggle: () => void }) {
+function Entry({ row, expanded, toggle }: { row: HistoryRow; expanded: boolean; toggle: () => void }) {
   const hidden = row.secret && !expanded;
   return <article className="ot-entry" data-secret={row.secret}>
     <button aria-expanded={expanded} onClick={toggle}>
       {row.secret ? <LockKeyhole size={17}/> : expanded ? <ShieldSeal name="rolagem"/> : <Eye size={16}/>}
       {hidden ? <span>Teste secreto<small>Só o mestre · Abrir</small></span> : <>
-        <span>{row.actor}<small>{row.skill || row.attribute} · DT {row.dt}</small></span>
+        <span>{row.actor}<small>{row.skill || row.attribute}{row.dt !== undefined && " · DT " + row.dt}</small></span>
         <b>{row.total}</b>
       </>}
       <ChevronDown size={15}/>
@@ -35,19 +35,23 @@ function Entry({ row, expanded, toggle }: { row: TableRoll; expanded: boolean; t
         {row.rolls.map((n, i) => <span key={i} data-kept={row.keptIndex === null || row.keptIndex === i}>{n}</span>)}
         <small>{row.dice.formula}</small>
       </div>
-      <strong>{row.outcome}</strong>
+      <strong data-critical={/crític/i.test(row.outcome ?? "") || undefined}>{row.outcome}</strong>
     </div>}
   </article>;
 }
 
 export type RollContext = {
+  activePowers?: import("./ordemPowers").ActivePower[];
+  live?: {
+    key: string; privateActors: boolean[]; selected: number; select: (index: number) => void; busy: boolean;
+  };
   edition: Edition; actors: string[]; log: (row: TableRoll) => void;
   value: (key: string) => number; host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>; stage: number; element: string;
 };
 
 export function agentScore(context: RollContext, index: number, key: string) {
-  if (!index) return context.value(key);
+  if (context.live || !index) return context.value(key);
   return profiles[index - 1]?.[key] ?? (context.edition === "vigilia" ? 4 : 0);
 }
 
@@ -63,25 +67,25 @@ export function TableTest({ context, secret, skill, close }: {
     return agentScore(context, index, key);
   }
   const selected = list.find(s => s.name === (skill || (beta ? "Inspecionar" : "Investigação")));
-  return host && createPortal(<div {...skin} style={{ ...skin.style, ...ritualStyle(element),
+  return host && createPortal(<div {...skin} data-edition-study={edition} style={{ ...skin.style, ...ritualStyle(element),
     "--wear": stage / 4, "--worn": stage ? 'url("' + ORDEM_PAPERS[stage > 2 ? 5 : 6] + '")' : "none",
   } as CSSProperties}>
-    <OrdemRollModal edition={edition} attribute={attrs.find(a => a.key === selected?.attr) ?? attrs[0]}
-      skill={selected?.name} skills={list} attrs={attrs} value={value}
-      close={close} table={{ actors: names, secret, value: score, log }}/>
+    <OrdemRollModal key={context.live?.key ?? edition} edition={edition} attribute={attrs.find(a => a.key === selected?.attr) ?? attrs[0]}
+      activePowers={context.activePowers} skill={selected?.name} skills={list} attrs={attrs} value={value}
+      close={close} table={{ ...context.live, actors: names, secret, value: score, log }}/>
   </div>, host);
 }
 
-export function TableRolls({ rows, context }: { rows: TableRoll[]; context: RollContext }) {
+export function TableRolls({ rows, context }: { rows: HistoryRow[]; context: RollContext }) {
   const [mode, setMode] = useState<"public" | "secret" | null>(null);
   const [audience, filter] = useState<Audience>("all");
   const [query, search] = useState("");
-  const [opened, expand] = useState<TableRoll | null | undefined>();
+  const [opened, expand] = useState<HistoryRow | null | undefined>();
   const visible = tableHistory(rows, audience, query);
   const current = opened === undefined && !visible[0]?.secret ? visible[0] : opened;
   return <section className="ot" aria-label="Rolagens da mesa">
     <div className="ot-buttons">
-      <button aria-label="Teste público" aria-haspopup="dialog" onClick={() => setMode("public")}><Eye size={17}/>Público</button>
+      <button aria-label="Teste público" aria-haspopup="dialog" onClick={() => { if (context.live?.privateActors[context.live.selected]) context.live.select(context.actors.length); setMode("public"); }}><Eye size={17}/>Público</button>
       <button aria-label="Teste secreto" aria-haspopup="dialog" onClick={() => setMode("secret")}><LockKeyhole size={16}/>Secreto</button>
     </div>
     <div className="ot-find">
@@ -93,7 +97,7 @@ export function TableRolls({ rows, context }: { rows: TableRoll[]; context: Roll
     </div>
     <div className="ot-log" key={rows.length}>
       {visible.length === 0 && <p>{rows.length ? "Nenhum teste encontrado." : "Nenhuma rolagem."}</p>}
-      {visible.map((row, i) => <Entry key={i} row={row} expanded={row === current} toggle={() => expand(row === current ? null : row)}/>)}
+      {visible.map((row, i) => <Entry key={row.id ?? i} row={row} expanded={row === current || (!!row.id && row.id === current?.id)} toggle={() => expand(row === current || (!!row.id && row.id === current?.id) ? null : row)}/>)}
     </div>
     {mode && <TableTest secret={mode === "secret"} close={() => setMode(null)}
       context={{ ...context, log: row => { context.log(row); expand(undefined); } }}/>}

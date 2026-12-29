@@ -401,7 +401,7 @@ function CampaignCompendium() {
   const assim = campaignSystem === "assimilacao";
   const vampire = campaignSystem.startsWith("vtm_");
   const title = vampire ? "Códice da Noite" : ordem ? "Arquivo da Ordo Realitas" : assim ? "Manual Pós-Colapso" : "Compêndio da Campanha";
-  const backdrop = vampire ? "/images/themes/crimson-gothic.jpg" : ordem ? "/images/themes/terminal-ecdise.jpg" : assim ? (ASSIMILACAO_ART_GALLERY.find(asset => asset.category === "artes" && asset.width > asset.height)?.src ?? "/images/themes/assimilacao.jpg") : getThemeMeta(campaign.theme).defaultBackdrop;
+  const backdrop = vampire ? "/images/themes/crimson-gothic.jpg" : ordem ? "/images/ordem/scenes/ordo-desk.webp" : assim ? (ASSIMILACAO_ART_GALLERY.find(asset => asset.category === "artes" && asset.width > asset.height)?.src ?? "/images/themes/assimilacao.jpg") : getThemeMeta(campaign.theme).defaultBackdrop;
   const [projecting, setProjecting] = useState(false);
   const reader = useRef<HTMLElement>(null);
   const categoryCounts = useMemo(() => {
@@ -499,7 +499,7 @@ function CampaignCompendium() {
         {campaignSystem === "assimilacao" && <Mycelium />}
         <div className="flex items-center gap-4">
           <CompendiumEmblem system={campaignSystem} item={{categoria: vampire ? "Códice" : "Regra"}} size="lg"/>
-          <div><p className="text-xs text-stone-300">{campaign.name}{ordem && " · ARQUIVO CLASSIFICADO"}</p>
+          <div><p className="text-xs text-stone-300">{campaign.name}{ordem && <span className="ordem-classification">Arquivo classificado</span>}</p>
             <h1 className="font-display text-3xl text-stone-100 sm:text-4xl">{title}</h1>
             <p className="mt-1 text-sm text-stone-300">{failed ? "Catálogo indisponível" : loading ? "Carregando catálogo…" : officialItems.length + " oficiais"} · {homebrewStatus === "error" ? "Homebrew indisponível" : homebrewStatus === "loading" ? "Carregando Homebrew…" : homebrewItems.length + " Homebrew"}</p>
           </div>

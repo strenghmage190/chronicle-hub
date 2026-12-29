@@ -1,0 +1,34 @@
+.osc-print {
+  position: relative;
+  isolation: isolate;
+  background-color: #30281f;
+  background-size: cover;
+  background-position: center;
+  aspect-ratio: 8/3;
+  max-height: 140px;
+  width: 100%;
+  overflow: hidden;
+  color: #fff1d3;
+  box-shadow: 1px 2px 0 var(--line, transparent);
+}
+.osc-print[data-art="bosque"] { background-color: #747f77; background-blend-mode: luminosity; }
+.osc-print[data-art="bosque"]::before { background: linear-gradient(90deg,#859c8a33,#0d1619a6); mix-blend-mode: normal; }
+.osc-print::before, .osc-print > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.osc-print::before {
+  content: "";
+  background: linear-gradient(90deg,#160f0870,#2116083d,#130d09ba),var(--worn, none);
+  background-size: cover;
+  mix-blend-mode: multiply;
+}
+.osc-print svg { opacity: .86; filter: drop-shadow(1px 1px 2px #110c08); }
+.osc-print span {
+  position: absolute;
+  left: 5%;
+  bottom: 14%;
+  max-width: 54%;
+  padding: 3px 7px;
+  background: #17110cce;
+  text-transform: uppercase;
+  font: bold 12px var(--label, monospace);
+  transform: rotate(-2deg);
+}

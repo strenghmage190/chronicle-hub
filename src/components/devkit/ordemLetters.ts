@@ -1,7 +1,8 @@
 import type { Edition } from "./ordemIdentity";
 
 export type Letter = {
-  id: number; agent: number; body: string; outgoing: boolean; read: boolean; root: number;
+  id: number; agent: number; body: string; outgoing: boolean; read: boolean; root: number | string;
+  live?: { uid: string; key: string; name: string };
 };
 
 const samples = {
@@ -41,5 +42,5 @@ export function sendLetter(box: Letter[], agent: number, text: string, replyTo?:
 }
 
 export function thread(box: Letter[], item: Letter) {
-  return box.filter(other => other.agent === item.agent && other.root === item.root).reverse();
+  return box.filter(other => other.live?.uid === item.live?.uid && other.agent === item.agent && other.root === item.root).reverse();
 }

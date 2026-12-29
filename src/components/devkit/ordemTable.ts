@@ -11,7 +11,11 @@ export function recordTest(test: Test) {
   return { ...test, ...resolve(test.dice, test.rolls, test.dt) };
 }
 
-export function tableHistory(rows: TableRoll[], audience: Audience, query: string) {
+export type HistoryRow = Pick<TableRoll, "actor" | "secret" | "skill" | "attribute" | "rolls" | "keptIndex" | "outcome"> & {
+  id?: string; total?: number; dt?: number; dice: { formula: string };
+};
+
+export function tableHistory<T extends HistoryRow>(rows: T[], audience: Audience, query: string) {
   const q = normalizeSkill(query);
   return rows.filter(r => (audience === "all" || r.secret === (audience === "secret")) &&
     normalizeSkill([r.actor, r.attribute, r.skill].join(" ")).includes(q));

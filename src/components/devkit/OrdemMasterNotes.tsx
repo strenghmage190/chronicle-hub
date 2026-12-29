@@ -27,14 +27,24 @@ export function masterNotes(edition: Edition, empty: boolean, long: boolean): No
   ] };
 }
 
-export function MasterNotes({ context, notes, update }: {
-  context: RollContext; notes: Notes; update: (notes: Notes) => void;
+export function MasterNotes({ context, notes, update, persist }: {
+  persist?: (before: MasterNote | null, next: MasterNote | null) => Promise<boolean>;
+  context: Pick<RollContext, "host" | "stage" | "skin">; notes: Notes; update: (notes: Notes) => void;
 }) {
   const { host, skin, stage } = context;
   const [query, search] = useState("");
   const [draft, set] = useState<MasterNote | null>(null);
   const [view, show] = useState<"read" | "edit" | "discard" | "delete">("read");
-  const saved = notes.pages.find(p => p.id === draft?.id);
+  const [saved, remember] = useState<MasterNote | null>(null);
+  async function commit(before: MasterNote | null, next: MasterNote | null) {
+    if (persist) {
+      if (!await persist(before, next)) return;
+      if (!before) update({ ...notes, scratch: "" });
+    } else {
+      update(next ? saveNote(notes, next) : { ...notes, pages: notes.pages.filter(p => p.id !== before?.id) });
+    }
+    if (draft) { set(null); if (next) search(""); }
+  }
   const filter = normalizeSkill(query);
   const pages = notes.pages.filter(p => normalizeSkill(p.title + " " + p.text).includes(filter))
     .sort((a,b) => Number(b.pinned) - Number(a.pinned));
@@ -55,7 +65,7 @@ export function MasterNotes({ context, notes, update }: {
     <div className="osh-line">
       <span><ShieldSeal name="segredo"/>Só o mestre</span>
       <button className="osh-action" onClick={() => {
-        set({ id: safeUuid(), title: "", text: notes.scratch, pinned: false }); show("edit");
+        remember(null); set({ id: safeUuid(), title: "", text: notes.scratch, pinned: false }); show("edit");
       }}><Plus size={16}/>{notes.scratch.trim() ? "Guardar" : "Nova nota"}</button>
     </div>
     <div className="oj-leaf">
@@ -70,10 +80,10 @@ export function MasterNotes({ context, notes, update }: {
       {!pages.length && <p>{filter ? "Nenhuma nota encontrada." : "Guarde o primeiro rascunho para abrir o caderno."}</p>}
       {pages.map(page => <div key={page.id}>
         <button aria-pressed={page.pinned} aria-label={"Fixar " + (page.title || page.text.slice(0,40))}
-          title={page.pinned ? "Desafixar" : "Fixar no topo"} onClick={() => update(saveNote(notes, { ...page, pinned: !page.pinned }))}>
+          title={page.pinned ? "Desafixar" : "Fixar no topo"} onClick={() => commit(page, { ...page, pinned: !page.pinned })}>
           {page.pinned ? <Paperclip size={21}/> : <Bookmark size={17}/>}
         </button>
-        <button onClick={() => { set(page); show("read"); }}>
+        <button onClick={() => { remember(page); set(page); show("read"); }}>
           <strong>{page.title || "Sem título"}</strong><span>{page.text}</span>
         </button>
       </div>)}
@@ -90,11 +100,11 @@ export function MasterNotes({ context, notes, update }: {
             <button className="ol-primary" onClick={() => show("edit")}>Editar</button>
           </>}
           {view === "edit" && <button className="ol-primary" disabled={!draft.text.trim()} onClick={() => {
-            update(saveNote(notes,draft)); search(""); set(null);
+            void commit(saved, { ...draft, title: draft.title.trim(), text: draft.text.trim() });
           }}>Salvar</button>}
           {view === "discard" && <button className="ol-danger" onClick={() => set(null)}>Descartar</button>}
           {view === "delete" && <button className="ol-danger" onClick={() => {
-            update({ ...notes, pages: notes.pages.filter(p => p.id !== draft.id) }); set(null);
+            void commit(saved, null);
           }}>Excluir</button>}
         </div>}>
         {view === "delete" ? <p>Excluir “{draft.title || draft.text.slice(0,60)}” do caderno?</p> :

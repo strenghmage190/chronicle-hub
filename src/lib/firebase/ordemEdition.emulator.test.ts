@@ -1,16 +1,35 @@
 import { saveGamma, advanceGammaGroup } from "./gamma";
 import { initial, finish } from "@/components/character/gamma";
+import { arsenalCommit } from "./ordemArsenal";
+import { attackPool, attackRecord, damage, damageRecord, remainingAmmo } from "@/components/devkit/ordemCombat";
+import { updateCampaignSettings } from "./campaigns";
+import { logDiceRoll, logSecretDiceRoll, subscribeDiceLogs, subscribeSecretDiceLogs } from "./dice";
+import { actionPayload, rollPayload } from "@/components/storyteller/ordemRollLog";
+import { recordTest } from "@/components/devkit/ordemTable";
+import { pool } from "@/components/devkit/ordemRoll";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Dice3DOverlay } from "@/components/dice/Dice3DOverlay";
+import { OrdemInitiativeShortcuts } from "@/components/live/OrdemInitiativeShortcuts";
+import { skillCatalog } from "@/components/devkit/ordemSkillCatalog";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator,
   doc,
   getDocFromServer,
   getFirestore,
-  updateDoc,setDoc,
+  setDoc,
+  serverTimestamp,
+  updateDoc,
   terminate,
   type Firestore,
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
+import { newAgent, prepareAgent } from "@/components/character/wizard/ordemCreation";
+import { adjustDossier, readOrdemDossier } from "@/components/character/ordemDossierData";
+import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
+import { characterResources } from "./sessionResources";
+import { settleCampaignEditors } from "./pendingCampaignWrites";
 import { safeUuid } from "@/lib/utils";
 import { createCharacter, updateCharacter } from "./characters";
 
@@ -22,9 +41,7 @@ vi.mock("./config", () => ({
 }));
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
-it.skipIf(!host)(
-  "Somente Mestre e Co-Mestre escolhem a edição de Ordem na ficha",
-  async () => {
+async function fixture() {
     const address = new URL("http://" + host);
     expect(["localhost", "127.0.0.1"]).toContain(address.hostname);
     const projectId = "demo-vampiras";
@@ -52,6 +69,13 @@ it.skipIf(!host)(
       });
       return client;
     });
+    return { clients, seed, members, id };
+}
+
+it.skipIf(!host)(
+  "Somente Mestre e Co-Mestre escolhem a edição de Ordem na ficha",
+  async () => {
+    const { clients, seed, members, id } = await fixture();
     const [gm, owner, reader, co, outside] = clients;
 
     try {
@@ -70,10 +94,27 @@ it.skipIf(!host)(
       const setEdition = (edition: string) =>
         updateCharacter(id, key, { systemDataPatch: { ordemEdition: edition } });
       await expect(setEdition("legado")).rejects.toMatchObject(denied);
-      await expect(
-        createCharacter({ ...params, initialSystemData: { ordemEdition: "vigilia" } }),
-      ).rejects.toMatchObject(denied);
+      await expect(createCharacter({ ...params, initialSystemData: { ordemEdition: "vigilia" } })).rejects.toMatchObject(denied);
+      await seed("", {
+        system: { stringValue: "ordem_paranormal" },
+        ordemEdition: { stringValue: "vigilia" },
+        storytellerId: { stringValue: "gm" },
+        memberIds: { arrayValue: { values: members.map((stringValue) => ({ stringValue })) } },
+      });
+      const second = await createCharacter({ ...params, initialSystemData: { ordemEdition: "vigilia" } });
+      expect((await getDocFromServer(doc(owner, "campaigns", id, "characters", second))).get("systemData.ordemEdition")).toBe("vigilia");
+      await expect(createCharacter({ ...params, initialSystemData: { ordemEdition: "legado" } })).rejects.toMatchObject(denied);
+      await expect(setEdition("vigilia")).rejects.toMatchObject(denied);
       db = gm;
+      const agent = doc(gm, "campaigns", id, "characters", second);
+      const snapshot = (await getDocFromServer(agent)).data() as CharacterData;
+      characterResources.add(agent.path, snapshot, char => ({
+        systemData: adjustDossier(char, "vigilia", "pd", 1),
+      }), () => {});
+      await settleCampaignEditors(id);
+      const reopened = await getDocFromServer(doc(owner, agent.path));
+      expect(reopened.get("systemData.ordemDossiers.vigilia.meters.pd")).toBe(1);
+      expect(reopened.get("systemData.pvCurrent")).toBe(snapshot.systemData?.pvCurrent);
       await setEdition("vigilia");
       await expect(setEdition("invalida")).rejects.toMatchObject(denied);
       db = owner;
@@ -130,7 +171,7 @@ it.skipIf(!host)(
       const saved = (await getDocFromServer(ref(gm))).get("systemData.ordemDossiers.vigilia.gamma");
       expect(saved).toMatchObject({ analysis: 1, last: { total: 12, outcome: "Sucesso crítico" } });
       db = reader;
-      const other = await createCharacter({ ...params, userId: "reader", name: "Bia" });
+      const other = await createCharacter({ ...params, userId: "reader", name: "Bia", initialSystemData: { ordemEdition: "vigilia" } });
       db = gm;
       await updateCharacter(id, other, { systemDataPatch: { ordemEdition: "vigilia" } });
       const offer = {
@@ -210,6 +251,31 @@ it.skipIf(!host)(
       db = co;
       await setEdition("legado");
       expect((await getDocFromServer(ref(owner))).get("systemData.ordemEdition")).toBe("legado");
+      for (const edition of ["vigilia", "legado"] as const) {
+        await seed("", {
+          system: { stringValue: "ordem_paranormal" }, ordemEdition: { stringValue: edition },
+          storytellerId: { stringValue: "gm" },
+          memberIds: { arrayValue: { values: members.map(stringValue => ({ stringValue })) } },
+        });
+        db = owner;
+        const beta = edition === "vigilia";
+        const weapon = beta ? "Gládio" : "Pistola";
+        const draft = newAgent(edition);
+        Object.assign(draft, { name: "Ana", role: "Analista", origin: "Investigador", trail: "Exorcista",
+          gear: [weapon], pv: 22, pd: 12, values: beta ? { fis: 10, Luta: 8 }
+            : { agi: 3, for: 1, int: 1, pre: 1, vig: 3, Luta: 15, Reflexos: 5 } });
+        const { data, errors } = prepareAgent(edition, draft);
+        expect(Object.values(errors).flat()).toEqual([]);
+        const agentId = await createCharacter({ ...params, initialSystemData: data, isPrivate: true });
+        const saved = (client: Firestore) => getDocFromServer(doc(client, "campaigns", id, "characters", agentId));
+        await expect(saved(reader)).rejects.toMatchObject(denied);
+        await updateCharacter(id, agentId, { systemDataPatch: { [`ordemDossiers.${edition}.meters.pv`]: 0 } });
+        const sheet = readOrdemDossier((await saved(gm)).data() as CharacterData, edition);
+        expect(sheet.meters.pv).toBe(0);
+        expect(sheet.meters.pvMax).toBe(beta ? 22 : 16);
+        expect(sheet.equipped.map(w => w.name)).toEqual([weapon]);
+        expect(sheet.value("Luta")).toBe(beta ? 8 : 15);
+      }
     } finally {
       await Promise.all(
         clients.map(async (client) => {
@@ -221,3 +287,194 @@ it.skipIf(!host)(
   },
   30000,
 );
+
+it.skipIf(!host)("Mestre troca o manual de uma campanha antiga sem editar as fichas ou outros campos", async () => {
+  const { clients, id, seed } = await fixture();
+  const [gm, player, , co, outside] = clients;
+  const ref = (client: Firestore) => doc(client, "campaigns", id);
+  const denied = { code: "permission-denied" };
+  try {
+    db = gm;
+    for (const ordemEdition of ["vigilia", "legado", "arquivo"] as const) {
+      await updateCampaignSettings(id, { ordemEdition });
+      expect((await getDocFromServer(ref(player))).get("ordemEdition")).toBe(ordemEdition);
+    }
+    for (const client of [player, co, outside]) {
+      db = client;
+      await expect(updateCampaignSettings(id, { ordemEdition: "legado" })).rejects.toMatchObject(denied);
+    }
+    for (const patch of [{ ordemEdition: "invalida" }, { ordemEdition: "vigilia", storytellerId: "owner" }]) {
+      await expect(updateDoc(ref(gm), { ...patch, updatedAt: serverTimestamp() })).rejects.toMatchObject(denied);
+    }
+    db = gm;
+    for (const system of ["ordem_paranormal", "vtm_v5"]) {
+      await seed("", {
+        system: { stringValue: system }, storytellerId: { stringValue: "gm" },
+        archived: { booleanValue: system === "ordem_paranormal" },
+      });
+      await expect(updateCampaignSettings(id, { ordemEdition: "vigilia" })).rejects.toMatchObject(denied);
+    }
+  } finally {
+    await Promise.all(clients.map(client => deleteApp(client.app)));
+  }
+}, 30000);
+
+it.skipIf(!host)("Iniciativa de Ordem sincroniza dados públicos nos dois sentidos e isola os secretos", async () => {
+  const { clients, id } = await fixture();
+  const [gm, player] = clients;
+  const stop: (() => void)[] = [];
+  try {
+    const notice = (entry: DiceLogEntry) => renderToStaticMarkup(createElement(Dice3DOverlay, {
+      entry, showDice: true, onDismiss: () => {},
+    }));
+    let table: DiceLogEntry[] = [], screen: DiceLogEntry[] = [], secrets: DiceLogEntry[] = [];
+    db = player;
+    stop.push(subscribeDiceLogs(id, rows => { table = rows; }));
+    db = gm;
+    stop.push(subscribeDiceLogs(id, rows => { screen = rows; }));
+    stop.push(subscribeSecretDiceLogs(id, rows => { secrets = rows; }, undefined, true));
+    for (const edition of ["arquivo", "vigilia", "legado"] as const) {
+      const beta = edition === "vigilia";
+      db = gm;
+      await updateCampaignSettings(id, { ordemEdition: edition });
+      db = player;
+      const key = await createCharacter({
+        campaignId: id, userId: "owner", system: "ordem_paranormal", name: "Ana", playerName: "Jogadora",
+        initialSystemData: beta ? { ordemEdition: edition, ordemDossiers: { vigilia: { values: { fis: 8, Luta: 4 } } } }
+          : { ordemEdition: edition, attributes: { for: 2 } },
+      });
+      const snap = await getDocFromServer(doc(gm, "campaigns", id, "characters", key));
+      const character = { ...snap.data(), id: key } as CharacterData;
+      const shortcuts = renderToStaticMarkup(createElement(OrdemInitiativeShortcuts, { character }));
+      const { attrs, list } = skillCatalog(edition);
+      const skill = list.find(item => item.name === "Luta")!;
+      const attribute = attrs.find(item => item.key === skill.attr)!;
+      expect(shortcuts).toContain(attribute.label);
+      expect(shortcuts).toContain('value="Luta"');
+      const { value } = readOrdemDossier(character, edition);
+      const dice = pool(edition, value(attribute.key), value(skill.name));
+      expect(dice.faces).toEqual(beta ? [8, 4] : [20, 20]);
+      const input = (uid: string, secret: boolean) => rollPayload(recordTest({
+        actor: character.name, attribute: attribute.label, skill: skill.name, secret,
+        dice, rolls: [7, 3], dt: 10,
+      }), uid, uid, key);
+      db = gm;
+      const pub = await logDiceRoll(id, input("gm", false));
+      await vi.waitFor(() => expect(table[0]?.id).toBe(pub), { timeout: 5000 });
+      expect(notice(table[0]).match(/<small>d[0-9]+<\/small>/g)).toEqual(dice.faces.map(n => "<small>d" + n + "</small>"));
+      db = player;
+      const reply = await logDiceRoll(id, input("owner", false));
+      await vi.waitFor(() => expect(screen[0]?.id).toBe(reply), { timeout: 5000 });
+      await new Promise(resolve => setTimeout(resolve, 300)); // Janela de 250 ms por usuário.
+      db = gm;
+      const hidden = await logSecretDiceRoll(id, input("gm", true));
+      await vi.waitFor(() => expect(secrets[0]).toMatchObject({ id: hidden, isSecret: true }), { timeout: 5000 });
+      expect(notice(secrets[0])).toBe("");
+      const denied = { code: "permission-denied" };
+      await expect(getDocFromServer(doc(player, "campaigns", id, "secretDiceLogs", hidden))).rejects.toMatchObject(denied);
+      db = player;
+      await expect(logSecretDiceRoll(id, input("owner", true))).rejects.toMatchObject(denied);
+      expect(table.map(row => row.id)).not.toContain(hidden);
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+    expect(table).toHaveLength(6);
+    expect(secrets).toHaveLength(3);
+  } finally {
+    stop.forEach(unsubscribe => unsubscribe());
+    await Promise.all(clients.map(client => deleteApp(client.app)));
+  }
+}, 30000);
+
+it.skipIf(!host)("Arsenal e iniciativa disputam o último disparo sem duplicar custo, dano ou histórico", async () => {
+  const { clients, id } = await fixture();
+  const [gm, player] = clients;
+  const stop: (() => void)[] = [];
+  let publicRows: DiceLogEntry[] = [], secretRows: DiceLogEntry[] = [];
+  try {
+    db = player;
+    stop.push(subscribeDiceLogs(id, rows => { publicRows = rows; }));
+    db = gm;
+    stop.push(subscribeSecretDiceLogs(id, rows => { secretRows = rows; }, undefined, true));
+    for (const edition of ["arquivo", "legado", "vigilia"] as const) {
+      db = gm;
+      await updateCampaignSettings(id, { ordemEdition: edition });
+      db = player;
+      const name = { arquivo: "Revólver", legado: "Pistola", vigilia: "Balista" }[edition];
+      const beta = edition === "vigilia";
+      const key = await createCharacter({
+        campaignId: id, userId: "owner", system: "ordem_paranormal", name: "Ana", playerName: "Jogadora",
+        initialSystemData: {
+          ...(edition === "arquivo" ? {} : { ordemEdition: edition }), peMax: 8, peCurrent: 6,
+          ordemDossiers: { [edition]: { bag: { [name]: { quantity: 1, equipped: true } },
+            ammo: { [name]: 1 }, meters: { pe: 6, pd: 4 }, pdLimit: 4, peLimit: 8 } },
+        },
+      });
+      const read = async () => readOrdemDossier((await getDocFromServer(
+        doc(player, "campaigns", id, "characters", key))).data() as CharacterData, edition);
+      const sheet = await read();
+      const gun = sheet.equipped[0];
+      const actor = { id: key, edition, ammo: sheet.ammo, cursed: false, unit: beta ? "PD" : "PE" };
+      const master = arsenalCommit(id, { uid: "gm", displayName: "Mestre" }, { ...actor, fromShield: true });
+      const owner = arsenalCommit(id, { uid: "owner", displayName: "Jogadora" }, actor);
+      const dice = attackPool(edition, gun, beta ? 8 : 2, beta ? 4 : 5, 0);
+      const attack = attackRecord(dice, gun, [7, 3], 5);
+      await expect(owner(gun, attack, 2, true)).rejects.toMatchObject({ code: "permission-denied" });
+      expect((await read()).ammo[name]).toBe(1);
+      db = gm;
+      const first = master(gun, attack, 2, false);
+      db = player;
+      const results = await Promise.allSettled([first, owner(gun, attack, 2, false)]);
+      expect(results.filter(r => r.status === "fulfilled")).toHaveLength(1);
+      await vi.waitFor(() => expect(publicRows[0]?.details?.characterId).toBe(key));
+      expect(publicRows.filter(r => r.details?.characterId === key)).toHaveLength(1);
+      const after = await read();
+      expect(remainingAmmo(gun, after.ammo)).toBe(0);
+      expect(beta ? after.meters.pd : after.meters.pe).toBe(beta ? 2 : 4);
+      await new Promise(resolve => setTimeout(resolve, 310));
+      db = gm;
+      const harm = damage(gun, 0, false, attack.dice);
+      const record = damageRecord(gun, harm, harm.faces.map(() => 3), attack.dice, dice.faces);
+      await master(gun, record, 0, true);
+      await vi.waitFor(() => expect(secretRows[0]?.details).toMatchObject({
+        characterId: key, edition, total: record.total, diceSides: record.diceSides,
+      }));
+      expect(publicRows.some(row => row.rollType === "ordem_damage")).toBe(false);
+      db = player;
+      await arsenalCommit(id, { uid: "owner", displayName: "Jogadora" }, { ...actor, ammo: after.ammo })(gun, "reload", 0, false);
+      const reloaded = await read();
+      expect(reloaded.ammo[name]).toBe(gun.capacity);
+      expect(beta ? reloaded.meters.pd : reloaded.meters.pe).toBe(beta ? 2 : 4);
+    }
+  } finally {
+    stop.forEach(unsubscribe => unsubscribe());
+    await Promise.all(clients.map(client => deleteApp(client.app)));
+  }
+}, 30000);
+
+it.skipIf(!host)("Ataques personalizados registram o dano público e isolam o teste secreto do mestre", async () => {
+  const { clients, id } = await fixture();
+  const [gm, player] = clients;
+  try {
+    db = gm;
+    for (const edition of ["arquivo","vigilia","legado"] as const) {
+      const member = { uid:"gm", displayName:"Mestre" };
+      const attack = actionPayload(member, edition, "Guia", "Ana", "Garras", {
+        formula: edition === "vigilia" ? "d8+d6" : "2d20+3", rolls:[7,3], total:10,
+        faces: edition === "vigilia" ? [8,6] : [20,20], verdict:"Sucesso", difficulty:9,
+      });
+      const hidden = await logSecretDiceRoll(id, attack);
+      await expect(getDocFromServer(doc(player,"campaigns",id,"secretDiceLogs",hidden)))
+        .rejects.toMatchObject({ code:"permission-denied" });
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const damage = actionPayload(member, edition, "Guia", "Ana", "Garras", {
+        formula:"2d6", rolls:[2,4], faces:[6,6], total:6, verdict:"Dano",
+      });
+      const pub = await logDiceRoll(id, damage);
+      const seen = await getDocFromServer(doc(player,"campaigns",id,"diceLogs",pub));
+      expect(seen.data()).toMatchObject({ rollType:"ordem_damage", details: { edition, target:"Ana", total:6 } });
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+  } finally {
+    await Promise.all(clients.map(client => deleteApp(client.app)));
+  }
+}, 30000);

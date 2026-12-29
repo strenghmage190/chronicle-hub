@@ -1,6 +1,7 @@
 "use client";
 
 import "./enemy-sheet.css";
+import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 import { useEffect, useRef, useState } from "react";
 import { useNpcEdits } from "./useNpcEdits";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -13,7 +14,7 @@ import {
 import type { CampaignSystem } from "@/lib/systems/types";
 import type { NpcEnemyStatblock } from "@/lib/v5/types";
 import { scaleEnemy } from "@/lib/wiki/forgeDraft";
-import { enemyPreset } from "@/lib/wiki/enemies";
+import { adjustEnemyTrack, enemyPreset } from "@/lib/wiki/enemies";
 import {
   EnemyActions,
   EnemyCard,
@@ -76,7 +77,7 @@ export function NpcEnemyStatblockPanel({
       disabled={busy}
       className="enemy-form min-w-0 space-y-3"
     >
-      <legend className="font-display text-xl">Ficha de combate</legend>
+      <legend className="font-display text-xl">{system === "ordem_paranormal" && <ShieldSeal name="combate" />} Ficha de combate</legend>
       {onAddToScene && <button type="button" className={enemyButton} disabled={!block || pending > 0} onClick={() => block && onAddToScene(block)}>Adicionar NPC à cena</button>}
       {pending > 0 && <small role="status">Salvando… ({pending})</small>}
       {legacy && !block && (
@@ -199,13 +200,15 @@ export function NpcEnemyStatblockPanel({
 export function EnemyInitiativeBadge({
   campaign,
   npc,
-  name,
+  name, block, ordemDesk,
 }: {
   campaign: string;
   npc: string;
   name: string;
+  block: NpcEnemyStatblock;
+  ordemDesk: boolean;
 }) {
-  const [block, setBlock] = useState<NpcEnemyStatblock | null>(null);
+  const [delta, setDelta] = useState(0);
   const { pushToast } = useToast();
   const [pending, setPending] = useState(false);
   async function update(action: () => Promise<void>) {
@@ -223,10 +226,7 @@ export function EnemyInitiativeBadge({
       setPending(false);
     }
   }
-  useEffect(
-    () => subscribeNpcStatblock(campaign, npc, setBlock, () => setBlock(null)),
-    [campaign, npc],
-  );
+  const preview = adjustEnemyTrack(block, "hp", delta).hpCurrent;
   return (
     block && (
       <details open className="enemy-mini-sheet">
@@ -242,13 +242,26 @@ export function EnemyInitiativeBadge({
         </summary>
         <fieldset disabled={pending}>
           <EnemyCard
-            block={block}
+            block={ordemDesk ? { ...block, fearEnigma: "" } : block}
             name={name}
             live
             adjust={(track, n) =>
-              void update(() => adjustNpcEnemyHp(campaign, npc, track, n))
+              ordemDesk && track === "hp" ? setDelta(n) : void update(() => adjustNpcEnemyHp(campaign, npc, track, n))
             }
           />
+          {ordemDesk && delta !== 0 && (
+            <div className="ordem-hp-preview">
+              <output className="font-mono-num">PV {block.hpCurrent} → {preview}</output>
+              <button type="button" className="btn-accent" disabled={preview === block.hpCurrent}
+                onClick={() => void update(async () => {
+                  await adjustNpcEnemyHp(campaign, npc, "hp", delta);
+                  setDelta(0);
+                })}>
+                {delta < 0 ? "Aplicar dano" : "Aplicar cura"}
+              </button>
+              <button type="button" className="btn-ghost-glass" onClick={() => setDelta(0)}>Cancelar</button>
+            </div>
+          )}
           {["minion", "standard"].includes(block.tier) && (
             <button
               type="button"

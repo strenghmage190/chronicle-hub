@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterData } from "@/lib/v5/types";
-import { ordemEdition, readOrdemDossier } from "./ordemDossierData";
+import { spendWeapon, adjustDossier, ordemEdition, readOrdemDossier } from "./ordemDossierData";
 
 function character(systemData: Record<string, unknown>): CharacterData {
   return { name: "Agente de teste", personalNotes: "Uma fita", systemData } as CharacterData;
@@ -87,4 +87,89 @@ it("mantém os efeitos por ficha ao alternar e reabrir sem alterar o treino", ()
   const reopened = read({ ...data, skills: { Pontaria: 10 } });
   expect(reopened.meters.activePowers).toEqual([effect]);
   expect(reopened.values.Pontaria).toBe(10);
+});
+
+describe("recursos da equipe em campo", () => {
+  it("preserva a ficha clássica, sem materializar defaults ou perder campos", () => {
+    const old = { pvCurrent: 1, pvMax: 10, sanCurrent: 0, optionalRules: { determinationPoints: false }, extra: 0 };
+    const result = adjustDossier(character(old), "arquivo", "pv", -2);
+    expect(result).toMatchObject({ ...old, pvCurrent: 0 });
+    expect(result).not.toHaveProperty("ordemEdition");
+    expect(readOrdemDossier(character(result), "arquivo").meters.danger.dying).toBe(true);
+    expect(old.pvCurrent).toBe(1);
+  });
+
+  it.each(["vigilia", "legado"] as const)("limita PD de %s e ignora uma edição trocada durante a gravação", edition => {
+    const data = { ordemEdition: edition, pdCurrent: 12, ordemDossiers: {
+      arquivo: { values: { agi: 3 } },
+      [edition]: { pdLimit: 5, meters: { determination: true, pd: 0, level: 2 } },
+    }};
+    const result = adjustDossier(character(data), edition, "pd", 7);
+    expect(result).toMatchObject({ pdCurrent: 12, ordemDossiers: {
+      arquivo: data.ordemDossiers.arquivo, [edition]: { pdLimit: 5, meters: { pd: 5, level: 2 } },
+    }});
+    expect(adjustDossier(character(data), "arquivo", "pv", -1)).toBe(data);
+  });
+});
+
+it("aplica os passivos do compêndio na equipe e conserva os limites básicos ao curar e reabrir", () => {
+  const records = ["Sangue de Ferro", "Potencial Aprimorado", "Precognição"].map(name => ({
+    name, id: name, kind: "Poder", section: "powers", book: "Livro de Regras", text: "",
+  }));
+  const data = { nex: 25, pvCurrent: 20, pvMax: 20, peCurrent: 10, peMax: 10, ordemDossiers: { arquivo: { records } } };
+  const healed = adjustDossier(character(data), "arquivo", "pv", 12);
+  const recovered = adjustDossier(character(healed), "arquivo", "pe", 9);
+  expect(recovered).toMatchObject({ pvCurrent: 30, pvMax: 20, peCurrent: 15, peMax: 10 });
+  const reopened = readOrdemDossier(character(recovered), "arquivo");
+  expect(reopened.meters).toMatchObject({ pv: 30, pvMax: 30, pe: 15 });
+  expect(reopened.peLimit).toBe(15);
+  expect(reopened.meters.activePowers.map(p => p.name)).toContain("Precognição");
+  expect(recovered.ordemDossiers).toMatchObject({ arquivo: { records } });
+  expect(readOrdemDossier(character(data), "vigilia").meters.activePowers).toEqual([]);
+});
+
+describe("arsenal compartilhado", () => {
+  it.each(["arquivo", "vigilia", "legado"] as const)("cobra uma vez e preserva campos antigos em %s", edition => {
+    const name = { arquivo: "Revólver", vigilia: "Balista", legado: "Pistola" }[edition];
+    const old = character({
+      ...(edition !== "arquivo" && { ordemEdition: edition }), peMax: 8, peCurrent: 6, extra: false,
+      ordemDossiers: { [edition]: { bag: { [name]: { quantity: 1, equipped: true } },
+        ammo: { [name]: 1 }, meters: { pe: 6, pd: 3, cursed: true }, pdLimit: 5, peLimit: 8 } },
+    });
+    const sheet = readOrdemDossier(old, edition);
+    const shot = { edition, weapon: sheet.equipped[0], rounds: 1, cost: 2, unit: sheet.meters.determination ? "PD" : "PE", cursed: true };
+    const data = spendWeapon(old, shot);
+    expect(data.extra).toBe(false);
+    const after = readOrdemDossier(character(data), edition);
+    expect(after.ammo[name]).toBe(0);
+    expect(after.meters.cursed).toBe(false);
+    expect(edition === "vigilia" ? after.meters.pd : after.meters.pe).toBe(edition === "vigilia" ? 1 : 4);
+    expect(() => spendWeapon(character(data), shot)).toThrow();
+    expect(() => spendWeapon(old, { ...shot, cost: 10 })).toThrow();
+    const loaded = spendWeapon(character(data), { ...shot, rounds: 0, cost: 0, reload: true, cursed: false });
+    expect(readOrdemDossier(character(loaded), edition).ammo[name]).toBe(shot.weapon.capacity);
+    expect(readOrdemDossier(old, edition).ammo[name]).toBe(1);
+  });
+});
+
+it("liga habilidades aprendidas do Legado ao arsenal e respeita o NEX da ficha", () => {
+  const sheet = readOrdemDossier(character({ ordemEdition: "legado", ordemDossiers: { legado: {
+    learned: ["Golpes Amaldiçoados"], meters: { nex: 40, profile: { trail: "Guerreiro" } },
+  } } }), "legado");
+  expect(sheet.traits).toMatchObject({ steps: 2, curse: true, double: false, fear: 0 });
+});
+
+it("consome Pavor preparado sem descontar PD duas vezes e preserva as demais condições", () => {
+  const agent = character({ ordemEdition: "vigilia", ordemDossiers: { vigilia: {
+    bag: { Gládio: { quantity: 1, equipped: true } }, pdLimit: 8,
+    meters: { pd: 5, effects: [{name:"Pavor"}, {name:"Caído"}], activePowers: [{preparedFear:"control"}] },
+  } } });
+  const sheet = readOrdemDossier(agent, "vigilia");
+  expect(sheet.traits.fear).toBe(6);
+  const action = { edition: "vigilia", weapon: sheet.equipped[0], cost: 0, unit: "PD", cursed: false,
+    fear: { sides: 6, mode: "control", prepared: true, ended: true } } as const;
+  const data = spendWeapon(agent, action);
+  const next = readOrdemDossier(character(data), "vigilia");
+  expect(next.meters).toMatchObject({pd:5, effects:[{name:"Caído"}], activePowers:[]});
+  expect(() => spendWeapon(character(data), action)).toThrow(/Pavor/);
 });

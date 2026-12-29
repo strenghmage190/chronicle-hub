@@ -1,6 +1,9 @@
 "use client";
 
+import { nextProjection } from "./spotlightQueue";
+import "./ordem-live.css";
 import {watchDelivery} from "@/lib/firebase/wikiDelivery";
+import { ScenePrint } from "../devkit/OrdemScenePrint";
 import dynamic from "next/dynamic";
 import { Building2, Dna, FileText, MapPin, Radio, Sparkles, Users, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
@@ -26,13 +29,6 @@ const KIND_LABEL: Record<SpotlightKind, { label: string; Icon: typeof Users }> =
   custom: { label: "Cena em Destaque", Icon: Sparkles },
 };
 
-function spotlightStamp(val: unknown): string {
-  const ts = val as { toMillis?: () => number; seconds?: number } | null | undefined;
-  if (ts && typeof ts.toMillis === "function") return String(ts.toMillis());
-  if (ts && typeof ts.seconds === "number") return String(ts.seconds);
-  return String(val ?? "");
-}
-
 export const SpotlightOverlay = memo(function SpotlightOverlay({
   campaignId,
   isStoryteller,
@@ -50,8 +46,7 @@ function ScopedSpotlight({campaignId,isStoryteller}:{campaignId:string;isStoryte
   useEffect(()=>{if(!user?.uid)return;const a=watchDelivery(campaignId,null,setTimed),b=watchDelivery(campaignId,user.uid,setDirect);return ()=>{a();b()}},[campaignId,user?.uid]);
   const [shared, setSpotlight] = useState<CampaignSpotlight | null>(null);
   const [privateScene, setPrivateScene] = useState<CampaignSpotlight | null>(null);
-  const [dismissed, setDismissed] = useState<Record<string, string>>({});
-  const stampOf = (scene: CampaignSpotlight) => `${scene.title}:${spotlightStamp(scene.updatedAt)}`;
+  const [dismissed, setDismissed] = useState(() => new Set<string>());
 
   useEffect(() => {
     return subscribeSpotlight(campaignId, (next) => {
@@ -64,14 +59,12 @@ function ScopedSpotlight({campaignId,isStoryteller}:{campaignId:string;isStoryte
     if (user?.uid) return subscribeSpotlight(campaignId, setPrivateScene, undefined, user.uid);
   }, [campaignId, user?.uid]);
 
-  const spotlight = [privateScene,shared,timed,direct].filter((s): s is CampaignSpotlight =>
-    !!s?.active && (!s.targetUid || s.targetUid === user?.uid) && !dismissed[stampOf(s)]
-  ).sort((a,b) => Number(spotlightStamp(b.updatedAt)) - Number(spotlightStamp(a.updatedAt)))[0];
-  if (!spotlight) return null;
-  const dismiss = () => setDismissed(previous => ({...previous,[stampOf(spotlight)]: "yes"}));
+  const next = nextProjection({ privateScene, shared, timed, direct }, user?.uid, dismissed);
+  if (!next) return null;
+  const dismiss = () => setDismissed(previous => new Set(previous).add(next.key));
 
-  return <SpotlightView spotlight={spotlight} isStoryteller={isStoryteller} onDismiss={dismiss}
-    onClear={spotlight!==shared?undefined:() => void clearSpotlight(campaignId, user?.uid || "storyteller")} />;
+  return <SpotlightView key={next.key} spotlight={next.scene} isStoryteller={isStoryteller} onDismiss={dismiss}
+    onClear={next.source !== "shared" ? undefined : () => void clearSpotlight(campaignId, user?.uid || "storyteller")} />;
 }
 
 export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, theme }: {
@@ -83,6 +76,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
 }) {
   const themeId = useThemeId(theme);
   const mutation = spotlight.kind === "mutation";
+  const art = spotlight.kind === "custom" && spotlight.imageUrl?.match(/^\/images\/ordem\/papers\/lab-(relogio|bosque|porta|xerox)\.webp$/)?.[1];
   const scene = spotlight.imageUrl?.startsWith("/images/beyonders/art/");
   const meta = KIND_LABEL[spotlight.kind] ?? KIND_LABEL.custom;
   const Icon = meta.Icon;
@@ -99,6 +93,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
           "w-full overflow-y-auto shadow-2xl",
           scene || spotlight.tarot ? "h-full max-w-none bg-black" : "max-h-[88vh] max-w-2xl",
           mutation && "mutation-spotlight",
+          !mutation && !scene && !spotlight.tarot && "session-projection",
           themeId === "terminal-ecdise" && "ordem-dossier-surface"
         )}
       >
@@ -111,7 +106,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
             ) : <div className="h-12" aria-hidden="true" />
           )}
           {spotlight.tarot && <TarotSpread cards={spotlight.tarot} />}
-          {spotlight.imageUrl ? (
+          {art ? <ScenePrint scene={{ art, mood: spotlight.subtitle ?? "" }}/> : spotlight.imageUrl ? (
             <div className="relative w-full overflow-hidden border-b border-[var(--border)] bg-black">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -132,7 +127,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
           </button>
         </div>
 
-        <div className="space-y-4 p-6 sm:p-7">
+        <div className="projection-copy space-y-4 p-6 sm:p-7">
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--accent-muted)]">
             <Icon className="h-4 w-4" />
             <span>{meta.label}</span>
@@ -149,7 +144,7 @@ export function SpotlightView({ spotlight, isStoryteller, onDismiss, onClear, th
             <h2 className="font-display break-words text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">
               {spotlight.title}
             </h2>
-            {spotlight.subtitle ? (
+            {spotlight.subtitle && !art ? (
               <p className="mt-1 text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                 {spotlight.subtitle}
               </p>

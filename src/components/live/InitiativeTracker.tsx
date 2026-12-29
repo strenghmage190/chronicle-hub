@@ -13,6 +13,8 @@ import { SceneJournal } from "./SceneJournal";
 import { ConditionDuration } from "./ConditionDuration";
 import type { SceneRecord } from "@/lib/firebase/sceneJournal";
 import { nextDeadline, markDue } from "@/lib/systems/conditionTurns";
+import { defenseReactions } from "@/lib/systems/ordemCombat";
+import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { TurnSeal } from "./TurnSeal";
 import { CombatRoster } from "./CombatRoster";
@@ -24,9 +26,13 @@ import {
   ChevronRight,
   Plus,
   Eye,
+  EyeOff,
+  Flag,
+  SlidersHorizontal,
   UserPlus,
   Users,
 } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
 import { useInitiative } from "./useInitiative";
 import { useMemo, useState, type ReactNode } from "react";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -99,6 +105,10 @@ export function InitiativeTracker({
   const npcsById = useMemo(() => new Map(npcs.map(npc => [npc.id, npc])), [npcs]);
 
   const {scene,saving,save:persist}=useInitiative(campaignId)
+  const ordem = system === "ordem_paranormal";
+  const [inspectMobile, setInspectMobile] = useState(false);
+  const [reactions, setReactions] = useState<Record<string, {round:number; skill:string}>>({});
+  const [resolved, setResolved] = useState<Record<string, boolean>>({});
   const [draftName,setDraftName]=useState<string>()
   const state=scene??DEFAULT_INITIATIVE_STATE
   const [prep,setPrep] = useState<{entries:InitiativeEntry[]; source:CampaignInitiativeState} | null>(null);
@@ -124,7 +134,7 @@ export function InitiativeTracker({
     );
     const existingNames = new Set(state.entries.map((e) => e.name.toLowerCase()));
     const additions: InitiativeEntry[] = characters
-      .filter((c) => (system !== "beyonders" || (c.system ?? system) === "beyonders") && !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
+      .filter((c) => ((!ordem && system !== "beyonders") || (c.system ?? system) === system) && !existingCharIds.has(c.id) && !existingNames.has(c.name.toLowerCase()))
       .map((c) => ({
         id: makeId(),
         name: c.name,
@@ -188,7 +198,7 @@ export function InitiativeTracker({
     if (additions.length === 0) return;
     void persist({
       ...state,
-      active: true,
+      active: ordem ? state.active : true,
       entries: [...state.entries, ...additions],
     });
   };
@@ -206,7 +216,7 @@ export function InitiativeTracker({
     setCustomName("");
     void persist({
       ...state,
-      active: true,
+      active: ordem ? state.active : true,
       entries: [...state.entries, entry],
     });
   };
@@ -215,7 +225,7 @@ export function InitiativeTracker({
     const ordered = sorted(entries);
     const current = state.entries[state.turnIndex]?.id;
     const index = ordered.findIndex(e => e.id === current);
-    void persist({...state,active:system === "assimilacao" && !ordered.length ? false : state.active,entries:ordered.map(e=>e.deadlines?.some(d=>!ordered.some(x=>x.id===d.anchor)) ? {...e,deadlines:e.deadlines.map(d=>ordered.some(x=>x.id===d.anchor)?d:{...d,due:true})} : e),turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
+    void persist({...state,active:(system === "assimilacao" || ordem) && !ordered.length ? false : state.active,entries:ordered.map(e=>e.deadlines?.some(d=>!ordered.some(x=>x.id===d.anchor)) ? {...e,deadlines:e.deadlines.map(d=>ordered.some(x=>x.id===d.anchor)?d:{...d,due:true})} : e),turnIndex:index < 0 ? Math.min(state.turnIndex, Math.max(0, ordered.length-1)) : index});
   };
   const sortEntries = () => replaceEntries(state.entries);
   const stepTurn = (delta: number) => {
@@ -246,7 +256,9 @@ export function InitiativeTracker({
   };
 
   const live = state.active && current;
+  const broadcastLabel = live ? "Ocultar faixa de turno" : "Exibir faixa de turno";
   const field = system === "assimilacao";
+  const stepDisabled = (field && !live) || ((field || ordem) && saving);
   const endScene = () => setJournal({
     title: state.sceneName, round: state.round,
     names: state.entries.map(e => e.name), revision: state.updatedAt,
@@ -256,11 +268,12 @@ export function InitiativeTracker({
       <header className="encounter-scene">
         <div className="encounter-scene-line">
           {system !== "etmos" && <span className="scene-system"><TurnSeal key={cue} system={system} />{field ? (live ? "Ao vivo" : "Preparação") : getSystemMeta(system).shortName}</span>}
-          <button className="btn-ghost-glass encounter-broadcast" type="button" disabled={field && (!current || saving)} aria-pressed={state.active}
-            title="Alternar a visibilidade da iniciativa para os jogadores"
+          <button className="btn-ghost-glass encounter-broadcast" type="button" disabled={(field || ordem) && (!current || saving)} aria-pressed={state.active}
+            aria-label={ordem ? broadcastLabel : undefined}
+            title={ordem ? `${broadcastLabel}. A fila continua compartilhada com a mesa.` : "Alternar a visibilidade da iniciativa para os jogadores"}
             onClick={() => void persist({ ...state, active: !state.active })}>
             {system === "etmos" && <Stamp kind="olho" />}
-            {field ? (live ? "Ocultar dos jogadores" : "Mostrar aos jogadores") : state.active ? "Cena ao vivo" : "Ativar na mesa"}
+            {ordem ? (live ? <Eye size={19} aria-hidden /> : <EyeOff size={19} aria-hidden />) : field ? (live ? "Ocultar dos jogadores" : "Mostrar aos jogadores") : state.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>
         </div>
         <h2>{field && !current ? "Preparar iniciativa" : state.sceneName || "Cena em andamento"}</h2>
@@ -276,8 +289,8 @@ export function InitiativeTracker({
             </button>}
           </div>
           {current && <div className="encounter-step">
-            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" disabled={(field && (!live || saving)) || (state.round <= 1 && position === 1)} onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
-            <button type="button" className="btn-accent" disabled={field && (!live || saving)} onClick={() => stepTurn(1)}>Próximo turno <ChevronRight size={16}/></button>
+            <button type="button" className="btn-ghost-glass" aria-label="Turno anterior" disabled={stepDisabled || (state.round <= 1 && position === 1)} onClick={() => stepTurn(-1)}><ChevronLeft size={16}/></button>
+            <button type="button" className="btn-accent" disabled={stepDisabled} onClick={() => stepTurn(1)}>Próximo turno <ChevronRight size={16}/></button>
           </div>}
         </div>}
         {current && <div className="turn-track" aria-hidden="true">
@@ -293,7 +306,11 @@ export function InitiativeTracker({
         </button>
         {current && <button type="button" className="btn-danger" disabled={saving} onClick={endScene}>Encerrar cena</button>}
       </div> : <details className="encounter-tools" key={state.entries.length ? "populated" : "empty"} open={!state.entries.length && !openBestiary}>
-        <summary>{system === "etmos" && <Stamp kind="livro" />}Preparar cena <span>{openBestiary ? "Nome, ordem e encerramento" : "Participantes e iniciativa"}</span></summary>
+        <summary>
+          {ordem && <SlidersHorizontal size={17} aria-hidden />}
+          {system === "etmos" && <Stamp kind="livro" />}Preparar cena
+          {ordem ? <ChevronRight size={16} aria-hidden /> : <span>{openBestiary ? "Nome, ordem e encerramento" : "Participantes e iniciativa"}</span>}
+        </summary>
         <div className="encounter-setup">
           <label>Nome da cena
             <input type="text" className="input-dark" value={draftName ?? state.sceneName}
@@ -307,7 +324,7 @@ export function InitiativeTracker({
               disabled={importing || saving}
               className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-medium"
             >
-              <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : "Preparar iniciativa e importar PCs"}
+              <UserPlus className="h-3.5 w-3.5" /> {system === "beyonders" ? "Rolar iniciativa dos agentes e importar" : ordem ? "Adicionar agentes" : "Preparar iniciativa e importar PCs"}
             </button>
             <button
               type="button"
@@ -318,10 +335,12 @@ export function InitiativeTracker({
             </button></>}
             <button
               type="button"
+              title={ordem ? "Ordenar por iniciativa" : undefined}
+              aria-label={ordem ? "Ordenar por iniciativa" : undefined}
               onClick={sortEntries}
               className="btn-ghost-glass inline-flex items-center gap-1 rounded-[var(--radius-control)] px-3 py-1.5 text-xs font-medium"
             >
-              <ArrowDownWideNarrow className="h-3.5 w-3.5" /> Ordenar
+              <ArrowDownWideNarrow size={17} aria-hidden />{!ordem && " Ordenar"}
             </button>
           </div>
 
@@ -353,7 +372,7 @@ export function InitiativeTracker({
 
           {state.entries.length > 0 && <button type="button" disabled={saving} className="btn-danger encounter-end"
             onClick={endScene}>
-            Encerrar cena
+            {ordem && <Flag size={16} aria-hidden />} Encerrar cena
           </button>}
         </div>
       </details>}
@@ -372,22 +391,28 @@ export function InitiativeTracker({
       {prep && field && <AssimSceneSetup source={prep.source} characters={characters} npcs={npcs}
         close={() => setPrep(null)} save={next => saveInitiativeState(campaignId, next, prep.source)}/>}
       {prep && !field && <PrepareInitiative entries={prep.entries} characters={characters} system={system} close={()=>setPrep(null)}
-        save={async entries=>{const source=prep.source;const previous=source.active?source.entries[source.turnIndex]?.id:undefined;
+        save={async entries=>{const source=prep.source;const previous=(ordem || source.active)?source.entries[source.turnIndex]?.id:undefined;
           await saveInitiativeState(campaignId,{...source,entries,turnIndex:Math.max(0,entries.findIndex(e=>e.id===previous))},source);}}/>}
       {journal && <SceneJournal campaignId={campaignId} scene={journal} close={()=>setJournal(null)} />}
-      <CombatRoster followTurn etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector, inspect) => <>
+      <CombatRoster followTurn
+        onInspect={ordem ? () => setInspectMobile(window.matchMedia("(max-width: 767px)").matches) : undefined}
+        etmos={system === "etmos"} key={initialSelection} initialSelection={initialSelection} renderPanels={(roster, inspector, inspect) => <>
           {sceneControls(inspect)}
           {order.length > 0 && <div className="encounter-body">
             <div className="encounter-columns">
               <section className="encounter-order"><h3>{system === "etmos" && <Stamp kind="raio" />}Ordem de iniciativa <span className="font-mono-num">{state.entries.length}</span></h3>{roster}</section>
-              {inspector}
+              {inspectMobile ? (
+                <Modal open title="Inspetor de combate" onClose={() => setInspectMobile(false)}>
+                  {inspector}
+                </Modal>
+              ) : inspector}
             </div>
           </div>}
         </>} rows={order.map(entry => {
             const char = findLinkedCharacter(entry);
             const npc = entry.npcId ? npcsById.get(entry.npcId) : undefined;
             const name = system === "assimilacao" && npc?.visibilityState === "hidden" ? npc.name : entry.name;
-            return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: state.active && entry.id === current?.id,
+            return {id: entry.id, name, enemy: entry.kind !== "pc", initiative: entry.initiative, active: (ordem || state.active) && entry.id === current?.id,
               portrait: char?.avatarUrl ?? npc?.avatarUrl,
               summary: <>
                 {system === "etmos" && <Stats entry={entry} char={char} />}
@@ -401,9 +426,35 @@ export function InitiativeTracker({
               const npc = entry.npcId ? npcsById.get(entry.npcId) : undefined;
               const inspected = system === "assimilacao" && npc?.visibilityState === "hidden" ? { ...entry, name: npc.name } : entry;
               const linked = findLinkedCharacter(entry);
+              const reaction = reactions[id]?.round === state.round ? reactions[id].skill : "";
+              const options = ordem && linked ? defenseReactions(normalizeOrdemData(linked.systemData)) : [];
               const reserves=entry.sceneResources;
               const changeReserves=(items:NonNullable<InitiativeEntry["sceneResources"]>)=>persist({...state,entries:state.entries.map(e=>e.id===id?{...e,sceneResources:items}:e)});
               return <InitiativeInspector sceneName={state.sceneName} key={id} entry={inspected} char={linked} portrait={npc?.avatarUrl} system={system} campaignId={campaignId}
+                ordemControls={ordem && <>
+                  {entry.kind === "pc" && (linked ? (
+                    <details className="op-reactions">
+                      <summary>{options.find(r => r.skill === reaction)?.label || "Reação livre"} · Rodada {state.round}</summary>
+                      {options.map(r => (
+                        <button key={r.skill} type="button" disabled={reaction ? reaction !== r.skill : !r.trained}
+                          aria-pressed={reaction === r.skill}
+                          onClick={() => setReactions(prev => ({ ...prev, [id]: {round:state.round, skill:reaction ? "" : r.skill} }))}>
+                          {reaction === r.skill ? "Desfazer" : r.label}
+                          <small>{r.trained ? r.when : `Exige treino em ${r.skill}`}</small>
+                        </button>
+                      ))}
+                    </details>
+                  ) : <button type="button" className="btn-ghost-glass px-3"
+                    aria-pressed={!!reaction}
+                    onClick={() => setReactions(prev => ({ ...prev, [id]: {round:state.round, skill:reaction ? "" : "Reação usada"} }))}>
+                    {reaction || "Reação livre"} · Rodada {state.round}
+                  </button>)}
+                  {entry.npcId && <button type="button" className="btn-ghost-glass px-3"
+                    aria-pressed={!!resolved[id]}
+                    onClick={() => setResolved(prev => ({ ...prev, [id]: !prev[id] }))}>
+                    {resolved[id] ? "Enigma resolvido · Reabrir" : "Marcar enigma como resolvido"}
+                  </button>}
+                </>}
                 sceneReserves={system === "etmos" ? <>
                   {entry.id !== current?.id && <button type="button" className="btn-ghost-glass p-2"
                     aria-pressed={entry.conditions.includes(actions[3])}

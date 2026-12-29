@@ -1,7 +1,9 @@
+import type { TimelineEvent } from "@/lib/v5/types";
 import type { Edition } from "./ordemIdentity";
 
 export const formats = { foto: "Fotografia", recorte: "Recorte", fita: "Fita K7" };
 export type Clue = {
+  event?: TimelineEvent; object?: string; npcs?: string[]; places?: string[];
   id: number; kind: keyof typeof formats; title: string; scene: string;
   text: string; secret: string; revealed: boolean;
 };
@@ -24,7 +26,7 @@ export function filterClues(rows: Clue[], query: string, scene: string, visibili
   const search = normalize(query);
   return rows.filter(c => (!scene || c.scene === scene) &&
     (!visibility || c.revealed === (visibility === "reveladas")) &&
-    normalize([c.title, c.text, c.scene, formats[c.kind]].join(" ")).includes(search));
+    normalize([c.title, c.text, c.scene, c.object, formats[c.kind]].join(" ")).includes(search));
 }
 
 const evidence = {

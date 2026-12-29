@@ -84,3 +84,25 @@ it("converts Assimilação face indices to one-based numbers and reports full po
   expect(extractVisualDiceFromLog(entry, Infinity)).toHaveLength(22);
   expect(extractVisualDiceFromLog(entry)[0]).toMatchObject({value: 1, sides: 6});
 });
+
+describe("Ordem · dados da Vigília", () => {
+  const visual = (details: DiceLogEntry["details"]) => extractVisualDiceFromLog(makeEntry({ system: "ordem_paranormal", details }))
+    .map(d => [d.sides, d.tone]);
+  it("mantém a ordem dos dados e só destaca pares críticos", () => {
+    expect(visual({ edition:"vigilia", dice:[4,1], diceSides:[4,12] })).toEqual([[4,"normal"],[12,"normal"]]);
+    expect(visual({ edition:"vigilia", dice:[6,6], formula:"d8 + d10 − 2" })).toEqual([[8,"crit"],[10,"crit"]]);
+    expect(visual({ edition:"vigilia", dice:[1,1], formula:"d4 + d6" })).toEqual([[4,"botch"],[6,"botch"]]);
+  });
+  it("preserva registros antigos e ignora faces incompatíveis", () => {
+    expect(visual({rolls:[20],diceSides:[6]})).toEqual([[20,"crit"]]);
+    expect(visual({dice:[5],sides:6})).toEqual([[6,"normal"]]);
+  });
+});
+
+it("distingue Pavor de dado bônus e sinaliza dados anulados na Vigília", () => {
+  const show = (mode: string) => extractVisualDiceFromLog(makeEntry({system:"ordem_paranormal",rollType:"ordem_attack",
+    details:{edition:"vigilia",dice:[6,3,6],diceSides:[8,6,6],fear:{mode}}}));
+  expect(show("normal").map(d => d.tone)).toEqual(["normal","normal","arcane"]);
+  expect(show("normal")[1].discarded).toBe(true);
+  expect(show("embrace").map(d => d.tone)).toEqual(["crit","normal","crit"]);
+});

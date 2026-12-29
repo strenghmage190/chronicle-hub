@@ -9,13 +9,14 @@ import {MentorSettlement} from "./GammaHelp";
 import {GammaAdjustments,GammaPanel,GammaContext,GammaVitals} from "./GammaPanel";
 import {advance,tier,loss,step,progression,vocationEffect,vocationSummary,type Gamma,type Result} from "./gamma";
 import {saveGamma} from "@/lib/firebase/gamma";
-import { passivePowers, prepareArt } from "@/components/devkit/ordemCatalogEffects";
+import { prepareArt } from "@/components/devkit/ordemCatalogEffects";
 import { bonus, checkBonus } from "@/components/devkit/ordemBonuses";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { BookOpen, FolderOpen, KeyRound, Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import Link from "next/link";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { arsenalCommit } from "@/lib/firebase/ordemArsenal";
 import { logDiceRoll } from "@/lib/firebase/dice";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -26,20 +27,19 @@ import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SC
 import { calcOrdemRitualDt, normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { useOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
 import { changedSheetFields } from "@/lib/systems/sheetPatch";
-import { OrdemMeters, meterWear } from "@/components/devkit/OrdemMeters";
+import { OrdemMeters, meterWear, vitalRows } from "@/components/devkit/OrdemMeters";
 import { OrdemSkills, vigiliaAttributes } from "@/components/devkit/OrdemSkills";
 import { OrdemCombat } from "@/components/devkit/OrdemCombat";
 import { OrdemCombatSeal } from "@/components/devkit/OrdemCombatSeal";
 import { OrdemInventory } from "@/components/devkit/OrdemInventoryPanel";
 import { OrdemGrimoire } from "@/components/devkit/OrdemGrimoire";
 import { Notebook } from "@/components/devkit/OrdemNotebook";
-import { fieldReflexes } from "@/components/devkit/ordemPowers";
 import { nextScene } from "@/components/devkit/ordemEffects";
 import { danger, initialDanger } from "@/components/devkit/ordemGuard";
 import { OrdemAcervo } from "./OrdemAcervoPanel";
-import { gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
+import { gearKey, toArt, type RecordEntry } from "./ordemAcervo";
 import { grimoire } from "../devkit/ordemCasting";
-import { catalog, inventorySummary, spendArmor, type Bag } from "@/components/devkit/ordemInventory";
+import { inventorySummary, spendArmor, type Bag } from "@/components/devkit/ordemInventory";
 import type { Edition } from "@/components/devkit/ordemRoll";
 import { TableIcon } from "./ordemNavIcons";
 import { SheetVisibility } from "./shared/SheetVisibility";
@@ -48,7 +48,7 @@ import { SheetScope, useSheetTab } from "./shared/SheetTabs";
 import { SecretNotesPanel } from "./SecretNotesPanel";
 import { ordemEdition, ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
 import { OrdemMobile, tracks, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage, type Resource } from "./OrdemMobile";
-import { arsenal as weapons, type CombatRecord } from "@/components/devkit/ordemCombat";
+import { type CombatRecord } from "@/components/devkit/ordemCombat";
 import "@/components/devkit/ordem-lab.css";
 import "./ordem-live-dossier.css";
 import "./ordem-mobile.css";
@@ -200,7 +200,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { gamma:g, meters: stored, portrait, rank, peLimit: basePE, pdLimit, values, bag, ammo, learned, classic, records, pathChoices } = readOrdemDossier(character, edition);
+  const { gamma:g, values, stored, meters, passives, portrait, rank, basePE, peLimit, pdLimit, base, value, bag, ammo, traits, learned, allRecords, records, pathChoices, equipment, available, equipped } = readOrdemDossier(character, edition);
   const [decision, setDecision] = useState<Decision>();
   useEffect(() => { setDecision(undefined); }, [rollScope, g.rev]);
   const impulseKey = rollScope + ":" + g.scene;
@@ -210,24 +210,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const prefix = `ordemDossiers.${edition}.`;
   const vigilia = edition === "vigilia";
   const standard = edition === "arquivo";
-  const allRecords = [...classic, ...records];
-  const passives = standard ? passivePowers(allRecords.filter(e => e.section === "powers")
-    .map(e => toArt(e, stored.determination)), stored) : [];
-  const peLimit = basePE + bonus(passives, ["maxPE"]);
-  const meters = { ...stored, rank:vigilia?tier(stored.level):stored.rank, activePowers: [...stored.activePowers, ...passives],
-    pvMax: stored.pvMax + bonus(passives, ["maxPV"]) };
-  const vocation = vocationEffect(g,meters.level);
   const agent = standard && tab === "grimoire" ? normalizeOrdemData(character.systemData) : undefined;
-  const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
-  const value = (key: string) => {
-    const count = meters.effects.filter(effect => effect.attribute === key).length;
-    const modifier = standard && ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(meters.activePowers, [key]) : key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
-    if(vigilia)return step(vocation.expert && g.specialty===key?vocation.expert:base(key), Number(g.raised===key)-count);
-    return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1) + modifier);
-  };
-  const gear = allRecords.filter(e => e.section === "inventory");
-  const equipment = [...catalog[edition], ...gear.map(toGear)];
-  const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
+  const vocation = vocationEffect(g,meters.level);
   const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
   if(vigilia)load.limit=value("fis");
   else if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
@@ -385,25 +369,21 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     });
   }
 
-  function onRoll(roll: SkillRoll | CombatRecord) {
+  function onRoll(roll: SkillRoll) {
     if (!canEdit || !user) return;
-    const kind = "kind" in roll ? roll.kind : "check";
-    const difficulty = "difficulty" in roll ? roll.difficulty : undefined;
+    const difficulty = roll.difficulty;
     const outcome = roll.outcome.startsWith("Falha") ? "failure" :
-      roll.outcome.endsWith("crítico") ? "critical" : kind === "damage" ? "event" : "success";
-    if ("kind" in roll) setAttacks(previous => [roll, ...previous].slice(0, 8));
-    else {
-      setLastSkillRoll({ scope: rollScope, roll });
-      if (roll.skill) setRecent(previous => [roll.label, ...previous.filter(name => name !== roll.label)].slice(0, 5));
-    }
+      roll.outcome.endsWith("crítico") ? "critical" : "success";
+    setLastSkillRoll({ scope: rollScope, roll });
+    if (roll.skill) setRecent(previous => [roll.label, ...previous.filter(name => name !== roll.label)].slice(0, 5));
     void logDiceRoll(campaign.id, {
       rollerUid: user.uid,
       rollerName: member.displayName,
       system: "ordem_paranormal",
-      rollType: "ordem_" + kind,
+      rollType: "ordem_check",
       label: roll.label,
       summary: `${roll.formula} = ${roll.total}${difficulty === undefined ? "" : " · DT " + difficulty} · ${roll.outcome}`,
-      details: { characterId: character.id, edition, dice: roll.dice, total: roll.total, difficulty, formula: roll.formula },
+      details: { characterId: character.id, edition, dice: roll.dice, diceSides: roll.diceSides, total: roll.total, difficulty, formula: roll.formula },
       outcome,
     }).catch(() => pushToast({ title: "A rolagem não chegou ao histórico", variant: "error" }));
   }
@@ -431,12 +411,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     },
   };
   const healingBonus=vigilia?vocation.heal:0;
-  const inventory = <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} equipment={equipment} readOnly={!canEdit} {...surface} bag={bag}
+  const inventory = <OrdemInventory
+    attackKeys={equipped.map(w => w.key ?? w.name)} attack={key => { navigate("combat"); setQuickAttack(key); }}
+    healing={healing} closeHealing={() => setHealing(false)} equipment={equipment} readOnly={!canEdit} {...surface} bag={bag}
     update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
     missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount + healingBonus })}
     consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount + healingBonus }, bagFields(nextBag))} />;
   const spellbook = (gammaCombat || tab === "powers" || tab === "grimoire") && <OrdemGrimoire key={rollScope + tab} owned={arts} fieldGuide={gammaCombat}
-    weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)}
+    weapons={equipped}
     ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
     onConjure={(label, receipt, repeat) => {
       const test = receipt.test;
@@ -446,7 +428,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         rollerUid: user.uid, rollerName: member.displayName, system: "ordem_paranormal", rollType: "ordem_ritual",
         label, summary: [summary, ...receipt.lines].join(" · "),
         outcome: repeat ? "event" : receipt.failure ? "failure" : "success",
-        details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, total: test.result.total, difficulty: test.dt }),
+        details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, diceSides: test.faces, formula: test.formula, total: test.result.total, difficulty: test.dt }),
           effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
       }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
     }} powers={powers} readOnly={!canEdit} {...surface} stats={vigilia?{...meters,pdLimit,healingBonus}:meters} update={update} value={value} startScene={() => finishScene()}
@@ -500,10 +482,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       headerStatus={<>
         {vigilia && isStoryteller && character.userId !== user?.uid && <small className="gx-viewing">Ficha de {character.name}</small>}
         <span className="ordem-live-summary">
-        {(meters.determination ? ["pv", "pd"] as const : ["pv", "san", "pe"] as const).map(key => {
-          const [label, Icon] = tracks[key];
-          return <span key={key} data-track={key} title={label}><Icon size={16} aria-hidden />
-            {key.toUpperCase()} <b>{meters[key]}/{limits[key]}</b></span>;
+        {vitalRows(meters, edition, peLimit, pdLimit).map(({ id, unit, value, max, status }) => {
+          const [label, Icon] = tracks[id];
+          return <span key={id} data-track={id} title={status ?? label}><Icon size={16} aria-hidden />
+            {unit} <b>{value}/{max}</b></span>;
         })}
       </span>
         <OrdemMobile gamma={vigilia} page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
@@ -511,7 +493,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           limits={limits}
           adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
           attributes={vigilia ? vigiliaAttributes.map(a => ({ ...a, die: value(a.key) })) : ORDEM_ATTRIBUTES} roll={setQuickRoll}
-          weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name].quantity).map(w => w.name)}
+          weapons={equipped}
           favorites={favorites} attack={setQuickAttack} testSkill={setQuickSkill} notes={() => setQuickNotes(true)} />
       </>}
       arsenalAction={<>
@@ -588,11 +570,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE",
-              spend: cost => update(meters.determination ? { pd: meters.pd - cost } : { pe: meters.pe - cost }) }}
-              activePowers={meters.activePowers} available={available} {...surface} onRoll={onRoll} bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
+            <OrdemCombat traits={traits} effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE" }}
+              persist={arsenalCommit(campaign.id, member, { id: character.id, edition, ammo, cursed: meters.cursed,
+                unit: meters.determination ? "PD" : "PE" })}
+              secret={isStoryteller && character.isPrivate} cursed={meters.cursed}
+              activePowers={meters.activePowers} available={available} {...surface}
+              onRoll={roll => setAttacks(previous => [roll, ...previous].slice(0, 8))}
+              bag={bag} savedAmmo={ammo} quickAttack={quickAttack} clearAttack={() => setQuickAttack("")}
               openInventory={() => navigate("inventory")} useSceneWeapon={false} value={value}
-              onAmmo={(name, count) => saveFields({ [prefix + "ammo." + name]: count })}
               actions={!vigilia && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
                 <div ref={setCombatBar} />
                 <button type="button" aria-label="Rolar iniciativa" aria-haspopup="dialog" onClick={() => setQuickSkill("Iniciativa")}>

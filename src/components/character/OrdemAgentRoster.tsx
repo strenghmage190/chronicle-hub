@@ -12,14 +12,12 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
-import { rosterData } from "./rosterData";
+import { ordemAgent } from "./ordemAgent";
 import { memo, useMemo, useState } from "react";
 import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
-import { normalizeOrdemData } from "@/lib/systems/ordem";
 import { cn } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
 import {
-  computeOrdemVitalStatus,
   getOrdemAffinityKey,
 } from "./ordemSheetHelpers";
 import "./ordem-roster.css";
@@ -54,7 +52,7 @@ function VitalMiniBar({
 
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between gap-1 text-[10.5px]">
+      <div className="flex items-center justify-between gap-1 text-xs">
         <span className="ordem-typewriter inline-flex items-center gap-1 font-bold text-[var(--text-secondary)]">
           {icon}
           {label}
@@ -80,8 +78,6 @@ function VitalMiniBar({
   );
 }
 
-const dataFor = rosterData(normalizeOrdemData);
-
 export default function OrdemAgentRoster({
   campaignId,
   uid,
@@ -100,12 +96,13 @@ export default function OrdemAgentRoster({
     const q = query.trim().toLowerCase();
     if (!q) return characters;
     return characters.filter((char) => {
-      const ordem = dataFor(char);
+      const ordem = ordemAgent(char);
       return (
         char.name.toLowerCase().includes(q) ||
-        ordem.classe.toLowerCase().includes(q) ||
-        ordem.origem.toLowerCase().includes(q) ||
-        ordem.patente.toLowerCase().includes(q) ||
+        ordem.title.toLowerCase().includes(q) ||
+        ordem.trail.toLowerCase().includes(q) ||
+        ordem.origin.toLowerCase().includes(q) ||
+        ordem.rank.toLowerCase().includes(q) ||
         (char.playerName ?? "").toLowerCase().includes(q)
       );
     });
@@ -116,7 +113,7 @@ export default function OrdemAgentRoster({
       {/* Cabeçalho Tático do Arquivo */}
       <header className="flex flex-col gap-4 border-b border-[var(--border)] pb-4 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0 space-y-1">
-          <p className="ordem-typewriter text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--accent)]">
+          <p className="ordem-typewriter text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">
             ORDO REALITAS // ARQUIVO DE AGENTES
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -131,7 +128,7 @@ export default function OrdemAgentRoster({
             ) : null}
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
-            Credenciais operacionais e registros vitais sincronizados em tempo real.
+            Consulte os recursos de cada agente ou abra o dossiê completo.
           </p>
         </div>
 
@@ -142,7 +139,8 @@ export default function OrdemAgentRoster({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar agente, classe, origem..."
+              aria-label="Buscar agente, classe, trilha, origem ou vocação"
+              placeholder="Buscar no arquivo…"
               className="min-h-11 w-full rounded-[2px] border border-[var(--border)] bg-[var(--bg-surface)] py-2 pr-3 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
             />
           </label>
@@ -154,7 +152,7 @@ export default function OrdemAgentRoster({
               onClick={download}
               className="btn-ghost-glass ordem-roster-btn min-h-11 px-3.5 text-xs font-semibold"
             >
-              {exporting ? "Exportando…" : "Exportar minhas"}
+              {exporting ? "Exportando…" : "Exportar fichas"}
             </button>
           ) : null}
 
@@ -236,29 +234,15 @@ const AgentCard = memo(function AgentCard({ char, idx, campaignId, isMine }: {
   campaignId: string;
   isMine: boolean;
 }) {
-  const ordem = dataFor(char);
-  const usePd = Boolean(ordem.optionalRules?.determinationPoints);
-  const pdMax = ordem.pdMax ?? Math.max(1, ordem.peMax);
-  const pdCurrent = ordem.pdCurrent ?? pdMax;
-  const vitals = computeOrdemVitalStatus({
-    pvCurrent: ordem.pvCurrent,
-    pvMax: ordem.pvMax,
-    sanCurrent: ordem.sanCurrent,
-    sanMax: ordem.sanMax,
-    pdCurrent,
-    pdMax,
-    usePd,
-  });
-  const affinityKey =
-    ordem.nex >= 50 ? getOrdemAffinityKey(ordem.affinity) : undefined;
-  const docCode =
-    ordem.dossierMeta?.protocolNumber ||
-    `#${String(idx + 1).padStart(2, "0")}`;
+  const ordem = ordemAgent(char);
+  const affinityKey = ordem.affinity ? getOrdemAffinityKey(ordem.affinity) : undefined;
+  const docCode = ordem.protocol || `#${String(idx + 1).padStart(2, "0")}`;
 
   return (
     <Link
       href={`/c/${campaignId}/characters/${char.id}`}
       data-affinity={affinityKey}
+      data-ordem-edition={ordem.edition}
       onPointerMove={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         e.currentTarget.style.setProperty(
@@ -279,11 +263,11 @@ const AgentCard = memo(function AgentCard({ char, idx, campaignId, isMine }: {
             DOC {docCode}
           </span>
           <div className="flex flex-wrap items-center gap-1">
-            <span className="ordem-typewriter rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[var(--text-secondary)]">
-              {ordem.patente}
+            <span className="ordem-typewriter rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)] px-1.5 py-0.5 text-[11px] font-bold uppercase text-[var(--text-secondary)]">
+              {ordem.rank}
             </span>
             {affinityKey && ordem.affinity ? (
-              <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-[var(--card-accent)]/50 bg-[var(--bg-base)] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-[var(--text-primary)]">
+              <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-[var(--card-accent)]/50 bg-[var(--bg-base)] px-1.5 py-0.5 text-[11px] font-bold uppercase text-[var(--text-primary)]">
                 <OrdemElementSymbol
                   element={ordem.affinity}
                   size="sm"
@@ -293,7 +277,7 @@ const AgentCard = memo(function AgentCard({ char, idx, campaignId, isMine }: {
               </span>
             ) : null}
             {isMine ? (
-              <span className="rounded-[2px] border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)]">
+              <span className="rounded-[2px] border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--text-primary)]">
                 Sua
               </span>
             ) : null}
@@ -304,10 +288,10 @@ const AgentCard = memo(function AgentCard({ char, idx, campaignId, isMine }: {
         <div className="flex items-start gap-3.5 pt-0.5">
           <div className="ordem-roster-photo aspect-[3/4] w-16 shrink-0">
             <span className="ordem-roster-clip" aria-hidden="true" />
-            {char.avatarUrl ? (
+            {ordem.photo ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={char.avatarUrl}
+                src={ordem.photo}
                 alt={char.name}
                 className="h-full w-full rounded-[1px] object-cover"
               />
@@ -319,17 +303,14 @@ const AgentCard = memo(function AgentCard({ char, idx, campaignId, isMine }: {
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">
-            <h2 className="ordem-typewriter truncate text-base font-bold text-[var(--text-primary)] group-hover:text-white">
+            <h2 className="ordem-typewriter truncate text-base font-bold text-[var(--text-primary)]">
               {char.name}
             </h2>
             <p className="font-mono-num truncate text-xs font-semibold text-[var(--accent)]">
-              {ordem.classe} ·{" "}
-              {ordem.classe === "Sobrevivente"
-                ? `Estágio ${ordem.survivorStage ?? 1}`
-                : `NEX ${ordem.nex}%`}
+              {ordem.identity}
             </p>
             <p className="truncate text-[11px] text-[var(--text-secondary)]">
-              Origem: {ordem.origem || "Não definida"}
+              {ordem.edition === "vigilia" ? "Vocação" : "Origem"} · {ordem.origin || "Não definida"}
             </p>
             <p className="flex items-center gap-1 truncate text-[11px] text-[var(--text-muted)]">
               <User className="h-3 w-3 shrink-0" />
@@ -338,61 +319,24 @@ const AgentCard = memo(function AgentCard({ char, idx, campaignId, isMine }: {
           </div>
         </div>
 
-        {/* Alertas vitais automáticos */}
-        {vitals.isDying || vitals.isBloodied || vitals.isMaddening ? (
+        {ordem.rows.some(row => row.status) && (
           <div className="flex flex-wrap gap-1.5">
-            {vitals.isDying ? (
-              <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-red-500/70 bg-red-950/60 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-red-200">
-                <AlertTriangle className="h-2.5 w-2.5" /> Morrendo
+            {ordem.rows.map(row => row.status && (
+              <span key={row.id} className="ordem-typewriter inline-flex items-center gap-1 border border-current px-1.5 py-0.5 text-xs font-bold text-[var(--accent)]">
+                <AlertTriangle className="size-3 shrink-0" />{row.status}
               </span>
-            ) : vitals.isBloodied ? (
-              <span className="ordem-typewriter rounded-[2px] border border-rose-500/60 bg-rose-950/45 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-rose-200">
-                Machucado
-              </span>
-            ) : null}
-            {vitals.isMaddening ? (
-              <span className="ordem-typewriter inline-flex items-center gap-1 rounded-[2px] border border-indigo-400/70 bg-indigo-950/60 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-indigo-200">
-                <AlertTriangle className="h-2.5 w-2.5" /> Enlouquecendo
-              </span>
-            ) : null}
+            ))}
           </div>
-        ) : null}
-
-        {/* Barras Vitais Coloridas */}
-        <div className="space-y-2 rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)]/70 p-2.5">
-          <VitalMiniBar
-            label="PV"
-            current={ordem.pvCurrent}
-            max={ordem.pvMax}
-            fillClass="bg-[#dc2626]"
-            icon={<Heart className="h-3 w-3 text-rose-400" />}
-          />
-          {usePd ? (
-            <VitalMiniBar
-              label="PD"
-              current={pdCurrent}
-              max={pdMax}
-              fillClass="bg-[#d4af37]"
-              icon={<Zap className="h-3 w-3 text-amber-400" />}
-            />
-          ) : (
-            <div className="grid grid-cols-2 gap-2.5">
-              <VitalMiniBar
-                label="SAN"
-                current={ordem.sanCurrent}
-                max={ordem.sanMax}
-                fillClass="bg-[#818cf8]"
-                icon={<Brain className="h-3 w-3 text-indigo-300" />}
-              />
-              <VitalMiniBar
-                label="PE"
-                current={ordem.peCurrent}
-                max={ordem.peMax}
-                fillClass="bg-[#d4af37]"
-                icon={<Zap className="h-3 w-3 text-amber-400" />}
-              />
-            </div>
-          )}
+        )}
+        <div className="grid grid-cols-2 gap-2 rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)]/70 p-2.5">
+          {ordem.rows.map(({ id, unit, value, max }) => {
+            const Icon = id === "pv" ? Heart : id === "san" ? Brain : Zap;
+            return <div key={id} className={id === "pv" || id === "pd" ? "col-span-2" : undefined}>
+              <VitalMiniBar label={unit} current={value} max={max}
+                fillClass={id === "pv" ? "bg-[#dc2626]" : id === "san" ? "bg-[#818cf8]" : "bg-[#d4af37]"}
+                icon={<Icon className="size-3" />} />
+            </div>;
+          })}
         </div>
       </div>
 

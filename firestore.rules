@@ -639,7 +639,7 @@ service cloud.firestore {
         'wallpaperBlur',
         'ecdiseCaseUrl',
         'allowPlayerHomebrew',
-        'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
+        'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'ordemEdition', 'genericPresets',
         'playerCartographyMode',
         'worldCalendar',
         'journalCover',
@@ -684,6 +684,7 @@ service cloud.firestore {
         (!('etmosScarcity' in data) || (data.system == 'etmos' && data.etmosScarcity is bool)) &&
         (!('etmosFamiliar' in data) || (data.system == 'etmos' && data.etmosFamiliar is bool)) &&
         (!('etmosStudy' in data) || (data.system == 'etmos' && data.etmosStudy is bool)) &&
+        (!('ordemEdition' in data) || (data.system == 'ordem_paranormal' && data.ordemEdition in ['arquivo', 'vigilia', 'legado'])) &&
         (!('etmosProezas' in data) || (data.system == 'etmos' && data.etmosProezas is bool)) &&
         (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
         (!('playerCartographyMode' in data) || data.playerCartographyMode is bool) &&
@@ -2292,6 +2293,14 @@ service cloud.firestore {
         isStrongInvite(request.resource.data.inviteCode) &&
         isValidCampaign(request.resource.data);
 
+      // Legacy campaigns can predate required settings unrelated to the Ordem manual.
+      allow update: if isAuthenticated() && resource.data.storytellerId == request.auth.uid &&
+        resource.data.get('system', '') == 'ordem_paranormal' &&
+        resource.data.get('archived', false) == false &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ordemEdition', 'updatedAt']) &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.ordemEdition in ['arquivo', 'vigilia', 'legado'];
+
       // Calendar-only saves avoid evaluating unrelated campaign settings.
       allow update: if isStoryteller(campaignId) && resource.data.get('archived', false) == false &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['worldCalendar', 'updatedAt']) &&
@@ -2320,7 +2329,7 @@ service cloud.firestore {
               'wallpaperBlur',
               'ecdiseCaseUrl',
               'allowPlayerHomebrew',
-              'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'genericPresets',
+              'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'ordemEdition', 'genericPresets',
               'playerCartographyMode',
               'worldCalendar',
               'journalCover',
@@ -2537,7 +2546,10 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/limits/characters).data.lastId == characterId && ((
             isStoryteller(campaignId) ||
             (isCampaignMember(campaignId) && request.resource.data.userId == request.auth.uid &&
-              request.resource.data.get('systemData', {}).get('ordemEdition', 'arquivo') == 'arquivo' &&
+              request.resource.data.get('systemData', {}).get('ordemEdition', 'arquivo') ==
+                (request.resource.data.get('system', '') == 'ordem_paranormal'
+                  ? get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('ordemEdition', 'arquivo')
+                  : 'arquivo') &&
               validPlayerStartingXp(request.resource.data))
           ) &&
           isValidCharacter(request.resource.data, campaignId));
@@ -3117,10 +3129,30 @@ service cloud.firestore {
           request.resource.data.triggeredBy == request.auth.uid && isValidLiveSpotlight(request.resource.data));
       }
 
+      match /gmLetters/{letterId} {
+        function recipient() {
+          return isCampaignMember(campaignId) && resource.data.recipientUid == request.auth.uid;
+        }
+        allow read: if isStoryteller(campaignId) || recipient();
+        allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
+          get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'ordem_paranormal' &&
+          request.resource.data.keys().hasOnly(['senderUid','recipientUid','message','root','createdAt','read']) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.recipientUid in get(/databases/$(database)/documents/campaigns/$(campaignId)).data.memberIds &&
+          isValidString(request.resource.data.message, 1, 1200) &&
+          isValidString(request.resource.data.root, 1, 160) &&
+          request.resource.data.read == false && request.resource.data.createdAt == request.time;
+        allow update: if canWriteCampaign() && recipient() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) && request.resource.data.read is bool;
+      }
+
       match /playerWhispers/{whisperId} {
         allow read: if isStoryteller(campaignId) || (isCampaignMember(campaignId) && resource.data.senderUid == request.auth.uid);
         allow create: if canWriteCampaign() && isCampaignMember(campaignId) &&
-          request.resource.data.keys().hasOnly(['campaignId', 'senderUid', 'senderName', 'characterName', 'message', 'readByGm', 'createdAt']) &&
+          request.resource.data.keys().hasOnly(['campaignId', 'senderUid', 'senderName', 'characterName', 'message', 'readByGm', 'createdAt', 'replyTo']) &&
+          (!('replyTo' in request.resource.data) ||
+            (request.resource.data.replyTo.matches('^[a-zA-Z0-9]{20}$') &&
+             get(/databases/$(database)/documents/campaigns/$(campaignId)/gmLetters/$(request.resource.data.replyTo)).data.recipientUid == request.auth.uid)) &&
           request.resource.data.keys().hasAll(['campaignId', 'senderUid', 'senderName', 'characterName', 'message', 'readByGm', 'createdAt']) &&
           request.resource.data.campaignId == campaignId &&
           request.resource.data.senderUid == request.auth.uid &&
@@ -3271,7 +3303,11 @@ service cloud.firestore {
               (docId in ['membrane', 'collapsePressure', 'domainTension'] &&
                 get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') ==
                   (docId == 'membrane' ? 'ordem_paranormal' : docId == 'collapsePressure' ? 'assimilacao' : 'vtm_v20') &&
-                request.resource.data.keys().hasOnly(['value', 'updatedAt']) &&
+                (request.resource.data.keys().hasOnly(['value', 'updatedAt']) ||
+                  (docId == 'membrane' && request.resource.data.keys().hasOnly(['value', 'updatedAt', 'current', 'limit']) &&
+                    request.resource.data.limit is int && request.resource.data.limit >= 2 && request.resource.data.limit <= 8 &&
+                    request.resource.data.current is int && request.resource.data.current >= 0 &&
+                    request.resource.data.current <= request.resource.data.limit)) &&
                 request.resource.data.value is int && request.resource.data.value >= 0 &&
                 request.resource.data.value <= (docId == 'membrane' ? 4 : 10) &&
                 request.resource.data.updatedAt == request.time) ||

@@ -1,108 +1,80 @@
-# Escudo do Mestre de Ordem Paranormal — plano de implementação
+# Escudo do Mestre · Ordem Paranormal
+27/12/2026 · Proposta para a versão web do Chronicle Hub
 
-> Execução em etapas com a skill executing-plans. Cada etapa deve produzir uma entrega verificável.
+O Mestre escolhe **Investigação** ou **Combate** no topo. A equipe permanece à esquerda. O centro responde à pergunta mais urgente da cena. À direita ficam os detalhes do item selecionado. Trocar de modo nunca inicia uma rodada, revela uma pista ou encerra um encontro.
 
-**Objetivo** — Permitir que o Mestre conduza uma cena, monitore a equipe e consulte informações privadas sem perder a pista ou o turno em foco.
+Hoje a Central exibe quatro blocos em duas colunas. O seletor só altera a presença do contador de urgência. Há ainda abas separadas para o mural e a iniciativa. A proposta mantém os dois destinos no menu de Ordem e transforma a Central na estrutura comum. Mesa e jogadores e Notas continuam acessíveis. Dados, notas e consulta rápida ficam a um toque, em um único lugar cada.
 
-**Arquitetura** — Manter o escudo compartilhado em SessionDashboard e compor a área de Ordem com módulos existentes. Prototipar no DevKit com dados locais. Separar a identidade gráfica da edição das regras que ela habilita.
+## 1 · Investigação — o que os agentes já sabem?
 
-**Tecnologias** — Next.js, React, TypeScript, CSS com consultas de contêiner, Vitest e emulador local do Firestore para testes de autorização.
+    [Investigação]  Combate         Urgência 2 de 4   Dados   Consulta   Notas
+    EQUIPE           CASO · Estação desativada         EXAMINAR PISTA
+    Lia  PV SAN PE   Todas / Ocultas / Reveladas       Fita da portaria
+    Rui  PV SAN PE   ▸ Fita da portaria     Oculta     [prévia para os agentes]
+    Ana  PV SAN PE     Foto do túnel        Revelada   Local · Guarita
+    + condição         Relatório médico     Oculta     [Revelar aos agentes]
+                     + Nova pista                      Anotação privada ↗
 
-**Referência** — Quatro capturas do Escudo enviadas em 27/12/2026, DESIGN.md e prévia da ficha em src/components/devkit/OrdemLab.tsx.
+- **Preparar.** Filtrar por cena e buscar por título. Criar polaroid, recorte ou fita. Associar local e NPC pelo mural existente. Toda pista nova nasce oculta. No vazio, oferecer “Criar primeira pista”. Distinguir lista vazia, filtro sem resultado e erro de leitura.
+- **Conduzir.** Selecionar uma evidência abre a prévia sem mudar a visibilidade. A tarja “Oculta” fica na margem. A prévia contém apenas campos autorizados. Notas privadas abrem o bloco do Escudo fora da prévia. Para fitas com mídia disponível, prever pausa e transcrição em etapa posterior.
+- **Revelar.** A ação indica o público e fica indisponível enquanto salva. Confirmar o resultado após a gravação. Em erro, manter seleção e oferecer nova tentativa. “Ocultar dos agentes” retira o acesso futuro, sem prometer apagar o que já foi visto.
+- **Pressão.** Contador manual com valor e limite separados, avanço e recuo. Ao atingir o limite, indicar “Urgência esgotada” e deixar a consequência com o Mestre. Manter a pista aberta ao consultar DT ou condições.
 
-## Composição proposta
+## 2 · Combate — de quem é a vez e o que mudou?
 
-Uma mesa de investigação vista de cima. O fundo escuro cria espaço entre documentos de papel, sem contornos luminosos em todas as caixas. Usar os recortes, carimbos, símbolos e papéis locais do livro. Reservar a letra manuscrita para uma observação curta. Usar números tabulares para PV, DT e resultados.
+    Investigação  [Combate]        Rodada 3          Dados   Consulta   Notas
+    EQUIPE           INICIATIVA                        AMEAÇA SELECIONADA
+    Lia  PV SAN PE   19 Lia           Agiu             Vulto · Morte
+    Rui  PV SAN PE   16 Vulto         ► Em turno       PV 32/45   Defesa 17
+    Ana  PV SAN PE   12 Rui           A seguir         Resistências · Presença
+    + condição       08 Ana                            [Dano] [Cura]
+                     + Ameaça  [Próximo turno]         Enigma de Medo · Privado
 
-| Faixa | Conteúdo e comportamento |
-|---|---|
-| Cabeçalho | Nome da missão e cena, Investigação, Combate, Equipe, Notas, Dados e Ações. Manter Dividir tela no shell. |
-| Estado da cena | Membrana com cinco marcas e nome do estado selecionado. Urgência em trilha independente com valor atual e total. Um toque abre a explicação. |
-| Esquerda | Retrato, nome, defesa e recursos por agente. Só o agente selecionado expõe ajustes. Crises ficam visíveis mesmo recolhidas. |
-| Centro | Cena atual e pistas. Ao entrar em combate, trocar o centro por iniciativa, ameaça e turno. Equipe e Notas ampliam os respectivos conteúdos. |
-| Direita | Rolagens, Bilhetes, Gerador e Regras compartilham a mesma largura. Manter filtro, seleção e rolagem ao alternar dentro da campanha. |
+- **Preparar.** Com a fila vazia, adicionar agentes e abrir a Forja de Ameaça. Ao retornar, selecionar a criatura criada. Evitar duplicar agentes. Identificar criaturas homônimas por instância.
+- **Conduzir.** Distinguir a seta de turno da borda de seleção. Examinar Rui enquanto o Vulto age mantém o turno do Vulto. O próximo turno segue a fila compartilhada. Preservar o ator ativo por ID quando a iniciativa mudar. Mostrar a próxima posição antes de avançar.
+- **Resolver.** No agente, abrir recursos, defesa, condições e reação. Na ameaça, oferecer dano e cura com prévia do valor final, resistências, DT de presença e dano de Sanidade. Acompanhar o Enigma em área privada. Marcar como resolvido não publica seu conteúdo. Manter controle manual onde o motor não prevê automação.
+- **Consultar.** Abrir condições, DTs, interlúdio ou paranormal em painel recolhível com busca. Voltar ao mesmo combatente e foco. Exibir PD conforme opções da campanha. Não inferir custos, penalidades ou efeitos de regras novas.
 
-Com 1.190 px úteis, testar 236 px para equipe, 642 px para o centro e 288 px para ferramentas, com dois intervalos de 12 px. Abaixo de 1.100 px úteis, recolher ferramentas em gaveta. Abaixo de 760 px, deixar o centro em primeiro plano e abrir equipe e ferramentas em painéis individuais. Medir o contêiner real, inclusive na tela dividida. Preservar alvos de 44 px e foco por teclado.
+## CSS e comportamento responsivo
 
-## Linguagem das três versões
+Usar o tema terminal-ecdise e a superfície de dossiê da ficha. No modo Investigação, deixar papel e retícula nas margens do documento selecionado e uma tarja para o sigilo. No Combate, usar linhas compactas, números alinhados e uma marca lateral forte no turno atual. Reservar o acento preenchido para a ação principal da cena. Evitar texturas atrás de valores, brilho contínuo e uma moldura por atributo.
 
-- Ordem — pasta manila, ficha de agente, fotografia grampeada e carimbo vermelho.
-- Vigília — diário em ardósia, símbolos de mata, nível, PV, PD e armadura. Usar somente os controles de cena que a mesa habilitar.
-- Legado — cópia em preto e amarelo, trilhas, pactos e regras próprias. Evitar pressupor classe.
-- A Membrana altera a mesa. Intacta mantém o papel limpo, Estável introduz marcas de pressão, Danificada traz a primeira fissura, Arruinada revela símbolos nas margens e Rompida expõe o elemento atrás dos documentos. O desgaste individual permanece na minificha. Preservar texto, resultados, foco e controles em todos os estados. Modo foco remove interferências e movimento reduzido elimina transições.
+| Largura útil do Escudo | Composição proposta |
+| --- | --- |
+| A partir de 1120 px | Grid com equipe de 256 px, centro flexível e inspetor de 320 px. Intervalos de 16 px. |
+| 760 a 1119 px | Equipe de 224 px e centro flexível. Detalhe abre junto à seleção, sem empurrar a barra de ações para fora da tela. |
+| Abaixo de 760 px | Uma coluna. Resumo da equipe expansível, lista, detalhe em Modal e ação junto ao objeto. Em 375 px, manter os dois modos visíveis e agrupar utilitários em “Ferramentas”. |
 
-## 0 · Conferir a tela e isolar o aviso de permissão
+- Em src/components/storyteller/ordem-desk.css, aproveitar o container de .ordem-desk e aplicar @container ao grid filho. Usar data-scene para variações locais, minmax(0, 1fr) no centro, min-width zero nos filhos e quebra em nomes longos. Remover a grade lg:grid-cols-2 e tamanhos conflitantes do JSX.
+- Aplicar tokens de superfície, borda, texto, acento e raios do tema. Space Grotesk nos títulos, sans nos controles, .font-mono-num nos valores. Corpo de 14 a 16 px e rótulos a partir de 12 px. Substituir controles de 32 px por alvos de pelo menos 44 × 44 px.
+- Ativo, selecionado, oculto e crítico têm rótulo e marca visual. Contraste mínimo de 4,5 para texto comum e 3 para indicadores. Teclado percorre a ordem visual. Escape fecha o detalhe e devolve o foco. Respeitar modo foco e movimento reduzido. Garantir espaço para navegação fixa no celular.
 
-- [ ] Comparar a revisão carregada nas capturas com src/components/storyteller/SessionDashboard.tsx e OrdemDesk.tsx. A bancada possui Central da Ordem. Mapear suas ações antes de decidir o destino da aba.
-- [ ] Reproduzir o aviso com campanha local, anotar operação, caminho e papel. Não inferir pelo print que a falha é da Membrana ou dos bilhetes.
-- [ ] Se reproduzido, criar teste de autorização específico no emulador antes da correção. Validar sucesso autorizado e recusa esperada. Preservar pendências e impedir que dados privados entrem em projeções. Entregar a correção em commit próprio.
+## Entrega em quatro commits
 
-## 1 · Primeira entrega visual no DevKit
+Arquivos relativos a src/components/. Primeiro escrever o teste de regressão da etapa, confirmar a falha, implementar e repetir o teste.
 
-- [ ] Criar OrdemShieldPreview.tsx e ordem-shield-preview.css junto de OrdemLab.tsx. Reutilizar controles de variante, superfície, foco e desgaste, com um seletor próprio para a Membrana.
-- [ ] Montar Investigação com uma cena fictícia, três agentes, três evidências e uma última rolagem. Exemplo de cena — Estação de Santa Clara, 03h17. Foto da porta, recorte sobre o apagão, fita com uma voz duplicada.
-- [ ] Sem pistas, mostrar uma única ação Criar primeira pista, com escolha de formato. Ocultar filtros inúteis. Diferenciar busca sem resultados, lista vazia e falha de leitura.
-- [ ] Comparar os cinco estados da Membrana com 0, 1 e 6 agentes, nomes longos e 30 pistas. Verificar 320, 375 e 1.290 px e tela dividida. Registrar capturas e fazer commit do protótipo.
+- [ ] **Navegação e equipe.** Em storyteller/SessionDashboard.tsx, usar a aba ativa como única fonte do modo para Ordem. Compor storyteller/OrdemDesk.tsx com o conteúdo da cena e manter os demais sistemas intactos. Reutilizar recursos de storyteller/mini-sheets/OrdemMiniSheet.tsx e o ajuste existente. Prototipar os dois estados no DevKit com dados locais. Testar alternância, rascunho, foco e retorno à seleção.
+- [ ] **Investigação.** Adaptar session/InvestigationBoard.tsx para lista e detalhe com os eventos existentes. Manter uma instância do mural, suspender assinaturas inativas e preservar o filtro. As pistas de ordem-desk-v1 são locais à aba. Manter em “Rascunhos locais”, inclusive as marcadas como reveladas. Permitir copiar uma por vez para o formulário de nova pista oculta. Testar que abrir, copiar ou alternar modo não publica nada.
+- [ ] **Combate.** Compor live/InitiativeTracker.tsx no centro e reaproveitar o inspetor de recursos e a Forja. Manter uma fila ativa. Preservar a fila local antiga para consulta privada, sem inclusão automática na iniciativa pública. Validar quais campos da ameaça podem ser compartilhados antes de transferir qualquer dado. Testar empate, remoção do ator, virada de rodada, PV zero e dois cliques rápidos.
+- [ ] **Acabamento e regressão.** Consolidar ordem-desk.css no escopo de Ordem. Testar 375 px, 1280×720 e 1366×768, lista longa, nomes extensos, falha de gravação, foco, toque e contraste. Rodar npm run verify com os testes afetados explícitos. Validar build isolado se mudar o carregamento dos módulos.
 
-## 2 · Equipe e condução da cena
+## Critérios de aceite
 
-- [ ] Testar a seleção independente de Membrana, urgência e agente. Validar que mudar a Membrana não altera PV ou SAN e que nova cena não restaura usos de missão.
-- [ ] Adaptar SessionTension.tsx, OrdemDesk.tsx e ordem-desk.css. Compartilhar a representação compacta de medidores com a ficha. Distinguir condição local de atualização persistente.
-- [ ] Em src/components/session/InvestigationBoard.tsx, preservar os formatos polaroid, recorte e cassete. Abrir a pista com conteúdo público e nota privada separados. Permitir conferir a visão do jogador antes de revelar.
-- [ ] Verificar criação, edição, cancelamento, revelação e retorno ao mesmo filtro. Validar com duas contas e fazer commit.
+1. Começar uma pista, abrir combate, inspecionar outro agente e voltar. Recuperar texto, seleção e urgência sem alterar a vez nem a visibilidade.
+2. Trocar campanha A → B → A com respostas atrasadas. Isolar estado por usuário e campanha, inclusive ao remontar a Central. Nenhum rascunho de A pode ser gravado em B.
+3. Com Mestre e jogador em contas distintas, conferir dados recebidos, DOM e projeção antes e depois da revelação. Jogador não recebe pistas ocultas, anotações ou Enigma privado e não consegue alterar a visibilidade. Validar permissões delegadas se aplicáveis.
+4. Reabrir ficha antiga e atual após editar um recurso. Preservar zero, opções desligadas e campos de outros sistemas. Nenhuma gravação na abertura.
 
-## 3 · Ferramentas e modais
+Ficam para uma segunda entrega o Vidro da Membrana, reprodução de gravações e cartas de ritual. A primeira entrega prioriza conduzir as duas cenas com os dados e permissões existentes.
 
-- [ ] Rolagens — destacar apenas o último resultado. Mostrar autor, teste, total, DT, desfecho e visibilidade. Expandir para dados individuais e minificha. Preservar SessionRollFeed.
-- [ ] Bilhetes — adaptar PlayerWhispersPanel.tsx com remetente, hora, não lidos e resposta privada. No vazio, manter o espaço compacto, sem moldura de formulário.
-- [ ] Gerador — em QuickSceneGenerator.tsx separar descrição pública de teste, consequência e notas. Sortear gera rascunho privado. Projetar exige prévia com o conteúdo público exato.
-- [ ] Regras — trocar tabelas duplicadas de SystemRulesShield.tsx por consultas da edição. Criar teste para divergências antes de alterar valores. O texto atual indica 19 PE no NEX 99%, enquanto getOrdemExposureSteps retorna 20. Conferir também Sangrando e as DTs no livro.
-- [ ] Padronizar modais de ação, minificha, pista, bilhete e projeção com fechamento por Escape, retorno de foco e confirmação de descarte quando houver rascunho. Fazer commit por fluxo verificado.
+## Continuação · três colunas nos dois modos
 
-## 4 · Integração e aceite
+- [x] Em SessionDashboard.tsx, manter uma única instância do painel lateral. Alinhar o histórico à direita e oferecer atalhos para preparar testes públicos e secretos no rolador existente.
+- [x] Em OrdemDesk.tsx, colocar ações de cena no centro, manter as minifichas à esquerda e distinguir iniciativa de investigação por rótulos acessíveis. Conferir as duas composições em OrdemDesk.test.ts.
+- [x] Em ordem-desk.css, usar a largura disponível para exibir três colunas, duas com lateral alternável ou um painel por vez. Empilhar fila e inspetor no centro.
+- [x] Cobrir renderização nos dois modos, ficha antiga, recursos zerados, PD e filtragem de personagens de outro sistema.
+- [ ] Conferir no navegador os limites da área útil em 720 e 1000 px, legibilidade das pistas, teclado e troca rápida de modo com filtro e rascunho abertos. Usar contas de teste para validar o destino de um teste secreto.
 
-- [ ] Conectar o protótipo ao SessionDashboard reutilizando as inscrições atuais. Preservar as ferramentas existentes, o histórico, a iniciativa e os demais sistemas. Nenhuma dependência de dados fictícios no escudo real.
-- [ ] Testar A → B → A com respostas atrasadas, campanha antiga sem variante, zeros e opções desligadas. Validar Mestre, Jogador e Co-Mestre quando delegado, incluindo dados recebidos, buscas, projeções e bilhetes.
-- [ ] Rodar apenas os testes afetados e npm run verify com os arquivos adicionais explícitos. Repetir as capturas e registrar pendências antes do commit de integração.
+## Revisão dos controles · 27/12/2026
 
-## 5 · Direção visual compartilhada com a ficha
-
-[Prancha estática de investigação](ordem/escudo-estudo.png) · [Fonte SVG editável](ordem/escudo-estudo.svg). Abrir a fonte como documento no navegador para carregar as fontes e os papéis relativos ao repositório. A faixa inferior compara símbolos e não integra a tela. A posição das evidências e os fios são exemplos com dados fictícios.
-
-### O que manter da ficha
-
-O Mestre deve reconhecer o agente pelo retrato, pelo desenho dos medidores e pelo selo que já encontra no acervo. Sob a credencial, exibir vida com pulso, sanidade com recorte irregular e esforço com segmentos. Na Vigília usar a dupla PV e PD. O selo de classe ocupa o lugar de um retrato ausente somente se a edição tiver classe. Nos demais casos usar iniciais. Mostrar nome e número mesmo sem textura ou cor. Abrir a mesma minificha a partir de uma rolagem ou do agente.
-
-**Base de integração** — A revisão 4a39f10b do Escudo já organiza três colunas e conserva rolagens à direita. A revisão 83a658a8 da ficha tem OrdemSigil e OrdemCombatSeal. Conferir os dois trabalhos antes de integrar. Reaproveitar as implementações e consolidar as definições compartilhadas no módulo de Ordem. A prancha inclui cópias estáticas para estudo, não deve ser embutida como imagem de interface. Manter o histórico e as ferramentas à direita. Abrir a inspeção de pista ou ameaça no centro, preservando o item e a posição de leitura.
-
-### Desenhos e tamanhos
-
-| Lugar | Desenho | Comportamento |
-|---|---|---|
-| Investigação, Combate, Equipe | Lupa com olho, lâminas e credencial de OrdemSigil | Aba selecionada inverte papel e tinta. Sem animação em repouso |
-| Membrana | Olho partido e fissura vetorial em cinco grupos | Cada estado acrescenta um ramo no vidro. A área de toque continua retangular e os rótulos ficam fora do desenho |
-| Urgência | Ampulheta temporal da ficha e segmentos inclinados | Preencher apenas o segmento avançado. No limite, mostrar texto e aguardar decisão do Mestre |
-| Rolagens | Dado com aro de OrdemSigil | Mostrar a face do dado real. Para dois dados na Vigília, mostrar ambos. No resultado, carimbar uma única vez |
-| Bilhetes | Envelope com lacre em losango | Lacre cheio indica não lido, aba aberta indica lido. Contagem e destinatário em texto |
-| Gerador | Cubo com faísca | Carimbo de rascunho privado ao sortear. Prévia de projeção separada |
-| Regras | Manual com marcador | Índice por edição. Manter a última consulta ao voltar |
-| Notas e evidências | Lápis, polaroid, recorte e cassete | Reutilizar a fita de OrdemLab. Os carretéis só giram durante reprodução real |
-| Iniciativa | Selo de iniciativa de OrdemCombatSeal | Ponteiro indica quem age, borda identifica quem o Mestre inspeciona |
-
-Usar o desenho interno em 16–20 px para comandos repetidos. Aro completo em 32–40 px nas abas e até 72 px no resultado ou modal. Manter o desenho central no mesmo lugar. Ordem tem órbita de tinta interrompida, Vigília tem dois triângulos inscritos e Legado tem pentágono cortado. Usar o mesmo viewBox de OrdemSigil, de −26 a 26, traço de 2,2 unidades e currentColor. Conservar Lucide para somar, subtrair, buscar, voltar, fechar e expandir. Ícones decorativos não recebem foco. Controles sem texto precisam de nome acessível e indicação ao focar.
-
-### Estados e movimento
-
-1. **Intacta → Estável** — uma linha de tensão chega ao primeiro nó. Não alterar o corpo do documento.
-2. **Danificada** — a fissura nasce na marca ativa. Manter o nome e a posição numérica legíveis.
-3. **Arruinada** — surgem riscos secundários e uma impressão do elemento escolhido na borda. Preservar a cor própria dos recursos.
-4. **Rompida** — o símbolo atravessa o vão entre papéis. Nunca sobre os números, a identidade do destinatário ou a ação de revelar. Recuar o estado desfaz as camadas correspondentes.
-5. **Eventos** — 140 ms para seleção, 180 ms para o carimbo e até 320 ms para desenhar a fissura uma vez. Aplicar o estado final imediatamente em movimento reduzido. Modo foco elimina a textura adicional e conserva as indicações de estado. Nunca animar outra vez ao reabrir uma aba.
-
-### Sequência de protótipos e aceite
-
-- [ ] Comparar os selos novos com os da ficha em manila e ardósia. Testar 16, 32 e 52 px antes de substituir ícones existentes. Garantir que cada comando continue reconhecível sem o aro.
-- [ ] Montar Membrana e urgência com SVG independente de cada texto. Testar ida e volta pelos cinco estados, mudança rápida e foco. A Membrana não ativa automaticamente uma regra de outra edição.
-- [ ] Montar a coluna de agentes com o mesmo cálculo e formato da ficha. Testar perda de PV, dano mental, gasto de esforço e recuperação separadamente. Deteriorar somente a credencial afetada.
-- [ ] Montar uma cena com três evidências. O fio liga pontos de ancoragem fora da escrita, sem interceptar cliques. Mostrar somente conexões registradas pelo Mestre. No celular oferecer uma lista de relações. Nunca expor título, fio ou contagem de pista privada na visão do jogador.
-- [ ] Conferir as quatro ferramentas das capturas com estado vazio e cheio, em 720 e 1000 px úteis e em janela dividida. Testar a 320 px, com zoom de 200%, teclado e movimento reduzido. Não duplicar painéis ou assinaturas para mudar o layout.
+O [exemplo de barra de ferramentas da W3C](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/) agrupa comandos relacionados e identifica botões de ícone por nome. No Escudo, ajustes de recursos e ordenação usam SVG e nome acessível. Mantemos os rótulos visíveis para publicar uma pista, preparar testes com públicos diferentes e encerrar a cena.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useThreatRoll, type Publish } from "./useThreatRoll";
 import { useState } from "react";
 import { ChevronUp, Pencil, Dices, Plus, Trash2 } from "lucide-react";
 import { ORDEM_ELEMENT_SYMBOLS } from "@/lib/systems/ordemAssets";
@@ -14,7 +15,8 @@ const phases = ["Suporte","À distância","Corpo a corpo","Final","Suporte → c
 const elements = Object.keys(ORDEM_ELEMENT_SYMBOLS);
 const skills = betaList.map(s => s.name);
 
-export function VigiliaRoll({ action, data, apply }: { action: Rite; data: Vigilia; apply?: (n: number) => void }) {
+export function VigiliaRoll({ action, data, apply, publish }: { publish?: Publish; action: Rite; data: Vigilia; apply?: (n: number) => void }) {
+  const { record, pending, failed } = useThreatRoll(publish);
   const [result, show] = useState<{ text: string; damage?: number | null }>();
   const [dt, change] = useState(action.dt ? String(action.dt) : "");
   const pair = testPair(data,action.skill);
@@ -23,13 +25,17 @@ export function VigiliaRoll({ action, data, apply }: { action: Rite; data: Vigil
     const r = vigiliaRoll(pair,Number(dt) + Number(opposed),action.bonus);
     const text = r.rolls.join(" + ") + " = " + r.total + " · RA " + r.high + " · RB " + r.low;
     const status = opposed && !dt && !r.outcome.includes("crítico") ? "Comparar com o alvo" : r.outcome;
-    show({ text: text + " · " + status, damage: status === "Comparar com o alvo" ? null : r.damage });
+    const damage = status === "Comparar com o alvo" ? null : r.damage;
+    void record({ formula: "d" + pair.join(" + d"), faces: pair, rolls: r.rolls, total: r.total,
+      difficulty: dt ? +dt + Number(opposed) : undefined, verdict: status, damage });
+    show({ text: text + " · " + status, damage });
   }
   function extra(formula: string) {
     const value = rollAction(formula,false);
+    if (value) void record({ ...value, verdict: "Dano" });
     show(value ? { text: formula + " · " + value.rolls.join(" + ") + " = " + value.total, damage: value.total } : { text: "Confira a fórmula do dano." });
   }
-  return <div className="ov-roll">
+  return <fieldset disabled={pending} className="ov-roll">
     {action.skill && <>
       <label>{opposed ? "Oposição a superar" : "DT"}<input type="number" min="0" max="99" value={dt} placeholder={opposed ? "?" : "7"}
         onChange={e => { change(e.target.value); show(undefined); }}/></label>
@@ -40,8 +46,10 @@ export function VigiliaRoll({ action, data, apply }: { action: Rite; data: Vigil
     {action.extra && <button type="button" onClick={() => extra(action.extra)}>Rolar {action.extra}</button>}
     {action.reduced && <button type="button" onClick={() => extra(action.reduced!)}>Sucesso · {action.reduced}</button>}
     {result && <output>{result.text}{result.damage != null && <b> · Dano {result.damage}</b>}</output>}
-    {apply && !!result?.damage && result.damage > 0 && <button type="button" onClick={() => apply(result.damage!)}>Aplicar dano</button>}
-  </div>;
+    {pending && <small role="status">Registrando…</small>}
+    {failed && <span role="alert">Falha no histórico. <button type="button" onClick={() => record(failed)}>Reenviar resultado</button></span>}
+    {!failed && apply && !!result?.damage && result.damage > 0 && <button type="button" onClick={() => apply(result.damage!)}>Aplicar dano</button>}
+  </fieldset>;
 }
 
 function die(label: string, value: number, change: (n: number) => void) {
@@ -50,7 +58,7 @@ function die(label: string, value: number, change: (n: number) => void) {
   </select></label>;
 }
 
-export function VigiliaEditor({ row, set }: { row: Fighter; set: (r: Fighter) => void }) {
+export function VigiliaEditor({ row, set, npc }: { npc?: React.ReactNode; row: Fighter; set: (r: Fighter) => void }) {
   const p = row.vigilia ?? vigiliaProfile();
   const [tab, select] = useState(0);
   const [editing, expand] = useState(-1);
@@ -60,7 +68,7 @@ export function VigiliaEditor({ row, set }: { row: Fighter; set: (r: Fighter) =>
     return <label>{label}<textarea rows={p[key].length > 100 ? 3 : 2} value={p[key]} onChange={e => patch({ [key]: e.target.value })}/></label>;
   }
   return <div className="oth ov">
-    <div className="oth-tabs" role="group" aria-label="Seções da ameaça">
+    <div className="oth-tabs" role="group" aria-label="Seções do participante">
       {["Combate","Dados e perícias","Ações"].map((name,i) => <button type="button" key={name} aria-pressed={tab === i} onClick={e => {
         if (e.currentTarget.form?.reportValidity()) { select(i); e.currentTarget.closest(".chronicle-scroll")?.scrollTo(0,0); }
       }}>{name}</button>)}
@@ -70,7 +78,7 @@ export function VigiliaEditor({ row, set }: { row: Fighter; set: (r: Fighter) =>
       <div><strong>{p.source || "Contos da Vigília"}</strong>{tab !== 0 && <span>{row.name || "Informe o nome em Combate"}</span>}</div>
       <b>{row.hp || 0} / {row.max || 0} PV</b>
     </div>
-    {tab === 0 && <>
+    {tab === 0 && (npc ?? <>
       <label>Nome<input maxLength={60} value={row.name} onChange={e => set({ ...row, name: e.target.value })}/></label>
       <div className="oth-three">
         {(["hp","max","defense"] as const).map((k,i) => <label key={k}>{["PV atuais","PV máximos","Armadura"][i]}
@@ -86,7 +94,7 @@ export function VigiliaEditor({ row, set }: { row: Fighter; set: (r: Fighter) =>
       <label>Manifestação e presença<textarea rows={row.presence.length > 100 ? 3 : 2} value={row.presence} onChange={e => set({ ...row, presence: e.target.value })}/></label>
       {text("tactics","Tática e gatilhos")}
       <label>Condições e notas do mestre<textarea rows={2} value={row.notes} onChange={e => set({ ...row, notes: e.target.value })}/></label>
-    </>}
+    </>)}
     {tab === 1 && <>
       <div className="oth-three ov-dice">{vigiliaAttributes.map(a => <div key={a.key}>
         {die(a.label,p.attrs[a.key],n => patch({ attrs: { ...p.attrs, [a.key]: n } }))}
@@ -155,7 +163,8 @@ function FieldMark({ forest, horse }: { forest: boolean; horse: boolean }) {
   </svg>;
 }
 
-export function VigiliaSheet({ row, targets, edit, close, harm, health, attack }: {
+export function VigiliaSheet({ row, targets, edit, close, harm, health, attack, prepare }: {
+  prepare?: (index: number, target: string) => void;
   row: Fighter; targets: Fighter[]; edit: () => void; close: () => void;
   harm: (id: string, damage: number) => void; health: () => void; attack: () => void;
 }) {
@@ -191,7 +200,8 @@ export function VigiliaSheet({ row, targets, edit, close, harm, health, attack }
         {victim && <label>Alvo<select value={victim.id} onChange={e => choose(e.target.value)}>
           {targets.map(t => <option key={t.id} value={t.id}>{t.name} · {t.hp} PV</option>)}
         </select></label>}
-        <VigiliaRoll key={victim?.id} data={p} action={a} apply={victim ? n => { select(-1); harm(victim.id,n); } : undefined}/>
+        {prepare && victim ? <button type="button" onClick={() => prepare(i,victim.id)}>Preparar ataque</button> :
+          <VigiliaRoll key={victim?.id} data={p} action={a} apply={victim ? n => { select(-1); harm(victim.id,n); } : undefined}/>}
       </div>}
     </div>)}
     <details><summary>Perícias · {Object.keys(p.skills).length}</summary>

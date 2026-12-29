@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, BookOpen, Circle, Clock3, Eye, EyeOff, Link2, LockKeyhole, Pin, Tv, Users, ChevronLeft, ChevronRight, Map as MapIcon, Pencil, Plus, Search } from "lucide-react";
+import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 import { FullscreenButton } from "@/components/shared/StudioFullscreen";
 import { defaultWikiLayout, defaultShortcuts, wikiDestinations, type wikiSections, type WikiLayout, type WikiCard } from "@/lib/wiki/homeLayout";
 import dynamic from "next/dynamic";
@@ -205,12 +206,12 @@ export function WikiBentoHome({
               const badge = gm && (prepare || session || master);
               const Fog = entry.state === "hidden" ? LockKeyhole : entry.state === "partial" ? EyeOff : Eye;
               const pinLabel = (pinned ? "Desafixar do Escudo" : "Fixar no Escudo") + " · " + entry.name;
-              return <article className="wiki-entry" key={key}>
+              return <article className="wiki-entry" data-record={entry.type} key={key}>
                 <Link href={entry.href} className="wiki-art relative">
                   <Artwork item={entry} />
                   {badge && <span className="wiki-fog" data-state={entry.state}><Fog size={13}/>{fogLabels[entry.state]}</span>}
                   <div className="wiki-caption">
-                    <span>{names[entry.type]}</span>
+                    <span>{campaign.system === "ordem_paranormal" && <ShieldSeal name={entry.type === "npc" ? "npc" : entry.type === "location" ? "pista" : "credencial"} />}{names[entry.type]}</span>
                     <h2 className="font-display line-clamp-2">{entry.name}</h2>
                   </div>
                 </Link>

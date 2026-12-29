@@ -2,6 +2,7 @@
 import { useContext, useRef, useState } from "react";
 import { LockKeyhole, LockKeyholeOpen, Shuffle } from "lucide-react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
+import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 import { Modal } from "@/components/ui/Modal";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { createNpc } from "@/lib/firebase/wiki";
@@ -227,6 +228,8 @@ export default function NpcDraftDialog({
         if (!saving.current) close();
       }}
       title="Gerar NPC"
+      frameClassName={system === "ordem_paranormal" ? "ordem-npc-dialog" : undefined}
+      emblem={system === "ordem_paranormal" ? <ShieldSeal name="npc" /> : undefined}
       subtitle="Criação oculta. Campos editados ficam fixos até você soltar a trava."
       maxWidthClass="max-w-3xl"
       bodyClassName="font-sans"

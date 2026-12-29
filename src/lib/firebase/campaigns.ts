@@ -62,6 +62,7 @@ export interface CreateCampaignOptions {
   name: string;
   description?: string;
   system?: CampaignSystem;
+  ordemEdition?: Campaign["ordemEdition"];
   theme?: CampaignTheme;
   wallpaperUrl?: string | null;
   wallpaperOpacity?: number;
@@ -107,6 +108,7 @@ export async function createCampaign(
     memberIds: [user.uid],
     chronicleTenets: [],
     system: options.system ?? "vtm_v5",
+    ...(options.system === "ordem_paranormal" && { ordemEdition: options.ordemEdition ?? "arquivo" }),
     theme: normalizeCampaignTheme(options.theme ?? "obsidian"),
     wallpaperUrl: options.wallpaperUrl?.trim() || null,
     wallpaperOpacity: clampInt(options.wallpaperOpacity ?? 35, 0, 100),
@@ -351,6 +353,7 @@ export async function updateCampaignSettings(
       | "etmosScarcity"
       | "etmosFamiliar"
       | "etmosStudy"
+      | "ordemEdition"
       | "etmosProezas"
       | "genericPresets"
       | "worldCalendar"
@@ -414,6 +417,7 @@ export async function updateCampaignSettings(
   if (typeof patch.etmosScarcity === "boolean") sanitized.etmosScarcity = patch.etmosScarcity;
   if (typeof patch.etmosFamiliar === "boolean") sanitized.etmosFamiliar = patch.etmosFamiliar;
   if (typeof patch.etmosStudy === "boolean") sanitized.etmosStudy = patch.etmosStudy;
+  if (patch.ordemEdition) sanitized.ordemEdition = patch.ordemEdition;
   if (typeof patch.etmosProezas === "boolean") sanitized.etmosProezas = patch.etmosProezas;
   if (patch.genericPresets !== undefined) {
     sanitized.genericPresets = patch.genericPresets.slice(0, 10).map((preset) => ({
