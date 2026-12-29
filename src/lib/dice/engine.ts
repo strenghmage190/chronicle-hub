@@ -204,9 +204,17 @@ export function rollV20Pool(
   automaticSuccess = false,
 ): V20RollResult {
   const safePool = Math.max(1, Math.min(30, Math.trunc(poolSize)));
-  const safeDiff = Math.max(2, Math.min(10, Math.trunc(difficulty)));
-
   const dice = Array.from({ length: safePool }, () => rollDie(10, rng));
+  return evaluateV20Pool(dice, difficulty, specialty, automaticSuccess);
+}
+
+export function evaluateV20Pool(
+  dice: number[],
+  difficulty = 6,
+  specialty = false,
+  automaticSuccess = false,
+): V20RollResult {
+  const safeDiff = Math.max(2, Math.min(10, Math.trunc(difficulty)));
   const tens = dice.filter((d) => d === 10).length;
   const ones = dice.filter((d) => d === 1).length;
   const baseSuccesses = dice.filter((d) => d >= safeDiff).length;

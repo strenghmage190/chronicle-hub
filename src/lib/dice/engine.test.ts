@@ -6,7 +6,7 @@ import {
   summarizeKeptDice,
   rollGenericDice,
   rollOrdemCheck,
-  rollV20Pool,
+  evaluateV20Pool, rollV20Pool,
   rollV5Pool,
   rollV5RouseCheck,
 } from "./engine";
@@ -103,6 +103,23 @@ describe("Multi-system Dice Engine", () => {
     const res = rollGenericDice(2, 6, 3, seqRng([0.5, 0.85])); // 4 + 6 + 3 = 13
     expect(res.dice).toEqual([4, 6]);
     expect(res.total).toBe(13);
+  });
+
+  // V20, PDF pp. 104, 257–258, 275. Um sucesso cancelado evita a falha crítica.
+  it.each([
+    { dice: [2, 3], difficulty: 2, successes: 2, outcome: "success" },
+    { dice: [6, 1, 1], difficulty: 6, successes: 0, outcome: "failure" },
+    { dice: [6, 1, 1], difficulty: 7, successes: 0, outcome: "botch" },
+    { dice: [9, 10, 1], difficulty: 10, successes: 0, outcome: "failure" },
+    { dice: [9, 10, 1], difficulty: 10, specialty: true, successes: 1, outcome: "success" },
+    { dice: [1, 1], difficulty: 6, willpower: true, successes: 1, outcome: "success" },
+  ])("V20 · $dice contra $difficulty → $outcome ($successes)", ({ dice, difficulty, specialty, willpower, successes, outcome }) => {
+    expect(evaluateV20Pool(dice, difficulty, specialty, willpower)).toMatchObject({ successes, outcome });
+  });
+
+  it("limits the V20 pool and difficulty before rolling", () => {
+    expect(rollV20Pool(31, 11, false, () => 0.99)).toMatchObject({ successes: 30, difficulty: 10 });
+    expect(rollV20Pool(0, 1, false, () => 0.1)).toMatchObject({ successes: 1, difficulty: 2 });
   });
 
   it("evaluates V20 pools with 1s cancelling successes, botches, and specialties", () => {
