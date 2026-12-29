@@ -278,8 +278,9 @@ export function WizardShell({
     } else advance();
   }
   const stepDisabled = (index: number) => submitting || (firstBlockingIndex !== -1 && index > firstBlockingIndex);
+  const drawerPreview = Boolean(street) || presentation === "page";
   const card = (
-    <aside ref={previewCard} id={street ? undefined : cardId} className="studio-card" aria-label={cardTitle}>
+    <aside ref={previewCard} id={drawerPreview ? undefined : cardId} className="studio-card" aria-label={cardTitle}>
       <div className="studio-card-content">
         <p className="ritual-inscription">{cardTitle}</p>
         {street && <button type="button" className="v5-dismiss" aria-label="Fechar dossiê"
@@ -362,7 +363,7 @@ export function WizardShell({
       data-presentation={presentation}
       data-act={guided ? act : undefined}
       className="ritual-studio beyonders-ritual system-surface"
-      data-preview-open={!street && previewOpen}
+      data-preview-open={!drawerPreview && previewOpen}
     >
       {exit && <div ref={cut} aria-hidden="true" className="v5-cut" />}
       {!street && <img
@@ -457,10 +458,15 @@ export function WizardShell({
             </button>
           )}
         </main>
-        {street ? (
-          <dialog ref={drawer} id={cardId} className="v5-drawer" aria-label={cardTitle}
+        {drawerPreview ? (
+          <dialog ref={drawer} id={cardId} className={street ? "v5-drawer" : "studio-drawer"} aria-label={cardTitle}
             onCancel={() => setPreviewOpen(false)}
             onClick={event => { if (event.target === event.currentTarget) setPreviewOpen(false); }}>
+            {!street && (
+              <button className="studio-dismiss" type="button" aria-label="Fechar prévia" onClick={() => setPreviewOpen(false)}>
+                <X size={20} />
+              </button>
+            )}
             {card}
           </dialog>
         ) : card}
@@ -471,12 +477,14 @@ export function WizardShell({
           <button
             ref={previewButton}
             className="studio-mobile-card"
+            disabled={submitting}
+            aria-haspopup={drawerPreview ? "dialog" : undefined}
             type="button"
             aria-expanded={previewOpen}
             aria-controls={cardId}
             onClick={() => setPreviewOpen(!previewOpen)}
           >
-            {previewOpen ? "Voltar ao ato" : cardTitle}
+            {drawerPreview ? <>Prévia{issues.length > 0 && <span> · {issues.length} {issues.length === 1 ? "pendência" : "pendências"}</span>}</> : previewOpen ? "Voltar ao ato" : cardTitle}
           </button>
           <div className="studio-actions">
             {street && !currentStepErrors.length && <p className="v5-hint">

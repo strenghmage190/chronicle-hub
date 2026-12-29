@@ -34,6 +34,15 @@
   .studio-next:focus-visible {
     box-shadow: inset 0 0 0 4px var(--bv-ink);
   }
+  .studio-main:has(.bv-alley),
+  .bv-stage:has(> .bv-alley) {
+    display: flex;
+    flex-direction: column;
+  }
+  .bv-stage:has(> .bv-alley),
+  .bv-alley {
+    flex: 1 0 auto;
+  }
   .bv-stage {
     container-type: inline-size;
     font-family: var(--font-space-grotesk), system-ui, sans-serif;

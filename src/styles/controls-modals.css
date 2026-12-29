@@ -536,7 +536,14 @@
   transition: none !important;
 }
 
-/* Keep campaign navigation available until the full-screen wizard is ready. */
+/* Só cobre a mesa depois que o assistente estiver pronto. */
+[data-creation-scene] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  height: 100dvh;
+  background: var(--bg-base);
+}
 [data-creating]:has([data-creation-scene]) > :is(aside, header, nav) {
   display: none;
 }
