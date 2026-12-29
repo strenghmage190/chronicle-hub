@@ -1,4 +1,5 @@
 "use client";
+import { readArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import { safeUuid } from "@/lib/utils";
 import type { BreachAttack } from "@/lib/systems/ordemCommands";
 import type { RecentDamage } from "./OrdemCommands";
@@ -637,6 +638,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
             <OrdemCombat
+              savedShot={!vigilia && canEdit && !character.isPrivate ? readArsenalShot(character.systemData,edition) : undefined}
               inspiration={!vigilia && user && canEdit && user.uid === character.userId && !character.isPrivate ?
                 (roll, onResult) => <OrdemInspiration arsenal campaignId={campaign.id} character={character}
                   uid={user.uid} edition={edition} roll={roll} onResult={onResult} /> : undefined}

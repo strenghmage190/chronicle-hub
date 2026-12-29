@@ -111,6 +111,7 @@ export function OrdemInspiration({ campaignId, character, uid, edition, roll, ar
                     ? "Inspiração concedida"
                     : "Aguardando o Comandante"}
               </p>
+              {request.pool.attack && !arsenal && <small>Abra Combate e escolha Retomar ataque no Arsenal.</small>}
               {canRoll && (
                 <button
                   type="button"

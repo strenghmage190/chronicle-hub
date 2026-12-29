@@ -1,3 +1,4 @@
+import { arsenalShotPath, readArsenalShot, rerollArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { readOrdemDossier, ordemEdition } from "@/components/character/ordemDossierData";
 import {
@@ -50,6 +51,7 @@ export async function changeInspiration(context: Context, action: Action) {
     const actor = await read(id);
     if (actor.userId !== uid) throw Error("Use a sua própria ficha para Inspirar Confiança.");
     const now = Date.now();
+    const shot = readArsenalShot(actor.systemData,edition);
     const current = inspirationState(actor.systemData, edition);
     const update = (fields: Record<string, unknown>) =>
       tx.update(own, { ...fields, updatedAt: serverTimestamp() });
@@ -63,6 +65,9 @@ export async function changeInspiration(context: Context, action: Action) {
       if (leader.userId === uid || !leadership(leader))
         throw Error("Escolha um Comandante de Campo disponível.");
       const { id: testId, expires, ...pool } = action.pool;
+      if (pool.attack && (shot?.id !== testId || shot.wounds || shot.rerolled || !shot.test?.inspirationPool)) {
+        throw Error("Abra o ataque salvo no Arsenal.");
+      }
       if (
         !testId ||
         testId === current.lastTest ||
@@ -73,10 +78,10 @@ export async function changeInspiration(context: Context, action: Action) {
       const request = {
         id: testId,
         leader: action.leader,
-        label: action.label,
-        difficulty: action.difficulty,
-        pool,
-        expires: Math.min(expires, now + 120_000),
+        label: pool.attack ? shot!.test!.label : action.label,
+        difficulty: pool.attack ? shot!.defense : action.difficulty,
+        pool: pool.attack ? shot!.test!.inspirationPool! : pool,
+        expires: Math.min(pool.attack ? shot!.test!.inspirationPool!.expires : expires, now + 120_000),
       };
       if (!validInspiration(request, now)) throw Error("Teste indisponível para rerrolagem.");
       update({ [field("request")]: request, [field("lastTest")]: testId });
@@ -129,6 +134,9 @@ export async function changeInspiration(context: Context, action: Action) {
       (grant.extra && !leadership(leader)?.potential)
     )
       throw Error("A inspiração expirou ou ainda não foi concedida.");
+    if (request.pool.attack && (shot?.id!==request.id || shot.wounds || shot.rerolled)) {
+      throw Error("O ataque salvo já foi resolvido.");
+    }
     let i = 0;
     const result = inspiredRoll(
       edition,
@@ -136,12 +144,13 @@ export async function changeInspiration(context: Context, action: Action) {
       grant.extra,
       (faces) => 1 + Math.floor(numbers[i++] * faces),
     );
-    if (request.pool.attack && result.outcome.startsWith("Sucesso")) {
-      const kept = request.pool.low ? Math.min(...result.dice) : Math.max(...result.dice);
-      const critical = edition === "arquivo" ? kept >= (request.pool.threat ?? 20) : result.outcome === "Sucesso crítico";
-      result.outcome = critical ? "Acerto crítico" : "Acerto";
+    const patch: Record<string,unknown> = { [field("request")]: null };
+    if (request.pool.attack && shot) {
+      const next = rerollArsenalShot(shot,result);
+      result.outcome = next.outcome;
+      patch["systemData."+arsenalShotPath(edition)] = next.shot;
     }
-    update({ [field("request")]: null });
+    update(patch);
     markRoll(tx, uid, log);
     tx.set(
       log,
