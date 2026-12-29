@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- **Âncora estética:** a Ficha do Jogador e o Escudo do Mestre são as âncoras visuais de Ordem; Base da Ordo, Wiki, Diário e Compêndio devem herdar diretamente a linguagem tátil da ficha e do escudo da edição ativa.
 - Sistema Livre (`generic`) fora de escopo.
 - Proibido "só mudar cor": **Arquivo** usa pasta física da Ordo (manila/ardósia, grampos, carimbos, moldura reativa ao Elemento por símbolo/textura/forma sem CRT); **Legado** usa carvão industrial, fita de contenção chanfrada e selos de trilha/multi-trilha.
 - Respeitar `data-fx="off"`, `prefers-reduced-motion`, 320/375/1280 px, alvos de 44 px e compatibilidade com fichas antigas.

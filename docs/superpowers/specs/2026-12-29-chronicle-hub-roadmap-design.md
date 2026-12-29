@@ -18,6 +18,8 @@ Porém, o site ainda apresenta **desigualdade visual e estrutural** entre sistem
 
 O objetivo deste documento é alinhar o roadmap completo do site nos **6 sistemas temáticos** (`ordem_paranormal` nas 3 edições, `vtm_v5`, `vtm_v20`, `assimilacao`, `beyonders`, `etmos`) para executá-lo em ondas ordenadas, sem conflitos de merge e sem regressões.
 
+**Diretriz estética central:** a **Ficha do Jogador** e o **Escudo do Mestre** são as âncoras visuais de cada sistema. Criação de personagem, ficha coletiva, bandeja de dados, compêndio, wiki, mapa e diário devem herdar diretamente a mesma linguagem material, tipográfica e tátil da ficha e do escudo daquele RPG.
+
 ---
 
 ## 2. Escopo: Metas, Não-Metas e Anti-Metas
@@ -83,17 +85,13 @@ O objetivo deste documento é alinhar o roadmap completo do site nos **6 sistema
 ## 5. Mapa Completo das 5 Ondas
 
 ### Onda 0 — Integração dos Worktrees & Publicação da `main`
-**Objetivo:** Unificar na `main` todo o trabalho pronto nos worktrees ativos, resolver o bug conhecido de mapa e sincronizar código + regras/índices do Firestore com produção.
+**Objetivo:** Unificar na `main` o trabalho pendente dos worktrees ativos, resolver o bug conhecido de mapa e sincronizar código + regras/índices do Firestore com produção.
 
-- **Mesclagem controlada na `main` (nesta ordem para minimizar conflito):**
-  1. `codex/chronicle-svg` (`2bd0147e`) — emblemas SVG no Atlas e galeria;
-  2. `codex/desktop-auth` (`7d115d16`) — autenticação do Chronicle Desktop;
-  3. `codex/v5-compacta` (`6f7774bc`) — ficha V5 em 3 colunas + abas móveis;
-  4. `codex/controles-grade-hex` (`ae4b7882`) — grade hex calibrada + mapa e cronologia V5;
-  5. `codex/assim-cinco-ajustes` (`60dc01c2`) — Mural, mobile, cartas e minifichas de Assimilação;
-  6. `codex/etmos-npcs` (`4ed738f8`) — NPCs e criaturas compactas no escudo de Etmos;
-  7. `codex/beyonders-poderes-local` (`a52e9ca7`) — resumos de poderes, mapa hex local e fix Leaflet.
-- **Correção de inconsistência catalogada:** auditar e alinhar `mapZones` vs `mapTerritories` entre `src/lib/firebase/campaigns.ts` (exportação) e `src/lib/firebase/map.ts` (persistência/assinatura).
+- **Auditoria dos 7 worktrees:**
+  - **Integrado na Onda 0:** `codex/desktop-auth` (`7d115d16`, merge limpo);
+  - **Já integrados/superados na `main` (não mesclar para evitar regressão):** `codex/chronicle-svg` (`2bd0147e`), `codex/v5-compacta` (`6f7774bc`), `codex/controles-grade-hex` (`ae4b7882`), `codex/assim-cinco-ajustes` (`60dc01c2`) e `codex/beyonders-poderes-local` (`a52e9ca7`);
+  - **Reservado para checagem pontual na Onda 2:** `codex/etmos-npcs` (`4ed738f8`, conflita em `etmos-desk.css`).
+- **Correção de inconsistência catalogada:** alinhar `mapZones` vs `mapTerritories` no backup privado de `src/lib/firebase/campaigns.ts` via `mergeCampaignMapZones` (mantendo `sharedChronicle.ts` omitindo ambos pela política da Névoa de Guerra).
 - **Publicação:** rodar `npm run verify`, testes no emulador Firestore e `npm run build`; publicar `firestore.rules` (+69 linhas desde `origin/main`) e `firestore.indexes.json` (+8 linhas, incluindo `gmLetters` e `playerWhispers`) e enviar `main` para `origin/main`.
 - **Critério de aceite:** `main` e `origin/main` sincronizadas, zero worktrees pendentes com código não integrado, `verify` e `build` verdes.
 

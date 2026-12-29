@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- **Âncora estética:** em V5, Assimilação, Beyonders e Etmos, todas as fichas coletivas, criações em página inteira e skins de Compêndio/Wiki/Mapa/Diário devem herdar diretamente a vibe da Ficha e do Escudo do Mestre do respectivo sistema.
 - Sistema Livre (`generic`) permanece fora de escopo; `TeamGroupSheet.tsx` continua intacto para `generic`.
 - Proibições do `DESIGN.md`:
   - **Etmos:** proibido pergaminho europeu, ouro universal, retícula sobre texto ou grau automático por contagem de palavras.

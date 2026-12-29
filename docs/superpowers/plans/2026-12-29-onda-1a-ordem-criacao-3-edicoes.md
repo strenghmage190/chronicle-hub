@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- **Âncora estética:** a criação em página inteira de cada edição de Ordem (Arquivo, Vigília e Legado) deve herdar diretamente a materialidade, tipografia e controles da respectiva ficha e do escudo do mestre.
 - Sistema Livre (`generic`) fora de escopo; não alterar `GenericWizardSteps.tsx`.
 - Proibições do `DESIGN.md`: nunca usar estética de terminal CRT/Matrix em Ordem nem controles escuros residuais sobre papel manila.
 - Proibido "só mudar cor": cada edição precisa de materialidade, geometria e ornamentos próprios.

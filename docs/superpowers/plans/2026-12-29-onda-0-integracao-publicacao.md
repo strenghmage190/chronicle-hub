@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Integrar na `main` os 7 worktrees ativos em ordem controlada, alinhar a inconsistência `mapZones` vs `mapTerritories` na exportação de campanha e publicar `main`, `firestore.rules` e `firestore.indexes.json` em produção.
+**Goal:** Alinhar a inconsistência `mapZones` vs `mapTerritories` no backup privado de campanha, integrar o worktree pendente `codex/desktop-auth` (evitando reverter os 5 worktrees já superados na `main` e reservando `codex/etmos-npcs` para checagem na Onda 2) e preparar a publicação de `main`, `firestore.rules` e `firestore.indexes.json`.
 
-**Architecture:** Executar a correção de exportação com TDD primeiro, mesclar os 7 worktrees em 3 lotes (infra/shared, V5/Assimilação, Etmos/Beyonders) através de branches derivadas da `main` validando `npm run verify`, emulador Firestore e `npm run build` após cada lote, e encerrar com deploy não-interativo das regras/índices antes do `git push origin main`.
+**Architecture:** Executar a correção de exportação com TDD primeiro (`mergeCampaignMapZones` unificando `mapTerritories` + `mapZones` legadas no backup privado enquanto `sharedChronicle.ts:91` continua zerando ambos pela Névoa de Guerra), mesclar `codex/desktop-auth` (único worktree limpo ainda fora da `main`), validar com `npm run verify` e `npm run build`, e encerrar pronto para deploy não-interativo após confirmação explícita do usuário.
 
 **Tech Stack:** Git worktrees, TypeScript 5.9, Vitest 3, Firebase Firestore Rules/Indexes, Next.js 15 (`npm run verify`, `npm run build`, `npm run test:visual`).
 
@@ -28,184 +28,69 @@
 
 ---
 
-### Task 1: Alinhar exportação `mapZones` vs `mapTerritories`
+### Task 1: Alinhar exportação `mapZones` vs `mapTerritories` no backup privado
 
 **Files:**
-- Modify: `src/lib/firebase/campaigns.ts:580-630`
-- Inspect: `src/lib/firebase/map.ts:880-960`
+- Modify: `src/lib/firebase/campaigns.ts:596-628`
+- Inspect: `src/lib/export/sharedChronicle.ts:91`
 - Test: `src/lib/firebase/mapExport.test.ts`
 
 **Interfaces:**
-- Consumes: `CampaignMapZone` em `src/lib/v5/types.ts`, leitura de `mapZones` e `mapTerritories` em `src/lib/firebase/campaigns.ts`.
-- Produces: `mergeCampaignMapZones(legacyZones: CampaignMapZone[], territories: CampaignMapZone[]): CampaignMapZone[]` e `filterPublicMapZones(zones: CampaignMapZone[]): CampaignMapZone[]` exportados de `src/lib/firebase/campaigns.ts` (ou helper puro importado por `campaigns.ts`).
+- Consumes: `CampaignMapZone` em `src/lib/v5/types.ts`, `sharedChronicle` em `src/lib/export/sharedChronicle.ts`.
+- Produces: `mergeCampaignMapZones(legacyZones: CampaignMapZone[], territories: CampaignMapZone[]): CampaignMapZone[]` exportado de `src/lib/firebase/campaigns.ts`.
 
-- [ ] **Step 1: Escrever teste falhando para mescla e filtro de privacidade**
+- [ ] **Step 1: Escrever teste falhando em `src/lib/firebase/mapExport.test.ts`**
 
-```ts
-import { describe, expect, it } from "vitest";
-import { mergeCampaignMapZones, filterPublicMapZones } from "./campaigns";
-
-describe("exportação mapZones vs mapTerritories", () => {
-  it("prioriza mapTerritories em caso de ID repetido e preserva zonas legadas únicas", () => {
-    const legacy = [{ id: "z1", name: "Antiga" }, { id: "z2", name: "Só Legado" }] as any[];
-    const current = [{ id: "z1", name: "Atualizada" }] as any[];
-    expect(mergeCampaignMapZones(legacy, current).map((z) => [z.id, z.name])).toEqual([
-      ["z1", "Atualizada"],
-      ["z2", "Só Legado"],
-    ]);
-  });
-
-  it("exclui zonas privadas ou ocultas da Névoa no export compartilhado", () => {
-    const zones = [
-      { id: "z1", isVisibleToPlayers: true },
-      { id: "z2", isVisibleToPlayers: false },
-      { id: "z3" },
-    ] as any[];
-    expect(filterPublicMapZones(zones).map((z) => z.id)).toEqual(["z1"]);
-  });
-});
-```
+Testar:
+1. `mergeCampaignMapZones` prioriza `mapTerritories` em ID repetido e preserva zonas legadas exclusivas;
+2. `mergeCampaignMapZones` lida com arrays vazios sem mutar entradas;
+3. `sharedChronicle` continua retornando `mapZones: []` e `mapTerritories: []` mesmo quando há zonas/territórios na entrada.
 
 - [ ] **Step 2: Rodar o teste para confirmar falha**
 
 Run: `npx vitest run src/lib/firebase/mapExport.test.ts`
-Expected: FAIL com `mergeCampaignMapZones is not a function` / export ausente.
+Expected: FAIL com `mergeCampaignMapZones is not a function`.
 
-- [ ] **Step 3: Implementar `mergeCampaignMapZones` e `filterPublicMapZones` em `src/lib/firebase/campaigns.ts`**
+- [ ] **Step 3: Implementar `mergeCampaignMapZones` em `src/lib/firebase/campaigns.ts`**
 
-Unificar `zonesSnap` (`mapZones`) e `mapTerritoriesSnap` (`mapTerritories`) no payload de exportação privada usando `mergeCampaignMapZones` (território atual vence por `id`), e aplicar `filterPublicMapZones` na exportação compartilhada exigindo `isVisibleToPlayers === true`.
+Usar `mergeCampaignMapZones(legacyZones, territories)` ao montar `json.mapTerritories` no backup privado em `exportCampaignSnapshot`, mantendo `json.mapZones` intacto e preservando `sharedChronicle` inalterado.
 
 - [ ] **Step 4: Rodar testes e `npm run verify`**
 
 Run: `npx vitest run src/lib/firebase/mapExport.test.ts && npm run verify -- src/lib/firebase/mapExport.test.ts`
-Expected: PASS em ambos sem erros de tipo ou lint.
+Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add src/lib/firebase/campaigns.ts src/lib/firebase/mapExport.test.ts
-git commit -m "fix(export): unifica mapZones e mapTerritories respeitando visibilidade"
+git commit -m "fix(export): unifica mapZones legadas em mapTerritories no backup privado"
 ```
 
 ---
 
-### Task 2: Mesclar lote infra/shared (`chronicle-svg` e `desktop-auth`)
+### Task 2: Integrar `codex/desktop-auth` (único worktree pendente limpo)
 
 **Files:**
-- Merge branches: `codex/chronicle-svg` (`2bd0147e`), `codex/desktop-auth` (`7d115d16`)
+- Merge branch: `codex/desktop-auth` (`7d115d16` — `src/app/api/desktop/route.ts`, `src/app/desktop/page.tsx`, `src/lib/server/desktopGrant.ts`, `src/lib/server/desktopGrant.test.ts`, `src/lib/server/apiAccess.ts`)
 
 **Interfaces:**
-- Consumes: commits `2bd0147e` e `7d115d16` em uma branch `chore/onda-0-integracao` criada a partir de `main`.
-- Produces: branch integrada validada com `npm run verify` e `npm run build`.
+- Consumes: branch `feat/onda-0-integracao` após Task 1.
+- Produces: autenticação do Chronicle Desktop integrada e verificada.
 
-- [ ] **Step 1: Criar branch de integração e mesclar `codex/chronicle-svg`**
-
-```bash
-git checkout -b chore/onda-0-integracao main
-git merge --no-edit codex/chronicle-svg
-```
-
-- [ ] **Step 2: Mesclar `codex/desktop-auth` resolvendo eventuais conflitos preservando ambas as entregas**
+- [ ] **Step 1: Mesclar `codex/desktop-auth`**
 
 ```bash
 git merge --no-edit codex/desktop-auth
 ```
 
-- [ ] **Step 3: Validar `verify` e `build` do lote 1**
+- [ ] **Step 2: Rodar testes do Desktop Grant, `npm run verify` e `npm run build`**
 
-Run: `npm run verify && npm run build`
-Expected: PASS em CSS/PostCSS, Design Guard, integridade de skills, typecheck e build de produção Next.js.
-
-- [ ] **Step 4: Commit (se houve resolução de conflito)**
-
-```bash
-git status -sb
-```
-Expected: árvore limpa na branch `chore/onda-0-integracao`.
+Run: `npx vitest run src/lib/server/desktopGrant.test.ts && npm run verify -- src/lib/server/desktopGrant.test.ts src/lib/firebase/mapExport.test.ts && npm run build`
+Expected: PASS completo sem erros.
 
 ---
 
-### Task 3: Mesclar lote V5 e Assimilação (`v5-compacta`, `controles-grade-hex`, `assim-cinco-ajustes`)
+### Task 3: Publicação (mediante confirmação explícita do usuário)
 
-**Files:**
-- Merge branches: `codex/v5-compacta` (`6f7774bc`), `codex/controles-grade-hex` (`ae4b7882`), `codex/assim-cinco-ajustes` (`60dc01c2`)
-
-**Interfaces:**
-- Consumes: `chore/onda-0-integracao` após Task 2.
-- Produces: V5 e Assimilação integrados e validados no emulador e Playwright visual.
-
-- [ ] **Step 1: Mesclar as três branches em sequência**
-
-```bash
-git merge --no-edit codex/v5-compacta
-git merge --no-edit codex/controles-grade-hex
-git merge --no-edit codex/assim-cinco-ajustes
-```
-
-- [ ] **Step 2: Rodar `npm run verify`, testes do emulador Firestore e `npm run test:visual`**
-
-Run: `npm run verify && npm run test:visual`
-Expected: PASS sem regressões de layout em 1440×900 e 390×844 nem falhas de `designGuard`. (Rodar testes de emulador Firestore caso existam regras alteradas nos merges.)
-
-- [ ] **Step 3: Confirmar estado limpo da branch**
-
-Run: `git status -sb`
-Expected: sem conflitos ou arquivos soltos.
-
----
-
-### Task 4: Mesclar lote Etmos e Beyonders (`etmos-npcs`, `beyonders-poderes-local`)
-
-**Files:**
-- Merge branches: `codex/etmos-npcs` (`4ed738f8`), `codex/beyonders-poderes-local` (`a52e9ca7`)
-
-**Interfaces:**
-- Consumes: `chore/onda-0-integracao` após Task 3.
-- Produces: todos os 7 worktrees integrados com `verify` e `build` verdes.
-
-- [ ] **Step 1: Mesclar `codex/etmos-npcs` e `codex/beyonders-poderes-local`**
-
-```bash
-git merge --no-edit codex/etmos-npcs
-git merge --no-edit codex/beyonders-poderes-local
-```
-
-- [ ] **Step 2: Executar verificação completa e build isolado**
-
-Run: `npm run verify && npm run build`
-Expected: PASS completo em typecheck, designGuard, PostCSS, testes homônimos e build de produção.
-
----
-
-### Task 5: Publicar `firestore.rules`, `firestore.indexes.json` e enviar `main`
-
-**Files:**
-- Deploy: `firestore.rules`, `firestore.indexes.json`
-- Branch target: `main` → `origin/main`
-
-**Interfaces:**
-- Consumes: `chore/onda-0-integracao` aprovada na Task 4.
-- Produces: `main` e `origin/main` sincronizadas com regras e índices publicados.
-
-- [ ] **Step 1: Verificar autenticação não-interativa e testar regras no emulador**
-
-Run: `npx -y firebase-tools@latest projects:list --non-interactive`
-Expected: saída listando o projeto Firebase configurado sem prompt interativo.
-
-- [ ] **Step 2: Publicar regras e índices do Firestore**
-
-Run: `npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes --non-interactive`
-Expected: `Deploy complete!` com índices `gmLetters` e `playerWhispers` criados/atualizados.
-
-- [ ] **Step 3: Integrar na `main` e enviar ao remoto**
-
-```bash
-git checkout main
-git merge --ff-only chore/onda-0-integracao
-git push origin main
-```
-
-- [ ] **Step 4: Confirmar sincronia `main` === `origin/main`**
-
-Run: `git rev-list --left-right --count main...origin/main`
-Expected: `0	0`.
+- Publicar `firestore.rules` e `firestore.indexes.json` via `npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes --non-interactive` e enviar `main` para `origin/main` após autorização do usuário.

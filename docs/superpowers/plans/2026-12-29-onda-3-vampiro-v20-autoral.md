@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- **Âncora estética:** a Ficha (Mármore Esmeralda & Ouro Antigo) e o Escudo do Narrador V20 são as âncoras visuais que guiam criação, bandeja d10, Coterie, Compêndio, Wiki, Mapa e Diário.
 - Sistema Livre (`generic`) permanece fora de escopo.
 - Proibições do `DESIGN.md` para V20: **nunca** usar rosa ou carmesim de V5 (`#110b0d`, `#9f1239`) em abas, bordas ou acentos; usar mármore esmeralda, folha de ouro antigo, ankh e filigrana dourada, reservando o rubi apenas às gotas de sangue.
 - Respeitar `data-fx="off"`, `prefers-reduced-motion`, 320/375/1280 px, alvos >= 44 px e compatibilidade com fichas V20 antigas.
