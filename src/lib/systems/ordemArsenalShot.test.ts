@@ -34,3 +34,13 @@ it("retoma a arma e o custo já pagos para trocar o resultado e recalcular o cr�
   expect(readArsenalShot(snapshot, "legado")).toBeUndefined();
   expect(readArsenalShot(snapshot, "vigilia")).toBeUndefined();
 });
+
+it("preserva Indicar Fraquezas no ataque inspirado reaberto",()=>{
+  const weapon=arsenal.legado[0];
+  const harm=damage(weapon,0,false);
+  const shot:ArsenalShot = {id:"legado",weapon,defense:15,cost:2,skill:"Pontaria",
+    rolls:[2],dice:attackPool("legado",weapon,1,0,0),harm};
+  const result=rerollArsenalShot(shot,{dice:[20],formula:"1d20 +5",inspirationBonus:3});
+  expect(result.shot.dice).toMatchObject({bonus:5,commanderWeakness:true});
+  expect(result.outcome).toBe("Acerto crítico");
+});

@@ -5,6 +5,10 @@ import { changeOrders } from "@/lib/firebase/ordemCommands";
 import {
   ordersOf,
   validDamage,
+  standardOrder,
+  validOrderTargets,
+  exposesWeakness,
+  type StandardOrder,
   validMovementTargets,
   type BreachAttack,
   type CommandEdition,
@@ -38,6 +42,9 @@ export function OrdemCommands({
   openAttack,
 }: Props) {
   const [targets, setTargets] = useState<string[]>([]);
+  const [standardKind, setStandardKind] = useState<StandardOrder>("official");
+  const [standardTargets, setStandardTargets] = useState<string[]>([]);
+  const [standardConfirmed, setStandardConfirmed] = useState(false);
   const [range, setRange] = useState(false);
   const [target, setTarget] = useState("");
   const [defense, setDefense] = useState("");
@@ -58,6 +65,22 @@ export function OrdemCommands({
     const move = ordersOf(leader.systemData, edition).movement?.[character.id];
     return move && orders.claimedMovement?.[leader.id] !== move ? [{ leader: leader.id, id: move }] : [];
   });
+  const standards = allies.flatMap((leader) => {
+    const grant = ordersOf(leader.systemData, edition).standard?.[character.id];
+    return grant && orders.claimedStandard?.[leader.id] !== grant.id
+      ? [{ leader: leader.id, id: grant.id }]
+      : [];
+  });
+  const standardOptions = command
+    ? (["lead", "official"] as const).flatMap((kind) => {
+        const option = standardOrder(edition, kind, meters.nex);
+        return option ? [{ kind, ...option }] : [];
+      })
+    : [];
+  const chosenOrder = standardOptions.find((option) => option.kind === standardKind) ?? standardOptions[0];
+  const spentAction = meters.turnUses.some((name) =>
+    ["Estrategista", "Liderar em Combate", "Oficial Comandante"].includes(name),
+  );
   const breachAttacks = team.flatMap((leader) => {
     const grant = ordersOf(leader.systemData, edition).breach;
     return grant?.recipient === character.id &&
@@ -105,8 +128,12 @@ export function OrdemCommands({
   return (
     <fieldset disabled={busy} className="ordem-live-limits ordem-advancement">
       <legend>Ordens de combate</legend>
-      <button type="button" onClick={() => void act({ kind: "turn", movements }, "Turno iniciado.")}>
+      <button
+        type="button"
+        onClick={() => void act({ kind: "turn", movements, standards }, "Turno iniciado.")}
+      >
         Iniciar próximo turno{movements.length > 0 && " · receber ação de movimento"}
+        {standards.length > 0 && " · receber ação padrão"}
       </button>
       {readyDamage && nextSignal && (
         <details>
@@ -177,13 +204,89 @@ export function OrdemCommands({
               !range ||
               !validMovementTargets(targets, value("int"), character.id) ||
               balance < targets.length ||
-              meters.turnUses.includes("Estrategista")
+              spentAction
             }
             onClick={() =>
               void act({ kind: "strategy", targets }, "Ordem enviada para o próximo turno dos aliados.")
             }
           >
             Direcionar aliados
+          </button>
+        </details>
+      )}
+      {command && exposesWeakness(edition, meters.nex) && (
+        <p>Indicar Fraquezas · aliados sob suas ordens recebem +2 no ataque e +1 pela margem de ameaça.</p>
+      )}
+      {chosenOrder && (
+        <details>
+          <summary>
+            {standardOptions.length > 1 ? "Liderar em Combate e Oficial Comandante" : chosenOrder.name}
+          </summary>
+          {standardOptions.length > 1 && (
+            <label>
+              Ordem de ação padrão
+              <select
+                value={chosenOrder.kind}
+                onChange={(event) => {
+                  setStandardKind(event.target.value === "lead" ? "lead" : "official");
+                  setStandardConfirmed(false);
+                }}
+              >
+                {standardOptions.map((option) => (
+                  <option key={option.kind} value={option.kind}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <p>
+            {chosenOrder.cost} {unit} · ação {chosenOrder.full ? "completa" : "padrão"} · alcance{" "}
+            {chosenOrder.reach}.{chosenOrder.terrain && " Os aliados também ignoram terreno difícil."}
+          </p>
+          {allies.map((ally) => (
+            <label key={ally.id}>
+              <input
+                type="checkbox"
+                checked={standardTargets.includes(ally.id)}
+                onChange={(event) => {
+                  setStandardTargets(
+                    event.target.checked
+                      ? [...standardTargets, ally.id]
+                      : standardTargets.filter((id) => id !== ally.id),
+                  );
+                  setStandardConfirmed(false);
+                }}
+              />
+              {ally.name}
+            </label>
+          ))}
+          <label>
+            <input
+              type="checkbox"
+              checked={standardConfirmed}
+              onChange={(event) => setStandardConfirmed(event.target.checked)}
+            />
+            Confirmo a ação {chosenOrder.full ? "completa" : "padrão"} e todos os aliados{" "}
+            {edition === "arquivo" ? "visíveis " : ""}em alcance {chosenOrder.reach}
+          </label>
+          <button
+            type="button"
+            disabled={
+              !standardConfirmed ||
+              spentAction ||
+              balance < chosenOrder.cost ||
+              !validOrderTargets(standardTargets, character.id) ||
+              standardTargets.some((id) => !allies.some((ally) => ally.id === id))
+            }
+            onClick={() =>
+              void act(
+                { kind: "standard", ability: chosenOrder.kind, targets: standardTargets },
+                "Ação padrão enviada para o próximo turno.",
+              ).then(() => setStandardConfirmed(false))
+            }
+          >
+            Usar {chosenOrder.name} · {chosenOrder.cost} {unit}
           </button>
         </details>
       )}

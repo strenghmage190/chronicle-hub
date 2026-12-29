@@ -66,7 +66,7 @@ export function DiceTrade({ count, trade, change }: { count: number; trade: numb
   </div>;
 }
 
-export type OrdemRollRecord = { inspirationPool?: InspirationPool & { id:string; expires:number }; skill?: boolean; label: string; formula: string; diceSides?: number[]; dice: number[]; total: number; outcome: string; difficulty: number };
+export type OrdemRollRecord = { inspirationBonus?: number; inspirationPool?: InspirationPool & { id:string; expires:number }; skill?: boolean; label: string; formula: string; diceSides?: number[]; dice: number[]; total: number; outcome: string; difficulty: number };
 
 export type SkillEffort = { balance:number; unit:string; spend: () => void };
 

@@ -643,7 +643,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 (roll, onResult) => <OrdemInspiration arsenal campaignId={campaign.id} character={character}
                   uid={user.uid} edition={edition} roll={roll} onResult={onResult} /> : undefined}
               inspirationPending={!vigilia && !!inspirationState(character.systemData,edition).request?.pool.attack}
-              order={breachAttack && {target:breachAttack.grant.signal.target, defense:breachAttack.grant.signal.defense}}
+              order={breachAttack && {target:breachAttack.grant.signal.target, defense:breachAttack.grant.signal.defense, weakness:breachAttack.grant.weakness}}
               traits={traits} effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE",
                 recover: edition === "legado" && canEdit ? amount => update({ [effortTrack]: meters[effortTrack] + amount }) : undefined }}
               persist={arsenalCommit(campaign.id, member, { id: character.id, edition, ammo, breach:breachAttack, cursed: meters.cursed,

@@ -86,8 +86,9 @@ export function attackPool(edition: Edition, weapon: Weapon, attr: number, skill
     return { ...pair, fear, faces: sides ? [...pair.faces, sides] : pair.faces,
       bonus: weapon.accuracy, formula: pair.formula + (weapon.accuracy ? " +1" : "") + suffix };
   }
+  const commanderWeakness = edition === "legado" && active.some(power => power.name === "Indicar Fraquezas");
   return { ...pool(edition, skillDice(active, attr), skill + checkBonus(active, skillName, weapon) +
-    (edition === "legado" ? 20 - weapon.threat : 0), trade), fear: undefined };
+    (edition === "legado" ? 20 - weapon.threat : 0), trade), fear: undefined, ...(commanderWeakness && {commanderWeakness:true}) };
 }
 
 export function hit(dice: ReturnType<typeof attackPool>, weapon: Weapon, rolls: number[], defense: number) {

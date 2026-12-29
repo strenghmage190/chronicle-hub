@@ -294,7 +294,7 @@ const labels: Record<string, string> = {
   agiSkills: "perícias de Agilidade", preSkills: "perícias de Presença", forSkills: "perícias de Força", vigSkills: "perícias de Vigor",
   intSkills: "perícias de Intelecto", disguise: "Enganação para disfarce", charm: "Diplomacia com o alvo",
   calm: "Religião ao acalmar", identify: "Ocultismo para identificar", hack: "Tecnologia para invadir",
-  extraMove: "ação de movimento adicional", extraStandard: "ação padrão adicional", ignoreTerrain: "ignora terreno difícil e escalada",
+  immuneTerrain: "imune a terreno difícil", extraMove: "ação de movimento adicional", extraStandard: "ação padrão adicional", ignoreTerrain: "ignora terreno difícil e escalada",
   mystery: "Enganação e Intimidação contra leigos",  capacity: "espaços de carga", fastHealing: "cura por turno", speed: "m de deslocamento", maxPV: "PV máximos", maxPE: "PE máximos", regen: "cura por turno", ritualDt: "DT dos rituais",
   gunDamage: "dano com arma de fogo", meleeThreat: "margem de ameaça corpo a corpo",
   resistRitual: "resistência paranormal", defense: "Defesa", armor: "proteção", rd: "RD", physical: "RD física", paranormal: "RD paranormal",

@@ -31,9 +31,13 @@ export function readArsenalShot(data: Record<string, unknown> | undefined, editi
 
 export function rerollArsenalShot(
   shot: ArsenalShot,
-  result: Pick<OrdemRollRecord, "diceSides" | "formula" | "dice">,
+  result: Pick<OrdemRollRecord, "diceSides" | "formula" | "dice" | "inspirationBonus">,
 ) {
-  const dice = { ...shot.dice, faces: result.diceSides ?? shot.dice.faces, formula: result.formula };
+  const extra = result.inspirationBonus ?? 0;
+  const dice = {
+    ...shot.dice, faces: result.diceSides ?? shot.dice.faces, formula: result.formula,
+    bonus:shot.dice.bonus+extra, ...(extra && { commanderWeakness:true }),
+  };
   const check = hit(dice, shot.weapon, result.dice, shot.defense);
   return {
     outcome: check.critical ? "Acerto crítico" : check.success ? "Acerto" : check.outcome,

@@ -1,3 +1,4 @@
+import { exposesWeakness, weaknessBonuses } from "@/lib/systems/ordemCommands";
 import { arsenalShotPath, readArsenalShot, rerollArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { readOrdemDossier, ordemEdition } from "@/components/character/ordemDossierData";
@@ -137,16 +138,22 @@ export async function changeInspiration(context: Context, action: Action) {
     if (request.pool.attack && (shot?.id!==request.id || shot.wounds || shot.rerolled)) {
       throw Error("O ataque salvo já foi resolvido.");
     }
+    const weakness = request.pool.attack && !!shot && !("commanderWeakness" in shot.dice && shot.dice.commanderWeakness) &&
+      exposesWeakness(edition,readOrdemDossier(leader,edition).meters.nex);
+    const rerollRequest = weakness ? {
+      ...request,pool:{...request.pool,bonus:request.pool.bonus+weaknessBonuses().attack},
+    } : request;
     let i = 0;
     const result = inspiredRoll(
       edition,
-      request,
+      rerollRequest,
       grant.extra,
       (faces) => 1 + Math.floor(numbers[i++] * faces),
     );
     const patch: Record<string,unknown> = { [field("request")]: null };
+    const inspirationBonus = weakness ? weaknessBonuses().attack : 0;
     if (request.pool.attack && shot) {
-      const next = rerollArsenalShot(shot,result);
+      const next = rerollArsenalShot(shot,{...result,inspirationBonus});
       result.outcome = next.outcome;
       patch["systemData."+arsenalShotPath(edition)] = next.shot;
     }
@@ -161,7 +168,7 @@ export async function changeInspiration(context: Context, action: Action) {
         rollType: request.pool.attack ? "ordem_attack" : "ordem_check",
         label: result.label,
         summary: [
-          "Inspirar Confiança",
+          weakness ? "Inspirar Confiança · Indicar Fraquezas" : "Inspirar Confiança",
           result.formula + " = " + result.total,
           "DT " + result.difficulty,
           result.outcome,
@@ -178,6 +185,6 @@ export async function changeInspiration(context: Context, action: Action) {
         },
       }),
     );
-    return result;
+    return {...result,inspirationBonus};
   });
 }

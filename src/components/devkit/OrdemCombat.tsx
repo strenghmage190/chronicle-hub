@@ -1,3 +1,4 @@
+import { weaknessBonuses } from "@/lib/systems/ordemCommands";
 import { rerollArsenalShot, type ArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import {useGamma,GammaTest} from "../character/GammaPanel";
 import type { ArsenalCommit } from "@/lib/firebase/ordemArsenal";
@@ -19,7 +20,7 @@ import type { AttackTraits, Fear, FearMode } from "./ordemCombat";
 import "./ordem-combat.css";
 
 type ArsenalInspiration = (test: OrdemRollRecord, receive: (result: OrdemRollRecord) => void) => ReactNode;
-type Sample = { savedShot?: ArsenalShot; inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
+type Sample = { savedShot?: ArsenalShot; inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number; weakness?:boolean }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const curseCost = grimoire.legado.find(a => a.curse)!.forms[0].cost;
 const fearCosts = {
   normal: 0,
@@ -216,7 +217,11 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
     bonuses: { attack: selected.attack, damage: selected.damage } });
   if (pancada) applied.push({ name: "Pancada Forte", duration: "Ataque", note: "", affinity: "",
     bonuses: { skillDice: 1 } });
-  const automatic = beta ? [] : activePowers.filter(power =>
+  if (edition === "legado" && order?.weakness && !applied.some(power=>power.name==="Indicar Fraquezas")) {
+    applied.push({name:"Indicar Fraquezas", duration:"Ataque", affinity:"",
+      note:"+2 no ataque e +1 pela margem de ameaça.", bonuses:weaknessBonuses()});
+  }
+  const automatic = beta ? [] : applied.filter(power=>activePowers.includes(power) || power.name==="Indicar Fraquezas").filter(power =>
     checkBonus([power], skill, weapon) || bonusDamage([power], weapon).terms.length ||
     bonus([power], ["threat", "multiplier", "skillDice", ...(weapon.skill === "Luta" ? ["meleeThreat"] : [])], weapon.key ?? weapon.name)
   ).map(power => power.name);

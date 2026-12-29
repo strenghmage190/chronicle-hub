@@ -12,6 +12,12 @@ import {
   ordersOf,
   ordersPath,
   validDamage,
+  standardOrder,
+  exposesWeakness,
+  weaknessBonuses,
+  validOrderTargets,
+  type StandardOrder,
+  type CommandGrant,
   validMovementTargets,
   type BreachAttack,
   type CommandEdition,
@@ -40,9 +46,14 @@ async function agent(tx: Transaction, agents: CollectionReference, id: string, e
 
 type Action =
   | { kind: "strategy"; targets: string[] }
+  | { kind: "standard"; ability: StandardOrder; targets: string[] }
   | { kind: "damage"; signal: DamageSignal }
   | { kind: "breach"; source: string; signalId: string; recipient: string }
-  | { kind: "turn"; movements: { leader: string; id: string }[] };
+  | {
+      kind: "turn";
+      movements: { leader: string; id: string }[];
+      standards?: { leader: string; id: string }[];
+    };
 
 export async function changeOrders(
   campaignId: string,
@@ -84,17 +95,37 @@ export async function changeOrders(
       update({ [fieldFor(edition, "damage")]: action.signal });
       return;
     }
+    const spentAction = meters.turnUses.some((name) =>
+      ["Estrategista", "Liderar em Combate", "Oficial Comandante"].includes(name),
+    );
+    const weakness = exposesWeakness(edition, meters.nex);
+    if (action.kind === "standard") {
+      const option = command && standardOrder(edition, action.ability, meters.nex);
+      if (!option || spentAction || !validOrderTargets(action.targets, id))
+        throw Error("Confira o NEX, os aliados e a ação.");
+      await Promise.all(action.targets.map((target) => agent(tx, agents, target, edition)));
+      const grant: CommandGrant = { id: event, kind: action.ability, weakness };
+      update({
+        ...pay(option.cost),
+        [prefix + "turnUses"]: [...meters.turnUses, option.name],
+        [fieldFor(edition, "standard")]: {
+          ...orders.standard,
+          ...Object.fromEntries(action.targets.map((target) => [target, grant])),
+        },
+      });
+      return;
+    }
     if (action.kind === "strategy") {
-      if (
-        !command?.strategist ||
-        meters.turnUses.includes("Estrategista") ||
-        !validMovementTargets(action.targets, value("int"), id)
-      )
+      if (!command?.strategist || spentAction || !validMovementTargets(action.targets, value("int"), id))
         throw Error("Confira o Intelecto e a ação padrão.");
       await Promise.all(action.targets.map((target) => agent(tx, agents, target, edition)));
       update({
         ...pay(action.targets.length),
         [prefix + "turnUses"]: [...meters.turnUses, "Estrategista"],
+        [fieldFor(edition, "movementWeakness")]: {
+          ...orders.movementWeakness,
+          ...Object.fromEntries(action.targets.map((target) => [target, weakness])),
+        },
         [fieldFor(edition, "movement")]: {
           ...orders.movement,
           ...Object.fromEntries(action.targets.map((target) => [target, event])),
@@ -126,18 +157,36 @@ export async function changeOrders(
         ...pay(2),
         [prefix + "reaction"]: "Brecha na Guarda",
         [prefix + "turnUses"]: [...meters.turnUses, "Brecha na Guarda"],
-        [fieldFor(edition, "breach")]: { id: event, recipient: action.recipient, signal },
+        [fieldFor(edition, "breach")]: {
+          id: event,
+          recipient: action.recipient,
+          signal,
+          weakness: weakness && action.recipient !== id,
+        },
       });
       return;
     }
     const claimed = { ...orders.claimedMovement };
-    let move = false;
+    let move = false,
+      markWeakness = false;
+    const claimedStandard = { ...orders.claimedStandard };
+    let standard: CommandGrant | undefined;
     for (const item of action.movements) {
       const leader = await agent(tx, agents, item.leader, edition);
-      const movement = ordersOf(leader.systemData, edition).movement?.[id];
+      const leaderOrders = ordersOf(leader.systemData, edition);
+      const movement = leaderOrders.movement?.[id];
       if (movement !== item.id || claimed[item.leader] === item.id) continue;
       claimed[item.leader] = item.id;
       move = true;
+      markWeakness ||= leaderOrders.movementWeakness?.[id] === true;
+    }
+    for (const item of action.standards ?? []) {
+      const leader = await agent(tx, agents, item.leader, edition);
+      const grant = ordersOf(leader.systemData, edition).standard?.[id];
+      if (!grant || grant.id !== item.id || claimedStandard[item.leader] === item.id) continue;
+      claimedStandard[item.leader] = item.id;
+      markWeakness ||= grant.weakness && edition === "legado";
+      if (!standard || grant.kind === "official") standard = grant;
     }
     const turn = advancePowerTurn(meters);
     const effects = turn.activePowers.filter((power) => !power.passive);
@@ -148,6 +197,25 @@ export async function changeOrders(
         affinity: "",
         note: "Uma ação de movimento adicional neste turno.",
         bonuses: { extraMove: 1 },
+      });
+    if (standard)
+      effects.push({
+        name: standard.kind === "official" ? "Oficial Comandante" : "Liderar em Combate",
+        duration: "Turno",
+        affinity: "",
+        note: "Uma ação padrão adicional neste turno.",
+        bonuses: {
+          extraStandard: 1,
+          ...(standard.kind === "official" && edition === "legado" && { immuneTerrain: 1 }),
+        },
+      });
+    if (markWeakness && edition === "legado")
+      effects.push({
+        name: "Indicar Fraquezas",
+        duration: "Turno",
+        affinity: "",
+        note: "+2 no ataque e +1 na margem de ameaça.",
+        bonuses: weaknessBonuses(),
       });
     const regeneration = meters.activePowers.find((power) => power.bonuses?.regen)?.bonuses?.regen ?? 0;
     const fastHealing =
@@ -161,6 +229,7 @@ export async function changeOrders(
         ),
       }),
       [fieldFor(edition, "claimedMovement")]: claimed,
+      [fieldFor(edition, "claimedStandard")]: claimedStandard,
       [prefix + "reaction"]: "",
       [prefix + "blocked"]: false,
       [prefix + "turnUses"]: turn.turnUses,
