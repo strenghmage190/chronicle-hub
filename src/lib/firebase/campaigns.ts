@@ -525,6 +525,29 @@ export async function removeCampaignMember(
   await rotateCampaignInvite(campaignId, memberUid);
 }
 
+/** Merge modern mapTerritories with legacy mapZones, preferring territories on duplicate IDs. */
+export function mergeCampaignMapZones(
+  legacyZones: CampaignMapZone[],
+  territories: CampaignMapZone[]
+): CampaignMapZone[] {
+  const seenIds = new Set<string>();
+  const merged: CampaignMapZone[] = [];
+
+  for (const territory of territories) {
+    if (seenIds.has(territory.id)) continue;
+    seenIds.add(territory.id);
+    merged.push(territory);
+  }
+
+  for (const zone of legacyZones) {
+    if (seenIds.has(zone.id)) continue;
+    seenIds.add(zone.id);
+    merged.push(zone);
+  }
+
+  return merged;
+}
+
 export async function exportCampaignSnapshot(
   campaign: Pick<Campaign, "id">, includeOwnerArchive = false
 ): Promise<{ json: CampaignExportPayload | SharedChronicle; markdown: string }> {
@@ -602,6 +625,15 @@ export async function exportCampaignSnapshot(
     getDocsFromServer(collection(db, "campaigns", cId, "homebrewItems")),
   ]);
 
+  const legacyMapZones: CampaignMapZone[] = zonesSnap.docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as Omit<CampaignMapZone, "id">),
+  }));
+  const rawMapTerritories: CampaignMapZone[] = mapTerritoriesSnap.docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as Omit<CampaignMapZone, "id">),
+  }));
+
   const publicCampaign: Omit<Campaign, "inviteCode"> & { inviteCode?: string } = {...current};
   delete publicCampaign.inviteCode;
   const json: CampaignExportPayload = {
@@ -615,16 +647,13 @@ export async function exportCampaignSnapshot(
     timelineEvents: evSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<TimelineEvent, "id">) })),
     documents: docsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DiscoveredDocument, "id">) })),
     mapPins: pinsSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignMapPin, "id">) })),
-    mapZones: zonesSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignMapZone, "id">) })),
+    mapZones: legacyMapZones,
     familyTrees: treesSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyTreeRecord, "id">) })),
     mapConfigs: mapConfigsSnap.docs.map((d) => ({
       id: d.id,
       ...(d.data() as CampaignMapConfig),
     })),
-    mapTerritories: mapTerritoriesSnap.docs.map((d) => ({
-      id: d.id,
-      ...(d.data() as Omit<CampaignMapZone, "id">),
-    })),
+    mapTerritories: mergeCampaignMapZones(legacyMapZones, rawMapTerritories),
     mapRoutes: mapRoutesSnap.docs.map((d) => ({
       id: d.id,
       ...(d.data() as Omit<CampaignMapRoute, "id">),
