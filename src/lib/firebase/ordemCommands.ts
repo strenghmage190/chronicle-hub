@@ -1,6 +1,10 @@
+import { spendEffortFields } from "./ordemEffort";
 import {
   collection,
   doc,
+  getDocsFromServer,
+  query,
+  where,
   runTransaction,
   serverTimestamp,
   type Transaction,
@@ -24,7 +28,7 @@ import {
   type DamageSignal,
 } from "@/lib/systems/ordemCommands";
 import { commander } from "@/lib/systems/ordemInspiration";
-import type { CharacterData } from "../v5/types";
+import type { CampaignInitiativeState, CharacterData } from "../v5/types";
 import { safeUuid } from "../utils";
 import { requireFirebaseDb } from "./config";
 
@@ -49,11 +53,7 @@ type Action =
   | { kind: "standard"; ability: StandardOrder; targets: string[] }
   | { kind: "damage"; signal: DamageSignal }
   | { kind: "breach"; source: string; signalId: string; recipient: string }
-  | {
-      kind: "turn";
-      movements: { leader: string; id: string }[];
-      standards?: { leader: string; id: string }[];
-    };
+  | { kind: "turn" };
 
 export async function changeOrders(
   campaignId: string,
@@ -65,24 +65,18 @@ export async function changeOrders(
   const db = requireFirebaseDb();
   const agents = collection(db, "campaigns", campaignId, "characters");
   const event = safeUuid();
+  const leaders = action.kind === "turn" ? await turnLeaders(campaignId, id) : [];
   return runTransaction(db, async (tx) => {
-    const own = await agent(tx, agents, id, edition);
-    if (own.userId !== uid) throw Error("Use a sua própria ficha.");
-    const { meters, value } = readOrdemDossier(own, edition);
-    const command = commander(edition, meters.identity.role, meters.identity.trail, meters.nex);
+    const own = action.kind === "turn" ? (await tx.get(doc(agents, id))).data() as CharacterData | undefined : await agent(tx, agents, id, edition);
+    if (own?.userId !== uid || own.system !== "ordem_paranormal" || ordemEdition(own.systemData?.ordemEdition) !== edition) throw Error("Use a sua própria ficha.");
+    const { meters, commandNex, value } = readOrdemDossier(own, edition);
+    const command = commander(edition, meters.identity.role, "Comandante de Campo", commandNex);
     const orders = ordersOf(own.systemData, edition);
     const prefix = prefixFor(edition);
-    const resource = meters.determination ? "pd" : "pe";
     const now = Date.now();
     const update = (patch: Record<string, unknown>) =>
       tx.update(doc(agents, id), { ...patch, updatedAt: serverTimestamp() });
-    function pay(cost: number) {
-      if (meters[resource] < cost) throw Error("Saldo insuficiente.");
-      return {
-        [edition === "arquivo" ? "systemData." + resource + "Current" : prefix + resource]:
-          meters[resource] - cost,
-      };
-    }
+    const pay = (cost: number, minimum = cost) => spendEffortFields(own, edition, cost, minimum);
 
     if (action.kind === "damage") {
       if (
@@ -98,9 +92,9 @@ export async function changeOrders(
     const spentAction = meters.turnUses.some((name) =>
       ["Estrategista", "Liderar em Combate", "Oficial Comandante"].includes(name),
     );
-    const weakness = exposesWeakness(edition, meters.nex);
+    const weakness = exposesWeakness(edition, commandNex);
     if (action.kind === "standard") {
-      const option = command && standardOrder(edition, action.ability, meters.nex);
+      const option = command && standardOrder(edition, action.ability, commandNex);
       if (!option || spentAction || !validOrderTargets(action.targets, id))
         throw Error("Confira o NEX, os aliados e a ação.");
       await Promise.all(action.targets.map((target) => agent(tx, agents, target, edition)));
@@ -120,7 +114,7 @@ export async function changeOrders(
         throw Error("Confira o Intelecto e a ação padrão.");
       await Promise.all(action.targets.map((target) => agent(tx, agents, target, edition)));
       update({
-        ...pay(action.targets.length),
+        ...pay(action.targets.length, 1),
         [prefix + "turnUses"]: [...meters.turnUses, "Estrategista"],
         [fieldFor(edition, "movementWeakness")]: {
           ...orders.movementWeakness,
@@ -166,75 +160,123 @@ export async function changeOrders(
       });
       return;
     }
-    const claimed = { ...orders.claimedMovement };
-    let move = false,
-      markWeakness = false;
-    const claimedStandard = { ...orders.claimedStandard };
-    let standard: CommandGrant | undefined;
-    for (const item of action.movements) {
-      const leader = await agent(tx, agents, item.leader, edition);
-      const leaderOrders = ordersOf(leader.systemData, edition);
-      const movement = leaderOrders.movement?.[id];
-      if (movement !== item.id || claimed[item.leader] === item.id) continue;
-      claimed[item.leader] = item.id;
+    const live = (await tx.get(doc(db, "campaigns", campaignId, "liveState", "initiative"))).data() as CampaignInitiativeState | undefined;
+    if (live?.active && live.entries.some(entry => entry.kind === "pc" && entry.characterId === id)) {
+      throw Error("O Escudo inicia o turno desta ficha pela iniciativa.");
+    }
+    await writeTurn(tx, agents, id, own, edition, leaders);
+  });
+}
+
+export async function turnLeaders(campaignId: string, id?: string) {
+  if (!id) return [];
+  const agents = collection(requireFirebaseDb(), "campaigns", campaignId, "characters");
+  const roster = await getDocsFromServer(query(agents, where("isPrivate", "==", false), where("system", "==", "ordem_paranormal")));
+  return roster.docs.flatMap(snap => {
+    const data = snap.data() as CharacterData;
+    const edition = ordemEdition(data.systemData?.ordemEdition);
+    if (snap.id === id || edition === "vigilia" || data.system !== "ordem_paranormal") return [];
+    const orders = ordersOf(data.systemData, edition);
+    return orders.movement?.[id] || orders.standard?.[id] ? [snap.id] : [];
+  });
+}
+
+export function turnCharacter(state?: Pick<CampaignInitiativeState, "active" | "entries" | "turnIndex">) {
+  const entry = state?.active ? state.entries[state.turnIndex] : undefined;
+  return entry?.kind === "pc" ? entry.characterId : undefined;
+}
+
+export async function advanceInitiativeCharacter(
+  tx: Transaction, campaignId: string,
+  before: CampaignInitiativeState | undefined, after: Omit<CampaignInitiativeState, "updatedAt">,
+  leaders: string[],
+) {
+  const id = turnCharacter(after);
+  if (!id || (turnCharacter(before) === id && before?.round === after.round)) return;
+  const agents = collection(requireFirebaseDb(), "campaigns", campaignId, "characters");
+  const own = (await tx.get(doc(agents, id))).data() as CharacterData | undefined;
+  if (!own || own.system !== "ordem_paranormal") return;
+  const edition = ordemEdition(own.systemData?.ordemEdition);
+  if (edition !== "vigilia") await writeTurn(tx, agents, id, own, edition, leaders);
+}
+
+async function writeTurn(tx: Transaction, agents: CollectionReference, id: string,
+  own: CharacterData, edition: CommandEdition, leaders: string[]) {
+  const { meters } = readOrdemDossier(own, edition);
+  const orders = ordersOf(own.systemData, edition);
+  const prefix = prefixFor(edition);
+  const claimed = { ...orders.claimedMovement };
+  let move = false,
+    markWeakness = false;
+  const claimedStandard = { ...orders.claimedStandard };
+  let standard: CommandGrant | undefined;
+  const senders = await Promise.all(leaders.map(async leader => ({
+    leader, data: (await tx.get(doc(agents, leader))).data() as CharacterData | undefined,
+  })));
+  for (const {leader, data} of senders) {
+    if (!data || data.isPrivate || data.system !== "ordem_paranormal" ||
+        ordemEdition(data.systemData?.ordemEdition) !== edition) continue;
+    const leaderOrders = ordersOf(data.systemData, edition);
+    const movement = leaderOrders.movement?.[id];
+    if (movement && claimed[leader] !== movement) {
+      claimed[leader] = movement;
       move = true;
       markWeakness ||= leaderOrders.movementWeakness?.[id] === true;
     }
-    for (const item of action.standards ?? []) {
-      const leader = await agent(tx, agents, item.leader, edition);
-      const grant = ordersOf(leader.systemData, edition).standard?.[id];
-      if (!grant || grant.id !== item.id || claimedStandard[item.leader] === item.id) continue;
-      claimedStandard[item.leader] = item.id;
-      markWeakness ||= grant.weakness && edition === "legado";
-      if (!standard || grant.kind === "official") standard = grant;
-    }
-    const turn = advancePowerTurn(meters);
-    const effects = turn.activePowers.filter((power) => !power.passive);
-    if (move)
-      effects.push({
-        name: "Estrategista",
-        duration: "Turno",
-        affinity: "",
-        note: "Uma ação de movimento adicional neste turno.",
-        bonuses: { extraMove: 1 },
-      });
-    if (standard)
-      effects.push({
-        name: standard.kind === "official" ? "Oficial Comandante" : "Liderar em Combate",
-        duration: "Turno",
-        affinity: "",
-        note: "Uma ação padrão adicional neste turno.",
-        bonuses: {
-          extraStandard: 1,
-          ...(standard.kind === "official" && edition === "legado" && { immuneTerrain: 1 }),
-        },
-      });
-    if (markWeakness && edition === "legado")
-      effects.push({
-        name: "Indicar Fraquezas",
-        duration: "Turno",
-        affinity: "",
-        note: "+2 no ataque e +1 na margem de ameaça.",
-        bonuses: weaknessBonuses(),
-      });
-    const regeneration = meters.activePowers.find((power) => power.bonuses?.regen)?.bonuses?.regen ?? 0;
-    const fastHealing =
-      meters.activePowers.find((power) => power.bonuses?.fastHealing)?.bonuses?.fastHealing ?? 0;
-    const gain = fastHealing + Math.min(regeneration, Math.max(0, Math.floor(meters.pvMax / 2) - meters.pv));
-    update({
-      ...(gain > 0 && {
-        [edition === "arquivo" ? "systemData.pvCurrent" : prefix + "pv"]: Math.min(
-          meters.pvMax,
-          meters.pv + gain,
-        ),
-      }),
-      [fieldFor(edition, "claimedMovement")]: claimed,
-      [fieldFor(edition, "claimedStandard")]: claimedStandard,
-      [prefix + "reaction"]: "",
-      [prefix + "blocked"]: false,
-      [prefix + "turnUses"]: turn.turnUses,
-      [prefix + "activePowers"]: effects,
+    const grant = leaderOrders.standard?.[id];
+    if (!grant || claimedStandard[leader] === grant.id) continue;
+    claimedStandard[leader] = grant.id;
+    markWeakness ||= grant.weakness && edition === "legado";
+    if (!standard || grant.kind === "official") standard = grant;
+  }
+  const turn = advancePowerTurn(meters);
+  const effects = turn.activePowers.filter((power) => !power.passive);
+  if (move)
+    effects.push({
+      name: "Estrategista",
+      duration: "Turno",
+      affinity: "",
+      note: "Uma ação de movimento adicional neste turno.",
+      bonuses: { extraMove: 1 },
     });
+  if (standard)
+    effects.push({
+      name: standard.kind === "official" ? "Oficial Comandante" : "Liderar em Combate",
+      duration: "Turno",
+      affinity: "",
+      note: "Uma ação padrão adicional neste turno.",
+      bonuses: {
+        extraStandard: 1,
+        ...(standard.kind === "official" && edition === "legado" && { immuneTerrain: 1 }),
+      },
+    });
+  if (markWeakness && edition === "legado")
+    effects.push({
+      name: "Indicar Fraquezas",
+      duration: "Turno",
+      affinity: "",
+      note: "+2 no ataque e +1 na margem de ameaça.",
+      bonuses: weaknessBonuses(),
+    });
+  const regeneration = meters.activePowers.find((power) => power.bonuses?.regen)?.bonuses?.regen ?? 0;
+  const fastHealing =
+    meters.activePowers.find((power) => power.bonuses?.fastHealing)?.bonuses?.fastHealing ?? 0;
+  const gain = fastHealing + Math.min(regeneration, Math.max(0, Math.floor(meters.pvMax / 2) - meters.pv));
+  tx.update(doc(agents, id), {
+    updatedAt: serverTimestamp(),
+    [prefix + "effortSpent"]: 0,
+    ...(gain > 0 && {
+      [edition === "arquivo" ? "systemData.pvCurrent" : prefix + "pv"]: Math.min(
+        meters.pvMax,
+        meters.pv + gain,
+      ),
+    }),
+    [fieldFor(edition, "claimedMovement")]: claimed,
+    [fieldFor(edition, "claimedStandard")]: claimedStandard,
+    [prefix + "reaction"]: "",
+    [prefix + "blocked"]: false,
+    [prefix + "turnUses"]: turn.turnUses,
+    [prefix + "activePowers"]: effects,
   });
 }
 

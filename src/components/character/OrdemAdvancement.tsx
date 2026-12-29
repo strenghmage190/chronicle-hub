@@ -1,7 +1,8 @@
+import { experienceLevel, peritoPath, peritoSkills } from "@/lib/systems/ordemEffort";
 import { survivorTalents, survivorChoicesPath } from "@/lib/systems/ordemSurvivor";
 import type { Edition } from "@/lib/systems/ordemEdition";
 import { skillCatalog } from "../devkit/ordemSkillCatalog";
-import { progressionFor, spendChoice } from "./ordemProgression";
+import { advanceFields, experienceFields, progressionFor, spendChoice } from "./ordemProgression";
 
 export function OrdemAdvancement({
   data,
@@ -14,13 +15,31 @@ export function OrdemAdvancement({
   save: (fields: Record<string, unknown>) => void;
   disabled: boolean;
 }) {
-  const { choices, values, marks, survivor } = progressionFor(data, edition);
+  const { choices, values, marks, survivor, level } = progressionFor(data, edition);
+  const experience = experienceLevel(data);
   const talents = survivorTalents(data, edition);
+  const perito = peritoSkills(data, values);
   const { attrs, list } = skillCatalog(edition);
   const remaining = choices.reduce((sum, c) => sum + c.count - c.used.length, 0);
   return (
     <details className="ordem-live-limits ordem-advancement">
       <summary>Progressão{remaining ? " · " + remaining + " a distribuir" : " · marcos"}</summary>
+      {edition === "arquivo" && !survivor && (data.optionalRules as { nexAndXp?: boolean } | undefined)?.nexAndXp !== false &&
+        (experience === undefined ? <button type="button" disabled={disabled} onClick={() =>
+          save(experienceFields(data, level === 99 ? 20 : Math.max(1, Math.floor(level / 5))))}>Separar nível de experiência do NEX</button> :
+          <><label>Nível de experiência
+            <select aria-label="Nível de experiência" disabled={disabled} value={experience} onChange={event => save(experienceFields(data, Number(event.target.value)))}>
+              {Array.from({length: 20}, (_, index) => <option key={index + 1}>{index + 1}</option>)}
+            </select>
+          </label>
+          <label>NEX real (%)
+            <input aria-label="NEX real" type="number" min="0" max="99" step="1"
+              key={String(data.nex)} defaultValue={Number(data.nex ?? 0)} disabled={disabled}
+              onBlur={event => {
+                const input = event.currentTarget;
+                if (input.value !== "" && input.validity.valid) save(advanceFields(data, edition, Number(input.value)));
+              }} />
+          </label></>)}
       {choices.map((c) => {
         const attr = c.kind === "attribute";
         const options = attr ? attrs.map((a) => [a.key, a.label]) : list.map((s) => [s.name, s.name]);
@@ -57,6 +76,19 @@ export function OrdemAdvancement({
           </label>
         );
       })}
+      {edition === "arquivo" && data.classe === "Especialista" && [0, 1].map(index => (
+        <label key={index}>Perito · perícia {index + 1}
+          <select disabled={disabled} value={perito[index] ?? ""} onChange={event => {
+            const skills = [...perito];
+            skills[index] = event.target.value;
+            save({ [peritoPath]: skills.filter(Boolean) });
+          }}>
+            <option value="">Escolher perícia treinada</option>
+            {list.filter(({name}) => name !== "Luta" && name !== "Pontaria" && name !== perito[1 - index] && (values[name] ?? 0) >= 5)
+              .map(({name}) => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+      ))}
       {talents.canUnderstand && [0, 1].map(index => (
         <label key={index}>Entendido · perícia {index + 1}
           <select disabled={disabled} value={talents.understood[index] ?? ""} onChange={event => {

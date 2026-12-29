@@ -6,6 +6,7 @@ export type InspirationPool = {
   bonus: number;
   low: boolean;
   extraD4: boolean;
+  peritoDie?: number;
   lucky: boolean;
   attack?: boolean;
   threat?: number;
@@ -59,7 +60,7 @@ export function commander(edition: Edition, role: string, trail: string, nex: nu
 }
 
 export function validInspiration(test: InspirationTest, now: number) {
-  const { count, bonus, low, extraD4, lucky } = test.pool;
+  const { count, bonus, low, extraD4, peritoDie, lucky } = test.pool;
   return (
     test.expires > now &&
     Number.isSafeInteger(count) &&
@@ -69,6 +70,7 @@ export function validInspiration(test: InspirationTest, now: number) {
     Math.abs(bonus) <= 999 &&
     typeof low === "boolean" &&
     typeof extraD4 === "boolean" &&
+    (peritoDie === undefined || (!extraD4 && [6, 8, 10, 12].includes(peritoDie))) &&
     typeof lucky === "boolean" &&
     Number.isSafeInteger(test.difficulty) &&
     test.difficulty >= 1 &&
@@ -82,7 +84,7 @@ export function inspiredRoll(
   extra: boolean,
   roll: (faces: number) => number,
 ) {
-  const { count, bonus, low, extraD4, lucky } = test.pool;
+  const { count, bonus, low, extraD4, peritoDie, lucky } = test.pool;
   const faces = Array<number>(count + (extra ? 2 : 0)).fill(20);
   let luckyAvailable = lucky;
   const rolled = faces.map(() => {
@@ -91,7 +93,8 @@ export function inspiredRoll(
     luckyAvailable = false;
     return roll(20);
   });
-  const extraValue = extraD4 ? roll(4) : 0;
+  const extraSides = extraD4 ? 4 : peritoDie;
+  const extraValue = extraSides ? roll(extraSides) : 0;
   const pool = {
     edition,
     faces,
@@ -102,9 +105,9 @@ export function inspiredRoll(
   const result = resolve(adjustPool(pool, extraValue), rolled, test.difficulty);
   return {
     ...result,
-    dice: extraD4 ? [...rolled, extraValue] : rolled,
-    diceSides: extraD4 ? [...faces, 4] : faces,
-    formula: pool.formula + (extraD4 ? " + 1d4" : ""),
+    dice: extraSides ? [...rolled, extraValue] : rolled,
+    diceSides: extraSides ? [...faces, extraSides] : faces,
+    formula: pool.formula + (extraSides ? " + 1d" + extraSides : ""),
     label: test.label,
     difficulty: test.difficulty,
   };

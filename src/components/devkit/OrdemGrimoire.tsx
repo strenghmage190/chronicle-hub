@@ -20,6 +20,7 @@ type Props = {
   weapons?: Weapon[];
   readOnly?: boolean;
   ritualDt?: number;
+  payCast?: (patch: Partial<CastingStats>, cost: number, minimum: number) => void | Promise<void>;
   onConjure?: (label: string, receipt: ReturnType<typeof conjure>, repeat: boolean) => void;
   edition: Edition;
   host: HTMLElement | null;
@@ -62,7 +63,7 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
+export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const [formLabel, setForm] = useState<string>();
@@ -70,6 +71,7 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
   const [latest, setLatest] = useState<GrimoireReceipt>();
   const [showReceipt, setShowReceipt] = useState(false);
   const applying = useRef(false);
+  const [castError, setCastError] = useState("");
   const beta = edition === "vigilia";
   const unit = stats.determination ? "PD" : "PE";
   const balance = stats.determination ? stats.pd : stats.pe;
@@ -148,12 +150,22 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
     update({ pv });
     setLatest({ ...recent, result: { ...receipt, restored: gain, patch: { ...receipt.patch, pv } } });
   }
-  function invoke(art: Art) {
+  async function invoke(art: Art) {
     if (readOnly || block || receipt || consult || applying.current) return;
     applying.current = true;
     setActualDamage("");
     const next = conjure(art, form, stats, check, sides => 1 + Math.floor(Math.random() * sides), target);
-    update(next.patch);
+    const paid = balance - ((unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance);
+    setCastError("");
+    if (payCast && paid > 0) {
+      try {
+        await payCast(next.patch, paid, art.kind === "Ritual" ? art.forms[0].cost : activation?.cost ?? art.forms[0].cost);
+      } catch (error) {
+        applying.current = false;
+        setCastError(error instanceof Error && !("code" in error) ? error.message : "Não foi possível pagar a conjuração.");
+        return;
+      }
+    } else update(next.patch);
     if (next.test) onConjure?.(art.name + " · " + art.forms[form].label, next, false);
     setLatest({
       name: art.name, detail: art.detail, label: next.power?.linked ? "Afinidade · " + stats.affinity : next.power ? "Normal" : art.forms[form].label, result: next,
@@ -200,10 +212,11 @@ export function OrdemGrimoire({ weapons = [], ritualDt, onConjure, readOnly, edi
       <Modal open title={active.name}
         eyebrow={[active.group || active.kind, active.circle && `${active.circle}º círculo`, getOrdemElementTone(active.detail.split(" · ")[0])?.label].filter(Boolean).join(" · ")}
         subtitle={receipt ? recent?.label : undefined}
-        onClose={() => setActive(null)} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
+        onClose={() => { setCastError(""); setActive(null); }} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
+          {castError && <p role="alert">{castError}</p>}
           {readOnly || consult || receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
-            <button className="ol-primary" type="button" onClick={() => invoke(active)}>
+            <button className="ol-primary" type="button" onClick={() => void invoke(active)}>
               <Sparkles />{action}{activation?.linked && " com afinidade"} · {cost(active, form)}
             </button>}
         </div>}>

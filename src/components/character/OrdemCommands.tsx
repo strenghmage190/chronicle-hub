@@ -54,8 +54,8 @@ export function OrdemCommands({
   const [inReach, setInReach] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  const { meters, value } = readOrdemDossier(character, edition);
-  const command = commander(edition, meters.identity.role, meters.identity.trail, meters.nex);
+  const { meters, commandNex, value } = readOrdemDossier(character, edition);
+  const command = commander(edition, meters.identity.role, "Comandante de Campo", commandNex);
   const orders = ordersOf(character.systemData, edition);
   const unit = meters.determination ? "PD" : "PE";
   const balance = meters.determination ? meters.pd : meters.pe;
@@ -73,7 +73,7 @@ export function OrdemCommands({
   });
   const standardOptions = command
     ? (["lead", "official"] as const).flatMap((kind) => {
-        const option = standardOrder(edition, kind, meters.nex);
+        const option = standardOrder(edition, kind, commandNex);
         return option ? [{ kind, ...option }] : [];
       })
     : [];
@@ -97,8 +97,8 @@ export function OrdemCommands({
   const signal = selected && ordersOf(selected.systemData, edition).damage;
   const readyDamage =
     allies.some((ally) => {
-      const { meters: peer } = readOrdemDossier(ally, edition);
-      return commander(edition, peer.identity.role, peer.identity.trail, peer.nex)?.breach;
+      const { meters: peer, commandNex: peerCommand } = readOrdemDossier(ally, edition);
+      return commander(edition, peer.identity.role, "Comandante de Campo", peerCommand)?.breach;
     }) &&
     damage &&
     damage.expires > now &&
@@ -130,7 +130,7 @@ export function OrdemCommands({
       <legend>Ordens de combate</legend>
       <button
         type="button"
-        onClick={() => void act({ kind: "turn", movements, standards }, "Turno iniciado.")}
+        onClick={() => void act({ kind: "turn" }, "Turno iniciado.")}
       >
         Iniciar próximo turno{movements.length > 0 && " · receber ação de movimento"}
         {standards.length > 0 && " · receber ação padrão"}
@@ -214,7 +214,7 @@ export function OrdemCommands({
           </button>
         </details>
       )}
-      {command && exposesWeakness(edition, meters.nex) && (
+      {command && exposesWeakness(edition, commandNex) && (
         <p>Indicar Fraquezas · aliados sob suas ordens recebem +2 no ataque e +1 pela margem de ameaça.</p>
       )}
       {chosenOrder && (

@@ -1,3 +1,4 @@
+import { advanceInitiativeCharacter, turnCharacter, turnLeaders } from "./ordemCommands";
 import { dateFromDay, getAbsoluteDay, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 import {
   addDoc,
@@ -154,14 +155,19 @@ export async function saveInitiativeState(
   const db = requireFirebaseDb();
   const ref = doc(db, "campaigns", campaignId, "liveState", "initiative");
   const payload = { ...initiativeData(state), updatedAt: serverTimestamp() };
-  if (!expected) return setDoc(ref,payload);
+  const id = turnCharacter(state);
+  if (!expected && !id) return setDoc(ref,payload);
+  const leaders = id && (!expected || turnCharacter(expected) !== id || expected.round !== state.round)
+    ? await turnLeaders(campaignId, id) : [];
   await runTransaction(db,async tx=>{
     const snap=await tx.get(ref);
-    const current=snap.data()?.updatedAt;
-    const previous=expected.updatedAt;
-    if (current instanceof Timestamp ? !(previous instanceof Timestamp && current.isEqual(previous)) : current!==previous) {
+    const before = snap.data() as CampaignInitiativeState | undefined;
+    const current = before?.updatedAt;
+    const previous = expected?.updatedAt;
+    if (expected && (current instanceof Timestamp ? !(previous instanceof Timestamp && current.isEqual(previous)) : current!==previous)) {
       throw new Error("A iniciativa foi atualizada. Confira a ordem e tente novamente.");
     }
+    await advanceInitiativeCharacter(tx, campaignId, before, state, leaders);
     tx.set(ref,payload);
   });
 }

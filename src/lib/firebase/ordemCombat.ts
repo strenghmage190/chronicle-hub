@@ -1,3 +1,4 @@
+import { advanceInitiativeCharacter, turnCharacter, turnLeaders } from "./ordemCommands";
 import { doc, onSnapshot, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
 import type { CampaignInitiativeState as Scene } from "../v5/types";
 import { requireFirebaseDb } from "./config";
@@ -18,13 +19,16 @@ export async function saveCombat(cid: string, uid: string, scene: Scene, previou
   const db = requireFirebaseDb();
   const live = doc(db, "campaigns", cid, "liveState", "initiative");
   const archive = journal(cid);
+  const leaders = await turnLeaders(cid, turnCharacter(scene));
   await runTransaction(db, async tx => {
-    const current = (await tx.get(live)).get("updatedAt");
+    const before = (await tx.get(live)).data() as Scene | undefined;
+    const current = before?.updatedAt;
     const stored = (await tx.get(archive)).get("content") ?? "";
     if (stored !== previous || (current instanceof Timestamp ?
       !(scene.updatedAt instanceof Timestamp && current.isEqual(scene.updatedAt)) : current !== scene.updatedAt)) {
       throw Error("O combate mudou. Confira a iniciativa antes de tentar novamente.");
     }
+    await advanceInitiativeCharacter(tx, cid, before, scene, leaders);
     tx.set(live, { ...initiativeData(scene), updatedAt: serverTimestamp() });
     tx.set(archive, { entityType: "campaign", entityId: "ordem-combat",
       content, updatedBy: uid, updatedAt: serverTimestamp() });

@@ -85,3 +85,13 @@ export function weaknessBonuses() {
 export function validOrderTargets(targets: string[], leader: string) {
   return validMovementTargets(targets, 500, leader);
 }
+
+
+export function commandMilestone(edition: CommandEdition, trail: string, nex: number, secondary: string[]) {
+  if (trail === "Comandante de Campo") return nex;
+  const thresholds = secondary.flatMap(name => {
+    const match = /^NEX (\d+)% [-–—] (Inspirar Confiança|Inspirar Potencial|Estrategista|Brecha na Guarda|Pulmões Potentes|Liderar em Combate|Indicar Fraquezas|Oficial Comandante)$/.exec(name);
+    return match ? [Number(match[1])] : [];
+  });
+  return Math.min(nex, edition === "arquivo" ? Math.min(10, Math.max(0, ...thresholds)) : Math.max(0, ...thresholds));
+}

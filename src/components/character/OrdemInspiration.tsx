@@ -55,8 +55,8 @@ export function OrdemInspiration({ campaignId, character, uid, edition, roll, ar
       ordemEdition(agent.systemData?.ordemEdition) === edition,
   );
   const leadership = (agent: CharacterData) => {
-    const { meters } = readOrdemDossier(agent, edition);
-    return commander(edition, meters.identity.role, meters.identity.trail, meters.nex);
+    const { meters, commandNex } = readOrdemDossier(agent, edition);
+    return commander(edition, meters.identity.role, "Comandante de Campo", commandNex);
   };
   const ready = leadership(character);
   const leader = allies.find((agent) => agent.id === request?.leader);

@@ -1,3 +1,4 @@
+import { spendEffortFields } from "./ordemEffort";
 import { arsenalShotPath, readArsenalShot, type ArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import { inspirationState, validInspiration } from "@/lib/systems/ordemInspiration";
 import { consumeBreach } from "./ordemCommands";
@@ -15,10 +16,10 @@ type Actor = {
   id: string; breach?: BreachAttack; fromShield?: boolean; edition: Edition; ammo: Record<string, number>; cursed: boolean; unit: string;
 };
 type ShotChange = { save:ArsenalShot } | { finish:string; rerolled:boolean };
-export type ArsenalCommit = (weapon: Weapon, event: CombatRecord | "reload", cost: number, secret: boolean, shotChange?: ShotChange) => Promise<void>;
+export type ArsenalCommit = (weapon: Weapon, event: CombatRecord | "reload", cost: number, secret: boolean, shotChange?: ShotChange, minimum?: number) => Promise<void>;
 
 export function arsenalCommit(cid: string, member: { uid: string; displayName: string }, actor: Actor): ArsenalCommit {
-  return async (weapon, event, cost, secret, shotChange) => {
+  return async (weapon, event, cost, secret, shotChange, minimum = cost) => {
     const db = requireFirebaseDb();
     const ref = doc(db, "campaigns", cid, "characters", actor.id);
     const log = doc(collection(db, "campaigns", cid, secret ? "secretDiceLogs" : "diceLogs"));
@@ -48,6 +49,12 @@ export function arsenalCommit(cid: string, member: { uid: string; displayName: s
           edition, weapon, rounds: remainingAmmo(weapon, actor.ammo), cost,
           fear: event === "reload" ? undefined : event.fear, unit: actor.unit, cursed: actor.cursed, reload: event === "reload",
         });
+        if (edition !== "vigilia" && cost) {
+          const fields = spendEffortFields(character, edition, cost, minimum);
+          systemData = applySheetFields(systemData, Object.fromEntries(
+            Object.entries(fields).map(([key, value]) => [key.slice("systemData.".length), value]),
+          ));
+        }
         if (orders && edition !== "vigilia") systemData = applySheetFields(systemData, { [ordersPath(edition)]: orders });
         if (shotChange && "save" in shotChange && edition !== "vigilia" && !secret) {
           // Weapon e pool contêm campos opcionais que o Firestore não aceita como undefined.

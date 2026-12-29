@@ -1,3 +1,4 @@
+import { classNex, experienceLevelPath } from "@/lib/systems/ordemEffort";
 import { skillCatalog } from "../devkit/ordemSkillCatalog";
 import {
   calcOrdemFullStats,
@@ -28,15 +29,15 @@ function current(data: Data, edition: Edition) {
   const {
     stored: m,
     values,
-    basePE,
+    basePE, experience, progressionNex,
   } = readOrdemDossier({ name: "", personalNotes: "", systemData: data }, edition);
   const sheet = normalizeOrdemData(data);
   const survivor = edition === "arquivo" && sheet.classe === "Sobrevivente";
   const scope = survivor ? "stages" : "exposure";
   const progress = (data.ordemDossiers as Record<string, Record<string, Progress>>)?.[edition]?.[scope] ?? {};
-  const level = survivor ? (sheet.survivorStage ?? 1) : m.nex;
+  const level = survivor ? (sheet.survivorStage ?? 1) : progressionNex;
   const prefix = "ordemDossiers." + edition + ".";
-  return { m, values, basePE, sheet, survivor, progress, level, prefix, path: prefix + scope + "." };
+  return { m, values, basePE, sheet, survivor, experience, progress, level, prefix, path: prefix + scope + "." };
 }
 
 // Sobrevivendo ao Horror, pp. 30–32. O nome anterior é mantido para fichas salvas.
@@ -62,7 +63,8 @@ function legacyChange(state: ReturnType<typeof current>, nex: number, vig: numbe
 export function advanceFields(data: Data, edition: Edition, target: number): Data {
   if (edition === "vigilia" || !Number.isInteger(target)) return {};
   const state = current(data, edition);
-  const { level, survivor, sheet, values, prefix, path, progress } = state;
+  const { level, survivor, sheet, values, prefix, path, progress, experience } = state;
+  if (experience !== undefined) return target >= 0 && target <= 99 && target !== sheet.nex ? { nex: target } : {};
   if (
     target === level ||
     (survivor ? target < 1 || target > 5 : target < 0 || target > 99 || (target !== 99 && target % 5 !== 0))
@@ -94,12 +96,25 @@ export function advanceFields(data: Data, edition: Edition, target: number): Dat
   return patch;
 }
 
+export function experienceFields(data: Data, next: number): Data {
+  const { sheet, experience, level, path, progress } = current(data, "arquivo");
+  if (sheet.classe === "Sobrevivente" || !Number.isInteger(next) || next < 1 || next > 20 ||
+      sheet.optionalRules?.nexAndXp === false || next === experience) return {};
+  const target = classNex(sheet.nex, next);
+  const { nex: ignored, ...stats } = changeOrdemNex({ ...sheet, nex: level }, target);
+  return {
+    [experienceLevelPath]: next,
+    ...(progress.start === undefined && { [path + "start"]: level }),
+    ...changedSheetFields(sheet, stats),
+  };
+}
+
 export function improveFields(data: Data, edition: Edition, key: string, n: number): Data {
   const state = current(data, edition);
   const { sheet, prefix, values, level } = state;
   const attr = ORDEM_ATTRIBUTES.find((a) => a.key === key);
   if (edition === "arquivo" && attr)
-    return changedSheetFields(sheet, changeOrdemAttribute(sheet, attr.key, n));
+    return changedSheetFields(sheet, changeOrdemAttribute({ ...sheet, nex: state.survivor ? sheet.nex : state.level }, attr.key, n));
   if (edition === "legado")
     return {
       [prefix + "values." + key]: n,

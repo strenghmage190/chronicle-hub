@@ -1,4 +1,8 @@
 "use client";
+
+import { spendSheetEffort } from "@/lib/firebase/ordemEffort";
+import { effortLimit, peritoSkills } from "@/lib/systems/ordemEffort";
+import { changeOrders } from "@/lib/firebase/ordemCommands";
 import { readArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import { safeUuid } from "@/lib/utils";
 import type { BreachAttack } from "@/lib/systems/ordemCommands";
@@ -7,6 +11,7 @@ import { inspirationState } from "@/lib/systems/ordemInspiration";
 import { OrdemInspiration } from "./OrdemInspiration";
 import { survivorTalents, survivorChoicesPath, scarCost, type ScarTrigger } from "@/lib/systems/ordemSurvivor";
 import { normalizeSkill } from "@/components/devkit/ordemRoll";
+import { trainingChoices, trainingSelections } from "./ordemTraining";
 import { OrdemAdvancement } from "./OrdemAdvancement";
 import { advanceFields, progressPreview, improveFields, trailFields } from "./ordemProgression";
 
@@ -141,6 +146,19 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
+  const turnPending = useRef(false);
+  async function nextTurn() {
+    if (turnPending.current || !user || edition === "vigilia") return;
+    turnPending.current = true;
+    try {
+      await changeOrders(campaign.id, character.id, user.uid, edition, { kind: "turn" });
+      pushToast({ variant: "success", title: "Turno iniciado." });
+    } catch (error) {
+      pushToast({ variant: "error", title: error instanceof Error && !("code" in error) ? error.message : "Não foi possível iniciar o turno." });
+    } finally {
+      turnPending.current = false;
+    }
+  }
   const allowed = tabs.filter(({ id }) => edition === "vigilia" || (id !== "adjustments" && (id !== "secret" || isStoryteller)));
   const [desktopTab, setTab] = useSheetTab<Tab>(`ordem-dossie-${edition}`, "combat", allowed.map(({ id }) => id));
   const scope = useContext(SheetScope);
@@ -214,7 +232,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const optionsId = useId();
   const { paper, focus } = options;
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const { gamma:g, values, stored, meters, passives, portrait, rank, basePE, peLimit, pdLimit, base, value, bag, ammo, traits, learned, allRecords, records, pathChoices, equipment, available, equipped } = readOrdemDossier(character, edition);
+  const { gamma:g, values, stored, meters, experience, progressionNex, effortSpent, passives, portrait, rank, basePE, peLimit, pdLimit, base, value, bag, ammo, traits, learned, allRecords, records, pathChoices, equipment, available, equipped } = readOrdemDossier(character, edition);
+  const [trainingSlot, setTrainingSlot] = useState<number>();
+  const [trainingChoice, setTrainingChoice] = useState("");
+  const [trainingConfirmed, confirmTraining] = useState(false);
   const [decision, setDecision] = useState<Decision>();
   useEffect(() => { setDecision(undefined); }, [rollScope, g.rev]);
   const impulseKey = rollScope + ":" + g.scene;
@@ -240,9 +261,18 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     (tab === "grimoire" && (talents.canInitiate || allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id)))));
   const ownedPowerNames = new Set(sheetPowers.map(entry => normalizeSkill(entry.name)));
   const newTrailPowers = !vigilia && tab === "powers"
-    ? reachedTrailPowers(edition, meters.identity.trail, meters.nex, officialItems ?? [])
+    ? reachedTrailPowers(edition, meters.identity.trail, progressionNex, officialItems ?? [])
       .filter(entry => !ownedPowerNames.has(normalizeSkill(entry.name)))
     : [];
+  const training = !vigilia && powers ? trainingSelections(character.systemData ?? {}, edition) : {};
+  const slots = (standard ? [15, 30, 45, 50, 60, 75, 90] : [15, 35, 55, 65, 85])
+    .filter(mark => mark <= progressionNex && !training[mark]);
+  const trainingAt = trainingSlot && slots.includes(trainingSlot) ? trainingSlot : slots[0];
+  const trainingOptions = !vigilia && powers ? trainingChoices({
+    edition, level: progressionNex, role: meters.identity.role, trail: meters.identity.trail, values,
+    items: officialItems ?? [], records: allRecords, selections: training, slot: trainingAt,
+  }) : [];
+  const pendingTraining = trainingOptions.find(option => option.power.id === trainingChoice);
   const optionsForIniciado = talents.canInitiate && section === "grimoire" && !talents.initiated
     ? [...new Map((officialItems ?? []).filter(item => item.livro_fonte === "Livro de Regras" &&
         item.categoria === "Ritual" && /^1[º°]/.test(item.nivelOuCirculo))
@@ -250,7 +280,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     : [];
   const native = grimoire[edition].filter(a => !(vigilia && (a.kind==="Pavor" || a.kind==="Relação")) && learned.includes(a.name) && (a.kind !== "Ritual") === powers);
   const arts = section === "inventory" ? [] : [...native, ...allRecords.filter(e => e.section === section && !native.some(a => a.name === e.name))
-    .map(e => toArt(e, meters.determination, officialItems))].map(art => !vigilia ? prepareArt(art, meters) : art);
+    .map(e => toArt(e, meters.determination, officialItems))].map(art => !vigilia ? prepareArt(art, { ...meters, progressionNex }) : art);
   if (talents.esoteric >= 2 && section === "powers") arts.push({
     name: "Esotérico", kind: "Habilidade", detail: "Esotérico · Estágio 2", book: "Sobrevivendo ao Horror",
     forms: [{ label: "Sentir energias", cost: 1, text: "Sinta energias paranormais em alcance curto. O Mestre informa o que você percebe." }],
@@ -296,7 +326,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     if (canEdit && Object.keys(fields).length) write({}, true, fields);
   }
 
-  function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}, undo = false) {
+  function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}, undo = false,
+    effort?: { cost: number; minimum: number; expected: Record<string, unknown> }) {
     if (!canEdit) return;
     if (!vigilia && (patch.survivorStage !== undefined || patch.nex !== undefined)) {
       saveFields(advanceFields(character.systemData ?? {}, edition, patch.survivorStage ?? patch.nex!));
@@ -348,6 +379,15 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     }
     const rest: Partial<CharacterData> = identity ? { name: identity.name } : {};
     if (standard && next.journal) rest.personalNotes = next.journal.pages.find(page => page.kind === "Anotações")?.text ?? "";
+    if (effort && edition !== "vigilia") {
+      const documentFields = Object.fromEntries(Object.entries(fields).map(([key, value]) => ["systemData." + key, value]));
+      const source = character.systemData ?? {};
+      const expected = Object.fromEntries([...Object.keys(fields), ...Object.keys(effort.expected)].map(key => [
+        "systemData." + key,
+        key.split(".").reduce<unknown>((value, part) => (value as Record<string, unknown> | undefined)?.[part], source),
+      ]));
+      return spendSheetEffort(campaign.id, character.id, edition, effort.cost, effort.minimum, documentFields, expected);
+    }
     if (Object.keys(fields).length || Object.keys(rest).length) write(rest, true, fields);
   }
 
@@ -449,11 +489,16 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     effort: meters[effortTrack], used: talents.used, danger: talents.danger,
   });
   const skillProps = {
+    specialist: standard && meters.identity.role === "Especialista" && canEdit ? {
+      nex: progressionNex, skills: peritoSkills(character.systemData ?? {}, values), training: base,
+      unit: effortTrack.toUpperCase(),
+      spend: (cost: number, minimum: number) => spendSheetEffort(campaign.id, character.id, "arquivo", cost, minimum),
+    } : undefined,
     entendido: talents.understood,
     scarDanger: talents.scarred ? talents.danger : undefined,
     empenho: standard && meters.identity.role === "Sobrevivente" && canEdit ? {
       balance: meters[effortTrack], unit: effortTrack.toUpperCase(),
-      spend: () => update({ [effortTrack]: Math.max(0, meters[effortTrack] - 1) }),
+      spend: () => spendSheetEffort(campaign.id, character.id, "arquivo", 1, 1),
     } : undefined,
     activePowers: meters.activePowers,
     ...surface, element, base, value, bag, onRoll, readOnly: !canEdit, attributeFilter, changeFilter,
@@ -472,7 +517,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount + healingBonus }, bagFields(nextBag))} />;
   const spellbook = (gammaCombat || tab === "powers" || tab === "grimoire") && <OrdemGrimoire key={rollScope + tab} owned={arts} fieldGuide={gammaCombat}
     weapons={equipped}
-    ritualDt={agent && calcOrdemRitualDt(agent.nex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
+    payCast={vigilia ? undefined : (patch, cost, minimum) => update(patch, {}, false, {
+      cost, minimum, expected: {
+        [prefix + "meters.activePowers"]: true, [prefix + "meters.turnUses"]: true,
+        [prefix + "meters.effortSpent"]: true,
+      },
+    })}
+    ritualDt={agent && calcOrdemRitualDt(progressionNex, value("pre"), agent.classe, agent.survivorStage) + bonus(meters.activePowers, ["ritualDt"])}
     onConjure={(label, receipt, repeat) => {
       const test = receipt.test;
       if (!user || !canEdit || !test) return;
@@ -484,7 +535,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, diceSides: test.faces, formula: test.formula, total: test.result.total, difficulty: test.dt }),
           effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
       }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
-    }} powers={powers} readOnly={!canEdit} {...surface} stats={vigilia?{...meters,pdLimit,healingBonus}:meters} update={update} value={value} startScene={() => finishScene()}
+    }} powers={powers} readOnly={!canEdit} {...surface} stats={vigilia?{...meters,pdLimit,healingBonus}:{...meters,progressionNex}} update={update} value={value} startScene={() => finishScene()}
     favorites={options.favoriteArts} favorite={gammaCombat ? undefined : name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
       ? options.favoriteArts.filter(art => art !== name) : [...options.favoriteArts, name] })} />;
   const themeLabel = paper === "slate" ? "Papel manila" : "Fundo preto";
@@ -568,7 +619,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters scar={talents.scarred && canEdit ? {
+        <OrdemMeters nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
+          spent: effortSpent, limit: effortLimit(meters.nex, meters.identity.role, meters.identity.origin, experience),
+          unit: effortTrack.toUpperCase(),
+        }} scar={talents.scarred && canEdit ? {
           unit: effortTrack.toUpperCase(),
           available: trigger => !!costOfScar(trigger),
           apply: (trigger, patch) => {
@@ -689,6 +743,49 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 Aprender habilidades da trilha ({newTrailPowers.length})
               </button>
             </div>}
+            {!vigilia && section === "powers" && (trainingAt || Object.keys(training).length > 0) &&
+              <details className="ordem-live-limits ordem-advancement">
+                <summary>{standard ? "Poderes de classe e Versatilidade" : "Treinamentos Gerais e Multi-Trilhas"}</summary>
+                {Object.entries(training).map(([mark, choice]) =>
+                  <small key={mark}>{mark}% · {choice.power}{choice.trail ? " · " + choice.trail : ""}</small>)}
+                {canEdit && trainingAt && <>
+                  <label>Marco disponível
+                    <select value={trainingAt} onChange={event => {
+                      setTrainingSlot(Number(event.target.value)); setTrainingChoice(""); confirmTraining(false);
+                    }}>
+                      {slots.map(mark => <option key={mark} value={mark}>
+                        {mark}%{standard && mark === 50 ? " · Versatilidade" : ""}
+                      </option>)}
+                    </select>
+                  </label>
+                  <label>Poder do marco
+                    <select value={trainingChoice} onChange={event => {
+                      setTrainingChoice(event.target.value); confirmTraining(false);
+                    }}>
+                      <option value="">Escolher poder</option>
+                      {trainingOptions.map(option => <option key={option.power.id} value={option.power.id}>
+                        {option.trail ? option.trail + " · " : ""}{option.power.name.replace(/^NEX \d+% [-–—] /, "")}
+                      </option>)}
+                    </select>
+                  </label>
+                  {pendingTraining && <>
+                    {pendingTraining.item.prerequisitos && <small>{pendingTraining.item.prerequisitos}</small>}
+                    <label><input type="checkbox" checked={trainingConfirmed}
+                      onChange={event => confirmTraining(event.target.checked)} />
+                      O marco está livre e os pré-requisitos foram atendidos
+                    </label>
+                    <button type="button" disabled={!trainingConfirmed} onClick={() => {
+                      const { at, power, trail } = pendingTraining;
+                      saveFields({
+                        [prefix + "training." + at]: {power: power.name, ...(trail && {trail})},
+                        ...(!allRecords.some(record => normalizeSkill(record.name) === normalizeSkill(power.name)) &&
+                          {[prefix + "records"]: [...records, power]}),
+                      });
+                      setTrainingChoice(""); confirmTraining(false);
+                    }}>Aplicar poder do marco</button>
+                  </>}
+                </>}
+              </details>}
             {canEdit && optionsForIniciado.length > 0 && <label className="ordem-live-limits">
               Iniciado · aprender ritual de 1º círculo
               <select value="" onChange={event => {

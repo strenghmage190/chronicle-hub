@@ -78,9 +78,10 @@ export function requiredNex(art: Art) {
 
 export function passivePowers(arts: Art[], stats: CastingStats & { protection?: number }) {
   const results = new Map<string, ActivePower>();
-  const levels = Math.floor((stats.nex ?? 0) / 5) + (stats.nex === 99 ? 1 : 0);
+  const progression = stats.progressionNex ?? stats.nex ?? 0;
+  const levels = Math.floor(progression / 5) + (progression === 99 ? 1 : 0);
   const maxNames = new Set(arts.filter(a => coreBook.test(a.book ?? "") && (!a.name.startsWith("NEX ") ||
-    Number(a.name.match(/^NEX (\d+)/)?.[1]) <= (stats.nex ?? 0))).map(a => a.name.replace(/^NEX \d+% [-–—] /, "")));
+    Number(a.name.match(/^NEX (\d+)/)?.[1]) <= progression)).map(a => a.name.replace(/^NEX \d+% [-–—] /, "")));
   const shell = maxNames.has("Casca Grossa") || arts.some(art =>
     art.book === "Renascimento" && art.name.replace(/^NEX \d+% [-–—] /, "") === "Casca Grossa" &&
     requiredNex(art) <= (stats.nex ?? 0));
@@ -89,7 +90,7 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
   for (const art of arts) {
     if (art.kind !== "Poder" && art.kind !== "Habilidade") continue;
     const milestone = art.name.match(/^NEX (\d+)% [-–—] /);
-    if (requiredNex(art) > (stats.nex ?? 0)) continue;
+    if (requiredNex(art) > (/paranormal/i.test(art.group ?? "") ? stats.nex ?? 0 : progression)) continue;
     const name = art.name.slice(milestone?.[0].length ?? 0);
     const linked = hasAffinity(art, stats);
     const element = powerElement(art, stats);
@@ -98,7 +99,7 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
     if (coreBook.test(art.book ?? "")) {
       if (Object.hasOwn(core, name)) bonuses = { ...core[name] };
       switch (name) {
-        case "Ataque Especial": bonuses.specialAttack = [5,25,55,85].filter(n => (stats.nex ?? 0) >= n).length; break;
+        case "Ataque Especial": bonuses.specialAttack = [5,25,55,85].filter(n => progression >= n).length; break;
         case "Potência Máxima": bonuses.doubleSpecial = 1; break;
         case "Golpe de Sorte": bonuses.threat = 1; if (linked) bonuses.multiplier = 1; break;
         case "Sangue de Ferro": bonuses.maxPV = levels * 2; if (linked) bonuses.Fortitude = 5; break;

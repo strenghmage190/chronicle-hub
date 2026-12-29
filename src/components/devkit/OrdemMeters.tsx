@@ -163,8 +163,10 @@ export function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
+  nextTurn?: () => void;
+  turnEffort?: { spent: number; limit: number; unit: string };
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
   value: (key: string) => number;
@@ -246,14 +248,16 @@ export function OrdemMeters({ scar, preview, combatBar, rankStamp, onAdjust, edi
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
         <Meter key={row.id} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
+      {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
       <OrdemGuard scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
-      {(values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
+      {(nextTurn || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">
           <div><strong>Efeitos ativos</strong>
-            {(values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen || item.bonuses?.fastHealing)) &&
+            {(nextTurn || values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen || item.bonuses?.fastHealing)) &&
               <button type="button" onClick={() => {
+                if (nextTurn) return nextTurn();
                 const regen = values.activePowers.find(e => e.bonuses?.regen)?.bonuses?.regen;
                 const fast = values.activePowers.find(e => e.bonuses?.fastHealing)?.bonuses?.fastHealing;
                 const gain = (fast ?? 0) + Math.min(regen ?? 0, Math.max(0, Math.floor(values.pvMax / 2) - values.pv));

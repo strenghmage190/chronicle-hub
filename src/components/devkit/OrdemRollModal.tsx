@@ -1,3 +1,4 @@
+import { eclecticOptions, peritoOptions } from "@/lib/systems/ordemEffort";
 import { safeUuid } from "@/lib/utils";
 import type { InspirationPool } from "@/lib/systems/ordemInspiration";
 import type { ActivePower } from "./ordemPowers";
@@ -68,10 +69,15 @@ export function DiceTrade({ count, trade, change }: { count: number; trade: numb
 
 export type OrdemRollRecord = { inspirationBonus?: number; inspirationPool?: InspirationPool & { id:string; expires:number }; skill?: boolean; label: string; formula: string; diceSides?: number[]; dice: number[]; total: number; outcome: string; difficulty: number };
 
-export type SkillEffort = { balance:number; unit:string; spend: () => void };
+export type SkillEffort = { balance: number; unit: string; spend: () => void | Promise<void> };
+export type SpecialistEffort = {
+  nex: number; skills: string[]; training: (skill: string) => number;
+  unit: string; spend: (cost: number, minimum: number) => Promise<void>;
+};
 
 type Props = {
   empenho?: SkillEffort;
+  specialist?: SpecialistEffort;
   entendido?: string[];
   scarDanger?: string;
   activePowers?: ActivePower[];
@@ -96,7 +102,7 @@ type Props = {
   onRoll?: (roll: OrdemRollRecord) => void;
 };
 
-export function OrdemRollModal({ empenho, entendido = [], scarDanger, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
+export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
   const beta = edition === "vigilia";
   const [localActor, setActor] = useState(0);
   const actor = table?.selected ?? localActor;
@@ -116,6 +122,19 @@ export function OrdemRollModal({ empenho, entendido = [], scarDanger, lastRoll, 
   const [dt, setDt] = useState(beta ? "7" : "15");
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[], extra: 0 });
   const [talent, setTalent] = useState<"" | "empenho" | "entendido">("");
+  const [expert, setExpert] = useState(0);
+  const [eclectic, setEclectic] = useState(0);
+  const [paying, setPaying] = useState(false);
+  const [paymentError, showPaymentError] = useState("");
+  const payment = useRef(false);
+  const training = specialist && paired ? specialist.training(paired) : 0;
+  const expertChoices = specialist && paired && specialist.skills.length === 2 && specialist.skills.includes(paired)
+    ? peritoOptions(specialist.nex) : [];
+  const eclecticChoices = specialist && paired ? eclecticOptions(specialist.nex, training) : [];
+  const expertChoice = expertChoices.find(option => option.cost === expert);
+  const eclecticChoice = eclecticChoices.find(option => option.cost === eclectic);
+  const specialistCost = (expertChoice?.cost ?? 0) + (eclecticChoice?.cost ?? 0);
+  const minimumCost = expertChoice && eclecticChoice ? 0 : 2;
   const [againstScar, setAgainstScar] = useState(false);
   const understands = !!paired && entendido.includes(paired);
   const withEmpenho = !!paired && !!empenho && talent === "empenho";
@@ -135,27 +154,42 @@ export function OrdemRollModal({ empenho, entendido = [], scarDanger, lastRoll, 
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired) - Number(scarPenalty)), (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier) + (withEmpenho ? 2 : 0));
+  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired) - Number(scarPenalty)), (paired ? value(paired) : 0) + (eclecticChoice ? eclecticChoice.training - training : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier) + (withEmpenho ? 2 : 0));
   const valid = (!(withEmpenho || withEntendido) || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const rolledDice = adjustPool(dice, attempt.extra);
   const result = attempt.rolls.length ? resolve(rolledDice, attempt.rolls, Number(dt)) : null;
   function reset() {
     setAttempt({ id: 0, rolls: [], extra: 0 });
   }
-  function roll() {
-    if (!valid) return;
-    if (withEmpenho || withEntendido) empenho?.spend();
+  async function roll() {
+    if (!valid || payment.current) return;
+    if (specialistCost || withEmpenho || withEntendido) {
+      payment.current = true;
+      setPaying(true);
+      showPaymentError("");
+      try {
+        if (specialistCost) await specialist?.spend(specialistCost, minimumCost);
+        else await empenho?.spend();
+      } catch (error) {
+        showPaymentError(error instanceof Error && !("code" in error) ? error.message : "Não foi possível pagar o teste.");
+        return;
+      } finally {
+        payment.current = false;
+        setPaying(false);
+      }
+    }
     const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
-    const extra = withEntendido ? 1 + Math.floor(Math.random() * 4) : 0;
+    const sides = withEntendido ? 4 : expertChoice?.sides;
+    const extra = sides ? 1 + Math.floor(Math.random() * sides) : 0;
     setAttempt({ id: attempt.id + 1, rolls, extra });
     if (onRoll) {
       const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
       onRoll({ ...(edition !== "vigilia" && {inspirationPool: {
-          id: safeUuid(), expires: Date.now() + 120_000, count: dice.faces.length, bonus: dice.bonus, low: dice.low, extraD4: withEntendido,
+          id: safeUuid(), expires: Date.now() + 120_000, count: dice.faces.length, bonus: dice.bonus, low: dice.low, extraD4: withEntendido, ...(expertChoice && { peritoDie: expertChoice.sides }),
           lucky: lucky && activePowers.some(effect => !!effect.bonuses?.lucky && !!effect.affinity),
         }}), skill: !!paired, label: paired ?? attribute.label,
-        formula: extra ? dice.formula + " + 1d4 (Entendido)" : dice.formula,
-        diceSides: extra ? [...dice.faces, 4] : dice.faces, dice: extra ? [...rolls, extra] : rolls,
+        formula: extra ? dice.formula + " + 1d" + sides + (withEntendido ? " (Entendido)" : " (Perito)") : dice.formula,
+        diceSides: extra ? [...dice.faces, sides!] : dice.faces, dice: extra ? [...rolls, extra] : rolls,
         total: result.total, outcome: result.outcome, difficulty: Number(dt) });
     }
     if (table) table.log(recordTest({ actor: table.actors[actor], secret: table.secret,
@@ -171,6 +205,7 @@ export function OrdemRollModal({ empenho, entendido = [], scarDanger, lastRoll, 
   function choose(name?: string) {
     if (paired !== name) {
       setConditional([]); setResisting(false);
+      setExpert(0); setEclectic(0); showPaymentError("");
       setPaired(name);
       if (table && name) {
         const selected = skills.find(s => s.name === name);
@@ -192,7 +227,7 @@ export function OrdemRollModal({ empenho, entendido = [], scarDanger, lastRoll, 
     frameClassName={table ? "ol-sheet or-modal ot-modal" + (table.secret ? " ot-secret" : "") : "ol-sheet or-modal or-check-modal"} maxWidthClass="max-w-md"
     footer={<div className="ol-actions">
       {choosing ? <button type="button" onClick={back}>Voltar ao teste</button> :
-        <button type="button" className="ol-primary" disabled={!valid || table?.busy || (!!table && !table.secret && table.privateActors?.[actor])} onClick={roll}>
+        <button type="button" className="ol-primary" disabled={!valid || paying || table?.busy || (!!table && !table.secret && table.privateActors?.[actor])} onClick={roll}>
           <Dices />{label}
         </button>}
     </div>}>
@@ -248,6 +283,21 @@ export function OrdemRollModal({ empenho, entendido = [], scarDanger, lastRoll, 
       {activePowers.some(e => e.bonuses?.lucky && e.affinity) && <label className="od-check">
         <input type="checkbox" checked={lucky} onChange={e => setLucky(e.target.checked)} />Afortunado · rerrolar um 1
       </label>}
+      {expertChoices.length > 0 && <label className="od-check">Perito
+        <select aria-label="Perito" value={expertChoice?.cost ?? 0} disabled={paying} onChange={e => { setExpert(Number(e.target.value)); reset(); }}>
+          <option value={0}>Sem Perito</option>
+          {expertChoices.map(option => <option key={option.cost} value={option.cost}>+1d{option.sides} · {option.cost} {specialist?.unit}</option>)}
+        </select>
+      </label>}
+      {eclecticChoices.length > 0 && <label className="od-check">Eclético
+        <select aria-label="Eclético" value={eclecticChoice?.cost ?? 0} disabled={paying} onChange={e => { setEclectic(Number(e.target.value)); reset(); }}>
+          <option value={0}>Sem Eclético</option>
+          {eclecticChoices.map(option => <option key={option.cost} value={option.cost}>
+            {option.training === 5 ? "Treinado" : option.training === 10 ? "Veterano" : "Expert"} (+{option.training}) · {option.cost} {specialist?.unit}
+          </option>)}
+        </select>
+      </label>}
+      {paymentError && <p role="alert">{paymentError}</p>}
       {!!paired && empenho && <label className="od-check">
         <input type="checkbox" checked={withEmpenho} disabled={!empenho.balance && !withEmpenho}
           onChange={e => { setTalent(e.target.checked ? "empenho" : ""); reset(); }} />

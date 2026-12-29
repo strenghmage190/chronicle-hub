@@ -1,3 +1,5 @@
+import { commandMilestone } from "@/lib/systems/ordemCommands";
+import { classNex, experienceLevel } from "@/lib/systems/ordemEffort";
 import { initial, tier, step, vocationEffect } from "./gamma";
 import { passivePowers } from "../devkit/ordemCatalogEffects";
 import { bonus, guardBonus } from "../devkit/ordemBonuses";
@@ -21,13 +23,14 @@ type PersistedMeters = Omit<OrdemMetersData, "identity"> & { profile: Profile };
 type DossierRecord = {
   gamma?: Partial<typeof initial>;
   portrait?: string | null;
-  meters?: Partial<PersistedMeters>;
+  meters?: Partial<PersistedMeters> & { effortSpent?: number };
   values?: Record<string, number>;
   ammo?: Record<string, number>;
   bag?: Bag;
   learned?: string[];
   records?: RecordEntry[];
   pathChoices?: Record<string, Record<string, string>>;
+  training?: Record<string, { power: string; trail?: string }>;
   peLimit?: number;
   pdLimit?: number;
 };
@@ -77,7 +80,14 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
       trail: standard ? original.trilha : stored?.profile?.trail ?? "",
     },
   };
+  const experience = standard && original.classe !== "Sobrevivente" ? experienceLevel(character.systemData) : undefined;
+  const progressionNex = classNex(rawMeters.nex, experience);
   const records = state.records ?? [];
+  const commandNex = !vigilia ? commandMilestone(edition, rawMeters.identity.trail, progressionNex,
+    Object.entries(state.training ?? {}).flatMap(([at, choice]) =>
+      Number(at) <= progressionNex && choice.trail === "Comandante de Campo" && records.some(record => record.name === choice.power && record.branch === choice.trail)
+        ? [choice.power] : [],
+    )) : 0;
   const classic = standard ? classicRecords(original) : [];
   const bag: Bag = { ...state.bag };
   if (standard) for (const item of original.ordemInventory) {
@@ -88,7 +98,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   // Só a leitura recebe os bônus. Gravações comparam com os limites e efeitos originais.
   const allRecords = [...classic, ...records].filter(e => recordAllowed(edition, e));
   const passives = !vigilia ? passivePowers(allRecords.filter(e => e.section === "powers")
-    .map(e => toArt(e, rawMeters.determination)), rawMeters) : [];
+    .map(e => toArt(e, rawMeters.determination)), { ...rawMeters, progressionNex }) : [];
   const peLimit = basePE + bonus(passives, ["maxPE"]);
   const gamma = { ...initial, ...state.gamma };
   const vocation = vocationEffect(gamma, rawMeters.level);
@@ -107,7 +117,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const equipped = equippedWeapons(available, bag, meters.activePowers);
   const learned = [...new Set([...(state.learned ?? []), ...classic.filter(e => e.section !== "inventory").map(e => e.name)])];
   const powers = allRecords.filter(e => e.section === "powers").map(e => e.name.replace(/^NEX \d+% [-–—] /, ""));
-  const traits = attackTraits(edition, meters.nex, standard ? String(character.systemData?.classe ?? "") : meters.identity.trail,
+  const traits = attackTraits(edition, progressionNex, standard ? String(character.systemData?.classe ?? "") : meters.identity.trail,
     [...learned, ...powers], meters.effects,
     standard && original.classe === "Sobrevivente" ? { trail: original.trilha, stage: meters.survivorStage } : undefined);
   const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
@@ -115,6 +125,8 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const defense = vigilia ? inventorySummary(edition, bag, 0, meters.load, equipment).armor
     : defenses(edition, value, protection - (vulnerable ? 2 : 0)).defense;
   return {
+    experience, progressionNex, commandNex,
+    effortSpent: Math.max(0, Number.isSafeInteger(stored?.effortSpent) ? stored!.effortSpent! : 0),
     stored: rawMeters, basePE, peLimit, passives, allRecords, base, value, defense, equipment, available, equipped,
     records, classic, meters, pathChoices: state.pathChoices ?? {},
     gamma,

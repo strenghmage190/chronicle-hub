@@ -1,3 +1,4 @@
+import { spendEffortFields } from "./ordemEffort";
 import { exposesWeakness, weaknessBonuses } from "@/lib/systems/ordemCommands";
 import { arsenalShotPath, readArsenalShot, rerollArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import { collection, doc, runTransaction, serverTimestamp } from "firebase/firestore";
@@ -58,8 +59,8 @@ export async function changeInspiration(context: Context, action: Action) {
       tx.update(own, { ...fields, updatedAt: serverTimestamp() });
     const field = (name: string) => "systemData." + path + "." + name;
     const leadership = (character: CharacterData) => {
-      const { meters } = readOrdemDossier(character, edition);
-      return commander(edition, meters.identity.role, meters.identity.trail, meters.nex);
+      const { meters, commandNex } = readOrdemDossier(character, edition);
+      return commander(edition, meters.identity.role, "Comandante de Campo", commandNex);
     };
     if (action.kind === "request") {
       const leader = await read(action.leader);
@@ -113,8 +114,7 @@ export async function changeInspiration(context: Context, action: Action) {
       update({
         [field("grant")]: { id: request.id, target: action.target, extra: action.extra },
         [prefix + "reaction"]: "Inspirar Confiança",
-        [edition === "arquivo" ? "systemData." + resource + "Current" : prefix + resource]:
-          meters[resource] - cost,
+        ...spendEffortFields(actor, edition, cost, 2),
       });
       return;
     }
@@ -139,7 +139,7 @@ export async function changeInspiration(context: Context, action: Action) {
       throw Error("O ataque salvo já foi resolvido.");
     }
     const weakness = request.pool.attack && !!shot && !("commanderWeakness" in shot.dice && shot.dice.commanderWeakness) &&
-      exposesWeakness(edition,readOrdemDossier(leader,edition).meters.nex);
+      exposesWeakness(edition,readOrdemDossier(leader,edition).commandNex);
     const rerollRequest = weakness ? {
       ...request,pool:{...request.pool,bonus:request.pool.bonus+weaknessBonuses().attack},
     } : request;

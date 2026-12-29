@@ -295,7 +295,9 @@ export function AttackModal({ savedShot, inspiration, inspirationPending, order,
         ...(test && {normal:damageFor(attack,false),critical:damageFor(attack,true)}),
       };
       if (persist) {
-        await persist(weapon, record, cost, secret, test ? {save:nextShot} : undefined);
+        await persist(weapon, record, cost, secret, test ? {save:nextShot} : undefined,
+          [selected ? 2 : 0, Number(pancada), buyCurse ? curseCost : 0]
+            .filter(Boolean).reduce((only, value) => only === 0 ? value : -1, 0));
         lastPublished.current = performance.now();
       } else {
         if (selected || pancada) effort?.spend?.((selected?.cost ?? 0) + Number(pancada));
