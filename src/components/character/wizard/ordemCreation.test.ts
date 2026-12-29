@@ -123,6 +123,6 @@ it("quickArquivoPreset gera ficha Arquivo válida para jogador comum em modo rá
     selectedRituals: [],
     selectedEquipment: [],
   });
-  expect(result.isValid).toBe(true);
   expect(result.errors).toEqual([]);
+  expect(result.isValid).toBe(true);
 });

@@ -185,7 +185,7 @@ export function quickArquivoPreset(): {
     const first = group.find((sk) => !originSet.has(sk));
     if (first && !group.some((sk) => originSet.has(sk))) picked.add(first);
   }
-  for (const { name } of ORDEM_SKILLS) {
+  for (const name of ORDEM_SKILLS) {
     if (picked.size >= totalNonOriginTarget) break;
     if (!originSet.has(name)) picked.add(name);
   }
