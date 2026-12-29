@@ -1,4 +1,7 @@
 "use client";
+import { OrdemAdvancement } from "./OrdemAdvancement";
+import { advanceFields, trailFields } from "./ordemProgression";
+
 import { SheetScope, SheetTabs, useSheetPrinting, useSheetTab } from "./shared/SheetTabs";
 
 import { Arsenal, InventoryArsenal } from "@/components/compendium/Arsenal";
@@ -95,7 +98,6 @@ import {
   calcOrdemMaxLoad,
   calcOrdemPdMax,
   changeOrdemAttribute,
-  changeOrdemNex,
   calcOrdemUsedLoad,
   normalizeOrdemData,
   type OrdemAttributeKey,
@@ -365,6 +367,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
 
   const currentCharacter = character;
   const ordem = normalizeOrdemData(currentCharacter.systemData);
+  const saveProgress = (fields:Record<string,unknown>) => queuePatch({},true,fields);
+  const advance = (amount:number) => saveProgress(advanceFields(currentCharacter.systemData ?? {},"arquivo",amount));
   const updateOrdem = (patch: Partial<OrdemSystemData>, immediate = false) => {
     queuePatch({}, immediate, changedSheetFields(ordem, patch));
   };
@@ -396,7 +400,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     { "0": 0, I: 0, II: 0, III: 0, IV: 0 }
   );
 
-  const pePerTurn = ordem.classe === "Sobrevivente" ? (ordem.survivorStage ?? 1) : getOrdemExposureSteps(ordem.nex);
+  const pePerTurn = ordem.classe === "Sobrevivente" ? 1 : getOrdemExposureSteps(ordem.nex);
   const usePd = Boolean(ordem.optionalRules?.determinationPoints);
   const pdMax = ordem.pdMax ?? calcOrdemPdMax(ordem.classe, ordem.nex, ordem.attributes.pre, ordem.survivorStage ?? 1);
   const pdCurrent = ordem.pdCurrent ?? pdMax;
@@ -864,7 +868,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                     <button
                       key={st}
                       type="button"
-                      onClick={() => updateOrdem({ survivorStage: st }, true)}
+                      onClick={() => advance(st)}
                       className={cn(
                         "flex-1 rounded border py-1 text-[11px] font-bold",
                         (ordem.survivorStage ?? 1) === st
@@ -884,7 +888,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 type="text"
                 list="ordem-trilhas-list"
                 value={ordem.trilha}
-                onChange={(e) => updateOrdem({ trilha: e.target.value })}
+                onChange={(e) => saveProgress(trailFields(currentCharacter.systemData ?? {},e.target.value))}
                 className="w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs"
               />
               <datalist id="ordem-trilhas-list">
@@ -908,19 +912,16 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
                 ))}
               </datalist>
             </label>
-            <label className="space-y-0.5">
+            {ordem.classe !== "Sobrevivente" && <label className="space-y-0.5">
               <span className="text-[10px] text-[var(--text-muted)] uppercase">NEX %</span>
-              <input
-                type="number"
-                min={0}
-                max={99}
-                value={ordem.nex}
-                onChange={(e) =>
-                  updateOrdem(changeOrdemNex(ordem, Number(e.target.value) || 0))
-                }
-                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs font-bold text-[var(--ordem-gold,#d4af37)]"
-              />
-            </label>
+              <select value={ordem.nex} onChange={e=>advance(Number(e.target.value))}
+                className="font-mono-num w-full rounded border border-[var(--border)] bg-[var(--bg-base)] px-2 py-1 text-xs">
+                {[...new Set([...Array.from({length:19},(_,i)=>(i+1)*5),99,ordem.nex])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n}%</option>)}
+              </select>
+            </label>}
+            <div className="col-span-2">
+              <OrdemAdvancement data={currentCharacter.systemData ?? {}} edition="arquivo" save={saveProgress} disabled={!canEdit} />
+            </div>
             <label className="space-y-0.5">
               <span className="text-[10px] text-[var(--text-muted)] uppercase">Defesa</span>
               <input

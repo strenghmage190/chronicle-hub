@@ -37,7 +37,7 @@ export const ORDEM_TRILHAS_BY_CLASS: Record<OrdemClass, string[]> = {
     "Lâmina Paranormal",
     "Possuído",
   ],
-  Sobrevivente: ["Indomável", "Esperto", "Esotérico"],
+  Sobrevivente: ["Durão", "Esperto", "Esotérico"],
 };
 
 export const ORDEM_PATENTES = [
@@ -316,10 +316,10 @@ export function calcOrdemStats(
     const stage = Math.max(1, Math.min(5, Math.trunc(survivorStage || 1)));
     const extraStages = stage - 1;
     return {
-      pvMax: Math.max(1, 8 + vig + extraStages * (2 + vig)),
+      pvMax: Math.max(1, 8 + vig + extraStages * 2),
       sanMax: 8 + extraStages * 2,
-      peMax: Math.max(1, 2 + pre + extraStages * (2 + pre)),
-      peLimit: stage,
+      peMax: Math.max(1, 2 + pre + extraStages),
+      peLimit: 1,
     };
   }
   const steps = getOrdemExposureSteps(nex);
@@ -357,7 +357,7 @@ export function calcOrdemPdMax(
   if (classe === "Sobrevivente" || nex === 0) {
     const stage = Math.max(1, Math.min(5, Math.trunc(survivorStage || 1)));
     const extraStages = stage - 1;
-    return Math.max(1, 4 + pre + extraStages * (2 + pre));
+    return Math.max(1, 4 + pre + extraStages * 2);
   }
   const steps = getOrdemExposureSteps(nex);
   const extraSteps = Math.max(0, steps - 1);
@@ -404,7 +404,7 @@ export function calcOrdemRitualDt(
 ): number {
   const limit =
     classe === "Sobrevivente"
-      ? Math.max(1, Math.min(5, Math.trunc(survivorStage || 1)))
+      ? 1
       : getOrdemExposureSteps(nex);
   return 10 + limit + Math.trunc(pre || 0);
 }
@@ -440,7 +440,7 @@ export function changeOrdemAttribute(sheet: OrdemSystemData, key: OrdemAttribute
     [maximum]: max,
     ...(sheet[current] > max && { [current]: max }),
   };
-  if (key === "pre" && sheet.optionalRules?.determinationPoints && typeof sheet.pdMax === "number") {
+  if (key === "pre" && typeof sheet.pdMax === "number") {
     const pdBefore = calcOrdemPdMax(sheet.classe, sheet.nex, sheet.attributes.pre, stage);
     const pdAfter = calcOrdemPdMax(sheet.classe, sheet.nex, attributes.pre, stage);
     const pdMax = Math.max(1, sheet.pdMax + pdAfter - pdBefore);
@@ -527,6 +527,16 @@ export function normalizeOrdemData(raw?: Record<string, unknown>): OrdemSystemDa
     ordemInventory: Array.isArray(raw.ordemInventory)
       ? (raw.ordemInventory as OrdemInventoryItem[])
       : [],
+  };
+}
+
+// Renascimento Legado, pp. 9–11. 99% é o vigésimo passo.
+export function legacyLimits(nex: number, vig: number, pre: number) {
+  const advances = getOrdemExposureSteps(nex) - 1;
+  return {
+    pv: 10 + 2 * vig + advances * (2 + 2 * vig),
+    pe: 2 + 2 * pre + advances * (1 + 2 * pre),
+    san: 15 + 3 * advances,
   };
 }
 

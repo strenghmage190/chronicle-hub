@@ -13,7 +13,7 @@ describe("ordemRitualParser", () => {
 
     expect(calcOrdemRitualDt(5, 2)).toBe(13);
     expect(calcOrdemRitualDt(50, 3)).toBe(23);
-    expect(calcOrdemRitualDt(0, 2, "Sobrevivente", 3)).toBe(15);
+    expect(calcOrdemRitualDt(0, 2, "Sobrevivente", 3)).toBe(13);
   });
 
   it("calcula o custo padrão e o adicional de um ritual antigo sem costPe", () => {

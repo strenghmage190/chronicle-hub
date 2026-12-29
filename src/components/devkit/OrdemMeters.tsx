@@ -56,6 +56,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
     pe: low ? 0 : 12,
     pd: low ? 0 : 15,
     nex: empty ? 0 : 35,
+    survivorStage: 1,
     level: beta ? 3 : 6,
     load: 0,
     determination: beta,
@@ -162,7 +163,7 @@ export function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
@@ -170,6 +171,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
   spend: () => void;
   load: { armor: number; used: number; limit: number | null };
   edition: Edition;
+  preview?: (amount:number)=>string;
   rankStamp?: string;
   onAdjust?: (key: Exclude<Track, "load">, value: number) => void;
   values: Values;
@@ -191,12 +193,13 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
   const editorId = useId();
   const beta = edition === "vigilia";
   const gamma = useGamma();
+  const survivor = edition === "arquivo" && values.identity.role === "Sobrevivente";
   const secondary = beta
     ? [
         { id: "level", name: "Nível", display: values.level },
       ] as const
     : [
-        { id: "nex", name: "NEX", display: values.nex + "%" },
+        { id: "nex", name: survivor ? "Estágio" : "NEX", display: survivor ? values.survivorStage : values.nex + "%" },
         { id: "load", name: "Carga", display: load.used + "/" + load.limit },
       ] as const;
 
@@ -232,7 +235,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
             update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />
             : dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
             save={journal => update({ journal })} close={() => setDialog(null)} />
-            : <CredentialModal portraitSrc={portraitSrc} portraitEditor={gamma && portraitEditor ? <span>Para mudar a foto, use a câmera na ficha.</span> : portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
+            : <CredentialModal preview={preview} portraitSrc={portraitSrc} portraitEditor={gamma && portraitEditor ? <span>Para mudar a foto, use a câmera na ficha.</span> : portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
             close={() => setDialog(null)} update={update} />}
         </div>, host)}
         {restore && <button type="button" className="om-restore" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">

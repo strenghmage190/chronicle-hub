@@ -150,7 +150,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
     [...matching].sort((a, b) => (initial[b.name] ?? 0) - (initial[a.name] ?? 0)).slice(0, 6);
 
   function picker(key: string, label: string, attribute = false) {
-    const choices = beta ? dice : attribute ? [0, 1, 2, 3, 4, 5] : [0, 5, 10, 15];
+    const choices = beta ? dice : attribute ? (edition==="legado" ? [0,1,2,3,4,5,6] : [0,1,2,3,4,5]) : [0, 5, 10, 15];
     if(gamma?.g.vocation==="Perito" && gamma.g.specialty===key) return <strong>Perito · d{value(key)}</strong>;
     return <select aria-label={label} value={base(key)} disabled={readOnly || stress === "Vazio"}
       onChange={e => update(key, Number(e.target.value))}>

@@ -1,4 +1,4 @@
-import { getOrdemExposureSteps } from "@/lib/systems/ordem";
+import { legacyLimits } from "@/lib/systems/ordem";
 import { ordemEditions, type Edition } from "@/lib/systems/ordemEdition";
 import { catalog } from "../../devkit/ordemInventory";
 import { skillCatalog } from "../../devkit/ordemSkillCatalog";
@@ -46,18 +46,14 @@ export function prepareAgent(edition: Variant, draft: AgentDraft) {
   // Renascimento Legado, pp. 9 e 11. A progressão posterior depende da trilha.
   const training = beta ? 0 : 2 + 2 * values.int - spent;
   if (!beta && initial && training) errors.skills.push(training > 0 ? `Distribua mais ${training} grau(s).` : `Retire ${-training} grau(s).`);
-  const advances = getOrdemExposureSteps(nex) - 1;
-  const limits = beta ? { pv, pd } : {
-    pv: 10 + 2 * values.vig + advances * (2 + 2 * values.vig),
-    pe: 2 + 2 * values.pre + advances * (1 + 2 * values.pre),
-    san: 15 + 3 * advances,
-  };
+  const legacy = legacyLimits(nex, values.vig, values.pre);
+  const limits = beta ? { pv, pd } : legacy;
   const records = draft.powers.split("\n").map(s => s.trim()).filter(Boolean).map((name, i) => ({
     id: "initial-" + i, section: "powers", name, kind: "Habilidade", book: ordemEditions[edition], text: "",
   }));
   const resources = beta ? { pdLimit: pd, meters: { profile, level, rank, pv, pvMax: pv, pd, determination: true } }
-    : { peLimit: limits.pe, meters: { profile, nex, pv: limits.pv, pvMax: limits.pv,
-        san: limits.san, sanMax: limits.san, pe: limits.pe, determination: false } };
+    : { peLimit: legacy.pe, meters: { profile, nex, pv: legacy.pv, pvMax: legacy.pv,
+        san: legacy.san, sanMax: legacy.san, pe: legacy.pe, determination: false } };
   const bag = Object.fromEntries(catalog[edition].filter(item => draft.gear.includes(item.name))
     .map(item => [item.name, { quantity: 1, equipped: item.kind === "Arma" }]));
   const data = { ordemEdition: edition, ordemDossiers: { [edition]: { ...resources, values, records, bag } } };

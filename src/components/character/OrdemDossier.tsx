@@ -1,4 +1,7 @@
 "use client";
+import { OrdemAdvancement } from "./OrdemAdvancement";
+import { advanceFields, progressPreview, improveFields, trailFields } from "./ordemProgression";
+
 import { promote, levelReward } from "./gammaLevel";
 import { GammaDecision, type Decision } from "./GammaDecision";
 import { GammaCombat } from "./GammaCombat";
@@ -269,6 +272,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
 
   function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}, undo = false) {
     if (!canEdit) return;
+    if (!vigilia && (patch.survivorStage !== undefined || patch.nex !== undefined)) {
+      saveFields(advanceFields(character.systemData ?? {}, edition, patch.survivorStage ?? patch.nex!));
+      return;
+    }
     if (vigilia && patch.level !== undefined && Object.keys(patch).every(k => k === "level" || k === "rank")) {
       const change = promote(g, meters, values, patch.level);
       if (change) void save(change.patch, change.fields);
@@ -305,7 +312,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       if (standard) {
         fields.origem = origin;
         if (role) fields.classe = role;
-        fields.trilha = trail;
+        Object.assign(fields,trailFields(character.systemData ?? {},trail));
       } else fields[prefix + "meters.profile"] = { origin, role, trail };
     }
     if (standard && next.journal) {
@@ -414,8 +421,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     activePowers: meters.activePowers,
     ...surface, element, base, value, bag, onRoll, readOnly: !canEdit, attributeFilter, changeFilter,
     update: (key: string, next: number) => {
-      const attributes = normalizeOrdemData(character.systemData).attributes;
-      const path = standard ? (Object.hasOwn(attributes, key) ? "attributes." : "skills.") : prefix + "values.";
+      if (!vigilia) return saveFields(improveFields(character.systemData ?? {},edition,key,next));
+      const path = prefix + "values.";
       saveFields({ [path + key]: next, ...((key==="fis"||key==="emo") && progressionFields(meters.level, {...values,[key]:next})) });
     },
   };
@@ -524,7 +531,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={() => finishScene()} load={load} value={value}
+        <OrdemMeters preview={vigilia ? undefined : n => progressPreview(character.systemData ?? {},edition,n)} combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={() => finishScene()} load={load} value={value}
           peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
           spend={() => saveFields(bagFields(spendArmor(bag)))}
           applyDamage={(patch, spendsArmor,hit) => {
@@ -553,7 +560,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               <small>Ao remover, volta a aparecer o retrato principal.</small>
             </details>
           </div>}
-          editLimits={<>{vigilia && <GammaVitals />}<details className="ordem-live-limits">
+          editLimits={<>{vigilia ? <GammaVitals /> : <OrdemAdvancement data={character.systemData ?? {}} edition={edition} save={saveFields} disabled={!canEdit} />}<details className="ordem-live-limits">
             <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />{vigilia ? `Limites · Carga ${load.used}/${load.limit}` : "Limites"}</summary>
             {vigilia && g.nature ? <p>PV e PD calculados em Caso · Progressão.</p> : <>{limit("PV máximos", stored.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
             {meters.determination

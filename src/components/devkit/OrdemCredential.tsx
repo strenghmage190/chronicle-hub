@@ -40,9 +40,10 @@ export function Credential({ identity, open, portraitSrc, rankStamp }: { rankSta
   </button>;
 }
 
-type RecordData = { identity: Identity; level: number; nex: number; rank: number };
+type RecordData = { survivorStage: number; identity: Identity; level: number; nex: number; rank: number };
 
-export function CredentialModal({ edition, values, progress, close, update, portraitSrc, portraitEditor }: {
+export function CredentialModal({ preview, edition, values, progress, close, update, portraitSrc, portraitEditor }: {
+  preview?: (amount:number)=>string;
   edition: Edition; values: RecordData; progress: boolean; close: () => void;
   update: (patch: Partial<RecordData>) => void;
   portraitSrc?: string;
@@ -55,15 +56,16 @@ export function CredentialModal({ edition, values, progress, close, update, port
   const [reading, setReading] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const beta = edition === "vigilia";
-  const id = beta ? "level" : "nex";
+  const survivor = edition === "arquivo" && values.identity.role === "Sobrevivente";
+  const id = survivor ? "survivorStage" : beta ? "level" : "nex";
   const [amount, setAmount] = useState(values[id]);
-  const steps = beta ? Array.from({ length: 10 }, (_, i) => i + 1)
-    : [...Array.from({ length: 20 }, (_, i) => i * 5), 99];
-  const format = (n: number) => beta ? "Nível " + n : n + "%";
+  const steps = survivor ? [1,2,3,4,5] : beta ? Array.from({ length: 10 }, (_, i) => i + 1)
+    : [...Array.from({ length: 20 }, (_, i) => i * 5), 99].filter(n => n || edition === "legado" || !values.nex);
+  const format = (n: number) => survivor ? "Estágio " + n : beta ? "Nível " + n : n + "%";
   const marks = milestones(edition, draft.role);
   const next = marks.find(n => n > amount);
   function save() {
-    if (progress) update({ [id]: amount, rank:gamma?tier(amount):rank });
+    if (progress) update(beta ? {level:amount,rank:gamma?tier(amount):rank} : {[id]:amount});
     else update({ identity: { ...draft, name: draft.name.trim(), origin: draft.origin.trim() } });
     close();
   }
@@ -109,8 +111,8 @@ export function CredentialModal({ edition, values, progress, close, update, port
         </>}
       </div>
       {progress ? <>
-        <label>{beta ? "Nível" : "Exposição paranormal · NEX"}
-          <select aria-label={beta ? "Nível" : "Exposição paranormal · NEX"} value={amount} onChange={e => setAmount(Number(e.target.value))}>
+        <label>{survivor ? "Estágio" : beta ? "Nível" : "Exposição paranormal · NEX"}
+          <select aria-label={survivor ? "Estágio" : beta ? "Nível" : "Exposição paranormal · NEX"} value={amount} onChange={e => setAmount(Number(e.target.value))}>
             {steps.map(n => <option key={n} value={n}>{format(n)}</option>)}
           </select>
         </label>
@@ -122,11 +124,12 @@ export function CredentialModal({ edition, values, progress, close, update, port
           <i key={n} data-lit={n <= amount} data-mark={marks.includes(n)} />)}</div>
         <div role="status" className="oi-status">
           <strong>{format(values[id])}{amount !== values[id] && " → " + format(amount)}</strong>
-          {beta ? "O patamar modifica as tabelas de lesão e trauma." : marks.length ?
+          {survivor ? "Limite de 1 PE por turno. A trilha avança nos estágios 2 e 4." : beta ? "O patamar modifica as tabelas de lesão e trauma." : marks.length ?
             next ? "Próximo poder de trilha em " + format(next) : "Último marco de trilha alcançado."
             : "Exposição registrada separadamente."}
         </div>
-        <small>Habilidades e recursos permanecem como estão.</small>
+        {preview && amount!==values[id] && <strong aria-live="polite">{preview(amount)}</strong>}
+        <small>Os valores atuais não aumentam. Confira as escolhas em Progressão após confirmar.</small>
       </> : <>
         {error && <small role="alert">{error}</small>}
         <label>Nome<input name="agent" maxLength={60} value={draft.name}

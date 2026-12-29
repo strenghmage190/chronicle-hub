@@ -62,6 +62,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
     protection: 0, reaction: "", blocked: false, lastRest: "", effects: [], injuries: 0, traumas: 0,
     powerElements: {}, activePowers: [], turnUses: [], used: [], cursed: false, load: 0, rank: 0, level: 1, manifestation: "", connection: "", pact: "",
     ...stored, danger, journal, pv, san, pe, pd,
+    survivorStage: standard ? original.survivorStage ?? 1 : 1,
     ...(standard && { protection: original.defense - (10 + original.attributes.agi) }),
     pvMax: standard ? original.pvMax : stored?.pvMax ?? (usingBaseVitals ? original.pvMax : 1),
     sanMax: standard ? original.sanMax : stored?.sanMax ?? (usingBaseVitals ? original.sanMax : 1),

@@ -898,3 +898,12 @@ button.ordem-live-edition:hover,
   .ordem-live-summary [data-track="pd"] { --track: #a6e6db; }
   .ordem-live-summary :is(svg, b) { color: var(--track); }
 }
+
+.ordem-advancement {
+  min-width: 0;
+  & > summary { cursor: pointer; font-weight: 700; }
+  & > small { display: block; padding: .32rem 0; border-bottom: 1px solid currentColor; border-color: color-mix(in srgb,currentColor 16%,transparent); }
+  & > label { display: grid; grid-template-columns: minmax(0,1fr); gap: .25rem; margin-block: .6rem; font-size: .8rem; }
+  & select { width: 100%; min-width: 0; padding: .45rem; border: 1px solid currentColor; background: transparent; color: inherit; }
+  & option { color: CanvasText; background: Canvas; }
+}
