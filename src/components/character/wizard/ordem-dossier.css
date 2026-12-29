@@ -29,12 +29,45 @@
     #111012;
 }
 
+.ordem-dossier-desk[data-presentation="page"] {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.ordem-dossier-frame {
+  position: relative;
+  z-index: 1;
+}
+
+.ordem-dossier-desk[data-presentation="page"] .ordem-dossier-frame {
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+}
+
+.ordem-dossier-desk[data-presentation="page"] .ordem-dossier-scroll {
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 639px) {
+  .ordem-dossier-desk[data-presentation="page"] .ordem-dossier-sheet {
+    border-radius: 0;
+    border-inline: 0;
+  }
+}
+
 /* Camada 2: Reação sutil da mesa e da pasta à exposição paranormal (NEX) */
 .ordem-dossier-desk[data-nex-tier="strained"]::before,
 .ordem-dossier-desk[data-nex-tier="high"]::before {
   content: "";
   position: fixed;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
   background-image: repeating-linear-gradient(
     to bottom,
@@ -209,6 +242,8 @@
    ========================================================================== */
 .ordem-dossier-page {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ordem-dossier-page[data-direction="forward"] {
@@ -577,6 +612,11 @@
     transition-duration: 0ms;
   }
 
+  .ordem-perforated-card,
+  .ordem-stamp-btn {
+    transition: none;
+  }
+
   .ordem-cutin-terminal,
   .ordem-cutin-banner,
   .ordem-cutin-stamp,
@@ -604,7 +644,9 @@
 
 [data-fx="off"] .ordem-dossier-page::before,
 [data-fx="off"] .ordem-redaction-bar,
-[data-fx="off"] .ordem-cutin-scanlines {
+[data-fx="off"] .ordem-cutin-scanlines,
+[data-fx="off"] .ordem-dossier-desk[data-nex-tier="strained"]::before,
+[data-fx="off"] .ordem-dossier-desk[data-nex-tier="high"]::before {
   display: none;
 }
 
@@ -615,6 +657,10 @@
 
 [data-fx="off"] .ordem-skill-ink {
   transition-duration: 0ms;
+}
+
+[data-fx="off"] :is(.ordem-perforated-card, .ordem-stamp-btn) {
+  transition: none;
 }
 
 .ordem-dossier-scroll::-webkit-scrollbar {

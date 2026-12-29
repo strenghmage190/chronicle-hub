@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveOrdemWizardPresentation } from "../OrdemWizardSteps";
 import {
   computeOrdemPentagramPoints,
   computeOrdemPentagramRatio,
@@ -53,5 +54,12 @@ describe("ordemWizardMotion", () => {
     const attr = formatPentagramPointsAttr(pts);
     expect(attr.split(" ")).toHaveLength(5);
     expect(attr).toMatch(/^\d+\.\d,\d+\.\d( \d+\.\d,\d+\.\d){4}$/);
+  });
+
+  it("resolve a apresentação do dossiê entre página inteira e diálogo", () => {
+    expect(resolveOrdemWizardPresentation("page")).toBe("page");
+    expect(resolveOrdemWizardPresentation("dialog")).toBe("dialog");
+    expect(resolveOrdemWizardPresentation(undefined)).toBe("dialog");
+    expect(getOrdemNexExposureTier(50)).toBe("high");
   });
 });

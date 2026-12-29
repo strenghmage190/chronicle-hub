@@ -79,10 +79,17 @@ const DOSSIER_STEPS: readonly WizardStepDef[] = [
 ];
 
 
+export function resolveOrdemWizardPresentation(
+  presentation?: "page" | "dialog"
+): "page" | "dialog" {
+  return presentation === "page" ? "page" : "dialog";
+}
+
 export function OrdemWizardSteps(props: OrdemWizardStepsProps) {
   const edition = ordemEdition(props.campaign.ordemEdition);
-  return edition === "arquivo" ? <ClassicWizard {...props} />
-    : <VariantWizard key={edition} {...props} edition={edition} />;
+  const presentation = resolveOrdemWizardPresentation(props.presentation);
+  return edition === "arquivo" ? <ClassicWizard {...props} presentation={presentation} />
+    : <VariantWizard key={edition} {...props} presentation={presentation} edition={edition} />;
 }
 
 function ClassicWizard({
@@ -94,6 +101,7 @@ function ClassicWizard({
   isStoryteller,
   onCreated,
   initialMode = "guided",
+  presentation = "dialog",
 }: OrdemWizardStepsProps) {
   const { pushToast } = useToast();
   const [isPrivate, setPrivate] = useState(false);
@@ -490,15 +498,16 @@ function ClassicWizard({
   };
 
   useEffect(() => {
-    if (!open || mode !== "guided" || cutInPayload) return;
+    if (!open || mode !== "guided" || cutInPayload || presentation !== "dialog") return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, mode, cutInPayload, onClose]);
+  }, [open, mode, cutInPayload, presentation, onClose]);
 
   if (!open) return null;
+  const isPage = presentation === "page";
   const edition = ordemEditions[ordemEdition(campaign.ordemEdition)];
 
   // === MODO RÁPIDO (Mantido intacto via WizardShell) ===
@@ -524,6 +533,7 @@ function ClassicWizard({
         canSubmit={name.trim().length > 0 && (!strict || validation.isValid)}
         submitting={submitting}
         submitLabel="Criar Agente"
+        presentation={presentation}
         onSubmit={() => void handleSubmit(false)}
       >
         <div className="space-y-4">
@@ -748,21 +758,32 @@ function ClassicWizard({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
+      role={isPage ? undefined : "dialog"}
+      aria-modal={!isPage || undefined}
       aria-label="Dossiê Confidencial Ordo Realitas"
       data-nex-tier={nexTier}
-      className="ordem-dossier-desk fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-2 sm:p-4 lg:p-6"
+      data-presentation={presentation}
+      className={
+        isPage
+          ? "ordem-dossier-desk flex min-h-dvh w-full items-stretch justify-center p-0 sm:p-4 lg:p-6"
+          : "ordem-dossier-desk fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-2 sm:p-4 lg:p-6"
+      }
     >
-      <div className="flex max-h-[94vh] w-full max-w-6xl gap-5">
+      <div
+        className={
+          isPage
+            ? "ordem-dossier-frame flex w-full max-w-6xl min-w-0 gap-5"
+            : "ordem-dossier-frame flex max-h-[94vh] w-full max-w-6xl min-w-0 gap-5"
+        }
+      >
         {/* Folha Principal em Papel Manila */}
         <div
           data-nex-tier={nexTier}
-          className="ordem-dossier-sheet flex min-h-0 flex-1 flex-col overflow-hidden rounded-md"
+          className="ordem-dossier-sheet flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-md"
         >
           {/* Cabeçalho Oficial */}
           <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--dossier-ink)]/25 bg-[var(--dossier-paper-aged)]/55 px-4 py-3 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <img
                 src={ORDEM_BRAND_ASSETS.ordoLogo}
                 alt="Ordo Realitas"
@@ -790,7 +811,7 @@ function ClassicWizard({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMode("quick")}
@@ -800,7 +821,7 @@ function ClassicWizard({
               </button>
               <button
                 type="button"
-                aria-label="Fechar Dossiê"
+                aria-label={isPage ? "Voltar à lista de fichas" : "Fechar Dossiê"}
                 onClick={onClose}
                 className="flex h-10 w-10 items-center justify-center rounded border border-[var(--dossier-ink)]/30 text-[var(--dossier-ink)] hover:bg-[var(--dossier-ink)]/10"
               >
@@ -990,7 +1011,7 @@ function ClassicWizard({
 
           {/* Drawer Mobile de Credencial (sem sobrepor navegação) */}
           {mobileCredentialOpen ? (
-            <div className="border-t border-[var(--dossier-ink)]/25 bg-[var(--dossier-paper-aged)] p-3 lg:hidden">
+            <div className="max-h-[45dvh] overflow-y-auto border-t border-[var(--dossier-ink)]/25 bg-[var(--dossier-paper-aged)] p-3 lg:hidden">
               {credentialCard}
             </div>
           ) : null}
@@ -1065,7 +1086,7 @@ function ClassicWizard({
         </div>
 
         {/* Sidebar Direita: Credencial do Agente (Desktop) */}
-        <aside className="hidden w-72 shrink-0 self-start pt-4 lg:block">
+        <aside className="hidden max-h-full w-72 shrink-0 self-start overflow-y-auto pt-4 lg:block">
           {credentialCard}
         </aside>
       </div>
