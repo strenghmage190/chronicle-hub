@@ -1,10 +1,15 @@
 import { legacyLimits } from "@/lib/systems/ordem";
 import { ordemEditions, type Edition } from "@/lib/systems/ordemEdition";
+import { vocations } from "../gamma";
+import { legacyOrigins, trailOptions } from "../../devkit/ordemIdentity";
 import { catalog } from "../../devkit/ordemInventory";
 import { skillCatalog } from "../../devkit/ordemSkillCatalog";
 
 export type Variant = Exclude<Edition, "arquivo">;
 export const dieSizes = [4, 6, 8, 10, 12];
+export const VIGILIA_VOCATIONS = vocations;
+export const VIGILIA_PROFILES = ["Analista", "Executor", "Vigilante"] as const;
+export type VigiliaProfile = (typeof VIGILIA_PROFILES)[number];
 
 export function newAgent(edition: Variant) {
   return {
@@ -15,6 +20,88 @@ export function newAgent(edition: Variant) {
 }
 
 export type AgentDraft = ReturnType<typeof newAgent>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const asString = (value: unknown, fallback: string) => (typeof value === "string" ? value : fallback);
+const asNumber = (value: unknown, fallback: number) =>
+  typeof value === "number" && Number.isFinite(value) ? value : fallback;
+
+/** Hidrata rascunho parcial ou corrompido com os valores padrão da edição. */
+export function hydrateAgentDraft(edition: Variant, raw: unknown): AgentDraft {
+  const base = newAgent(edition);
+  if (!isRecord(raw)) return base;
+
+  const values: Record<string, number> = { ...base.values };
+  if (isRecord(raw.values)) {
+    for (const [key, val] of Object.entries(raw.values)) {
+      if (
+        key !== "__proto__" &&
+        key !== "constructor" &&
+        key !== "prototype" &&
+        typeof val === "number" &&
+        Number.isFinite(val)
+      ) {
+        values[key] = val;
+      }
+    }
+  }
+
+  return {
+    name: asString(raw.name, base.name),
+    role: asString(raw.role, base.role),
+    origin: asString(raw.origin, base.origin),
+    trail: asString(raw.trail, base.trail),
+    level: asNumber(raw.level, base.level),
+    rank: asNumber(raw.rank, base.rank),
+    nex: asNumber(raw.nex, base.nex),
+    pv: asNumber(raw.pv, base.pv),
+    pd: asNumber(raw.pd, base.pd),
+    powers: asString(raw.powers, base.powers),
+    gear: Array.isArray(raw.gear) ? raw.gear.filter((item): item is string => typeof item === "string") : base.gear,
+    photo: asString(raw.photo, base.photo),
+    player: asString(raw.player, base.player),
+    private: typeof raw.private === "boolean" ? raw.private : base.private,
+    values,
+  };
+}
+
+/** Cria um rascunho inicial válido e pronto para envio na edição informada. */
+export function quickAgent(edition: Variant): AgentDraft {
+  const base = newAgent(edition);
+  if (edition === "vigilia") {
+    return {
+      ...base,
+      name: "Agente da Vigília",
+      role: "Analista",
+      origin: "Observador",
+      pv: 18,
+      pd: 14,
+      values: { ...base.values, fis: 6, men: 8, emo: 6, Inspecionar: 8, Percepção: 6 },
+    };
+  }
+  return {
+    ...base,
+    name: "Agente do Legado",
+    origin: legacyOrigins[0] ?? "Acadêmico",
+    trail: trailOptions("legado", "")[0] ?? "Adestrador",
+    nex: 5,
+    values: {
+      ...base.values,
+      agi: 1,
+      for: 1,
+      int: 3,
+      pre: 2,
+      vig: 2,
+      Investigação: 10,
+      Ocultismo: 10,
+      Percepção: 10,
+      Vontade: 10,
+    },
+  };
+}
 
 export function prepareAgent(edition: Variant, draft: AgentDraft) {
   const beta = edition === "vigilia";

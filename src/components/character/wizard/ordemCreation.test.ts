@@ -1,6 +1,14 @@
 import { expect, it } from "vitest";
+import { vocations } from "../gamma";
 import { readOrdemDossier } from "../ordemDossierData";
-import { newAgent, prepareAgent } from "./ordemCreation";
+import {
+  VIGILIA_PROFILES,
+  VIGILIA_VOCATIONS,
+  hydrateAgentDraft,
+  newAgent,
+  prepareAgent,
+  quickAgent,
+} from "./ordemCreation";
 
 it("reabre o registro do beta com os dados transcritos, sem bônus de treinamento clássicos", () => {
   const draft = newAgent("vigilia");
@@ -37,4 +45,61 @@ it("Legado calcula os recursos por NEX e permite concentrar três graus em uma p
   const invalid = prepareAgent("legado", draft);
   expect(invalid.errors.attributes.length).toBeGreaterThan(0);
   expect(invalid.errors.skills.length).toBeGreaterThan(0);
+});
+
+it("reaproveita vocações do gamma e expõe os perfis da Vigília", () => {
+  expect(VIGILIA_VOCATIONS).toBe(vocations);
+  expect(VIGILIA_VOCATIONS).toHaveLength(10);
+  expect(VIGILIA_PROFILES).toEqual(["Analista", "Executor", "Vigilante"]);
+});
+
+it("hidrata rascunhos nulos, parciais ou corrompidos sem lançar erro", () => {
+  expect(hydrateAgentDraft("vigilia", null)).toEqual(newAgent("vigilia"));
+
+  const partial = hydrateAgentDraft("vigilia", {
+    name: "Nora",
+    values: { fis: 8, invalid: "x", men: Number.NaN },
+    gear: ["Gládio", 42, null],
+    pv: "18",
+    private: "sim",
+  });
+
+  expect(partial).toMatchObject({
+    name: "Nora",
+    role: "",
+    origin: "",
+    pv: 0,
+    pd: 0,
+    gear: ["Gládio"],
+    private: false,
+    values: { fis: 8, men: 4, emo: 4 },
+  });
+  expect(partial.values).not.toHaveProperty("invalid");
+});
+
+it("quickAgent gera rascunhos prontos e válidos para Vigília e Legado", () => {
+  const vigiliaDraft = quickAgent("vigilia");
+  const vigiliaResult = prepareAgent("vigilia", vigiliaDraft);
+  expect(vigiliaResult.errors).toEqual({
+    identity: [],
+    attributes: [],
+    skills: [],
+    resources: [],
+  });
+  expect(vigiliaResult.limits).toEqual({ pv: 18, pd: 14 });
+
+  const legadoDraft = quickAgent("legado");
+  const legadoResult = prepareAgent("legado", legadoDraft);
+  expect(legadoResult.errors).toEqual({
+    identity: [],
+    attributes: [],
+    skills: [],
+    resources: [],
+  });
+  expect(legadoResult.limits).toEqual({
+    pv: expect.any(Number),
+    san: expect.any(Number),
+    pe: expect.any(Number),
+  });
+  expect(Object.values(legadoResult.limits).every(n => n > 0)).toBe(true);
 });
