@@ -4,7 +4,8 @@ import { balancedColumns } from "../character/gammaFear";
 import { useGamma } from "../character/GammaPanel";
 import { bonusSummary } from "./ordemBonuses";
 import { createPortal } from "react-dom";
-import { Credential, CredentialModal } from "./OrdemCredential";
+import { Modal } from "@/components/ui/Modal";
+import { Credential, CredentialModal, Portrait } from "./OrdemCredential";
 import { OrdemGuard } from "./OrdemGuard";
 import { initialDanger } from "./ordemGuard";
 import { OrdemInterlude } from "./OrdemInterlude";
@@ -13,7 +14,7 @@ import { Notebook, NotebookStrip } from "./OrdemNotebook";
 import { sampleJournal } from "./ordemJournal";
 import { sampleIdentity } from "./ordemIdentity";
 import { useState, useId, type CSSProperties, type ReactNode } from "react";
-import { MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
+import { Camera, Pencil, MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
 import { computeOrdemVitalStatus } from "@/components/character/ordemSheetHelpers";
 import { OrdemAfflictions } from "./OrdemAfflictions";
@@ -213,7 +214,7 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
   applyDamage?: (patch: Partial<Values>, spendArmor: boolean,hit:number) => void;
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
-  const [dialog, setDialog] = useState<"identity" | "progress" | "notes" | "rest" | null>(null);
+  const [dialog, setDialog] = useState<"identity" | "portrait" | "progress" | "notes" | "rest" | null>(null);
   const editorId = useId();
   const beta = edition === "vigilia";
   const gamma = useGamma();
@@ -230,14 +231,35 @@ export function OrdemMeters({ combatBar, rankStamp, onAdjust, edition, values, u
   return (
     <section className="ol-sheet om-panel" data-role={beta ? values.identity.role : undefined} aria-label="Medidores do agente">
       <header className="om-head">
-        <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />
-        {gamma && <button className="gx-level" aria-haspopup="dialog" onClick={()=>setDialog("progress")}>Nível {values.level}</button>}
+        {gamma && portraitEditor ? (
+          <div className="gx-credential">
+            <button type="button" className="gx-name" aria-haspopup="dialog"
+              aria-label={"Editar identidade de " + values.identity.name} onClick={() => setDialog("identity")}>
+              <strong>{values.identity.name || "Sem identificação"} <Pencil size={14} aria-hidden /></strong>
+              <span>{[values.identity.origin, values.identity.trail].filter(Boolean).join(" · ")}</span>
+            </button>
+            <div className="gx-rank">
+              <span>{values.identity.role}</span>
+              <button type="button" aria-haspopup="dialog" onClick={() => setDialog("progress")}>Nível {values.level}</button>
+            </div>
+            <button type="button" className="gx-portrait" aria-label="Trocar foto" title="Trocar foto"
+              aria-haspopup="dialog" onClick={() => setDialog("portrait")}>
+              <Portrait photo={values.identity.photo} portraitSrc={portraitSrc} />
+              <span><Camera size={15} aria-hidden /> Foto</span>
+            </button>
+          </div>
+        ) : <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />}
         {dialog && host && createPortal(<div {...skin}>
-          {dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
+          {dialog === "portrait" ? (
+            <Modal open title="Trocar foto" eyebrow={values.identity.name} frameClassName="ol-sheet oi-modal gx-photo-editor"
+              maxWidthClass="max-w-md" onClose={() => setDialog(null)}>
+              {portraitEditor}
+            </Modal>
+          ) : dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
             update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />
             : dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
             save={journal => update({ journal })} close={() => setDialog(null)} />
-            : <CredentialModal portraitSrc={portraitSrc} portraitEditor={portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
+            : <CredentialModal portraitSrc={portraitSrc} portraitEditor={gamma && portraitEditor ? <span>Para mudar a foto, use a câmera na ficha.</span> : portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
             close={() => setDialog(null)} update={update} />}
         </div>, host)}
         {restore && <button type="button" className="om-restore" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">

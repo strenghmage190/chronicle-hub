@@ -509,7 +509,18 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             void save({tempPV:damage.temp},{...Object.fromEntries(Object.entries(patch).map(([k,v])=>["meters."+k,v])),"meters.pv":damage.current,...(spendsArmor?spend():{})});
           }}
           portraitSrc={photo} rankStamp={rank}
-          portraitEditor={<div className="ordem-photos">
+          portraitEditor={vigilia ? <div className="ordem-photos">
+            <p>As alterações são salvas automaticamente.</p>
+            <ImageUpload value={character.avatarUrl ?? null} label="Retrato principal" aspect={5 / 6}
+              placeholder="Cole um link HTTPS" showPreview squarePreview
+              onChange={avatarUrl => write({ avatarUrl }, true)} />
+            <ImageUpload value={alternate} label="Só nesta versão" aspect={5 / 6}
+              placeholder="Cole um link HTTPS" showPreview squarePreview
+              onChange={url => saveFields({ [prefix + "portrait"]: url })} />
+            <p role="status">{alternate
+              ? "Esta ficha usa a foto da versão. Remova essa foto para voltar ao retrato principal."
+              : "A foto desta versão substitui o retrato principal apenas em Contos da Vigília."}</p>
+          </div> : <div className="ordem-photos">
             <ImageUpload value={character.avatarUrl ?? null} label="Retrato principal"
               onChange={avatarUrl => write({ avatarUrl }, true)} />
             <details><summary>Retrato desta versão</summary>
