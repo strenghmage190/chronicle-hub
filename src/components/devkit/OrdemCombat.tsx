@@ -7,6 +7,7 @@ import { Backpack, Crosshair, Dices, Minus, Plus, RotateCcw, Swords } from "luci
 import { Modal } from "@/components/ui/Modal";
 import { luckyRoll } from "./ordemCatalogEffects";
 import { equippedWeapons, specialAttacks, arsenal, ammoChanges, remainingAmmo, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
+import { lethalRecoveryDice } from "./ordemCombat";
 import { DiceTrade, RollStage } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import { adjustPool, type Edition } from "./ordemRoll";
@@ -15,7 +16,7 @@ import { grimoire } from "./ordemCasting";
 import type { AttackTraits, Fear, FearMode } from "./ordemCombat";
 import "./ordem-combat.css";
 
-type Sample = { traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
+type Sample = { traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const curseCost = grimoire.legado.find(a => a.curse)!.forms[0].cost;
 const fearCosts = {
   normal: 0,
@@ -177,6 +178,8 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
     rolls: number[]; dice: ReturnType<typeof attackPool>; cost: number; skill: string; harm: ReturnType<typeof damage>;
   }>();
   const rolls = shot?.rolls ?? [];
+  const [actualDamage, setActualDamage] = useState("");
+  const [recovery, setRecovery] = useState<number[] | null>(null);
   const [wounds, setWounds] = useState<number[] | null>(null);
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
   const [usePancada, setPancada] = useState(false);
@@ -246,6 +249,8 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
       setHurt(false);
       setShot(undefined);
       setWounds(null);
+      setRecovery(null);
+      setActualDamage("");
     } else if (result) {
       const wounds = harm.faces.map(luckyRoll(roll, activePowers, lucky, false));
       const record = damageRecord(weapon, harm, wounds, rolls, dice.faces);
@@ -364,6 +369,20 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
     {dice.fear && <small className="oc-rule">{dice.fear.mode === "embrace" ? "Pavor convertido em bônus" :
       !result ? "O Pavor anula resultados menores que ele." : rolls[2] === 1 ? "Pavor superado" :
       "Pavor " + rolls[2] + " · " + (result.used.length ? "valem " + result.used.join(" + ") : "todos anulados")}</small>}
+    {impact && result?.critical && weapon.skill === "Luta" && effort?.recover && bonus(activePowers, ["lethalRecovery"]) > 0 &&
+      <div className="oc-homebrew">
+        {recovery ? <p role="status">Técnica Letal · {recovery.join(" + ")} {effort.unit} antes do limite</p> : <>
+          <label>Técnica Letal · dano efetivo
+            <input type="number" min="0" step="1" value={actualDamage} onChange={e => setActualDamage(e.target.value)} />
+          </label>
+          <button type="button" disabled={!actualDamage || !lethalRecoveryDice(Number(actualDamage)) || busy}
+            onClick={() => {
+              const rolled = Array.from({ length: lethalRecoveryDice(Number(actualDamage)) }, () => roll(4));
+              setRecovery(rolled);
+              effort.recover?.(rolled.reduce((total, die) => total + die, 0));
+            }}>Recuperar {effort.unit}</button>
+        </>}
+      </div>}
     {beta && impact && weapon.name === "Balista" && <small className="oc-rule">Ignore 5 de RD. Alvo atordoado por uma rodada.</small>}
     {beta && (!dice.fear || reload) && <small className="oc-rule">{weapon.capacity && !rounds && !result
       ? "Confirme que usou um virote de ferro, gastou uma ação e passou em Atletismo (DT 7)."

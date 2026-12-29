@@ -1,4 +1,5 @@
 "use client";
+import { survivorTalents, survivorChoicesPath, scarCost, type ScarTrigger } from "@/lib/systems/ordemSurvivor";
 import { normalizeSkill } from "@/components/devkit/ordemRoll";
 import { OrdemAdvancement } from "./OrdemAdvancement";
 import { advanceFields, progressPreview, improveFields, trailFields } from "./ordemProgression";
@@ -42,7 +43,7 @@ import { Notebook } from "@/components/devkit/OrdemNotebook";
 import { nextScene } from "@/components/devkit/ordemEffects";
 import { danger, initialDanger } from "@/components/devkit/ordemGuard";
 import { OrdemAcervo } from "./OrdemAcervoPanel";
-import { reachedTrailPowers, gearKey, toArt, type RecordEntry } from "./ordemAcervo";
+import { fromCatalog, reachedTrailPowers, gearKey, toArt, type RecordEntry } from "./ordemAcervo";
 import { grimoire } from "../devkit/ordemCasting";
 import { inventorySummary, spendArmor, type Bag } from "@/components/devkit/ordemInventory";
 import type { Edition } from "@/components/devkit/ordemRoll";
@@ -225,17 +226,27 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const sheetPowers = allRecords.filter(e=>e.section==="powers");
   const powers = tab === "powers" || gammaCombat;
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
+  const talents = survivorTalents(character.systemData ?? {}, edition);
   const officialItems = useOfficialCompendiumItems("ordem_paranormal",
     (!vigilia && tab === "powers" && !!meters.identity.trail) ||
-    (tab === "grimoire" && allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id))));
+    (tab === "grimoire" && (talents.canInitiate || allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id)))));
   const ownedPowerNames = new Set(sheetPowers.map(entry => normalizeSkill(entry.name)));
   const newTrailPowers = !vigilia && tab === "powers"
     ? reachedTrailPowers(edition, meters.identity.trail, meters.nex, officialItems ?? [])
       .filter(entry => !ownedPowerNames.has(normalizeSkill(entry.name)))
     : [];
+  const optionsForIniciado = talents.canInitiate && section === "grimoire" && !talents.initiated
+    ? [...new Map((officialItems ?? []).filter(item => item.livro_fonte === "Livro de Regras" &&
+        item.categoria === "Ritual" && /^1[º°]/.test(item.nivelOuCirculo))
+      .map(item => [normalizeSkill(item.nome), item])).values()].sort((a,b) => a.nome.localeCompare(b.nome, "pt-BR"))
+    : [];
   const native = grimoire[edition].filter(a => !(vigilia && (a.kind==="Pavor" || a.kind==="Relação")) && learned.includes(a.name) && (a.kind !== "Ritual") === powers);
   const arts = section === "inventory" ? [] : [...native, ...allRecords.filter(e => e.section === section && !native.some(a => a.name === e.name))
     .map(e => toArt(e, meters.determination, officialItems))].map(art => !vigilia ? prepareArt(art, meters) : art);
+  if (talents.esoteric >= 2 && section === "powers") arts.push({
+    name: "Esotérico", kind: "Habilidade", detail: "Esotérico · Estágio 2", book: "Sobrevivendo ao Horror",
+    forms: [{ label: "Sentir energias", cost: 1, text: "Sinta energias paranormais em alcance curto. O Mestre informa o que você percebe." }],
+  });
   function addEntry(entry: RecordEntry) {
     const builtin = entry.id.startsWith("native:");
     const fields: Record<string, unknown> = {};
@@ -425,7 +436,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
 
   const surface = { host, skin, edition };
   const effortTrack = meters.determination ? "pd" : "pe";
+  const costOfScar = (trigger: ScarTrigger) => scarCost(trigger, {
+    pvMax: stored.pvMax, pv: meters.pv, effortMax: effortTrack === "pe" ? basePE : pdLimit,
+    effort: meters[effortTrack], used: talents.used, danger: talents.danger,
+  });
   const skillProps = {
+    entendido: talents.understood,
+    scarDanger: talents.scarred ? talents.danger : undefined,
     empenho: standard && meters.identity.role === "Sobrevivente" && canEdit ? {
       balance: meters[effortTrack], unit: effortTrack.toUpperCase(),
       spend: () => update({ [effortTrack]: Math.max(0, meters[effortTrack] - 1) }),
@@ -543,7 +560,21 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters preview={vigilia ? undefined : n => progressPreview(character.systemData ?? {},edition,n)} combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={() => finishScene()} load={load} value={value}
+        <OrdemMeters scar={talents.scarred && canEdit ? {
+          unit: effortTrack.toUpperCase(),
+          available: trigger => !!costOfScar(trigger),
+          apply: (trigger, patch) => {
+            const cost = costOfScar(trigger);
+            if (!cost) return;
+            const fields: Record<string, unknown> = { [survivorChoicesPath + ".scarUsed"]: true };
+            if (cost.effortMax !== undefined) {
+              fields[effortTrack + "Max"] = cost.effortMax;
+              patch = { ...patch, [effortTrack]: cost.effort };
+            }
+            if (cost.pvMax !== undefined) patch = { ...patch, pvMax: cost.pvMax, pv: cost.pv };
+            update(patch, fields);
+          },
+        } : undefined} preview={vigilia ? undefined : n => progressPreview(character.systemData ?? {},edition,n)} combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={() => finishScene()} load={load} value={value}
           peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
           spend={() => saveFields(bagFields(spendArmor(bag)))}
           applyDamage={(patch, spendsArmor,hit) => {
@@ -598,7 +629,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat traits={traits} effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE" }}
+            <OrdemCombat traits={traits} effort={{ balance: meters.determination ? meters.pd : meters.pe, unit: meters.determination ? "PD" : "PE",
+                recover: edition === "legado" && canEdit ? amount => update({ [effortTrack]: meters[effortTrack] + amount }) : undefined }}
               persist={arsenalCommit(campaign.id, member, { id: character.id, edition, ammo, cursed: meters.cursed,
                 unit: meters.determination ? "PD" : "PE" })}
               secret={isStoryteller && character.isPrivate} cursed={meters.cursed}
@@ -637,6 +669,22 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 Aprender habilidades da trilha ({newTrailPowers.length})
               </button>
             </div>}
+            {canEdit && optionsForIniciado.length > 0 && <label className="ordem-live-limits">
+              Iniciado · aprender ritual de 1º círculo
+              <select value="" onChange={event => {
+                const chosen = optionsForIniciado.find(item => item.id === event.target.value);
+                if (!chosen) return;
+                const alreadyOwned = allRecords.some(record => record.section === "grimoire" &&
+                  normalizeSkill(record.name) === normalizeSkill(chosen.nome)) || learned.includes(chosen.nome);
+                saveFields({
+                  [survivorChoicesPath + ".initiated"]: chosen.nome,
+                  ...(!alreadyOwned && { [prefix + "records"]: [...records, fromCatalog(chosen)] }),
+                });
+              }}>
+                <option value="">Escolher ritual</option>
+                {optionsForIniciado.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}
+              </select>
+            </label>}
             {section === "inventory" ? inventory :
               spellbook}
           </OrdemAcervo>}

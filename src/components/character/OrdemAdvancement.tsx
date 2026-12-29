@@ -1,3 +1,4 @@
+import { survivorTalents, survivorChoicesPath } from "@/lib/systems/ordemSurvivor";
 import type { Edition } from "@/lib/systems/ordemEdition";
 import { skillCatalog } from "../devkit/ordemSkillCatalog";
 import { progressionFor, spendChoice } from "./ordemProgression";
@@ -14,6 +15,7 @@ export function OrdemAdvancement({
   disabled: boolean;
 }) {
   const { choices, values, marks, survivor } = progressionFor(data, edition);
+  const talents = survivorTalents(data, edition);
   const { attrs, list } = skillCatalog(edition);
   const remaining = choices.reduce((sum, c) => sum + c.count - c.used.length, 0);
   return (
@@ -55,6 +57,31 @@ export function OrdemAdvancement({
           </label>
         );
       })}
+      {talents.canUnderstand && [0, 1].map(index => (
+        <label key={index}>Entendido · perícia {index + 1}
+          <select disabled={disabled} value={talents.understood[index] ?? ""} onChange={event => {
+            const skills = [...talents.understood];
+            skills[index] = event.target.value;
+            save({ [survivorChoicesPath + ".understood"]: skills.filter(Boolean) });
+          }}>
+            <option value="">Escolher perícia treinada</option>
+            {talents.eligible.filter(skill => skill !== talents.understood[1 - index]).map(skill =>
+              <option key={skill}>{skill}</option>)}
+          </select>
+        </label>
+      ))}
+      {talents.scarred && <>
+        <label>Cicatrizado · perigo paranormal
+          <input key={talents.danger} disabled={disabled} defaultValue={talents.danger} maxLength={100}
+            placeholder="Ex. criatura de Sangue" onBlur={event => {
+              const danger = event.target.value.trim();
+              if (danger !== talents.danger) save({ [survivorChoicesPath + ".danger"]: danger });
+            }} />
+        </label>
+        <small>{talents.used ? "Cicatrizado foi usado nesta sessão." : "Reação de Cicatrizado disponível em Defesa."}</small>
+        {talents.used && <button type="button" disabled={disabled}
+          onClick={() => save({ [survivorChoicesPath + ".scarUsed"]: false })}>Renovar Cicatrizado · nova sessão</button>}
+      </>}
       {marks.map((mark) => (
         <small key={mark}>{mark}</small>
       ))}

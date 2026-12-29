@@ -157,3 +157,8 @@ export function equippedWeapons(available: Weapon[], bag: Bag, activePowers: Act
     count: 1, sides: blood.affinity ? 10 : 6, threat: 20, multiplier: 2 });
   return weapons;
 }
+
+// Renascimento Legado, trilha Guerreiro, NEX 80%.
+export function lethalRecoveryDice(damage: number) {
+  return Number.isSafeInteger(damage) && damage >= 0 ? Math.min(4, Math.max(1, Math.floor(damage / 15))) : 0;
+}

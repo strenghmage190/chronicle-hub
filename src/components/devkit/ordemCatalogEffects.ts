@@ -42,7 +42,7 @@ const core: Record<string, Record<string, number>> = {
   Gatuno: { Atletismo: 5, Crime: 5 }, "Rituais Eficientes": { ritualDt: 5 },
   "Identificação Paranormal": { identify: 10 }, "Hacker": { hack: 5 }, Acalentar: { calm: 5 },
   "Envolto em Mistério": { mystery: 5 },
-  "Mente Sã": { resistRitual: 5 }, Inabalável: { paranormal: 10 },
+  "Mente Sã": { resistRitual: 5 }, Inabalável: { paranormal: 10, mental: 10, avoidOnWill: 1 },
   Afortunado: { lucky: 1 }, "Escapar da Morte": { escape: 1 },
 };
 
@@ -81,7 +81,10 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
   const levels = Math.floor((stats.nex ?? 0) / 5) + (stats.nex === 99 ? 1 : 0);
   const maxNames = new Set(arts.filter(a => coreBook.test(a.book ?? "") && (!a.name.startsWith("NEX ") ||
     Number(a.name.match(/^NEX (\d+)/)?.[1]) <= (stats.nex ?? 0))).map(a => a.name.replace(/^NEX \d+% [-–—] /, "")));
-  const extra = levels * (2 * Number(maxNames.has("Sangue de Ferro")) + Number(maxNames.has("Calejado")) + Number(maxNames.has("Casca Grossa")));
+  const shell = maxNames.has("Casca Grossa") || arts.some(art =>
+    art.book === "Renascimento" && art.name.replace(/^NEX \d+% [-–—] /, "") === "Casca Grossa" &&
+    requiredNex(art) <= (stats.nex ?? 0));
+  const extra = levels * (2 * Number(maxNames.has("Sangue de Ferro")) + Number(maxNames.has("Calejado")) + Number(shell));
   const hurt = stats.pv > 0 && stats.pv * 2 <= stats.pvMax + extra;
   for (const art of arts) {
     if (art.kind !== "Poder" && art.kind !== "Habilidade") continue;
@@ -124,6 +127,9 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
     if (element && choice === "affection") bonuses["affection" + element] = 1;
     const table = art.book && Object.hasOwn(supplementPassives,art.book) ? supplementPassives[art.book] : undefined;
     if (table && Object.hasOwn(table,name)) bonuses = { ...table[name] };
+    if (art.book === "Renascimento" && name === "Casca Grossa") bonuses = { maxPV: levels, blockVig: 1 };
+    if (art.book === "Renascimento" && name === "Inabalável") bonuses = { paranormal: 15, mental: 15, avoidOnWill: 1, mentalTurns: 5 };
+    if (art.book === "Renascimento" && name === "Técnica Letal") bonuses = { meleeThreat: 3, lethalRecovery: 1 };
     if (art.book?.endsWith("Sobrevivendo ao Horror") && name === "Espreitar da Besta")
       bonuses.Furtividade = linked ? 10 : 5;
     if (art.book === "Do Outro Lado" && name === "Presteza Finita" && linked) bonuses.Reflexos = 5;

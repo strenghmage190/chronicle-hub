@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { type FearMode, attackTraits, specialAttacks, ammoChanges, remainingAmmo, arsenal, attackPool, hit, damage, attackRecord, damageRecord } from "./ordemCombat";
+import { type FearMode, lethalRecoveryDice, attackTraits, specialAttacks, ammoChanges, remainingAmmo, arsenal, attackPool, hit, damage, attackRecord, damageRecord } from "./ordemCombat";
 
 it("só multiplica os dados em acertos dentro da margem", () => {
   const [gun, blade] = arsenal.arquivo;
@@ -78,4 +78,9 @@ it("separa o dado de Pavor do ataque, do crítico e do dano da Vigília", () => 
   expect(bonus).toMatchObject({total:20,critical:true});
   expect(damage(gun,0,true,bonus.used).fixed).toBe(24);
   expect(attackRecord(attack("control"),gun,[2,3,1],7).fear?.ended).toBe(true);
+});
+
+it("calcula a recuperação de Técnica Letal renascida com o dano efetivo", () => {
+  expect([0, 14, 15, 29, 30, 45, 60, 150, -1, 15.5].map(lethalRecoveryDice))
+    .toEqual([1, 1, 1, 1, 2, 3, 4, 4, 0, 0]);
 });

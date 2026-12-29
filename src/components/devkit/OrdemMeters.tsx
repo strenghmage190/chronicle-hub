@@ -6,7 +6,7 @@ import { bonusSummary } from "./ordemBonuses";
 import { createPortal } from "react-dom";
 import { Modal } from "@/components/ui/Modal";
 import { Credential, CredentialModal, Portrait } from "./OrdemCredential";
-import { OrdemGuard } from "./OrdemGuard";
+import { OrdemGuard, type ScarReaction } from "./OrdemGuard";
 import { initialDanger } from "./ordemGuard";
 import { OrdemInterlude } from "./OrdemInterlude";
 import { peMax, pdMax } from "./ordemRest";
@@ -163,7 +163,7 @@ export function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   host: HTMLElement | null;
   skin: React.HTMLAttributes<HTMLDivElement>;
@@ -186,6 +186,7 @@ export function OrdemMeters({ preview, combatBar, rankStamp, onAdjust, edition, 
   learned?: string[];
   finishScene?: (patch: Partial<Values>) => void;
   combatBar?: HTMLElement | null;
+  scar?: ScarReaction;
   applyDamage?: (patch: Partial<Values>, spendArmor: boolean,hit:number) => void;
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
@@ -246,7 +247,7 @@ export function OrdemMeters({ preview, combatBar, rankStamp, onAdjust, edition, 
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
         <Meter key={row.id} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {editLimits}
-      <OrdemGuard combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      <OrdemGuard scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
       {(values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">

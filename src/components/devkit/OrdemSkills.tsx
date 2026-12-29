@@ -40,6 +40,8 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  entendido?: string[];
+  scarDanger?: string;
   empenho?: Parameters<typeof OrdemRollModal>[0]["empenho"];
   activePowers?: ActivePower[];
   readOnly?: boolean;
@@ -106,7 +108,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   </>;
 }
 
-function SkillIndex({ empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
+function SkillIndex({ entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
@@ -310,7 +312,7 @@ function SkillIndex({ empenho, activePowers = [], showEmblem, edition, value, ba
     </div>}
     {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
-        {gamma?<GammaTest field={aptitude} attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal empenho={empenho} activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
+        {gamma?<GammaTest field={aptitude} attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal entendido={entendido} scarDanger={scarDanger} empenho={empenho} activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
           setLocalLastRoll(roll);
           onRoll?.(roll);
         }} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}

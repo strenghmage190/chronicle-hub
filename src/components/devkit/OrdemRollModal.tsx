@@ -70,6 +70,8 @@ export type SkillEffort = { balance:number; unit:string; spend: () => void };
 
 type Props = {
   empenho?: SkillEffort;
+  entendido?: string[];
+  scarDanger?: string;
   activePowers?: ActivePower[];
   edition: Edition;
   attribute: { key: string; label: string };
@@ -92,7 +94,7 @@ type Props = {
   onRoll?: (roll: OrdemRollRecord) => void;
 };
 
-export function OrdemRollModal({ empenho, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
+export function OrdemRollModal({ empenho, entendido = [], scarDanger, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
   const beta = edition === "vigilia";
   const [localActor, setActor] = useState(0);
   const actor = table?.selected ?? localActor;
@@ -110,9 +112,13 @@ export function OrdemRollModal({ empenho, lastRoll, activePowers = [], edition, 
   const groups = [...attrs].sort((a, b) => Number(b.key === attribute.key) - Number(a.key === attribute.key));
   const [trade, setTrade] = useState(0);
   const [dt, setDt] = useState(beta ? "7" : "15");
-  const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[] });
-  const [useEmpenho, setEmpenho] = useState(false);
-  const withEmpenho = !!paired && !!empenho && useEmpenho;
+  const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[], extra: 0 });
+  const [talent, setTalent] = useState<"" | "empenho" | "entendido">("");
+  const [againstScar, setAgainstScar] = useState(false);
+  const understands = !!paired && entendido.includes(paired);
+  const withEmpenho = !!paired && !!empenho && talent === "empenho";
+  const withEntendido = understands && !!empenho && talent === "entendido";
+  const scarPenalty = !!scarDanger && !!paired && ["Fortitude","Reflexos","Vontade"].includes(paired) && againstScar;
   const [modifier, setModifier] = useState("0");
   const [lucky, setLucky] = useState(false);
   const [conditional, setConditional] = useState<string[]>([]);
@@ -127,20 +133,25 @@ export function OrdemRollModal({ empenho, lastRoll, activePowers = [], edition, 
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, skillDice(activePowers, n, attribute.key, !!paired), (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier) + (withEmpenho ? 2 : 0));
-  const valid = (!withEmpenho || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
-  const result = attempt.rolls.length ? resolve(dice, attempt.rolls, Number(dt)) : null;
+  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired) - Number(scarPenalty)), (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier) + (withEmpenho ? 2 : 0));
+  const valid = (!(withEmpenho || withEntendido) || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
+  const rolledDice = adjustPool(dice, attempt.extra);
+  const result = attempt.rolls.length ? resolve(rolledDice, attempt.rolls, Number(dt)) : null;
   function reset() {
-    setAttempt({ id: 0, rolls: [] });
+    setAttempt({ id: 0, rolls: [], extra: 0 });
   }
   function roll() {
     if (!valid) return;
-    if (withEmpenho) empenho?.spend();
+    if (withEmpenho || withEntendido) empenho?.spend();
     const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
-    setAttempt({ id: attempt.id + 1, rolls });
+    const extra = withEntendido ? 1 + Math.floor(Math.random() * 4) : 0;
+    setAttempt({ id: attempt.id + 1, rolls, extra });
     if (onRoll) {
-      const result = resolve(dice, rolls, Number(dt));
-      onRoll({ skill: !!paired, label: paired ?? attribute.label, formula: dice.formula, diceSides: dice.faces, dice: rolls, total: result.total, outcome: result.outcome, difficulty: Number(dt) });
+      const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
+      onRoll({ skill: !!paired, label: paired ?? attribute.label,
+        formula: extra ? dice.formula + " + 1d4 (Entendido)" : dice.formula,
+        diceSides: extra ? [...dice.faces, 4] : dice.faces, dice: extra ? [...rolls, extra] : rolls,
+        total: result.total, outcome: result.outcome, difficulty: Number(dt) });
     }
     if (table) table.log(recordTest({ actor: table.actors[actor], secret: table.secret,
       attribute: attribute.label, skill: paired, dt: Number(dt), dice, rolls }));
@@ -233,9 +244,19 @@ export function OrdemRollModal({ empenho, lastRoll, activePowers = [], edition, 
         <input type="checkbox" checked={lucky} onChange={e => setLucky(e.target.checked)} />Afortunado · rerrolar um 1
       </label>}
       {!!paired && empenho && <label className="od-check">
-        <input type="checkbox" checked={useEmpenho} disabled={!empenho.balance && !useEmpenho}
-          onChange={e => { setEmpenho(e.target.checked); reset(); }} />
+        <input type="checkbox" checked={withEmpenho} disabled={!empenho.balance && !withEmpenho}
+          onChange={e => { setTalent(e.target.checked ? "empenho" : ""); reset(); }} />
         Empenho · +2 por 1 {empenho.unit}
+      </label>}
+      {understands && empenho && <label className="od-check">
+        <input type="checkbox" checked={withEntendido} disabled={!empenho.balance && !withEntendido}
+          onChange={e => { setTalent(e.target.checked ? "entendido" : ""); reset(); }} />
+        Entendido · +1d4 por 1 {empenho.unit}
+      </label>}
+      {scarDanger && paired && ["Fortitude","Reflexos","Vontade"].includes(paired) && <label className="od-check">
+        <input type="checkbox" checked={againstScar}
+          onChange={e => { setAgainstScar(e.target.checked); reset(); }} />
+        Resistir ao perigo de Cicatrizado · {scarDanger} · −1d20
       </label>}
       {options.map(([key,label]) => <label key={key} className="od-check">
         <input type="checkbox" checked={conditional.includes(key)} onChange={e => {
@@ -251,6 +272,7 @@ export function OrdemRollModal({ empenho, lastRoll, activePowers = [], edition, 
       <div className="or-check-dice">
         <RollStage key={attempt.id} edition={edition} attr={attribute.key} faces={dice.faces}
           rolls={attempt.rolls} result={result} faceted />
+        {result && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
         {result && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
       </div>
       <div className="or-verdict" role="status" data-failure={result?.outcome.startsWith("Falha")}>
@@ -261,7 +283,7 @@ export function OrdemRollModal({ empenho, lastRoll, activePowers = [], edition, 
           <span className="sr-only">Dados {attempt.rolls.join(", ")}.
             {result.keptIndex === null ? " Ambos usados." : ` Dado usado: ${attempt.rolls[result.keptIndex]}.`}
           </span>
-        </> : <span>{dice.formula}</span>}
+        </> : <span>{dice.formula}{withEntendido && " + 1d4"}</span>}
       </div>
     </>}
   </Modal>;
