@@ -25,29 +25,42 @@ import {
 } from "./v20";
 
 describe("Campaign System & Theme Catalog", () => {
-  it("exposes the six supported campaign rule systems", () => {
+  it("exposes the supported campaign rule systems", () => {
     expect(CAMPAIGN_SYSTEMS.map((s) => s.id)).toEqual([
       "vtm_v5",
       "vtm_v20",
       "ordem_paranormal",
       "assimilacao",
       "beyonders",
+      "etmos",
       "generic",
     ]);
     expect(getSystemMeta("assimilacao").defaultTheme).toBe("assimilacao-overgrown");
     expect(getSystemMeta("vtm_v20").invitePrefix).toBe("V20");
   });
 
-  it("exposes all 7 theme presets independently of rule systems", () => {
+  it("exposes all theme presets independently of rule systems", () => {
     expect(CAMPAIGN_THEMES.map((t) => t.id)).toEqual([
       "obsidian",
       "crimson-gothic",
+      "emerald-codex",
       "terminal-ecdise",
       "victorian-occult",
       "dark-fantasy",
       "assimilacao-overgrown",
+      "etmos-mural",
       "cyber-noir",
     ]);
+  });
+
+  it("resolves legacy V20 campaigns without changing other selections", () => {
+    expect(getSystemMeta("vtm_v20").defaultTheme).toBe("emerald-codex");
+    expect(normalizeCampaignTheme("emerald-codex")).toBe("emerald-codex");
+    for (const theme of [undefined, "crimson-gothic", "gothic_crimson"]) {
+      expect(normalizeCampaignTheme(theme, "vtm_v20")).toBe("emerald-codex");
+    }
+    expect(normalizeCampaignTheme("obsidian", "vtm_v20")).toBe("obsidian");
+    expect(normalizeCampaignTheme("crimson-gothic", "vtm_v5")).toBe("crimson-gothic");
   });
 
   it("normalizes canonical themes, legacy themes, and falls back to obsidian", () => {
@@ -142,7 +155,7 @@ describe("Ordem Paranormal System Rules", () => {
       attributes: { ...attr, vig: attr.vig + 1 }, pvMax: 45,
     });
     expect(changeOrdemAttribute(sheet, "pre", attr.pre - 1)).toEqual({
-      attributes: { ...attr, pre: attr.pre - 1 }, peMax: 17, peCurrent: 17,
+      attributes: { ...attr, pre: attr.pre - 1 }, peMax: 17, peCurrent: 17, pdMax: 7, pdCurrent: 7,
     });
     expect(changeOrdemAttribute(sheet, "agi", attr.agi + 1)).toEqual({
       attributes: { ...attr, agi: attr.agi + 1 }, defense: 15,

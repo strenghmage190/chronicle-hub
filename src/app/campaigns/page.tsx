@@ -31,7 +31,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
 import { formatFirebaseError, logoutUser } from "@/lib/firebase/auth";
 import { createCampaign, joinCampaignByCode, subscribeUserCampaigns } from "@/lib/firebase/campaigns";
-import { CAMPAIGN_SYSTEMS, CAMPAIGN_THEMES, getSystemMeta } from "@/lib/systems/catalog";
+import { CAMPAIGN_SYSTEMS, campaignThemeChoices, getSystemMeta } from "@/lib/systems/catalog";
 import { getCampaignCharacterCount } from "@/lib/firebase/characterCounts";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
@@ -270,9 +270,10 @@ function CampaignsLobbyContent() {
     return () => unsub();
   }, [user, pushToast]);
 
+  const themeChoices = campaignThemeChoices(campaignSystem);
   const handleSystemChange = (nextSystem: CampaignSystem) => {
     setCampaignSystem(nextSystem);
-    if (!themeTouched) {
+    if (!themeTouched || (nextSystem === "vtm_v20" && campaignTheme === "crimson-gothic")) {
       setCampaignTheme(getSystemMeta(nextSystem).defaultTheme);
     }
   };
@@ -894,11 +895,11 @@ function CampaignsLobbyContent() {
                         Tema visual (independente do sistema)
                       </span>
                       <span className="text-[11px] text-[var(--text-muted)]">
-                        {CAMPAIGN_THEMES.length} temas
+                        {themeChoices.length} temas
                       </span>
                     </div>
                     <div className="grid gap-2 sm:grid-cols-3">
-                      {CAMPAIGN_THEMES.map((th) => {
+                      {themeChoices.map((th) => {
                         const selected = campaignTheme === th.id;
                         return (
                           <button

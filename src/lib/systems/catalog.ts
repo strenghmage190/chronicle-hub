@@ -25,7 +25,7 @@ export const CAMPAIGN_SYSTEMS: SystemCatalogEntry[] = [
     name: "Vampiro: A Máscara (V20)",
     shortName: "Vampiro V20",
     tagline: "Parada de Sangue por Geração, 7 Níveis de Vitalidade, Virtudes, 30 Habilidades e 13 Clãs clássicos.",
-    defaultTheme: "crimson-gothic",
+    defaultTheme: "emerald-codex",
     accentLabel: "Edição 20 Anos",
     invitePrefix: "V20",
     campaignNoun: "Crônica",
@@ -125,6 +125,18 @@ export const CAMPAIGN_THEMES: ThemeCatalogEntry[] = [
     defaultBackdrop: "/images/themes/crimson-gothic.jpg",
   },
   {
+    id: "emerald-codex",
+    name: "Códice Esmeralda",
+    category: "Gótico",
+    description: "Mármore esmeralda e filigrana de ouro antigo para as crônicas da noite.",
+    swatchBg: "#06130f",
+    swatchSurface: "#0b2019",
+    swatchPrimary: "#c9a66b",
+    swatchSecondary: "#e2c283",
+    fontLabel: "Cinzel",
+    defaultBackdrop: "/images/themes/emerald-codex.svg",
+  },
+  {
     id: "terminal-ecdise",
     name: "Terminal Ecdise",
     category: "Investigativo",
@@ -200,7 +212,11 @@ const LEGACY_THEME_MAP: Record<string, CampaignTheme> = {
 
 const VALID_THEME_SET = new Set<string>(CAMPAIGN_THEMES.map((t) => t.id));
 
-export function normalizeCampaignTheme(raw?: string | null): CampaignTheme {
+export function normalizeCampaignTheme(raw?: string | null, system?: CampaignSystem): CampaignTheme {
+  // Antes do códice, a criação gravava o padrão do V5 também nas crônicas V20.
+  if (system === "vtm_v20" && (!raw || raw === "crimson-gothic" || raw === "gothic_crimson")) {
+    return "emerald-codex";
+  }
   if (!raw) return "obsidian";
   if (VALID_THEME_SET.has(raw)) return raw as CampaignTheme;
   if (raw in LEGACY_THEME_MAP) return LEGACY_THEME_MAP[raw];
@@ -273,4 +289,11 @@ export function getSystemWikiLabels(system?: CampaignSystem): SystemWikiLabels {
     locationRulesLabel: "Regras & Costumes do Local",
     incapacitatedLabel: "Incapacitado",
   };
+}
+
+// No V20, o antigo padrão carmesim e o códice representam a mesma escolha.
+export function campaignThemeChoices(system?: CampaignSystem) {
+  return system === "vtm_v20"
+    ? CAMPAIGN_THEMES.filter(theme => theme.id !== "crimson-gothic")
+    : CAMPAIGN_THEMES;
 }

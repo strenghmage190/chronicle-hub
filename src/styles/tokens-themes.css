@@ -112,6 +112,33 @@
     radial-gradient(ellipse 55% 40% at 95% 15%, rgba(109, 40, 217, 0.08), transparent 65%);
 }
 
+[data-theme="emerald-codex"],
+:where(.system-surface[data-edition="vtm_v20"]:not([data-theme])) {
+  --bg-base: #06130f;
+  --bg-base-rgb: 6, 19, 15;
+  --bg-surface: #0b2019;
+  --bg-surface-elevated: #112b22;
+  --bg-sidebar: rgba(8, 23, 18, 0.94);
+  --accent: #c9a66b;
+  --accent-hover: #efd395;
+  --accent-foreground: #06130f;
+  --accent-soft: rgba(201, 166, 107, 0.14);
+  --accent-muted: #e2c283;
+  --gold-old: #c9a66b;
+  --border: rgba(201, 166, 107, 0.26);
+  --border-strong: rgba(226, 194, 131, 0.5);
+  --text-primary: #f3efe2;
+  --text-secondary: #d5ceb8;
+  --text-muted: #a4b4a8;
+  --font-display: var(--font-cinzel), Georgia, serif;
+  --font-prose: var(--font-newsreader), Georgia, serif;
+  --display-tracking: 0.025em;
+  --radius-card: 2px;
+  --radius-control: 2px;
+  --radius-badge: 2px;
+  --bg-pattern: radial-gradient(ellipse at 50% 0%, #1b4b3966, transparent 72%);
+}
+
 [data-theme="terminal-ecdise"],
 [data-theme="ecdise_terminal"] {
   --bg-base: #070a0c;

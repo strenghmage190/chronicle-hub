@@ -25,7 +25,7 @@ import {
   updateCampaignSettings,
 } from "@/lib/firebase/campaigns";
 import {
-  CAMPAIGN_THEMES,
+  campaignThemeChoices,
   getSystemMeta,
   normalizeCampaignTheme,
 } from "@/lib/systems/catalog";
@@ -70,7 +70,7 @@ export function CampaignAppearanceModal({
   );
   const [publishingPortal, setPublishingPortal] = useState(false);
   const [theme, setTheme] = useState<CampaignTheme>(
-    normalizeCampaignTheme(campaign.theme)
+    normalizeCampaignTheme(campaign.theme, campaign.system)
   );
   const [wallpaperUrl, setWallpaperUrl] = useState<string | null>(
     campaign.wallpaperUrl ?? null
@@ -96,7 +96,7 @@ export function CampaignAppearanceModal({
       onPreviewChange(null);
       return;
     }
-    const nextTheme = normalizeCampaignTheme(campaign.theme);
+    const nextTheme = normalizeCampaignTheme(campaign.theme, campaign.system);
     const nextUrl = campaign.wallpaperUrl ?? null;
     const nextOpacity = campaign.wallpaperOpacity ?? 35;
     const nextBlur = campaign.wallpaperBlur ?? 6;
@@ -122,6 +122,7 @@ export function CampaignAppearanceModal({
     campaign.name,
     campaign.description,
     campaign.theme,
+    campaign.system,
     campaign.wallpaperUrl,
     campaign.wallpaperOpacity,
     campaign.wallpaperBlur,
@@ -396,7 +397,7 @@ export function CampaignAppearanceModal({
               </div>
 
               <div className="grid gap-2.5 sm:grid-cols-2">
-                {CAMPAIGN_THEMES.map((preset) => {
+                {campaignThemeChoices(campaign.system).map((preset) => {
                   const selected = theme === preset.id;
                   return (
                     <button

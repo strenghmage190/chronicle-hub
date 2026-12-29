@@ -514,6 +514,7 @@ service cloud.firestore {
         (data.theme is string && data.theme in [
           'obsidian',
           'crimson-gothic',
+          'emerald-codex',
           'terminal-ecdise',
           'victorian-occult',
           'dark-fantasy',

@@ -109,7 +109,7 @@ export async function createCampaign(
     chronicleTenets: [],
     system: options.system ?? "vtm_v5",
     ...(options.system === "ordem_paranormal" && { ordemEdition: options.ordemEdition ?? "arquivo" }),
-    theme: normalizeCampaignTheme(options.theme ?? "obsidian"),
+    theme: normalizeCampaignTheme(options.theme, options.system),
     wallpaperUrl: options.wallpaperUrl?.trim() || null,
     wallpaperOpacity: clampInt(options.wallpaperOpacity ?? 35, 0, 100),
     wallpaperBlur: clampInt(options.wallpaperBlur ?? 6, 0, 24),

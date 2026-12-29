@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="stone" cx=".68" cy=".37" r=".76">
+      <stop stop-color="#20533e"/><stop offset=".68" stop-color="#0b261c"/><stop offset="1" stop-color="#04100d"/>
+    </radialGradient>
+    <linearGradient id="leaf" x2="1" y2="1">
+      <stop stop-color="#815e32"/><stop offset=".48" stop-color="#f4db9c"/><stop offset="1" stop-color="#997542"/>
+    </linearGradient>
+    <path id="vein" d="M-30 610 182 486l37 1 42-38 50-12 11-17 130-49 72-65 81-18 21-25 58-14 112-90 94-24 90-67 94-21 88-74m-638 333 5-27 54-40 22-49 32-17m59 76 54-4 70-37 48-4 83-52"/>
+    <g id="corner"><path d="M0 120V0H120M8 78V8H78M0 48Q48 48 48 0M13 13Q49 18 55 55Q18 49 13 13ZM32 32 76 76"/><path d="m74 74 12 6-6 6Z"/></g>
+  </defs>
+  <path fill="url(#stone)" d="M0 0h1200v640H0z"/>
+  <g fill="none" stroke="#75ad89" opacity=".15">
+    <use href="#vein" stroke-width="8"/><use href="#vein" y="-5"/>
+    <use href="#vein" transform="translate(-350 -92) scale(1.2 .9)"/>
+    <use href="#vein" transform="translate(180 330) scale(1 .64)" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke="url(#leaf)" opacity=".72">
+    <rect x="23" y="23" width="1154" height="594"/>
+    <use href="#corner" transform="translate(32 32)"/><use href="#corner" transform="translate(1168 32) scale(-1 1)"/>
+    <use href="#corner" transform="translate(32 608) scale(1 -1)"/><use href="#corner" transform="translate(1168 608) scale(-1)"/>
+    <g transform="translate(846 320)">
+      <path d="M0-244 201 0 0 244-201 0ZM0-222 186 0 0 222-186 0Z"/>
+      <circle r="153"/><circle r="146" stroke-dasharray="1 6" stroke-width="4"/>
+      <path stroke-width="4" d="M-8-12C-132-156 132-156 8-12L87-24V5L11-4 19 124H-19L-11-4-87 5V-24ZM0-32C-72-130 72-130 0-32Z"/>
+    </g>
+  </g>
+</svg>

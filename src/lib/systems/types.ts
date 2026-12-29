@@ -10,6 +10,7 @@ export type CampaignSystem =
 export type CampaignTheme =
   | "obsidian"
   | "crimson-gothic"
+  | "emerald-codex"
   | "terminal-ecdise"
   | "victorian-occult"
   | "assimilacao-overgrown"

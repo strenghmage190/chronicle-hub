@@ -64,7 +64,7 @@ export function projectTv(
       : [];
   return {
     theme: normalizeCampaignTheme(
-      text(campaign.theme, 64) || system?.defaultTheme,
+      text(campaign.theme, 64) || system?.defaultTheme, system?.id,
     ),
     system: system?.id,
     scene: scene(spotlight),

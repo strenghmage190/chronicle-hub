@@ -258,3 +258,20 @@ it.skipIf(!host)("grava a edição inicial apenas em campanhas de Ordem", async 
     expect(saved.data()?.ordemEdition).toBe(edition === "generic" ? undefined : edition);
   }
 }, 20000);
+
+it.skipIf(!host)("aceita o códice V20 e restringe a troca de tema ao Mestre", async () => {
+  const gm = client("codex-gm");
+  const player = client("codex-player");
+  db = gm.connection;
+  const { id, inviteCode } = await createCampaign(gm.user, { name: "Códice", system: "vtm_v20" });
+  const ref = doc(db, "campaigns", id);
+  expect((await getDocFromServer(ref)).get("theme")).toBe("emerald-codex");
+  db = player.connection;
+  await joinCampaignByCode(player.user, inviteCode);
+  await expect(updateDoc(doc(db, "campaigns", id), { theme: "obsidian" }))
+    .rejects.toMatchObject({ code: "permission-denied" });
+  await updateDoc(ref, { theme: "obsidian" });
+  await updateDoc(ref, { theme: "emerald-codex" });
+  await expect(updateDoc(ref, { theme: "unknown" })).rejects.toMatchObject({ code: "permission-denied" });
+  expect((await getDocFromServer(doc(db, "campaigns", id))).get("theme")).toBe("emerald-codex");
+}, 30000);

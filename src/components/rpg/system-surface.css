@@ -9,7 +9,7 @@
   --font-display: var(--edition-heading);
   color: var(--text-primary);
 }
-:where(.system-surface[data-edition]:not(.generic-sheet-root)) {
+:where(.system-surface[data-edition]:not(.generic-sheet-root, [data-edition="vtm_v20"])) {
   --accent-foreground: #181117;
   --bg-base: #100910;
   --bg-surface: #21121c;
@@ -24,13 +24,6 @@
 }
 .system-surface[data-edition="vtm_v20"] {
   --edition-title: var(--font-cormorant), Georgia, serif;
-}
-.system-surface[data-edition="vtm_v20"]:not(.v20-codex-sheet) {
-  --bg-base: #100d15;
-  --bg-surface: #211927;
-  --bg-surface-elevated: #352b40;
-  --accent: #d8bbce;
-  --accent-foreground: #150e1c;
 }
 :where(.system-surface)[data-edition="ordem_paranormal"] {
   --bg-base: #121214;

@@ -63,7 +63,8 @@
     --nav-fill: linear-gradient(#144031, #0c291f);
     --nav-on: #f5ebd2;
     --nav-face: Georgia, serif;
-    --nav-radius: 6px 6px 0 0;
+    --nav-radius: 0;
+    --nav-cut: polygon(0 5px, 5px 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
     --nav-enter: nav-inscribe;
     --nav-line: linear-gradient(90deg,transparent,#ddb371 30%,#fff0cb,#ddb371 70%,transparent);
   }

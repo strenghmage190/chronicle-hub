@@ -44,7 +44,7 @@ Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
 |---|---|---|---|
 | Beyonders | victorian-occult | #070a12 / #c89b3c | `beyondersAssets.ts`, `getPathwaySymbolSrc`, tarô e Osot. Use `.lotm-arena-scope` no combate. |
 | Vampiro V5 | crimson-gothic | #0b0809 / #9f1239 | `src/lib/v5/wodAssets.ts`, `WodSymbol`, `PredatorEmblem`, faces normais e de Fome. |
-| Vampiro V20 | crimson-gothic | #0b0809 / #9f1239 | Consulte o catálogo V20 para linhagens e disciplinas. Use sangue e trilha de sete níveis. |
+| Vampiro V20 | emerald-codex | #06130f / #c9a66b | Consulte o catálogo V20 para linhagens e disciplinas. Use sangue e trilha de sete níveis. |
 | Assimilação | assimilacao-overgrown | #10130f / #b86b3a | `assimilacaoArt.ts`, `AssimilationGlyph`. Use `--assim-moss`, `--assim-rust`, `--assim-blood` e `--assim-teal`. |
 | Ordem Paranormal | terminal-ecdise | #070b0d / #0e7490 | `ordemAssets.ts`, `OrdemElementSymbol`, papéis e `.ordem-dossier-surface`. |
 | Sistema Livre | obsidian | #111014 / #d4a359 | Recursos configuráveis com `GenericResources` e `GenericGauge`. |

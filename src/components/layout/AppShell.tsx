@@ -149,7 +149,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     setSidebarCollapsed(isCharacterSheetRoute);
   }, [isCharacterSheetRoute]);
 
-  const effectiveTheme = preview?.theme ?? normalizeCampaignTheme(campaign.theme);
+  const effectiveTheme = preview?.theme ?? normalizeCampaignTheme(campaign.theme, campaign.system);
   const effectiveWallpaperUrl =
     preview !== null ? preview.wallpaperUrl : (campaign.wallpaperUrl ?? null);
   const effectiveWallpaperOpacity =

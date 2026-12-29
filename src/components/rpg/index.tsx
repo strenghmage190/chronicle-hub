@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 /** Theme of the current campaign (falls back to the studio default in the lobby). */
 export function useThemeId(override?: string | null): CampaignTheme {
   const ctx = useContext(CampaignContext);
-  return normalizeCampaignTheme(override ?? ctx?.campaign.theme ?? "obsidian");
+  return normalizeCampaignTheme(override ?? ctx?.campaign.theme, ctx?.campaign.system);
 }
 
 export type FogState = "hidden" | "partial" | "revealed";
