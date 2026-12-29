@@ -9,11 +9,23 @@
 }
 
 .ordem-group-root[data-ordem-edition="arquivo"] {
-  --og-surface: #1c1915;
-  --og-surface-2: #25201a;
+  --og-surface: #eadbbd;
+  --og-surface-2: #e0cfa9;
+  --og-ink: #28221d;
   --og-seal: #8a211b;
   --og-seal-ink: #fff6e1;
-  --og-line: rgba(212, 178, 130, 0.38);
+  --og-line: rgba(40, 34, 29, 0.28);
+}
+
+.ordem-group-root[data-ordem-edition="arquivo"] :is(.ordem-group-banner, .ordem-group-panel) {
+  background-image:
+    linear-gradient(rgba(234, 219, 189, 0.9), rgba(234, 219, 189, 0.92)),
+    url("/images/ordem/scenes/manila-dossier-paper.webp");
+  background-size: cover;
+}
+
+[data-fx="off"] .ordem-group-root[data-ordem-edition="arquivo"] :is(.ordem-group-banner, .ordem-group-panel) {
+  background-image: none;
 }
 
 .ordem-group-root[data-ordem-edition="vigilia"] {

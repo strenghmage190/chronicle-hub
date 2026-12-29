@@ -824,7 +824,7 @@ function SessionWorkspace() {
                 <OrdemLiveManual key={edition} {...book}/>
                 <details className="ordo-supplement">
                   <summary>Tabela de regras clássica</summary>
-                  <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
+                  <SystemRulesShield campaignId={campaign.id} system={campaignSystem} edition={ordemEdition(campaign.ordemEdition)} expanded />
                 </details>
               </> : etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} edition={ordemEdition(campaign.ordemEdition)} expanded />}
             </VisitedPanel>

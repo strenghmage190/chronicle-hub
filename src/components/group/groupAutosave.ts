@@ -36,7 +36,15 @@ export function editableFields(
     for (const key of ["residentNpcIds", "threats", "stockpile"] as const)
       add("assimilacao." + key, previous.assimilacao[key], next.assimilacao[key]);
   } else {
-    for (const key of ["rankOrTier", "resources", "inventory", "contactsAndLeads"] as const)
+    for (const key of [
+      "rankOrTier",
+      "resources",
+      "inventory",
+      "contactsAndLeads",
+      "creditTier",
+      "operations",
+      "facilities",
+    ] as const)
       add("team." + key, previous.team[key], next.team[key]);
   }
   return fields;

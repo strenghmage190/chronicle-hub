@@ -8,7 +8,7 @@
   background-color: #0e0f12;
 }
 
-.ordem-live-skin.ordem-lab[data-edition-study="legado"] {
+.ordem-lab[data-edition-study="legado"] {
   --stock: #111317;
   --stock-elevated: #181b21;
   --ink: #f4f1ea;
@@ -87,6 +87,18 @@
     clip-path: var(--lg-chamfer-sm);
   }
 
+  & .sheet-cockpit > header::before {
+    content: "";
+    position: absolute;
+    inset: 10px 12px auto auto;
+    width: 30px;
+    height: 30px;
+    background: var(--stamp);
+    mask: url("/images/ordem/legado-seal.svg") center / contain no-repeat;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
   & .sheet-cockpit > header::after {
     content: "";
     position: absolute;
@@ -123,7 +135,7 @@
     border: 0;
     border-radius: 0;
     clip-path: var(--lg-chamfer-sm);
-    font-family: var(--font-jetbrains-mono), monospace;
+    font-family: var(--font-jetbrains), monospace;
     font-variant-numeric: tabular-nums;
     font-weight: 800;
   }
@@ -184,13 +196,28 @@
 
   &[data-fx="off"] .ol-desk .ol-sheet::before,
   &[data-fx="off"] .ordem-live-skill-column .os-panel::before,
+  &[data-fx="off"] .sheet-cockpit > header::before,
   &[data-fx="off"] .sheet-cockpit > header::after {
     display: none;
   }
 }
 
+[data-fx="off"] .ordem-lab[data-edition-study="legado"] {
+  & .ol-desk .ol-sheet,
+  & .ordem-live-skill-column .os-panel {
+    background-image: none;
+  }
+
+  & .ol-desk .ol-sheet::before,
+  & .ordem-live-skill-column .os-panel::before,
+  & .sheet-cockpit > header::before,
+  & .sheet-cockpit > header::after {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ordem-live-skin.ordem-lab[data-edition-study="legado"] * {
+  .ordem-lab[data-edition-study="legado"] * {
     transition-duration: 0.01ms;
     animation-duration: 0.01ms;
   }

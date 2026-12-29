@@ -20,3 +20,20 @@ it("mantém a primeira versão para conferir conflitos de favores", () => {
   expect(merged.before).toBe(a.before);
   expect(merged.fields).toEqual(b.fields);
 });
+it("persiste creditTier, operations e facilities da Base da Ordo em team", () => {
+  const before = createDefaultGroupSheet("c-ordem", "ordem_paranormal");
+  const next = {
+    ...before,
+    team: {
+      ...before.team,
+      creditTier: "Alto (Cat. III)",
+      facilities: ["Arquivo Central"],
+      operations: [{ id: "op1", title: "Caso Neblina", status: "ativa" as const, notes: "" }],
+    },
+  };
+  expect(editableFields(before, next, "ordem_paranormal", false)).toEqual({
+    "team.creditTier": "Alto (Cat. III)",
+    "team.facilities": ["Arquivo Central"],
+    "team.operations": [{ id: "op1", title: "Caso Neblina", status: "ativa", notes: "" }],
+  });
+});

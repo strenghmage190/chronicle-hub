@@ -163,10 +163,13 @@ export function SystemRulesShield({
                     </ul>
                   </div>
                   <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                    <p className="font-semibold text-violet-300">Regras da Edição</p>
+                    <p className="font-semibold text-violet-300">Regras da Edição & Membrana</p>
                     <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
                       {table.notes.map((n) => (
                         <li key={n.title}><span className="text-white">{n.title}:</span> {n.summary}</li>
+                      ))}
+                      {table.membrane.map((m) => (
+                        <li key={m.state}><span className="text-white">{m.state}:</span> {m.effect}</li>
                       ))}
                     </ul>
                   </div>

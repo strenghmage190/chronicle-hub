@@ -201,7 +201,7 @@ export function OrdemGroupSheet({
                             facilities: (t.facilities ?? []).filter((f) => f !== fac),
                           }))
                         }
-                        className="ml-1 inline-flex min-h-6 min-w-6 items-center justify-center"
+                        className="ml-1 inline-flex min-h-11 min-w-11 items-center justify-center"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -354,7 +354,7 @@ export function OrdemGroupSheet({
                       </select>
                     ) : (
                       <span className="ordem-group-stamp font-mono-num">
-                        {op.status}
+                        {{ ativa: "Ativa", concluida: "Concluída", arquivada: "Arquivada" }[op.status]}
                       </span>
                     )}
                   </div>

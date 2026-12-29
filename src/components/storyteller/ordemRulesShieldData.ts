@@ -18,9 +18,9 @@ export interface OrdemShieldRulesTable {
 const EXPOSURE_MILESTONES = [5, 15, 30, 50, 75, 99] as const;
 const CONDITION_IDS = new Set([
   "sangrando",
-  "morrendo",
-  "perturbado",
-  "enlouquecendo",
+  "machucado",
+  "abalado",
+  "desprevenido",
   "vulneravel",
 ]);
 
@@ -62,7 +62,7 @@ export function getOrdemShieldRulesTable(edition: Edition): OrdemShieldRulesTabl
       membrane,
       notes: [
         { title: "Trilhas Renascidas", summary: "Marcos de trilha seguem a ordem de aquisição; multi-trilha exige NEX." },
-        { title: "NEX & PE/Turno", summary: "Limite segue getOrdemExposureSteps(NEX); 99% libera 20 PE/turno." },
+        { title: "NEX & PE/Turno", summary: "Limite escala por NEX (5%=1 · 50%=10 · 75%=15 · 99%=20 PE/turno)." },
         { title: "Treinamento", summary: "Graus +0, +5, +10, +15; experiência pode avançar separada do NEX." },
       ],
     };
@@ -76,7 +76,7 @@ export function getOrdemShieldRulesTable(edition: Edition): OrdemShieldRulesTabl
     membrane,
     notes: [
       { title: "Alcances", summary: "Adjacente 1,5m · Curto 9m · Médio 18m · Longo 36m · Extremo 90m." },
-      { title: "PE / Turno", summary: "Limite = getOrdemExposureSteps(NEX): 5%=1, 50%=10, 75%=15, 99%=20." },
+      { title: "PE / Turno", summary: "Limite de PE/turno escala por NEX (5%=1 · 50%=10 · 75%=15 · 99%=20)." },
     ],
   };
 }

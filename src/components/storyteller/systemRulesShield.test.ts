@@ -11,14 +11,21 @@ describe("SystemRulesShield Ordem", () => {
     expect(nex99?.peLimit).toBe(20);
   });
 
-  it("deriva Sangrando e DTs diretamente de ordemRules.ts", () => {
+  it("deriva Sangrando, Vulnerável e DTs diretamente de ordemRules.ts sem vazar nomes internos", () => {
     const table = getOrdemShieldRulesTable("arquivo");
     const sangrandoBook = ORDEM_CONDITIONS.find((c) => c.id === "sangrando");
-    const sangrandoShield = table.conditions.find((c) => c.name === "Sangrando");
-    expect(sangrandoShield?.summary).toBe(sangrandoBook?.summary);
+    const vulneravelBook = ORDEM_CONDITIONS.find((c) => c.id === "vulneravel");
+    expect(table.conditions).toHaveLength(5);
+    expect(table.conditions.find((c) => c.name === "Sangrando")?.summary).toBe(sangrandoBook?.summary);
+    expect(table.conditions.find((c) => c.name === "Vulnerável")?.summary).toBe(vulneravelBook?.summary);
     expect(table.difficulties.map((d) => d.dt)).toEqual(
       ORDEM_DIFFICULTY_TABLE.map((d) => d.dt),
     );
+    for (const ed of ["arquivo", "vigilia", "legado"] as const) {
+      for (const note of getOrdemShieldRulesTable(ed).notes) {
+        expect(note.summary).not.toMatch(/getOrdemExposureSteps/);
+      }
+    }
   });
 
   it("fornece resumos distintos por edição (arquivo, vigilia, legado)", () => {
