@@ -1,14 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
+import { CAMPAIGN_SYSTEMS } from "@/lib/systems/catalog";
 import { supportsCreationPage } from "../CharacterCreationWizard";
 
-describe("supportsCreationPage", () => {
-  it("habilita criação em página inteira para sistemas migrados", () => {
-    expect(supportsCreationPage("ordem_paranormal")).toBe(true);
-    expect(supportsCreationPage("vtm_v5")).toBe(true);
-    expect(supportsCreationPage("vtm_v20")).toBe(true);
-    expect(supportsCreationPage("beyonders")).toBe(true);
-    expect(supportsCreationPage("assimilacao")).toBe(true);
-    expect(supportsCreationPage("etmos")).toBe(true);
-    expect(supportsCreationPage("generic")).toBe(false);
-  });
+it.each(CAMPAIGN_SYSTEMS)("abre $name na página de criação", ({ id }) => {
+  expect(supportsCreationPage(id)).toBe(true);
 });

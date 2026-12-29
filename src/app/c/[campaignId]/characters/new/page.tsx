@@ -7,6 +7,7 @@ import {
   AssimilacaoWizard,
   BeyondersWizard,
   EtmosWizard,
+  GenericWizard,
   OrdemWizard,
   supportsCreationPage,
   VampireWizard,
@@ -39,70 +40,35 @@ export default function NewCharacterPage() {
 
   if (!supported) return <SectionLoading title="Abrindo fichas…" />;
   const back = () => router.replace(list);
+  const common = {
+    open: true,
+    presentation: "page",
+    initialMode: fast ? "quick" : "guided",
+    campaign,
+    userId: member.uid,
+    defaultPlayerName: member.displayName,
+    isStoryteller,
+    onClose: back,
+    onCreated: (id: string) => router.replace(list + "/" + id),
+  } as const;
+
   return (
     <Suspense fallback={<SectionLoading creation title="Preparando a criação de personagem…" />}>
       <div data-creation-scene key={campaign.id + ":" + system + ":" + member.uid + ":" + (campaign.ordemEdition ?? "arquivo")}>
         {system === "vtm_v5" ? (
-          <VampireWizard initialMode={fast?"quick":"guided"}
-            open
-            presentation="page"
-            campaign={campaign}
-            userId={member.uid}
-            defaultPlayerName={member.displayName}
-            isStoryteller={isStoryteller}
-            system={system}
-            onClose={back}
+          <VampireWizard {...common} system={system}
             onCreated={(id, awakened) => router.replace(list + "/" + id + (awakened ? "?despertar=1" : ""))}
           />
         ) : system === "vtm_v20" ? (
-          <V20Wizard
-            open
-            presentation="page"
-            initialMode={fast ? "quick" : "guided"}
-            campaign={campaign}
-            userId={member.uid}
-            defaultPlayerName={member.displayName}
-            isStoryteller={isStoryteller}
-            onClose={back}
-            onCreated={(id) => router.replace(list + "/" + id)}
-          />
+          <V20Wizard {...common} />
         ) : system === "ordem_paranormal" ? (
-          <OrdemWizard
-            open
-            presentation="page"
-            initialMode={fast ? "quick" : "guided"}
-            campaign={campaign}
-            userId={member.uid}
-            defaultPlayerName={member.displayName}
-            isStoryteller={isStoryteller}
-            onClose={back}
-            onCreated={(id) => router.replace(list + "/" + id)}
-          />
+          <OrdemWizard {...common} />
         ) : system === "assimilacao" ? (
-          <AssimilacaoWizard
-            open
-            presentation="page"
-            initialMode={fast ? "quick" : "guided"}
-            campaign={campaign}
-            userId={member.uid}
-            defaultPlayerName={member.displayName}
-            isStoryteller={isStoryteller}
-            onClose={back}
-            onCreated={(id) => router.replace(list + "/" + id)}
-          />
+          <AssimilacaoWizard {...common} />
         ) : system === "etmos" ? (
-          <EtmosWizard
-            open
-            presentation="page"
-            initialMode={fast ? "quick" : "guided"}
-            etmosManuscript={etmosManuscript}
-            campaign={campaign}
-            userId={member.uid}
-            defaultPlayerName={member.displayName}
-            isStoryteller={isStoryteller}
-            onClose={back}
-            onCreated={(id) => router.replace(list + "/" + id)}
-          />
+          <EtmosWizard {...common} etmosManuscript={etmosManuscript} />
+        ) : system === "generic" ? (
+          <GenericWizard {...common} />
         ) : (
           <BeyondersWizard
             draftKey={creationDraftKey(system, campaign.id, member.uid)}

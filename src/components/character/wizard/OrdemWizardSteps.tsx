@@ -534,7 +534,6 @@ function ClassicWizard({
   if (mode === "quick") {
     return (
       <WizardShell
-        privacy={{ checked: isPrivate, onChange: setPrivate }}
         draft={draft}
         open={open}
         onClose={onClose}

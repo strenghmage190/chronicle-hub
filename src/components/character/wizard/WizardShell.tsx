@@ -2,7 +2,6 @@
 
 import { ListChecks, Check, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { SheetPrivacy } from "../SheetPrivacy";
 import { CreationDraftStatus } from "./CreationDraftStatus";
 import type { useRitualDraft } from "./useRitualDraft";
 import { getThemeMeta } from "@/lib/systems/catalog";
@@ -21,7 +20,6 @@ export interface WizardStepDef {
 
 interface WizardShellProps {
   street?: { active: boolean; toggle: () => void };
-  privacy?: { checked: boolean; onChange: (value: boolean) => void };
   open: boolean;
   onClose: () => void;
   system: CampaignSystem;
@@ -98,7 +96,6 @@ export function WizardShell({
   allowHouseRules = false,
   onToggleHouseRules,
   street,
-  privacy,
   canSubmit = true,
   submitting = false,
   headerAction,
@@ -452,7 +449,6 @@ export function WizardShell({
             </h2>
             {!guided && subtitle && <p>{subtitle}</p>}
           </div>
-          {privacy && <SheetPrivacy {...privacy} disabled={submitting} />}
           {children}
           {street && guided && last && (
             <button type="button" className="v5-review" aria-controls={cardId}

@@ -633,7 +633,6 @@ export function AssimilacaoWizardSteps({
     <div {...fieldInput} className="ae-creation" data-depth={livingStage(tugOfWar.assimilationLevel)} data-fx={effects.fx}>
     <WizardShell
       presentation={presentation}
-      privacy={{ checked: isPrivate, onChange: setPrivate }}
       headerAction={effects.control}
       draft={draft}
       open={open}

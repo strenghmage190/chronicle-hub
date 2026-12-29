@@ -425,7 +425,6 @@ export function V20WizardSteps({
       system={system}
       title="Códice do Abraço"
       subtitle="Complete os demais traços na ficha."
-      privacy={{ checked: isPrivate, onChange: setPrivate }}
       draft={v20Draft}
       mode={mode}
       onModeChange={setMode}

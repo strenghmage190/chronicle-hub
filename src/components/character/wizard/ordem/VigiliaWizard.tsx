@@ -341,14 +341,6 @@ export function VigiliaWizard({
         open={open}
         onClose={onClose}
         presentation={presentation}
-        privacy={
-          visible(0)
-            ? {
-                checked: agent.private,
-                onChange: (value) => patch({ private: value }),
-              }
-            : undefined
-        }
         mode={mode}
         onModeChange={setMode}
         stepIndex={step}

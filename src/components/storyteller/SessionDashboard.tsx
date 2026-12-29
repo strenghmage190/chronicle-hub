@@ -49,14 +49,13 @@ import { ShieldSealIcon } from "@/components/rpg/ShieldSealIcon";
 import { BEYONDERS_TAROT_DECK } from "@/lib/systems/beyondersAssets";
 import { useToast } from "@/components/ui/ToastProvider";
 
-import { CharacterCreationWizard, useCreationButton } from "@/components/character/CharacterCreationWizard";
+import { useCreationButton } from "@/components/character/CharacterCreationWizard";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { characterResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { publishSpotlight, subscribePlayerWhispers } from "@/lib/firebase/live";
 import {
-  createCharacter,
   grantBulkXp,
   adjustBeyondersResources,
   subscribeCampaignCharacters,
@@ -315,12 +314,7 @@ function SessionWorkspace() {
   const [forgeOpen, setForgeOpen] = useState<boolean | ForgeSeed>(false);
   const [selectedEnemy, setSelectedEnemy] = useState("");
   const [libraryRequest, setLibraryRequest] = useState("");
-  const [createCharOpen, setCreateCharOpen] = useState(false);
-  const creation = useCreationButton(campaign, () => setCreateCharOpen(true));
-  const [newCharName, setNewCharName] = useState("");
-  const [newPlayerName, setNewPlayerName] = useState("");
-  const [newConcept, setNewConcept] = useState("");
-  const [creatingChar, setCreatingChar] = useState(false);
+  const creation = useCreationButton(campaign);
 
   // Quick Secret Modal
   const [secretTarget, setSecretTarget] = useState<CharacterData | null>(null);
@@ -444,36 +438,6 @@ function SessionWorkspace() {
     adjustSystem(id, char => applyAssimilacaoResourceDelta(normalizeAssimilacaoData(char.systemData), field, delta));
   const handleAdjustAssimilacaoPressure = (id: string, mutationId: string, delta: number) =>
     adjustSystem(id, char => applyAssimilacaoMutationPressure(normalizeAssimilacaoData(char.systemData), mutationId, delta));
-
-  const handleCreateQuickChar = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setCreatingChar(true);
-    try {
-      await createCharacter({
-        campaignId: campaign.id,
-        userId: user.uid,
-        name: newCharName,
-        playerName: newPlayerName || member.displayName,
-        clan: "Agente",
-        concept: newConcept,
-        system: campaignSystem,
-      });
-      pushToast({ title: "Ficha criada na mesa!", variant: "success" });
-      setCreateCharOpen(false);
-      setNewCharName("");
-      setNewPlayerName("");
-      setNewConcept("");
-    } catch (err) {
-      pushToast({
-        title: "Erro ao criar ficha",
-        description: formatFirebaseError(err),
-        variant: "error",
-      });
-    } finally {
-      setCreatingChar(false);
-    }
-  };
 
   const openWhisperModal = (targetUid = "") => {
     setWhisperTargetUid(targetUid);
@@ -1242,19 +1206,6 @@ function SessionWorkspace() {
           {echoPanel}
         </>}
       </div>}
-      {/* Character Creation Wizard */}
-      {createCharOpen && user ? (
-        <CharacterCreationWizard
-          open={createCharOpen}
-          onClose={() => setCreateCharOpen(false)}
-          campaign={campaign}
-          userId={user.uid}
-          defaultPlayerName={member.displayName}
-          isStoryteller={member.role === "storyteller"}
-          onCreated={(id) => router.push(`/c/${campaign.id}/characters/${id}`)}
-        />
-      ) : null}
-
       {/* Whisper / Spotlight 1-to-1 Modal */}
       {whisperOpen ? (
         <Modal

@@ -32,6 +32,7 @@ interface GenericWizardStepsProps {
   isStoryteller: boolean;
   onCreated: (characterId: string) => void;
   initialMode?: WizardMode;
+  presentation?: "page" | "dialog";
 }
 
 const STEPS: readonly WizardStepDef[] = [
@@ -184,6 +185,7 @@ export function GenericWizardSteps({
   isStoryteller,
   onCreated,
   initialMode = "guided",
+  presentation = "dialog",
 }: GenericWizardStepsProps) {
   const { pushToast } = useToast();
   const [isPrivate, setPrivate] = useState(false);
@@ -255,7 +257,7 @@ export function GenericWizardSteps({
 
       pushToast({ title: "Ficha criada!", variant: "success" });
       draft.clear();
-      onClose();
+      if (presentation === "dialog") onClose();
       onCreated(id);
     } catch (err) {
       pushToast({
@@ -447,7 +449,7 @@ const renderPresetGrid = () => (
 
   return (
     <WizardShell
-      privacy={{ checked: isPrivate, onChange: setPrivate }}
+      presentation={presentation}
       draft={draft}
       open={open}
       onClose={onClose}
