@@ -1,0 +1,62 @@
+/* SchreckNET & Dossiê da Camarilla — Vampiro: A Máscara V5
+   Escopo estrito a V5 (nunca vaza para V20): obsidiana, osso #eae2d3 e laca carmesim #9e1b32. */
+
+:is([data-system="vampiro"], [data-system="vtm_v5"]) {
+  & .wiki-banner:not(:has(> img)),
+  & .relations-board-canvas,
+  & .world-graph .vvd-canvas-stage {
+    border: 1px solid rgba(158, 27, 50, 0.42);
+    border-radius: 2px;
+    background-color: #0c080a;
+    background-image:
+      radial-gradient(ellipse 80% 55% at 50% 0%, rgba(158, 27, 50, 0.16), transparent 68%),
+      linear-gradient(180deg, #150d11, #090608);
+    box-shadow: inset 0 2px 0 #9e1b32;
+  }
+
+  & :is(.wiki-entry, .wiki-feature, .wiki-index-card) {
+    background-color: #140e11;
+    color: #eae2d3;
+    border: 1px solid rgba(158, 27, 50, 0.36);
+    border-radius: 2px;
+    box-shadow: inset 0 2px 0 #9e1b32;
+    overflow-wrap: anywhere;
+  }
+
+  & :is(.wiki-entry, .wiki-feature) .wiki-tag,
+  & .world-graph .vvd-surface button {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    border-radius: 2px;
+  }
+
+  & .wiki-categories a {
+    border-radius: 2px;
+  }
+
+  & .wiki-categories a[aria-current],
+  & .world-graph button[aria-pressed="true"] {
+    background: #9e1b32;
+    color: #fff5f6;
+    border-color: #be2a45;
+  }
+
+  & .world-graph [data-graph-node],
+  & .relations-board-canvas .tree-card-node {
+    background: #161013;
+    color: #eae2d3;
+    border: 1px solid rgba(158, 27, 50, 0.48);
+    border-radius: 2px;
+    box-shadow: inset 0 2px 0 #9e1b32, 0 8px 18px rgba(0, 0, 0, 0.55);
+  }
+}
+
+[data-fx="off"] :is([data-system="vampiro"], [data-system="vtm_v5"]) :is(.wiki-banner:not(:has(> img)), .relations-board-canvas, .world-graph .vvd-canvas-stage),
+[data-fx="off"]:is([data-system="vampiro"], [data-system="vtm_v5"]) :is(.wiki-banner:not(:has(> img)), .relations-board-canvas, .world-graph .vvd-canvas-stage) {
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-system="vampiro"], [data-system="vtm_v5"]) :is(.wiki-entry, .wiki-feature, .wiki-index-card, [data-graph-node]) {
+    transition: none;
+  }
+}

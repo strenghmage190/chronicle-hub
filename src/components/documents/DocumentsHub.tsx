@@ -23,6 +23,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Modal } from "@/components/ui/Modal";
+import "./documents-hub.css";
 import { CampaignHero, CoverArt } from "@/components/rpg";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -278,7 +279,7 @@ export function DocumentsHub() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-3 py-5 pb-24 sm:px-5 sm:py-7">
+    <div className="documents-hub-root mx-auto max-w-6xl space-y-6 px-3 py-5 pb-24 sm:px-5 sm:py-7">
         <CampaignHero
           fieldCover="documents"
           title="Documentos Descobertos"
@@ -304,9 +305,9 @@ export function DocumentsHub() {
                   setImportPreview(null);
                   setImportError(null);
                 }}
-                className="btn-ghost-glass inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-xs font-medium text-cyan-200"
+                className="btn-ghost-glass inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-xs font-medium text-[var(--text-primary)]"
               >
-                <FileDown className="h-4 w-4 text-cyan-400" strokeWidth={1.75} />
+                <FileDown className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.75} />
                 Importar do Arquivo-Ecdise
               </button>
             </>

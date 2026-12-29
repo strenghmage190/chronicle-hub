@@ -2,6 +2,8 @@
 import "./ordem-world.css";
 import "./beyonders-world.css";
 import "./etmos-roots.css";
+import "./v5-schrecknet.css";
+import "./assimilacao-world.css";
 
 import {
   ArrowUpRight,

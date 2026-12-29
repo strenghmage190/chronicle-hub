@@ -79,6 +79,8 @@ import "./worldStudio.css";
 import "./ordem-npc.css";
 import "../beyonders-world.css";
 import "../etmos-roots.css";
+import "../v5-schrecknet.css";
+import "../assimilacao-world.css";
 import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 
 export function WorldStudio({ kind }: {kind: Kind}) {
