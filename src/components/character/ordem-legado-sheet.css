@@ -82,7 +82,7 @@
     position: relative;
     background: var(--stock-elevated);
     border: 1px solid var(--line-strong);
-    border-top: 3px solid var(--stamp);
+    box-shadow: inset 0 3px 0 var(--stamp);
     border-radius: 0;
     clip-path: var(--lg-chamfer-sm);
   }

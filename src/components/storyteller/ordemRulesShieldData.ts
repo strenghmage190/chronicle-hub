@@ -33,8 +33,8 @@ export function getOrdemShieldRulesTable(edition: Edition): OrdemShieldRulesTabl
     nex,
     peLimit: getOrdemExposureSteps(nex),
   }));
-  const membrane = ORDEM_MEMBRANE_RULES.map(({ name, summary }) => ({
-    state: name,
+  const membrane = ORDEM_MEMBRANE_RULES.map(({ label, summary }) => ({
+    state: label,
     effect: summary,
   }));
 
