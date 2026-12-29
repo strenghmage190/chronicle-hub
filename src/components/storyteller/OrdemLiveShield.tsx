@@ -95,7 +95,7 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
               {...book}/>
           </aside>,
   };
-  return <div {...skin} className={skin.className + " ordem-live-shield"}>
+  return <div {...skin} data-ordem-edition={edition} className={skin.className + " ordem-live-shield"}>
     <div ref={setHost}/>
     <section className="osh" aria-label="Escudo do Mestre" data-stage={stage}>
       <div className="osh-desk">

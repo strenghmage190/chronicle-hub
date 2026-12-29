@@ -756,6 +756,7 @@ function SessionWorkspace() {
     npcs={npcs} renderSheet={renderCombatResources} initialSelection={forgedInitiativeId}
   />;
   const classicOrder = ordemDesk && (classicCombat || classicDesk) && <OrdemDesk cid={campaign.id} uid={member.uid}
+    edition={ordemEdition(campaign.ordemEdition)}
     characters={characters.filter(c => ordemEdition(c.systemData?.ordemEdition) === "arquivo")}
     combat={combatOpen} initiative={initiative} investigation={drafts => <InvestigationBoard drafts={drafts}/>}
     onAdjustOrdem={handleAdjustOrdem} onOpenForge={() => setForgeOpen(true)} />;
@@ -825,7 +826,7 @@ function SessionWorkspace() {
                   <summary>Tabela de regras clássica</summary>
                   <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />
                 </details>
-              </> : etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} expanded />}
+              </> : etmos ? <EtmosDesk panel="rules" {...desk} /> : <SystemRulesShield campaignId={campaign.id} system={campaignSystem} edition={ordemEdition(campaign.ordemEdition)} expanded />}
             </VisitedPanel>
           </div>
         </aside>);

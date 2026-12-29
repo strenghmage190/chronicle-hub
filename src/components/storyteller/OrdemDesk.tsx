@@ -51,6 +51,7 @@ function GammaDesk({agents,cid}:{agents:CharacterData[];cid:string}){
 interface OrdemDeskProps {
   cid: string;
   uid: string;
+  edition?: "arquivo" | "vigilia" | "legado";
   characters: CharacterData[];
   onAdjustOrdem: (
     charId: string,
@@ -121,6 +122,7 @@ function defaultState(): OrdemDeskState {
 export default function OrdemDesk({
   cid,
   uid,
+  edition = "arquivo",
   characters,
   onAdjustOrdem,
   combat, initiative, investigation,
@@ -169,7 +171,7 @@ export default function OrdemDesk({
   }, [condSearch]);
 
   return (
-    <div className="ordem-desk" data-scene={combat ? "combate" : "investigacao"}>
+    <div className="ordem-desk" data-ordem-edition={edition} data-scene={combat ? "combate" : "investigacao"}>
       <div className="ordem-layout">
         <section className="ordem-team ordem-desk-panel" aria-label="Minifichas dos agentes">
           <h2 className="ordem-desk-header-bar">

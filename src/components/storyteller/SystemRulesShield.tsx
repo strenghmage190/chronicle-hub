@@ -6,14 +6,22 @@ import { useState } from "react";
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { AssimilationGlyph } from "@/components/dice/AssimilationGlyph";
 import { getSystemMeta } from "@/lib/systems/catalog";
+import { ordemEditions, type Edition } from "@/lib/systems/ordemEdition";
 import type { CampaignSystem } from "@/lib/systems/types";
+import { getOrdemShieldRulesTable } from "./ordemRulesShieldData";
+
+export { getOrdemShieldRulesTable };
 
 export function SystemRulesShield({
   campaignId,
-  system, expanded = false,
+  system,
+  edition = "arquivo",
+  expanded = false,
 }: {
   campaignId: string;
-  system: CampaignSystem; expanded?: boolean;
+  system: CampaignSystem;
+  edition?: Edition;
+  expanded?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const meta = getSystemMeta(system);
@@ -120,43 +128,52 @@ export function SystemRulesShield({
                 </ul>
               </div>
             </div>
-          ) : system === "ordem_paranormal" ? (
-            <div className="grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
-              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                <p className="font-semibold text-cyan-300">DTs de Referência</p>
-                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
-                  <li>Fácil: <span className="font-mono-num text-white">15</span> · Médio: <span className="font-mono-num text-white">20</span></li>
-                  <li>Difícil: <span className="font-mono-num text-white">25</span> · Muito Difícil: <span className="font-mono-num text-white">30</span></li>
-                  <li>Quase Impossível: <span className="font-mono-num text-white">35</span></li>
-                </ul>
+          ) : system === "ordem_paranormal" ? (() => {
+            const table = getOrdemShieldRulesTable(edition);
+            return (
+              <div className="space-y-2.5" data-ordem-edition={edition}>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-muted)]">
+                  Edição ativa: {ordemEditions[edition]}
+                </p>
+                <div className="grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
+                  <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                    <p className="font-semibold text-cyan-300">DTs de Referência</p>
+                    <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                      {table.difficulties.map((d) => (
+                        <li key={d.label}>{d.label}: <span className="font-mono-num text-white">{d.dt}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                    <p className="font-semibold text-rose-300">Condições Principais</p>
+                    <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                      {table.conditions.map((c) => (
+                        <li key={c.name}><span className="text-white">{c.name}:</span> {c.summary}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                    <p className="font-semibold text-amber-300">PE / Turno por NEX</p>
+                    <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                      {table.exposureRows.map((row) => (
+                        <li key={row.nex}>
+                          NEX <span className="font-mono-num text-white">{row.nex}%</span>: <span className="font-mono-num text-white">{row.peLimit}</span> PE/turno
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
+                    <p className="font-semibold text-violet-300">Regras da Edição</p>
+                    <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                      {table.notes.map((n) => (
+                        <li key={n.title}><span className="text-white">{n.title}:</span> {n.summary}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </div>
-              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                <p className="font-semibold text-rose-300">Condições Principais</p>
-                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
-                  <li><span className="text-white">Sangrando:</span> 1d6/turno (Vigor DT 15).</li>
-                  <li><span className="text-white">Morrendo:</span> 0 PV, 3 turnos p/ estabilizar.</li>
-                  <li><span className="text-white">Perturbado / Enlouquecendo:</span> ≤50% / 0 SAN.</li>
-                  <li><span className="text-white">Vulnerável:</span> −2 na Defesa.</li>
-                </ul>
-              </div>
-              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                <p className="font-semibold text-amber-300">Alcances</p>
-                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
-                  <li>Adjacente: <span className="font-mono-num text-white">1,5m</span> · Curto: <span className="font-mono-num text-white">9m</span></li>
-                  <li>Médio: <span className="font-mono-num text-white">18m</span> · Longo: <span className="font-mono-num text-white">36m</span></li>
-                  <li>Extremo: <span className="font-mono-num text-white">90m</span></li>
-                </ul>
-              </div>
-              <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                <p className="font-semibold text-violet-300">PE / Turno por NEX</p>
-                <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
-                  <li>Limite = <span className="font-mono-num text-white">NEX / 5</span> (mín. 1).</li>
-                  <li>5%: 1 · 15%: 3 · 30%: 6 · 50%: 10</li>
-                  <li>75%: 15 · 99%: 19 PE/turno.</li>
-                </ul>
-              </div>
-            </div>
-          ) : system === "beyonders" ? (
+            );
+          })() : system === "beyonders" ? (
             <dl className="grid gap-3 text-sm">{[
               ["Iniciativa", "Role um d6 por ponto de Raciocínio. Conte os sucessos e use Percepção para desempatar."],
               ["Teste de combate", "Monte a parada com d6 de atributo e d10 de perícia. Escolha os dados mantidos conforme a maestria e resolva a atuação na fase Tecelão."],

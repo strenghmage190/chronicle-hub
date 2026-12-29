@@ -476,3 +476,19 @@
     & > [data-shield-tabs] { position: sticky; top: 0; z-index: 3; }
   }
 }
+
+.ordem-live-shield[data-ordem-edition="arquivo"] .ol-sheet {
+  border-radius: 2px;
+  border-top: 3px solid #8a211b;
+}
+
+.ordem-live-shield[data-ordem-edition="vigilia"] .ol-sheet {
+  border-color: #ba8845;
+}
+
+.ordem-live-shield[data-ordem-edition="legado"] .ol-sheet {
+  border-radius: 0;
+  border-color: rgba(255, 207, 66, 0.45);
+  border-top: 3px solid #ffcf42;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
