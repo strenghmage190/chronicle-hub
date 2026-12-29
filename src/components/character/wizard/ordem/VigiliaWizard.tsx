@@ -188,10 +188,10 @@ export function VigiliaWizard({
   useEffect(() => {
     if (autoPrefilled.current) return;
     autoPrefilled.current = true;
-    if (initialMode === "quick" && isEmptyAgentDraft(agent)) {
-      setAgent(quickAgent("vigilia"));
+    if (initialMode === "quick") {
+      setAgent((prev) => (isEmptyAgentDraft(prev) ? quickAgent("vigilia") : prev));
     }
-  }, [initialMode, agent]);
+  }, [initialMode]);
 
   const { attrs, list } = useMemo(() => skillCatalog("vigilia"), []);
   const { data, limits, errors } = useMemo(
