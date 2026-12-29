@@ -11,6 +11,7 @@ import { useStress } from "./stress";
 import "./ordem-lab.css";
 import "./ordem-preview.css";
 import "../character/ordem-arquivo-sheet.css";
+import "../character/ordem-legado-sheet.css";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
 import { OrdemShield } from "./OrdemShield";

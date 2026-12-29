@@ -1,0 +1,197 @@
+/* Identidade autoral de Renascimento Legado: carvão industrial, amarelo-sinalização, cortes chanfrados e fita de contenção. */
+
+.ordem-live-root.ordem-lab[data-edition-study="legado"] {
+  --bg-base: #0a0b0d;
+  --bg-surface: #14161a;
+  --edition-grain: url("/images/ordem/papers/lab-xerox.webp");
+  --edition-glow: #1b170b;
+  background-color: #0e0f12;
+}
+
+.ordem-live-skin.ordem-lab[data-edition-study="legado"] {
+  --stock: #111317;
+  --stock-elevated: #181b21;
+  --ink: #f4f1ea;
+  --ink-muted: #b7b3a8;
+  --stamp: #ffcf42;
+  --stamp-ink: #11100c;
+  --accent: #ffcf42;
+  --accent-foreground: #11100c;
+  --line: #2d313a;
+  --line-strong: rgba(255, 207, 66, 0.42);
+  --lg-chamfer: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  --lg-chamfer-sm: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  --lg-tape: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 207, 66, 0.16) 0 8px,
+    rgba(17, 16, 12, 0.25) 8px 16px
+  );
+
+  &[data-paper="manila"] {
+    --stock: #ece7da;
+    --stock-elevated: #e2dccb;
+    --ink: #151513;
+    --ink-muted: #45423a;
+    --stamp: #c58b06;
+    --stamp-ink: #11100c;
+    --accent: #ffcf42;
+    --accent-foreground: #11100c;
+    --line: rgba(21, 21, 19, 0.2);
+    --line-strong: rgba(21, 21, 19, 0.45);
+    --lg-tape: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 207, 66, 0.38) 0 8px,
+      rgba(21, 21, 19, 0.12) 8px 16px
+    );
+  }
+
+  & .ol-desk .ol-sheet,
+  & .ordem-live-skill-column .os-panel,
+  & .ol-desk .gx-combat,
+  & .og-panel {
+    position: relative;
+    background: var(--stock);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    clip-path: var(--lg-chamfer);
+    box-shadow: none;
+  }
+
+  &[data-paper="manila"] .ol-desk .ol-sheet,
+  &[data-paper="manila"] .ordem-live-skill-column .os-panel {
+    background-image: linear-gradient(rgba(236, 231, 218, 0.92), rgba(236, 231, 218, 0.94)), url("/images/ordem/papers/lab-xerox.webp");
+    background-size: cover;
+    color: var(--ink);
+  }
+
+  & .ol-desk .ol-sheet::before,
+  & .ordem-live-skill-column .os-panel::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    pointer-events: none;
+    background: var(--stamp);
+    mask:
+      url("/images/ordem/legado-corner.svg") top left / 44px no-repeat,
+      url("/images/ordem/legado-corner.svg#bottom") bottom right / 44px no-repeat;
+    opacity: 0.72;
+  }
+
+  & .sheet-cockpit > header {
+    position: relative;
+    background: var(--stock-elevated);
+    border: 1px solid var(--line-strong);
+    border-top: 3px solid var(--stamp);
+    border-radius: 0;
+    clip-path: var(--lg-chamfer-sm);
+  }
+
+  & .sheet-cockpit > header::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 6px;
+    background: var(--lg-tape);
+    pointer-events: none;
+  }
+
+  & .ol-desk .ordem-live-tabs {
+    background: var(--stock-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+  }
+
+  & .ol-desk .ordem-live-tabs button {
+    min-height: 44px;
+    border-radius: 0;
+    clip-path: var(--lg-chamfer-sm);
+    font-family: var(--heading);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  & .ol-desk .ordem-live-tabs button[aria-pressed="true"] {
+    background: var(--stamp);
+    color: var(--stamp-ink);
+  }
+
+  & .om-main .om-value input[type="number"] {
+    background: var(--stamp);
+    color: var(--stamp-ink);
+    border: 0;
+    border-radius: 0;
+    clip-path: var(--lg-chamfer-sm);
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+
+  & .om-main .om-value input[type="number"]:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  & .os-index li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  & .os-index li[data-trained="true"] .os-entry span {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  & .os-index li[data-trained="true"]::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: var(--stamp);
+    transform: rotate(45deg);
+    flex: none;
+  }
+
+  & .ol-sheet :is(input, select, textarea) {
+    background: var(--stock-elevated);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+  }
+
+  &[data-paper="manila"] .ol-sheet :is(input, select, textarea) {
+    background: #f6f2e7;
+    color: #151513;
+    border-color: rgba(21, 21, 19, 0.35);
+  }
+
+  & .og-panel h2,
+  & .ol-sheet h2,
+  & .ol-sheet h3 {
+    position: relative;
+    padding-left: 12px;
+    border-left: 3px solid var(--stamp);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  &[data-fx="off"] .ol-desk .ol-sheet::before,
+  &[data-fx="off"] .ordem-live-skill-column .os-panel::before,
+  &[data-fx="off"] .sheet-cockpit > header::after,
+  &[data-fx="off"][data-paper="manila"] .ol-desk .ol-sheet,
+  &[data-fx="off"][data-paper="manila"] .ordem-live-skill-column .os-panel {
+    background-image: none;
+  }
+
+  &[data-fx="off"] .ol-desk .ol-sheet::before,
+  &[data-fx="off"] .ordem-live-skill-column .os-panel::before,
+  &[data-fx="off"] .sheet-cockpit > header::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordem-live-skin.ordem-lab[data-edition-study="legado"] * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

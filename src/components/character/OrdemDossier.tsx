@@ -73,6 +73,7 @@ import "./ordem-live-dossier.css";
 import "./ordem-mobile.css";
 import "./ordem-gamma-sheet.css";
 import "./ordem-arquivo-sheet.css";
+import "./ordem-legado-sheet.css";
 
 type Write = (rest: Partial<CharacterData>, immediate?: boolean, fields?: Record<string, unknown>) => void;
 type SkillRoll = Parameters<NonNullable<Parameters<typeof OrdemSkills>[0]["onRoll"]>>[0];

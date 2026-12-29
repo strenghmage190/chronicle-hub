@@ -257,7 +257,6 @@ button.ordem-live-edition:hover,
 }
 
 .ordem-live-root[data-paper="manila"][data-edition-study="vigilia"] { --accent: var(--stamp); }
-.ordem-live-root[data-paper="manila"][data-edition-study="legado"] { --accent: #ffcf42; }
 
 .ordem-live-root :is(button, select, input, textarea, summary):focus-visible {
   outline: 2px solid var(--accent);
@@ -273,11 +272,6 @@ button.ordem-live-edition:hover,
     var(--edition-grain);
   background-position: center;
   background-size: cover;
-}
-
-.ordem-live-root[data-edition-study="legado"] {
-  --edition-grain: url("/images/ordem/papers/lab-xerox.webp");
-  --edition-glow: #1b1810;
 }
 
 .ordem-live-root[data-fx="off"],
