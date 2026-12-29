@@ -348,6 +348,21 @@
     inset: -5px;
   }
 }
+@media screen and (max-width: 640px), screen and (pointer: coarse) {
+  .v20-codex-sheet .dot-rating {
+    max-width: 100%;
+    flex-shrink: 0;
+  }
+  .v20-codex-sheet .dot-rating button { margin: 14px; }
+  .v20-codex-sheet .dot-rating button::after { inset: -15px; }
+  .v20-codex-sheet .flex:has(> .dot-rating, > div > .dot-rating) {
+    flex-wrap: wrap;
+  }
+  .v20-codex-sheet .flex:has(> .dot-rating, > div > .dot-rating) > span.flex-1 {
+    flex-basis: 7rem;
+  }
+  .v20-codex-sheet .shrink-0:has(> .dot-rating) { max-width: 100%; }
+}
 @media print {
   .v20-codex-sheet .sheet-cockpit-columns > * {
     display: block;

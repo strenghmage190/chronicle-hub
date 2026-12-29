@@ -3,6 +3,7 @@ import "./ordem-world.css";
 import "./beyonders-world.css";
 import "./etmos-roots.css";
 import "./v5-schrecknet.css";
+import "./v20-codex-world.css";
 import "./assimilacao-world.css";
 
 import {

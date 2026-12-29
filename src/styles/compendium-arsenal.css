@@ -345,7 +345,7 @@
   color: #f3e9d2;
 }
 
-:is([data-system^="vtm"], [data-system^="vampiro"]) .arsenal-card {
+:is([data-system="vtm_v5"], [data-system="vampiro"]) .arsenal-card {
   background:
     radial-gradient(110% 70% at 100% 0%, rgba(159, 18, 57, 0.14), transparent 60%),
     linear-gradient(180deg, color-mix(in srgb, var(--bg-surface-elevated) 82%, var(--bg-surface)), color-mix(in srgb, var(--bg-base) 65%, var(--bg-surface)));
@@ -1404,4 +1404,20 @@
 [data-fx="off"] [data-ordem-edition] .compendium :is(.compendium-hero, .arsenal-card),
 [data-ordem-edition][data-fx="off"] .compendium :is(.compendium-hero, .arsenal-card) {
   background-image: none;
+}
+
+:is([data-system="vtm_v20"], [data-system="vampiro-v20"]) .arsenal-card {
+  background: linear-gradient(110deg, #173729, #091a14 75%);
+  box-shadow: inset 3px 0 #b69056, inset 6px 0 #06130f, inset 7px 0 #816e48;
+}
+.compendium[data-system="vtm_v20"] {
+  & .compendium-hero {
+    border-color: var(--border-strong);
+    outline: 1px solid var(--border);
+    outline-offset: -8px;
+  }
+  & section[aria-label="Página de leitura"] {
+    border-inline-start: 4px double var(--accent-muted);
+    background-image: linear-gradient(90deg, var(--accent-soft), transparent 1.5rem);
+  }
 }

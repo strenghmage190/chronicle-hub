@@ -681,11 +681,10 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                   </span>
                 </div>
                 <div className="v20-willpower flex flex-wrap items-center justify-between gap-2">
-                  <DotRating
+                  <DotRating tone="gold"
                     label="Permanente"
                     value={v20.willpowerPerm}
                     max={10}
-                    tone="gold"
                     disabled={!canEdit}
                     onChange={(val) =>
                       updateV20(
@@ -826,7 +825,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                           <span className="min-w-0 flex-1 wrap-anywhere text-sm font-medium text-[var(--text-primary)]">
                             {attr.label}
                           </span>
-                          <DotRating
+                          <DotRating tone="gold"
                             label={attr.label}
                             value={v20.attributes[attr.key]}
                             max={Math.max(5, genRules.maxTrait)}
@@ -881,7 +880,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                                 {ab.label}
                               </span>
                               <div className="shrink-0">
-                                <DotRating
+                                <DotRating tone="gold"
                                   label={ab.label}
                                   value={v20.abilities[ab.key] ?? 0}
                                   max={Math.max(5, genRules.maxTrait)}
@@ -929,7 +928,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                               <option value="Consciência">Consciência</option>
                               <option value="Convicção">Convicção</option>
                             </select>
-                            <DotRating
+                            <DotRating tone="gold"
                               label="Nível"
                               value={v20.virtues.conscience}
                               max={5}
@@ -960,7 +959,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                               <option value="Autocontrole">Autocontrole</option>
                               <option value="Instinto">Instinto</option>
                             </select>
-                            <DotRating
+                            <DotRating tone="gold"
                               label="Nível"
                               value={v20.virtues.selfControl}
                               max={5}
@@ -975,7 +974,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                             <span className="inline-block text-xs font-semibold text-[var(--text-primary)]">
                               Coragem
                             </span>
-                            <DotRating
+                            <DotRating tone="gold"
                               label="Nível"
                               value={v20.virtues.courage}
                               max={5}
@@ -1074,7 +1073,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                                       }
                                       className="flex-1 rounded border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]"
                                     />
-                                    <DotRating
+                                    <DotRating tone="gold"
                                       label=""
                                       value={disc.level}
                                       max={5}

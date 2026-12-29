@@ -318,3 +318,23 @@
 :is([data-system="vampiro"], [data-system="vtm_v5"], [data-system="assimilacao"])[data-fx="off"] .recap-hero {
   background-image: none;
 }
+
+:is([data-system="vampiro-v20"], [data-system="vtm_v20"]) {
+  & .chronicle-timeline-rail { border-left: 3px double #b69056; }
+  & .timeline-marker--session {
+    border-radius: 0;
+    rotate: 45deg;
+    background: #e2c283;
+    border-color: #0b2019;
+    outline: 1px solid #b69056;
+  }
+  & .timeline-marker--milestone {
+    background: #0b2019;
+    border: 3px double #e2c283;
+  }
+  & .cv-card > article, & .recap-hero {
+    border-block: 3px double var(--border-strong);
+    background-color: var(--bg-surface);
+    border-radius: 2px;
+  }
+}

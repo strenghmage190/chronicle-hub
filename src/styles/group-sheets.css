@@ -199,3 +199,19 @@
   .group-sheet .rpg-panel .flex:has(> .group-emblem) { flex-wrap: wrap; }
   .group-sheet .rpg-panel .flex:has(> .group-emblem) > [role="group"] { margin-left: auto; }
 }
+
+.group-sheet[data-system="vtm_v20"] {
+  --group-shadow: #06130f;
+  --group-gold: #e2c283;
+  --debt-ink: #f0d295;
+  --debt-bg: #46371f;
+  & .rpg-panel {
+    border: 3px double var(--border-strong);
+    border-radius: 2px;
+  }
+  & .group-hero {
+    outline: 1px solid var(--border-strong);
+    outline-offset: -9px;
+  }
+  & .group-watermark { color: var(--group-gold); }
+}

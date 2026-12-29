@@ -1060,3 +1060,8 @@
     color: #efe6d4;
   }
 }
+
+.chronicle-map[data-campaign-system="vtm_v20"] .map-floating-panel {
+  border: 3px double var(--map-panel-border);
+  box-shadow: inset 0 1px #e2c28340, 0 8px 24px #06130f66;
+}

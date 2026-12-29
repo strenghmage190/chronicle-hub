@@ -1,0 +1,17 @@
+:is([data-system="vampiro-v20"], [data-system="vtm_v20"]) {
+  & .wiki-banner:not(:has(> img)), & .relations-board-canvas, & .world-graph .vvd-canvas-stage {
+    background: linear-gradient(90deg, #06130fee, #0b201982), url("/images/themes/emerald-codex.svg") center / cover;
+    border: 3px double #c9a66b80;
+  }
+  & :is(.wiki-entry, .wiki-feature, .wiki-index-card, .tree-card-node, [data-graph-node]) {
+    background-color: var(--bg-surface);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--border), inset 0 3px var(--border-strong);
+    overflow-wrap: anywhere;
+  }
+  & .wiki-categories a[aria-current], & .world-graph button[aria-pressed="true"] {
+    background: #e2c283;
+    color: #06130f;
+    border-color: #c9a66b;
+  }
+}

@@ -31,7 +31,7 @@ import { MutationAbilities } from "@/components/rpg/MutationCard";
 import { AssimilationRuleText } from "@/components/dice/AssimilationGlyph";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
-import { getThemeMeta } from "@/lib/systems/catalog";
+import { getThemeMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
 import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
@@ -400,8 +400,11 @@ function CampaignCompendium() {
 
   const assim = campaignSystem === "assimilacao";
   const vampire = campaignSystem.startsWith("vtm_");
+  const vampireTheme = campaignSystem === "vtm_v20"
+    ? normalizeCampaignTheme(campaign.theme, campaignSystem)
+    : "crimson-gothic";
   const title = vampire ? "Códice da Noite" : ordem ? "Arquivo da Ordo Realitas" : assim ? "Manual Pós-Colapso" : "Compêndio da Campanha";
-  const backdrop = vampire ? "/images/themes/crimson-gothic.jpg" : ordem ? "/images/ordem/scenes/ordo-desk.webp" : assim ? (ASSIMILACAO_ART_GALLERY.find(asset => asset.category === "artes" && asset.width > asset.height)?.src ?? "/images/themes/assimilacao.jpg") : getThemeMeta(campaign.theme).defaultBackdrop;
+  const backdrop = vampire ? getThemeMeta(vampireTheme).defaultBackdrop : ordem ? "/images/ordem/scenes/ordo-desk.webp" : assim ? (ASSIMILACAO_ART_GALLERY.find(asset => asset.category === "artes" && asset.width > asset.height)?.src ?? "/images/themes/assimilacao.jpg") : getThemeMeta(campaign.theme).defaultBackdrop;
   const [projecting, setProjecting] = useState(false);
   const reader = useRef<HTMLElement>(null);
   const categoryCounts = useMemo(() => {
@@ -494,7 +497,7 @@ function CampaignCompendium() {
             {selectedItem.habilidadesAssimilacao ? <MutationAbilities levels={selectedItem.habilidadesAssimilacao}/> : selectedItem.efeitoNivelUm && <div><h3 className="font-display">Efeito de nível um</h3><AssimilationRuleText text={selectedItem.efeitoNivelUm}/></div>}
   </>;
   return (
-    <div data-system={campaignSystem} data-theme={vampire ? "crimson-gothic" : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium flex w-full max-w-none flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:h-dvh lg:min-h-[40rem] lg:px-8">
+    <div data-system={campaignSystem} data-theme={vampire ? vampireTheme : ordem ? "terminal-ecdise" : assim ? "assimilacao-overgrown" : campaign.theme} className="compendium flex w-full max-w-none flex-col gap-4 px-4 pt-4 pb-4 sm:px-6 lg:h-dvh lg:min-h-[40rem] lg:px-8">
       <header className={cn("compendium-hero rpg-panel", ordem && "ordem-dossier-surface")} style={{"--compendium-hero-bg": `linear-gradient(90deg, #090b0eed, #090b0e70 65%, #090b0ed9), url("${backdrop}")`} as CSSProperties}>
         {campaignSystem === "assimilacao" && <Mycelium />}
         <div className="flex items-center gap-4">

@@ -48,7 +48,7 @@ import {
   subscribeGroupSheet,
 } from "@/lib/firebase/groupSheet";
 import { subscribeCampaignLocations, subscribeNpcDirectory } from "@/lib/firebase/wiki";
-import { getSystemMeta } from "@/lib/systems/catalog";
+import { getSystemMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import {
   applyNumericDelta,applyRefugioStatDelta,createDefaultGroupSheet,
   type GroupSheetData,
@@ -337,7 +337,9 @@ function GroupSheetView({ sheetId, selectSheet }: { sheetId: string; selectSheet
 
   return (
     <div className="group-sheet mx-auto max-w-6xl space-y-6 px-4 pt-6 pb-24 sm:px-6"
-      data-theme={system === "assimilacao" ? "assimilacao-overgrown" : system === "ordem_paranormal" ? "terminal-ecdise" : (system === "generic" || system === "etmos" || system === "beyonders") ? campaign.theme : "crimson-gothic"}>
+      data-system={system}
+      data-theme={system === "vtm_v20" ? normalizeCampaignTheme(campaign.theme, system)
+        : system === "generic" || system === "etmos" || system === "beyonders" ? campaign.theme : sysMeta.defaultTheme}>
       <GroupSheetPicker campaignId={campaign.id} system={system} selected={sheet} onSelect={selectSheet}
         locked={editMode} canCreate={isStoryteller} />
       <GroupHero campaign={campaign} sheet={activeSheet} label={sysMeta.groupSheetLabel}>

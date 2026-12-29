@@ -6,6 +6,7 @@ import { EtmosRootsHeader } from "./EtmosRootsHeader";
 import "./etmos-roots.css";
 import "./beyonders-world.css";
 import "./v5-schrecknet.css";
+import "./v20-codex-world.css";
 import "./assimilacao-world.css";
 import { safeUuid } from "@/lib/utils";
 import {

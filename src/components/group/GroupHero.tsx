@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Compass } from "lucide-react";
 import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { GroupEmblem } from "@/components/rpg/GroupEmblems";
-import { getThemeMeta } from "@/lib/systems/catalog";
+import { getThemeMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { WOD_LOGOS } from "@/lib/v5/wodAssets";
 import type { Campaign } from "@/lib/v5/types";
@@ -19,7 +19,8 @@ export function GroupHero({ campaign, sheet, label, children }: {
   const vampire = system === "vtm_v5" || system === "vtm_v20";
   const ordem = system === "ordem_paranormal";
   const refuge = system === "assimilacao";
-  const fallback = vampire ? "/images/themes/crimson-gothic.jpg"
+  const fallback = system === "vtm_v20" ? campaign.wallpaperUrl || getThemeMeta(normalizeCampaignTheme(campaign.theme, system)).defaultBackdrop
+    : vampire ? "/images/themes/crimson-gothic.jpg"
     : ordem ? "/images/themes/terminal-ecdise.jpg"
     : refuge ? "/images/assimilacao/artes/arte-03.webp"
     : campaign.wallpaperUrl || getThemeMeta(campaign.theme).defaultBackdrop;

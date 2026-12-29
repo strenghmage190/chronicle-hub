@@ -372,7 +372,7 @@ export function VampireGroupSheet({
                       onClick={() =>
                         handleSaveTenets(activeTenets.filter((_, i) => i !== idx))
                       }
-                      className="text-[var(--text-muted)] hover:text-rose-400"
+                      className="text-[var(--text-muted)] hover:text-[var(--debt-ink,#fb7185)]"
                       title="Remover princípio"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -449,7 +449,7 @@ export function VampireGroupSheet({
                     <p className="text-sm font-medium text-[var(--text-primary)]">{label}</p>
                     <p className="text-[11px] text-[var(--text-muted)]">{ruleHint}</p>
                   </div>
-                  <DotRating
+                  <DotRating tone={campaign.system === "vtm_v20" ? "gold" : "blood"}
                     value={val}
                     max={5}
                     disabled={!canEdit}
@@ -479,7 +479,7 @@ export function VampireGroupSheet({
                   Base segura da Coterie (0 a 3 pontos)
                 </p>
               </div>
-              <DotRating
+              <DotRating tone={campaign.system === "vtm_v20" ? "gold" : "blood"}
                 value={sheet.vampire.havenDots}
                 max={3}
                 disabled={!canEdit}
@@ -554,7 +554,7 @@ export function VampireGroupSheet({
                 </span>
               )}
 
-              <DotRating
+              <DotRating tone={campaign.system === "vtm_v20" ? "gold" : "blood"}
                 label={bg.name || "Antecedente"}
                 value={bg.dots}
                 max={5}
@@ -609,7 +609,7 @@ export function VampireGroupSheet({
                       className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
                         item.kind === "merit"
                           ? "bg-emerald-950/60 text-emerald-300"
-                          : "bg-rose-950/60 text-rose-300"
+                          : "bg-[var(--debt-bg,#4c051999)] text-[var(--debt-ink,#fda4af)]"
                       }`}
                     >
                       {item.kind === "merit" ? `Mérito •${item.dots}` : `Defeito •${item.dots}`}
@@ -624,7 +624,7 @@ export function VampireGroupSheet({
                   <button
                     type="button"
                     onClick={() => handleRemoveMeritFlaw(item.id)}
-                    className="text-[var(--text-muted)] hover:text-rose-400"
+                    className="text-[var(--text-muted)] hover:text-[var(--debt-ink,#fb7185)]"
                     title="Remover"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -698,7 +698,7 @@ export function VampireGroupSheet({
               >
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-[var(--text-primary)]">
-                    <span className="text-rose-300">{boon.debtor}</span>{" "}
+                    <span className="text-[var(--debt-ink,#fda4af)]">{boon.debtor}</span>{" "}
                     <span className="text-[var(--text-muted)]">deve a</span>{" "}
                     <span className="text-amber-300">{boon.creditor}</span>
                     <span className="boon-seal" data-boon={boon.type}>
@@ -730,7 +730,7 @@ export function VampireGroupSheet({
                     <button
                       type="button"
                       onClick={() => handleRemoveBoon(boon.id)}
-                      className="text-[var(--text-muted)] hover:text-rose-400"
+                      className="text-[var(--text-muted)] hover:text-[var(--debt-ink,#fb7185)]"
                       title="Remover prestação"
                     >
                       <Trash2 className="h-4 w-4" />
