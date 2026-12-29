@@ -1,8 +1,8 @@
 .ordem-live-root.ordem-lab[data-edition-study="vigilia"] {
-  background: #000;
+  background-color: #171518;
   --bg-base: #030303;
   --bg-surface: #0b0a08;
-  &[data-paper="manila"] { background: #080603; }
+
 }
 
 .ordem-live-skin.ordem-lab[data-edition-study="vigilia"] {
@@ -1153,4 +1153,16 @@
   & .gx details.gx-progression {display:block;}
   & .gx .gx-progression label {min-width:0;}
   & .gx .gx-progression select {width:100%;max-width:100%;}
+}
+
+.ordem-live-root.ordem-lab[data-edition-study=vigilia] {
+  background-image:
+    linear-gradient(155deg,#0d0b1044,color-mix(in srgb,var(--profile-base,#79592a) 22%,transparent)),
+    url("/assets/ordem-gamma/abismo.webp");
+  background-position:center 28%;
+  background-size:cover;
+  &[data-paper=manila] {
+    background-color:#cfb58c;
+    background-image:linear-gradient(#7a491b44,#71411b55),var(--gamma-paper);
+  }
 }
