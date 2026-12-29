@@ -77,30 +77,104 @@
   border-radius: 0 0 2px;
 }
 
-[data-ordem-edition="arquivo"] :is(.wiki-entry, .wiki-feature, .world-index-card) {
+[data-ordem-edition="arquivo"] :is(.wiki-entry, .wiki-feature, .wiki-index-card) {
   border-color: rgba(188, 152, 102, 0.45);
-  border-top: 3px solid #8a211b;
+  box-shadow: inset 0 3px 0 #8a211b;
   border-radius: 2px;
+  background-image:
+    linear-gradient(160deg, rgba(244, 234, 210, 0.08), rgba(40, 34, 29, 0.04));
 }
 
-[data-ordem-edition="vigilia"] :is(.wiki-entry, .wiki-feature, .world-index-card) {
-  border-color: #93652e;
-  border-top: 2px solid #e1ae64;
-  border-radius: 0;
+[data-ordem-edition="arquivo"] .wiki-banner:not(:has(> img)) {
+  border-color: rgba(188, 152, 102, 0.5);
+  box-shadow: inset 0 3px 0 #8a211b;
 }
 
-[data-ordem-edition="legado"] :is(.wiki-entry, .wiki-feature, .world-index-card) {
-  border-color: rgba(255, 207, 66, 0.42);
-  border-top: 3px solid #ffcf42;
-  border-radius: 0;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+[data-ordem-edition="vigilia"] {
+  & .wiki-banner:not(:has(> img)),
+  & .relations-board-canvas,
+  & .world-graph .vvd-canvas-stage {
+    border-color: #93652e;
+    border-radius: 0;
+    background-color: #0d0a07;
+    background-image: linear-gradient(180deg, rgba(17, 14, 9, 0.92), rgba(7, 7, 7, 0.96));
+    box-shadow: inset 0 2px 0 #e1ae64;
+  }
+  & :is(.wiki-entry, .wiki-feature, .wiki-index-card) {
+    background: #0d0a07;
+    color: #f3e6cf;
+    border-color: #93652e;
+    box-shadow: inset 0 2px 0 #e1ae64;
+    border-radius: 0;
+  }
+  & .wiki-categories a,
+  & .world-graph .vvd-surface button {
+    font-family: var(--font-cinzel), Georgia, serif;
+    border-radius: 0;
+  }
+  & .wiki-categories a[aria-current],
+  & .world-graph button[aria-pressed="true"] {
+    background: #ba8845;
+    color: #110e09;
+    border-color: #e1ae64;
+  }
+  & .world-graph [data-graph-node]::before {
+    background: radial-gradient(circle at 35% 30%, #fff0c4, #ba8845 45%, #5c3f18 85%);
+  }
 }
 
-[data-ordem-edition="legado"] .world-graph [data-graph-node] {
-  border-radius: 0;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+[data-ordem-edition="legado"] {
+  & .wiki-banner:not(:has(> img)),
+  & .relations-board-canvas,
+  & .world-graph .vvd-canvas-stage {
+    border-color: rgba(255, 207, 66, 0.45);
+    border-radius: 0;
+    background-color: #111317;
+    background-image:
+      repeating-linear-gradient(-45deg, rgba(255, 207, 66, 0.06) 0 8px, transparent 8px 16px),
+      linear-gradient(180deg, #14161a, #0c0d10);
+    box-shadow: inset 0 3px 0 #ffcf42;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  & :is(.wiki-entry, .wiki-feature, .wiki-index-card) {
+    background: #111317;
+    color: #f4f1ea;
+    border-color: rgba(255, 207, 66, 0.42);
+    box-shadow: inset 0 3px 0 #ffcf42;
+    border-radius: 0;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+  & .wiki-categories a,
+  & .world-graph .vvd-surface button {
+    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    text-transform: uppercase;
+    border-radius: 0;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  }
+  & .wiki-categories a[aria-current],
+  & .world-graph button[aria-pressed="true"] {
+    background: #ffcf42;
+    color: #11100c;
+    border-color: #ffcf42;
+  }
+  & .world-graph [data-graph-node] {
+    border-radius: 0;
+    border: 2px solid #ffcf42;
+    box-shadow: 3px 3px 0 rgba(255, 207, 66, 0.25);
+  }
+  & .world-graph [data-graph-node]::before {
+    border-radius: 0;
+    transform: rotate(45deg);
+    background: #ffcf42;
+    box-shadow: 0 0 0 2px #11100c;
+  }
+  & :is(a, button):focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #ffcf42;
+  }
 }
 
-[data-fx="off"] [data-ordem-edition] :is(.wiki-banner:not(:has(> img)), .relations-board-canvas, .world-graph .vvd-canvas-stage) {
+[data-fx="off"] [data-ordem-edition] :is(.wiki-banner:not(:has(> img)), .relations-board-canvas, .world-graph .vvd-canvas-stage, .wiki-entry, .wiki-feature, .wiki-index-card),
+[data-ordem-edition][data-fx="off"] :is(.wiki-banner:not(:has(> img)), .relations-board-canvas, .world-graph .vvd-canvas-stage, .wiki-entry, .wiki-feature, .wiki-index-card) {
   background-image: none;
 }

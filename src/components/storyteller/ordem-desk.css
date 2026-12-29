@@ -15,10 +15,29 @@
   --accent: #8a211b;
   --accent-foreground: #fff6e1;
   --accent-muted: #f0c9b0;
+
   & .ordem-desk-panel {
+    position: relative;
+    overflow: hidden;
     border-radius: 2px;
+    border-top-width: 1px;
     border-color: rgba(188, 152, 102, 0.42);
-    border-top: 3px solid #8a211b;
+    box-shadow: inset 0 3px 0 #8a211b;
+  }
+  & .ordem-desk-header-bar {
+    font-family: var(--font-typewriter), ui-monospace, monospace;
+    background: color-mix(in srgb, #8a211b 14%, var(--bg-base));
+    border-bottom: 1px dashed rgba(188, 152, 102, 0.42);
+  }
+  & .ordem-desk-btn {
+    border-radius: 2px;
+    clip-path: none;
+    font-family: var(--font-typewriter), ui-monospace, monospace;
+  }
+  & .ordem-desk-btn[data-active="true"] {
+    background: #8a211b;
+    color: #fff6e1;
+    border-color: #c9685d;
   }
 }
 
@@ -26,10 +45,42 @@
   --accent: #ba8845;
   --accent-foreground: #110e09;
   --accent-muted: #f1c27e;
+
   & .ordem-desk-panel {
+    position: relative;
+    overflow: hidden;
     border-radius: 0;
+    border-top-width: 1px;
+    background: #0d0a07;
     border-color: #93652e;
-    border-top: 2px solid #e1ae64;
+    box-shadow: inset 0 2px 0 #e1ae64;
+  }
+  & .ordem-desk-panel::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    background: #e1ae64;
+    mask:
+      url("/images/ordem/gamma-corner.svg") top left / 24px no-repeat,
+      url("/images/ordem/gamma-corner.svg#bottom") bottom right / 24px no-repeat;
+    opacity: 0.34;
+    pointer-events: none;
+  }
+  & .ordem-desk-header-bar {
+    font-family: var(--font-cinzel), Georgia, serif;
+    background: #15100a;
+    border-bottom: 1px solid rgba(186, 136, 69, 0.45);
+    color: #e1ae64;
+  }
+  & .ordem-desk-btn {
+    border-radius: 0;
+    clip-path: none;
+    font-family: var(--font-cinzel), Georgia, serif;
+  }
+  & .ordem-desk-btn[data-active="true"] {
+    background: #ba8845;
+    color: #110e09;
+    border-color: #e1ae64;
   }
 }
 
@@ -37,12 +88,56 @@
   --accent: #ffcf42;
   --accent-foreground: #11100c;
   --accent-muted: #ffe285;
+
   & .ordem-desk-panel {
+    position: relative;
+    overflow: hidden;
     border-radius: 0;
+    border-top-width: 1px;
+    background: #111317;
     border-color: rgba(255, 207, 66, 0.42);
-    border-top: 3px solid #ffcf42;
+    box-shadow: inset 0 3px 0 #ffcf42;
     clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   }
+  & .ordem-desk-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 207, 66, 0.28) 0 7px,
+      rgba(17, 16, 12, 0.45) 7px 14px
+    );
+    pointer-events: none;
+  }
+  & .ordem-desk-header-bar {
+    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    background: #181b21;
+    border-bottom: 1px solid rgba(255, 207, 66, 0.35);
+    color: #ffcf42;
+  }
+  & .ordem-desk-btn {
+    border-radius: 0;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    font-weight: 700;
+  }
+  & .ordem-desk-btn:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #ffcf42;
+  }
+  & .ordem-desk-btn[data-active="true"] {
+    background: #ffcf42;
+    color: #11100c;
+    border-color: #ffcf42;
+  }
+}
+
+[data-fx="off"] .ordem-desk[data-ordem-edition] .ordem-desk-panel::before,
+.ordem-desk[data-ordem-edition][data-fx="off"] .ordem-desk-panel::before {
+  display: none;
+  content: none;
 }
 
 .ordem-desk .ordem-typewriter {

@@ -1,72 +1,217 @@
+/* Base da Equipe — Ordem Paranormal (Arquivo, Vigília, Legado)
+   Herda a materialidade, tipografia e ornamentos das fichas de cada edição. */
+
 .ordem-group-root {
   --og-surface: #121417;
   --og-surface-2: #191c21;
   --og-ink: #f4f1ea;
+  --og-muted: #c2bdb2;
   --og-seal: #8a211b;
   --og-seal-ink: #fff6e1;
   --og-line: rgba(188, 152, 102, 0.35);
+  --og-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --og-label: var(--font-typewriter), ui-monospace, monospace;
+  --og-num: var(--font-jetbrains), ui-monospace, monospace;
   color: var(--og-ink);
-}
-
-.ordem-group-root[data-ordem-edition="arquivo"] {
-  --og-surface: #eadbbd;
-  --og-surface-2: #e0cfa9;
-  --og-ink: #28221d;
-  --og-seal: #8a211b;
-  --og-seal-ink: #fff6e1;
-  --og-line: rgba(40, 34, 29, 0.28);
-}
-
-.ordem-group-root[data-ordem-edition="arquivo"] :is(.ordem-group-banner, .ordem-group-panel) {
-  background-image:
-    linear-gradient(rgba(234, 219, 189, 0.9), rgba(234, 219, 189, 0.92)),
-    url("/images/ordem/scenes/manila-dossier-paper.webp");
-  background-size: cover;
-}
-
-[data-fx="off"] .ordem-group-root[data-ordem-edition="arquivo"] :is(.ordem-group-banner, .ordem-group-panel) {
-  background-image: none;
-}
-
-.ordem-group-root[data-ordem-edition="vigilia"] {
-  --og-surface: #070707;
-  --og-surface-2: #110e09;
-  --og-seal: #ba8845;
-  --og-seal-ink: #110e09;
-  --og-line: rgba(186, 136, 69, 0.5);
-}
-
-.ordem-group-root[data-ordem-edition="legado"] {
-  --og-surface: #111317;
-  --og-surface-2: #181b21;
-  --og-seal: #ffcf42;
-  --og-seal-ink: #11100c;
-  --og-line: rgba(255, 207, 66, 0.45);
 }
 
 .ordem-group-banner,
 .ordem-group-panel {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--og-line);
-  border-top: 3px solid var(--og-seal);
+  box-shadow: inset 0 3px 0 var(--og-seal);
   background: var(--og-surface);
   border-radius: 2px;
 }
 
 .ordem-group-banner {
-  padding: 1rem 1.25rem;
+  padding: 1.15rem 1.35rem;
 }
 
-.ordem-group-root[data-ordem-edition="legado"] .ordem-group-banner,
-.ordem-group-root[data-ordem-edition="legado"] .ordem-group-panel {
-  border-radius: 0;
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+/* Arquivo — Pasta manila com clipe metálico e carimbo vermelho */
+.ordem-group-root[data-ordem-edition="arquivo"] {
+  --og-surface: #eadbbd;
+  --og-surface-2: #f4ead2;
+  --og-ink: #28221d;
+  --og-muted: #4b3e32;
+  --og-seal: #8a211b;
+  --og-seal-ink: #fff6e1;
+  --og-line: rgba(40, 34, 29, 0.28);
+  --og-heading: var(--font-typewriter), ui-monospace, monospace;
+  --og-label: var(--font-typewriter), ui-monospace, monospace;
+
+  & :is(.ordem-group-banner, .ordem-group-panel) {
+    background-image:
+      linear-gradient(155deg, rgba(244, 234, 210, 0.9), rgba(234, 219, 189, 0.93)),
+      url("/images/ordem/scenes/manila-dossier-paper.webp");
+    background-size: cover;
+  }
+
+  & .ordem-group-banner::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    right: 18px;
+    width: 24px;
+    height: 44px;
+    background: #5b5247;
+    mask: url("/images/ordem/arquivo-clip.svg") center / contain no-repeat;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
+  & .ordem-group-banner::after {
+    content: "";
+    position: absolute;
+    right: 52px;
+    bottom: -14px;
+    width: 88px;
+    height: 88px;
+    background: #8a211b;
+    mask: url("/images/ordem/arquivo-stamp.svg") center / contain no-repeat;
+    opacity: 0.14;
+    transform: rotate(-12deg);
+    pointer-events: none;
+  }
+
+  & .ordem-group-stamp {
+    border: 1px solid #5d1410;
+    border-radius: 2px;
+    transform: rotate(-1deg);
+  }
+}
+
+/* Vigília — Obsidiana, latão dourado, cantoneiras e filigrana */
+.ordem-group-root[data-ordem-edition="vigilia"] {
+  --og-surface: #0b0907;
+  --og-surface-2: #14100b;
+  --og-ink: #f3e6cf;
+  --og-muted: #cabba0;
+  --og-seal: #ba8845;
+  --og-seal-ink: #110e09;
+  --og-line: rgba(186, 136, 69, 0.5);
+  --og-heading: var(--font-cinzel), Georgia, serif;
+  --og-label: var(--font-cinzel), Georgia, serif;
+
+  & :is(.ordem-group-banner, .ordem-group-panel) {
+    border-radius: 0;
+    box-shadow: inset 0 2px 0 #e1ae64;
+    background-image: linear-gradient(180deg, #120e09, #070707);
+  }
+
+  & .ordem-group-panel::before,
+  & .ordem-group-banner::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    background: #e1ae64;
+    mask:
+      url("/images/ordem/gamma-corner.svg") top left / 36px no-repeat,
+      url("/images/ordem/gamma-corner.svg#bottom") bottom right / 36px no-repeat;
+    opacity: 0.42;
+    pointer-events: none;
+  }
+
+  & .ordem-group-banner::after {
+    content: "";
+    position: absolute;
+    inset: auto 24px 6px 24px;
+    height: 12px;
+    background: #ba8845;
+    mask: url("/images/ordem/gamma-filigree.svg") center / contain no-repeat;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  & .ordem-group-banner {
+    padding-bottom: 1.55rem;
+  }
+
+  & .ordem-group-stamp {
+    border: 1px solid #e1ae64;
+    border-radius: 0;
+  }
+}
+
+/* Legado — Carvão industrial, amarelo-sinal chanfrado e fita de contenção */
+.ordem-group-root[data-ordem-edition="legado"] {
+  --og-surface: #111317;
+  --og-surface-2: #181b21;
+  --og-ink: #f4f1ea;
+  --og-muted: #c2bdb2;
+  --og-seal: #ffcf42;
+  --og-seal-ink: #11100c;
+  --og-line: rgba(255, 207, 66, 0.45);
+  --og-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --og-label: var(--font-jetbrains), ui-monospace, monospace;
+  --lg-tape: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 207, 66, 0.28) 0 8px,
+    rgba(17, 16, 12, 0.45) 8px 16px
+  );
+
+  & :is(.ordem-group-banner, .ordem-group-panel) {
+    border-radius: 0;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    box-shadow: inset 0 2px 0 #ffcf42;
+  }
+
+  & .ordem-group-banner {
+    padding-top: 1.35rem;
+  }
+
+  & .ordem-group-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 6px;
+    background: var(--lg-tape);
+    pointer-events: none;
+  }
+
+  & .ordem-group-banner::after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    bottom: 12px;
+    width: 44px;
+    height: 44px;
+    background: #ffcf42;
+    mask: url("/images/ordem/legado-seal.svg") center / contain no-repeat;
+    opacity: 0.22;
+    pointer-events: none;
+  }
+
+  & .ordem-group-panel::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    background: #ffcf42;
+    mask:
+      url("/images/ordem/legado-corner.svg") top left / 36px no-repeat,
+      url("/images/ordem/legado-corner.svg#bottom") bottom right / 36px no-repeat;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  & :is(.ordem-group-stamp, .ordem-group-badge, .ordem-group-btn, .ordem-group-step-btn, .ordem-group-ghost-btn) {
+    border-radius: 0;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  }
+
+  & :is(button, input, select, textarea, summary, a):focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #ffcf42;
+  }
 }
 
 .ordem-group-stamp {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 3px 9px;
   background: var(--og-seal);
   color: var(--og-seal-ink);
+  font-family: var(--og-label);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -80,6 +225,8 @@
   padding: 6px 10px;
   border: 1px solid var(--og-line);
   background: var(--og-surface-2);
+  color: var(--og-ink);
+  font-family: var(--og-num);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -91,7 +238,9 @@
   min-height: 44px;
   padding: 0.65rem 1rem;
   cursor: pointer;
+  font-family: var(--og-heading);
   font-weight: 700;
+  color: var(--og-ink);
 }
 
 .ordem-group-heading {
@@ -100,10 +249,12 @@
   gap: 8px;
   padding-left: 10px;
   border-left: 3px solid var(--og-seal);
+  font-family: var(--og-heading);
   font-size: 0.85rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  color: var(--og-ink);
 }
 
 .ordem-group-input {
@@ -116,6 +267,15 @@
   font-size: 0.875rem;
 }
 
+.ordem-group-input::placeholder {
+  color: var(--og-muted);
+  opacity: 0.85;
+}
+
+.ordem-group-root[data-ordem-edition="arquivo"] .ordem-group-input {
+  color-scheme: light;
+}
+
 .ordem-group-btn,
 .ordem-group-step-btn,
 .ordem-group-ghost-btn {
@@ -125,6 +285,7 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 12px;
+  font-family: var(--og-heading);
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
@@ -149,6 +310,7 @@
   padding: 6px 10px;
   border: 1px solid var(--og-line);
   background: var(--og-surface-2);
+  color: var(--og-ink);
   font-size: 0.8rem;
 }
 
@@ -162,10 +324,26 @@
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--og-line);
   background: var(--og-surface-2);
+  color: var(--og-ink);
+}
+
+/* Modo foco: limpa texturas e adornos tanto em self quanto em ancestral */
+.ordem-group-root[data-fx="off"] :is(.ordem-group-banner, .ordem-group-panel),
+[data-fx="off"] .ordem-group-root :is(.ordem-group-banner, .ordem-group-panel) {
+  background-image: none;
+}
+
+.ordem-group-root[data-fx="off"] :is(.ordem-group-banner, .ordem-group-panel)::before,
+.ordem-group-root[data-fx="off"] :is(.ordem-group-banner, .ordem-group-panel)::after,
+[data-fx="off"] .ordem-group-root :is(.ordem-group-banner, .ordem-group-panel)::before,
+[data-fx="off"] .ordem-group-root :is(.ordem-group-banner, .ordem-group-panel)::after {
+  display: none;
+  content: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ordem-group-root * {
     transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
   }
 }

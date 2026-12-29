@@ -272,8 +272,8 @@
     & h2 { font: 700 19px var(--font-typewriter), monospace; }
     & > div { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
     & code { font-size: 18px; letter-spacing: .1em; overflow-wrap: anywhere; }
-    & > button { background: var(--wax); color: #fff8e8; min-height: 44px; padding: 6px 14px; cursor: pointer; }
-    & > button:hover { background: #641e19; }
+    & > button { background: var(--wax); color: var(--wax-ink, #fff8e8); min-height: 44px; padding: 6px 14px; cursor: pointer; }
+    & > button:hover { background: var(--wax-hover, #641e19); color: var(--wax-ink, #fff8e8); }
   }
   & .osh-recruit, & .oiq > p:only-of-type, & .ot-log > p:only-child {
     padding: 16px 8px;
@@ -442,7 +442,7 @@
       border-color: var(--rim);
       font: 700 12px var(--font-typewriter), monospace;
     }
-    & [data-status-tone=danger], & .btn-danger { background: var(--wax); color: #fff8e8; }
+    & [data-status-tone=danger], & .btn-danger { background: var(--wax); color: var(--wax-ink, #fff8e8); }
     & .resource-caption, & .resource-hint { font-size: 13px; }
     & .resource-caption svg, & .btn-ghost-glass svg, & .ordo-effects svg { color: var(--mark); }
     & .btn-danger svg { color: inherit; }
@@ -478,17 +478,248 @@
 }
 
 .ordem-live-shield[data-ordem-edition="arquivo"] .ol-sheet {
-  border-radius: 0;
+  position: relative;
+  border-radius: 2px;
   box-shadow: inset 0 3px 0 #8a211b;
 }
 
+.ordem-live-shield[data-ordem-edition="arquivo"]:not([data-paper="slate"]) .ol-sheet {
+  background-image:
+    linear-gradient(155deg, rgba(244, 234, 210, 0.9), rgba(234, 219, 189, 0.93)),
+    url("/images/ordem/scenes/manila-dossier-paper.webp");
+  background-size: cover;
+}
+
+.ordem-live-shield[data-ordem-edition="arquivo"][data-paper="slate"] .ol-sheet {
+  background-color: #241f1c;
+  background-image: none;
+  color: #f3e8d4;
+}
+
 .ordem-live-shield[data-ordem-edition="vigilia"] .ol-sheet {
+  position: relative;
+  border-radius: 0;
   border-color: #ba8845;
+  box-shadow: inset 0 2px 0 #e1ae64;
+}
+
+.ordem-live-shield[data-ordem-edition="vigilia"] .ol-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: #e1ae64;
+  mask:
+    url("/images/ordem/gamma-corner.svg") top left / 28px no-repeat,
+    url("/images/ordem/gamma-corner.svg#bottom") bottom right / 28px no-repeat;
+  opacity: 0.35;
+  pointer-events: none;
 }
 
 .ordem-live-shield[data-ordem-edition="legado"] .ol-sheet {
+  position: relative;
   border-radius: 0;
+  --stock: #14161a;
+  --ink: #f4f1ea;
+  --ink-muted: #c2bdb2;
+  --line: #2d313a;
+  --line-strong: rgba(255, 207, 66, 0.45);
+  background-color: #14161a;
+  color: #f4f1ea;
   border-color: rgba(255, 207, 66, 0.45);
   box-shadow: inset 0 3px 0 #ffcf42;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.ordem-live-shield[data-ordem-edition="legado"][data-paper="manila"] .ol-sheet {
+  --stock: #ece7da;
+  --ink: #151513;
+  --ink-muted: #434038;
+  --line: rgba(21, 21, 19, 0.22);
+  --line-strong: rgba(21, 21, 19, 0.48);
+  background-color: #ece7da;
+  color: #151513;
+  border-color: rgba(21, 21, 19, 0.42);
+}
+
+.ordem-live-shield[data-ordem-edition="legado"] .ol-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 207, 66, 0.28) 0 8px,
+    rgba(17, 16, 12, 0.42) 8px 16px
+  );
+  pointer-events: none;
+}
+
+/* Tokens de sessão do Escudo do Mestre por edição */
+[data-ordem-edition="arquivo"] .session-dashboard[data-edition="ordem_paranormal"] {
+  background: #221912;
+  --rim: #82664a;
+  --folio: #ede0c5;
+  --slip: #faf2e0;
+  --print: #28221d;
+  --mark: #8a211b;
+  --over: #e1c89e;
+  --wax: #8a211b;
+  --wax-ink: #fff6e1;
+
+  &[data-ordem-dark] {
+    --folio: #28211d;
+    --slip: #362c25;
+    --print: #f5ebd6;
+    --mark: #f69f98;
+    --over: #3f3026;
+  }
+
+  & .ordo-bar {
+    background-image:
+      linear-gradient(155deg, rgba(244, 234, 210, 0.92), rgba(234, 219, 189, 0.95)),
+      url("/images/ordem/scenes/manila-dossier-paper.webp");
+    background-size: cover;
+  }
+  &[data-ordem-dark] .ordo-bar {
+    background-image: none;
+  }
+  & .ordo-bar h1 {
+    font-family: var(--font-typewriter), ui-monospace, monospace;
+  }
+  & :is(
+    .ordo-bar > button[aria-pressed="true"],
+    .ordo-bar .shield-more:has(+ .shield-menu:popover-open),
+    .ordo-warning[open] summary,
+    [data-shield-tabs][aria-label]:not(.ws-segments) > button[aria-pressed="true"],
+    .membrane-options button[aria-pressed="true"],
+    .osh .osh-line button.osh-action
+  ) {
+    color: var(--wax-ink);
+  }
+}
+
+[data-ordem-edition="vigilia"] .session-dashboard[data-edition="ordem_paranormal"] {
+  background: #070707;
+  --rim: #93652e;
+  --folio: #110e09;
+  --slip: #19140d;
+  --print: #f3e6cf;
+  --mark: #e1ae64;
+  --over: #241b10;
+  --wax: #ba8845;
+  --wax-hover: #e1ae64;
+  --wax-ink: #110e09;
+
+  & .ordo-bar {
+    border-bottom-color: #93652e;
+    box-shadow: inset 0 -1px 0 rgba(225, 174, 100, 0.35);
+  }
+  & .ordo-bar h1,
+  & [data-shield-tabs][aria-label]:not(.ws-segments) > button {
+    font-family: var(--font-cinzel), Georgia, serif;
+    border-radius: 0;
+  }
+  & [data-shield-tabs][aria-label]:not(.ws-segments) {
+    background: #0b0907;
+    border-bottom-color: #ba8845;
+  }
+  & :is(.ordo-bar > button, .ordo-warning summary, .membrane-options button, .osh .btn-ghost-glass) {
+    border-radius: 0;
+  }
+  & :is(
+    .ordo-bar > button[aria-pressed="true"],
+    .ordo-bar .shield-more:has(+ .shield-menu:popover-open),
+    .ordo-warning[open] summary,
+    [data-shield-tabs][aria-label]:not(.ws-segments) > button[aria-pressed="true"],
+    .membrane-options button[aria-pressed="true"],
+    .osh .osh-line button.osh-action
+  ) {
+    background: var(--wax);
+    color: var(--wax-ink);
+    border-color: #e1ae64;
+  }
+  & .osh .osh-line button.osh-action:hover {
+    background: #e1ae64;
+    color: #110e09;
+  }
+  & [data-ordem-workspace] > aside {
+    background: #0e0b08;
+  }
+}
+
+[data-ordem-edition="legado"] .session-dashboard[data-edition="ordem_paranormal"] {
+  background: #0e0f12;
+  --rim: rgba(255, 207, 66, 0.45);
+  --folio: #14161a;
+  --slip: #1b1e24;
+  --print: #f4f1ea;
+  --mark: #ffcf42;
+  --over: #262930;
+  --wax: #ffcf42;
+  --wax-hover: #e5b226;
+  --wax-ink: #11100c;
+
+  & .ordo-bar {
+    position: relative;
+    border-bottom-color: rgba(255, 207, 66, 0.45);
+    box-shadow: inset 0 3px 0 #ffcf42;
+  }
+  & .ordo-bar h1 {
+    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  & [data-shield-tabs][aria-label]:not(.ws-segments) {
+    background: #0b0c0f;
+    border-bottom-color: #ffcf42;
+  }
+  & [data-shield-tabs][aria-label]:not(.ws-segments) > button {
+    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-radius: 0;
+    clip-path: polygon(0 100%, 0 6px, 6px 0, calc(100% - 6px) 0, 100% 6px, 100% 100%);
+  }
+  & :is(.ordo-bar > button, .ordo-warning summary, .membrane-options button, .osh .btn-ghost-glass) {
+    border-radius: 0;
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  }
+  & :is(
+    .ordo-bar > button[aria-pressed="true"],
+    .ordo-bar .shield-more:has(+ .shield-menu:popover-open),
+    .ordo-warning[open] summary,
+    [data-shield-tabs][aria-label]:not(.ws-segments) > button[aria-pressed="true"],
+    .membrane-options button[aria-pressed="true"],
+    .osh .osh-line button.osh-action
+  ) {
+    background: var(--wax);
+    color: var(--wax-ink);
+    border-color: #ffcf42;
+  }
+  & .osh .osh-line button.osh-action:hover {
+    background: #e5b226;
+    color: #11100c;
+  }
+  & [data-ordem-workspace] > aside {
+    background: #101216;
+  }
+  & :is(button, summary):focus-visible {
+    outline: 2px solid #ffcf42;
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+}
+
+[data-fx="off"] .ordem-live-shield[data-ordem-edition] .ol-sheet,
+.ordem-live-shield[data-ordem-edition][data-fx="off"] .ol-sheet,
+[data-fx="off"] [data-ordem-edition="arquivo"] .session-dashboard[data-edition="ordem_paranormal"] .ordo-bar,
+[data-ordem-edition="arquivo"][data-fx="off"] .session-dashboard[data-edition="ordem_paranormal"] .ordo-bar {
+  background-image: none;
+}
+
+[data-fx="off"] .ordem-live-shield[data-ordem-edition] .ol-sheet::before,
+.ordem-live-shield[data-ordem-edition][data-fx="off"] .ol-sheet::before {
+  display: none;
+  content: none;
 }

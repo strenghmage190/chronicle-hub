@@ -9,6 +9,7 @@ import { getSystemMeta } from "@/lib/systems/catalog";
 import { ordemEditions, type Edition } from "@/lib/systems/ordemEdition";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { getOrdemShieldRulesTable } from "./ordemRulesShieldData";
+import "./system-rules-shield.css";
 
 export { getOrdemShieldRulesTable };
 
@@ -131,45 +132,50 @@ export function SystemRulesShield({
           ) : system === "ordem_paranormal" ? (() => {
             const table = getOrdemShieldRulesTable(edition);
             return (
-              <div className="space-y-2.5" data-ordem-edition={edition}>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-muted)]">
-                  Edição ativa: {ordemEditions[edition]}
-                </p>
-                <div className="grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
-                  <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                    <p className="font-semibold text-cyan-300">DTs de Referência</p>
-                    <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+              <div className="ordem-rules-shield" data-ordem-edition={edition}>
+                <div className="ordem-rules-edition-bar">
+                  <p className="ordem-rules-edition-label">
+                    Edição ativa
+                  </p>
+                  <span className="ordem-rules-stamp">
+                    {ordemEditions[edition]}
+                  </span>
+                </div>
+                <div className="ordem-rules-grid grid gap-3 @min-[550px]:grid-cols-2 @min-[950px]:grid-cols-4">
+                  <div className="ordem-rules-card" data-kind="dt">
+                    <p className="ordem-rules-card-title">DTs de Referência</p>
+                    <ul className="ordem-rules-list">
                       {table.difficulties.map((d) => (
-                        <li key={d.label}>{d.label}: <span className="font-mono-num text-white">{d.dt}</span></li>
+                        <li key={d.label}>{d.label}: <span className="ordem-rules-val font-mono-num">{d.dt}</span></li>
                       ))}
                     </ul>
                   </div>
-                  <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                    <p className="font-semibold text-rose-300">Condições Principais</p>
-                    <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <div className="ordem-rules-card" data-kind="conditions">
+                    <p className="ordem-rules-card-title">Condições Principais</p>
+                    <ul className="ordem-rules-list">
                       {table.conditions.map((c) => (
-                        <li key={c.name}><span className="text-white">{c.name}:</span> {c.summary}</li>
+                        <li key={c.name}><strong>{c.name}:</strong> {c.summary}</li>
                       ))}
                     </ul>
                   </div>
-                  <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                    <p className="font-semibold text-amber-300">PE / Turno por NEX</p>
-                    <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <div className="ordem-rules-card" data-kind="pe">
+                    <p className="ordem-rules-card-title">PE / Turno por NEX</p>
+                    <ul className="ordem-rules-list">
                       {table.exposureRows.map((row) => (
                         <li key={row.nex}>
-                          NEX <span className="font-mono-num text-white">{row.nex}%</span>: <span className="font-mono-num text-white">{row.peLimit}</span> PE/turno
+                          NEX <span className="ordem-rules-val font-mono-num">{row.nex}%</span>: <span className="ordem-rules-val font-mono-num">{row.peLimit}</span> PE/turno
                         </li>
                       ))}
                     </ul>
                   </div>
-                  <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-black/45 p-3">
-                    <p className="font-semibold text-violet-300">Regras da Edição & Membrana</p>
-                    <ul className="space-y-0.5 text-[11px] text-[var(--text-secondary)]">
+                  <div className="ordem-rules-card" data-kind="membrane">
+                    <p className="ordem-rules-card-title">Regras da Edição &amp; Membrana</p>
+                    <ul className="ordem-rules-list">
                       {table.notes.map((n) => (
-                        <li key={n.title}><span className="text-white">{n.title}:</span> {n.summary}</li>
+                        <li key={n.title}><strong>{n.title}:</strong> {n.summary}</li>
                       ))}
                       {table.membrane.map((m) => (
-                        <li key={m.state}><span className="text-white">{m.state}:</span> {m.effect}</li>
+                        <li key={m.state}><strong>{m.state}:</strong> {m.effect}</li>
                       ))}
                     </ul>
                   </div>

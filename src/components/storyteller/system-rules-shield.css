@@ -1,0 +1,298 @@
+/* Escudo de Regras — Ordem Paranormal (Arquivo, Vigília, Legado)
+   Materialidade coerente com as fichas e os wizards de cada edição. */
+
+.ordem-rules-shield {
+  display: grid;
+  gap: 0.75rem;
+  --ors-stock: #181a1f;
+  --ors-raised: #20232a;
+  --ors-ink: #f4f1ea;
+  --ors-muted: #c2bdb2;
+  --ors-seal: #8a211b;
+  --ors-seal-text: #f0827a;
+  --ors-seal-ink: #fff6e1;
+  --ors-line: rgba(188, 152, 102, 0.36);
+  --ors-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --ors-label: var(--font-typewriter), ui-monospace, monospace;
+  --ors-num: var(--font-jetbrains), ui-monospace, monospace;
+  color: var(--ors-ink);
+}
+
+.ordem-rules-edition-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ordem-rules-edition-label {
+  font-family: var(--ors-label);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ors-muted);
+}
+
+.ordem-rules-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  background: var(--ors-seal);
+  color: var(--ors-seal-ink);
+  font-family: var(--ors-label);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ordem-rules-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 0.85rem 0.9rem;
+  background: var(--ors-stock);
+  color: var(--ors-ink);
+  border: 1px solid var(--ors-line);
+  box-shadow: inset 0 3px 0 var(--ors-seal);
+  overflow: hidden;
+}
+
+.ordem-rules-card-title {
+  position: relative;
+  font-family: var(--ors-heading);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ors-seal-text, var(--ors-seal));
+  padding-bottom: 0.35rem;
+  border-bottom: 1px dashed var(--ors-line);
+}
+
+.ordem-rules-list {
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--ors-muted);
+}
+
+.ordem-rules-list strong {
+  color: var(--ors-ink);
+  font-weight: 700;
+}
+
+.ordem-rules-val {
+  font-family: var(--ors-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ors-ink);
+}
+
+/* Arquivo — Pasta manila quente + carimbo protocolar #8a211b */
+.ordem-rules-shield[data-ordem-edition="arquivo"] {
+  --ors-stock: #eadbbd;
+  --ors-raised: #f5ecd6;
+  --ors-ink: #28221d;
+  --ors-muted: #4b3e32;
+  --ors-seal: #8a211b;
+  --ors-seal-text: #8a211b;
+  --ors-seal-ink: #fff6e1;
+  --ors-line: rgba(40, 34, 29, 0.28);
+  --ors-heading: var(--font-typewriter), ui-monospace, monospace;
+  --ors-label: var(--font-typewriter), ui-monospace, monospace;
+
+  & .ordem-rules-edition-label {
+    color: #efe1c4;
+  }
+
+  & .ordem-rules-stamp {
+    border-radius: 2px;
+    border: 1px solid #5d1410;
+    transform: rotate(-1.5deg);
+  }
+
+  & .ordem-rules-card {
+    border-radius: 2px;
+    background-image:
+      linear-gradient(155deg, rgba(245, 236, 214, 0.92), rgba(234, 219, 189, 0.94)),
+      url("/images/ordem/scenes/manila-dossier-paper.webp");
+    background-size: cover;
+  }
+
+  & .ordem-rules-card::after {
+    content: "";
+    position: absolute;
+    right: -10px;
+    bottom: -10px;
+    width: 58px;
+    height: 58px;
+    background: var(--ors-seal);
+    mask: url("/images/ordem/arquivo-stamp.svg") center / contain no-repeat;
+    opacity: 0.1;
+    transform: rotate(-14deg);
+    pointer-events: none;
+  }
+
+  & .ordem-rules-card[data-kind="conditions"] {
+    --ors-card-mark: #751117;
+    box-shadow: inset 0 3px 0 var(--ors-card-mark);
+  }
+
+  & .ordem-rules-card[data-kind="pe"] {
+    --ors-card-mark: #6f4c06;
+    box-shadow: inset 0 3px 0 var(--ors-card-mark);
+  }
+
+  & .ordem-rules-card[data-kind="membrane"] {
+    --ors-card-mark: #3f3372;
+    box-shadow: inset 0 3px 0 var(--ors-card-mark);
+  }
+
+  & .ordem-rules-card[data-kind="conditions"] .ordem-rules-card-title { color: #751117; }
+  & .ordem-rules-card[data-kind="pe"] .ordem-rules-card-title { color: #6f4c06; }
+  & .ordem-rules-card[data-kind="membrane"] .ordem-rules-card-title { color: #3f3372; }
+}
+
+/* Vigília — Obsidiana + latão dourado e cantoneiras de grimório */
+.ordem-rules-shield[data-ordem-edition="vigilia"] {
+  --ors-stock: #0b0907;
+  --ors-raised: #14100b;
+  --ors-ink: #f3e6cf;
+  --ors-muted: #cabba0;
+  --ors-seal: #ba8845;
+  --ors-seal-text: #e1ae64;
+  --ors-seal-ink: #110e09;
+  --ors-line: rgba(186, 136, 69, 0.45);
+  --ors-heading: var(--font-cinzel), Georgia, serif;
+  --ors-label: var(--font-cinzel), Georgia, serif;
+
+  & .ordem-rules-edition-label {
+    color: #e1ae64;
+  }
+
+  & .ordem-rules-stamp {
+    border-radius: 0;
+    border: 1px solid #e1ae64;
+  }
+
+  & .ordem-rules-card {
+    border-radius: 0;
+    box-shadow: inset 0 2px 0 #e1ae64;
+    background-image: linear-gradient(180deg, #120e09, #070707);
+  }
+
+  & .ordem-rules-card::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    background: #e1ae64;
+    mask:
+      url("/images/ordem/gamma-corner.svg") top left / 28px no-repeat,
+      url("/images/ordem/gamma-corner.svg#bottom") bottom right / 28px no-repeat;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  & .ordem-rules-card-title {
+    color: #e1ae64;
+    border-bottom-style: solid;
+    border-bottom-color: rgba(186, 136, 69, 0.35);
+  }
+}
+
+/* Legado — Carvão industrial, amarelo-sinal chanfrado e fita de contenção */
+.ordem-rules-shield[data-ordem-edition="legado"] {
+  --ors-stock: #111317;
+  --ors-raised: #181b21;
+  --ors-ink: #f4f1ea;
+  --ors-muted: #c2bdb2;
+  --ors-seal: #ffcf42;
+  --ors-seal-text: #ffcf42;
+  --ors-seal-ink: #11100c;
+  --ors-line: rgba(255, 207, 66, 0.42);
+  --ors-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --ors-label: var(--font-jetbrains), ui-monospace, monospace;
+  --ors-tape: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 207, 66, 0.24) 0 7px,
+    rgba(17, 16, 12, 0.32) 7px 14px
+  );
+
+  & .ordem-rules-edition-label {
+    color: #ffcf42;
+  }
+
+  & .ordem-rules-stamp {
+    border-radius: 0;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
+
+  & .ordem-rules-card {
+    border-radius: 0;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    box-shadow: inset 0 2px 0 #ffcf42;
+    padding-top: 1rem;
+  }
+
+  & .ordem-rules-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 5px;
+    background: var(--ors-tape);
+    pointer-events: none;
+  }
+
+  & .ordem-rules-card::after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 24px;
+    height: 24px;
+    background: #ffcf42;
+    mask: url("/images/ordem/legado-seal.svg") center / contain no-repeat;
+    opacity: 0.16;
+    pointer-events: none;
+  }
+
+  & .ordem-rules-card-title {
+    color: #ffcf42;
+    border-bottom-style: solid;
+    border-bottom-color: rgba(255, 207, 66, 0.28);
+  }
+}
+
+.ordem-rules-shield[data-ordem-edition="arquivo"] .ordem-rules-edition-label,
+.ordem-rules-shield[data-ordem-edition="vigilia"] .ordem-rules-edition-label,
+.ordem-rules-shield[data-ordem-edition="legado"] .ordem-rules-edition-label {
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Rótulo da edição sempre legível sobre o fundo escuro de .ordo-supplement (#281e18). */
+
+.ordem-rules-shield[data-fx="off"] .ordem-rules-card,
+[data-fx="off"] .ordem-rules-shield .ordem-rules-card {
+  background-image: none;
+}
+
+.ordem-rules-shield[data-fx="off"] .ordem-rules-card::before,
+.ordem-rules-shield[data-fx="off"] .ordem-rules-card::after,
+[data-fx="off"] .ordem-rules-shield .ordem-rules-card::before,
+[data-fx="off"] .ordem-rules-shield .ordem-rules-card::after {
+  display: none;
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordem-rules-shield,
+  .ordem-rules-shield * {
+    transition: none;
+    animation: none;
+  }
+}

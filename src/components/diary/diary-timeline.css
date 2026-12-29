@@ -108,20 +108,94 @@
   transition: none;
 }
 
-[data-ordem-edition="arquivo"] .recap-hero {
-  border-top: 3px solid #8a211b;
-  border-radius: 2px;
+[data-ordem-edition="arquivo"] {
+  & .chronicle-timeline-rail {
+    border-left-color: rgba(188, 152, 102, 0.55);
+  }
+  & .timeline-marker--session {
+    background: #8a211b;
+    box-shadow: 0 0 0 3px rgba(138, 33, 27, 0.28);
+  }
+  & .timeline-marker--milestone {
+    border-color: #8a211b;
+  }
+  & .cv-card > article,
+  & .recap-hero {
+    border-radius: 2px;
+    border-color: rgba(188, 152, 102, 0.48);
+    box-shadow: inset 0 3px 0 #8a211b;
+  }
+  & .timeline-chip {
+    border-radius: 2px;
+    font-family: var(--font-typewriter), ui-monospace, monospace;
+    border-color: rgba(188, 152, 102, 0.45);
+  }
 }
 
-[data-ordem-edition="vigilia"] .recap-hero {
-  border-color: #93652e;
-  border-top: 2px solid #e1ae64;
-  border-radius: 0;
+[data-ordem-edition="vigilia"] {
+  & .chronicle-timeline-rail {
+    border-left-color: #93652e;
+  }
+  & .timeline-marker--session {
+    background: #ba8845;
+    border-color: #070707;
+    box-shadow: 0 0 0 3px rgba(186, 136, 69, 0.3);
+  }
+  & .timeline-marker--milestone {
+    border-color: #e1ae64;
+    background: #0d0a07;
+  }
+  & .cv-card > article,
+  & .recap-hero {
+    background: #0d0a07;
+    border-color: #93652e;
+    box-shadow: inset 0 2px 0 #e1ae64;
+    border-radius: 0;
+  }
+  & .timeline-chip {
+    border-radius: 0;
+    border-color: #93652e;
+    font-family: var(--font-cinzel), Georgia, serif;
+  }
 }
 
-[data-ordem-edition="legado"] .recap-hero {
-  border-color: rgba(255, 207, 66, 0.45);
-  border-top: 3px solid #ffcf42;
-  border-radius: 0;
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+[data-ordem-edition="legado"] {
+  & .chronicle-timeline-rail {
+    border-left: 2px dashed rgba(255, 207, 66, 0.5);
+  }
+  & .timeline-marker--session {
+    border-radius: 0;
+    transform: rotate(45deg);
+    background: #ffcf42;
+    border-color: #0e0f12;
+    box-shadow: 0 0 0 2px rgba(255, 207, 66, 0.35);
+  }
+  & .timeline-marker--milestone {
+    border-color: #ffcf42;
+    background: #111317;
+  }
+  & .cv-card > article,
+  & .recap-hero {
+    background: #111317;
+    border-color: rgba(255, 207, 66, 0.45);
+    box-shadow: inset 0 3px 0 #ffcf42;
+    border-radius: 0;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  & .timeline-chip {
+    border-radius: 0;
+    border-color: rgba(255, 207, 66, 0.42);
+    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    text-transform: uppercase;
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  }
+  & .timeline-chip:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #ffcf42;
+  }
+}
+
+[data-fx="off"] [data-ordem-edition] .recap-hero,
+[data-ordem-edition][data-fx="off"] .recap-hero {
+  background-image: none;
 }
