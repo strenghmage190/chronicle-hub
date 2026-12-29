@@ -581,9 +581,9 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
         rightColumn={
           <section className="grid gap-3">
             {/* Blood Pool */}
-            <div className="v20-panel space-y-3 p-3">
+            <div className="v20-panel v20-reservoir space-y-3 p-3">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-red-400">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--v20-gold-bright)]">
                   <Droplet className="h-4 w-4" /> Parada de Sangue
                 </span>
                 <span className="font-mono-num text-sm font-bold text-[var(--text-primary)]">
@@ -591,7 +591,8 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-1">
+              <div className="v20-generation">{currentCharacter.generation}ª geração</div>
+              <div className="flex flex-wrap">
                 {Array.from({ length: Math.min(20, v20.bloodPoolMax) }, (_, idx) => {
                   const filled = idx < v20.bloodPoolCurrent;
                   return (
@@ -608,7 +609,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                         )
                       }
                       className="v20-blood-pip"
-                      title={`Ponto ${idx + 1}`}
+                      aria-label={`Sangue · ponto ${idx + 1}`}
                     />
                   );
                 })}
@@ -621,7 +622,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
 
               <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                 <span>
-                  Máx/Turno: <strong className="text-red-300">{genRules.bloodPerTurn}</strong> · Traço Máx:{" "}
+                  Por turno  <strong className="text-[var(--v20-gold-bright)]">{genRules.bloodPerTurn}</strong> · Traço máximo {" "}
                   <strong className="text-[var(--text-primary)]">{genRules.maxTrait}</strong>
                 </span>
                 {canEdit ? (
@@ -638,7 +639,7 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
                       type="button"
                       onClick={() => void handleAdjustV20("blood", 1)}
                       aria-label="Aumentar Parada de Sangue"
-                      data-tone="ruby"
+                      data-tone="gold"
                       className="v20-step-btn"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -652,11 +653,11 @@ export function V20CharacterSheet({ characterId }: { characterId: string }) {
             <div className="v20-panel space-y-2 p-3">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                  <Heart className="h-4 w-4 text-red-400" /> Vitalidade (7 Níveis)
+                  <Heart className="h-4 w-4 text-[var(--v20-gold)]" /> Vitalidade
                 </span>
                 <span className="font-mono-num text-[11px] font-semibold text-amber-300">
                   {woundPenalty === null
-                    ? "INCAPACITADO"
+                    ? "Incapacitado"
                     : woundPenalty === 0
                       ? "Sem penalidade"
                       : `Penalidade: ${woundPenalty}`}

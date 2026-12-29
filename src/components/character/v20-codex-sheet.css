@@ -12,8 +12,6 @@
     --v20-gold-bright: #e2c283;
     --v20-gold-dim: rgba(201, 162, 77, 0.34);
     --v20-ruby: #9e1b2e;
-    --v20-silver: #d8bbce;
-    --v20-crimson: #9e1b2e;
 
     --bg-base: var(--v20-emerald-deep);
     --bg-surface: var(--v20-emerald);
@@ -37,12 +35,6 @@
       radial-gradient(ellipse 70% 35% at 50% 0%, rgba(27, 75, 57, 0.36), transparent 65%),
       radial-gradient(ellipse 45% 30% at 90% 10%, rgba(201, 166, 107, 0.1), transparent 60%);
     font-variant-numeric: tabular-nums;
-  }
-
-  .v20-codex-sheet[data-blood-low="true"] {
-    background-image:
-      radial-gradient(ellipse 75% 40% at 50% 0%, rgba(158, 27, 46, 0.2), transparent 68%),
-      radial-gradient(ellipse 50% 35% at 90% 12%, rgba(201, 166, 107, 0.1), transparent 62%);
   }
 
   .v20-codex-sheet .v20-panel {
@@ -208,8 +200,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 32px;
-    min-height: 32px;
+    min-width: 44px;
+    min-height: 44px;
     border-radius: 2px;
     border: 1px solid rgba(201, 162, 77, 0.38);
     background: #0b2019;
@@ -220,11 +212,6 @@
       border-color 140ms ease,
       background-color 140ms ease;
   }
-  .v20-step-btn[data-tone="ruby"] {
-    border-color: rgba(158, 27, 46, 0.68);
-    background: rgba(158, 27, 46, 0.22);
-    color: #f7d6dc;
-  }
   .v20-step-btn[data-tone="gold"] {
     border-color: rgba(201, 166, 107, 0.56);
     background: rgba(201, 166, 107, 0.12);
@@ -234,13 +221,6 @@
     border-color: var(--v20-gold-bright);
     background: #143629;
   }
-  @media (max-width: 640px), (pointer: coarse) {
-    .v20-step-btn {
-      min-width: 44px;
-      min-height: 44px;
-    }
-  }
-
   .v20-disclosure {
     border: 1px solid rgba(201, 162, 77, 0.32);
     border-radius: 2px;
@@ -271,6 +251,8 @@
   }
 
   .v20-blood-pip {
+    width: 44px;
+    height: 44px;
     display: grid;
     place-items: center;
     padding: 0;
@@ -278,18 +260,13 @@
     background: transparent;
     cursor: pointer;
   }
-  @media (max-width: 640px), (pointer: coarse) {
-    .v20-blood-pip {
-      min-width: 44px;
-      min-height: 44px;
-    }
-  }
   .v20-blood-pip::before {
     content: "";
     box-sizing: border-box;
     width: 17px;
     height: 17px;
-    border-radius: 2px;
+    rotate: -45deg;
+    border-radius: 50% 0 50% 50%;
     border: 1px solid rgba(201, 166, 107, 0.48);
     background: rgba(6, 19, 15, 0.92);
     transition:
@@ -313,15 +290,24 @@
     transform: scale(1.1);
   }
 
-  .v20-codex-sheet[data-blood-low="true"]:not([data-fx="off"]) {
-    box-shadow: inset 0 0 85px rgba(158, 27, 46, 0.2);
+  .v20-codex-sheet .v20-reservoir {
+    background: linear-gradient(90deg, #06130fea, #0b2019b8), url("/images/themes/emerald-codex.svg") center / cover;
+    outline: 1px solid var(--v20-gold-dim);
+    outline-offset: -5px;
   }
-
-  .v20-codex-sheet[data-wound-penalty="2"]:not([data-fx="off"]),
-  .v20-codex-sheet[data-wound-penalty="5"]:not([data-fx="off"]) {
-    box-shadow: inset 0 0 110px rgba(158, 27, 46, 0.28);
+  .v20-generation {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font: 600 0.85rem var(--edition-title);
+    color: var(--v20-gold-bright);
   }
-
+  .v20-generation::before, .v20-generation::after {
+    content: "";
+    flex: 1;
+    height: 3px;
+    border-block: 1px solid var(--v20-gold-dim);
+  }
   .v20-codex-sheet .sheet-index-tab {
     border-radius: 2px;
     font-variant: small-caps;
