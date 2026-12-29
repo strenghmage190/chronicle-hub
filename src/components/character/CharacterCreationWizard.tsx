@@ -4,6 +4,7 @@ import { lazy, Suspense, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
 import { loadOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
+import type { CampaignSystem } from "@/lib/systems/types";
 import type { Campaign } from "@/lib/v5/types";
 import type { WizardMode } from "./wizard/WizardShell";
 
@@ -17,15 +18,19 @@ const beyonders = () => import("../../../packages/beyonders-sheet/wizard").then(
 
 export const VampireWizard = lazy(vampire);
 export const BeyondersWizard = lazy(beyonders);
-const OrdemWizard = lazy(ordem);
+export const OrdemWizard = lazy(ordem);
 const AssimilacaoWizard = lazy(assimilacao);
 const GenericWizard = lazy(generic);
+
+export function supportsCreationPage(system: CampaignSystem): boolean {
+  return system === "vtm_v5" || system === "beyonders" || system === "ordem_paranormal";
+}
 
 export function useCreationButton(campaign: Campaign, openDialog: () => void) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const system = campaign.system ?? "vtm_v5";
-  const page = system === "beyonders" || system === "vtm_v5";
+  const page = supportsCreationPage(system);
   const url = `/c/${campaign.id}/characters/new`;
 
   function prepare() {

@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCampaign } from "@/components/providers/CampaignProvider";
-import { BeyondersWizard, VampireWizard } from "@/components/character/CharacterCreationWizard";
+import { BeyondersWizard, OrdemWizard, supportsCreationPage, VampireWizard } from "@/components/character/CharacterCreationWizard";
 import { creationDraftKey } from "@/components/character/wizard/useRitualDraft";
 import { SectionLoading } from "@/components/layout/SectionLoading";
 import { createCharacter } from "@/lib/firebase/characters";
@@ -16,16 +16,17 @@ export default function NewCharacterPage() {
   const [fast] = useState(()=>typeof window!=="undefined" && new URLSearchParams(window.location.search).get("modo")==="rapida");
   const list = "/c/" + campaign.id + "/characters";
   const system = campaign.system ?? "vtm_v5";
+  const supported = supportsCreationPage(system);
 
   useEffect(() => {
-    if (system !== "vtm_v5" && system !== "beyonders") router.replace(list);
-  }, [system, router, list]);
+    if (!supported) router.replace(list);
+  }, [supported, router, list]);
 
-  if (system !== "vtm_v5" && system !== "beyonders") return <SectionLoading title="Abrindo fichas…" />;
+  if (!supported) return <SectionLoading title="Abrindo fichas…" />;
   const back = () => router.replace(list);
   return (
     <Suspense fallback={<SectionLoading creation title="Preparando a criação de personagem…" />}>
-      <div data-creation-scene key={campaign.id + ":" + member.uid}>
+      <div data-creation-scene key={campaign.id + ":" + member.uid + ":" + (campaign.ordemEdition ?? "arquivo")}>
         {system === "vtm_v5" ? (
           <VampireWizard initialMode={fast?"quick":"guided"}
             open
@@ -37,6 +38,18 @@ export default function NewCharacterPage() {
             system={system}
             onClose={back}
             onCreated={(id, awakened) => router.replace(list + "/" + id + (awakened ? "?despertar=1" : ""))}
+          />
+        ) : system === "ordem_paranormal" ? (
+          <OrdemWizard
+            open
+            presentation="page"
+            initialMode={fast ? "quick" : "guided"}
+            campaign={campaign}
+            userId={member.uid}
+            defaultPlayerName={member.displayName}
+            isStoryteller={isStoryteller}
+            onClose={back}
+            onCreated={(id) => router.replace(list + "/" + id)}
           />
         ) : (
           <BeyondersWizard

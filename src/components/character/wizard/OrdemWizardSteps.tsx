@@ -64,6 +64,7 @@ export interface OrdemWizardStepsProps {
   isStoryteller: boolean;
   onCreated: (characterId: string) => void;
   initialMode?: WizardMode;
+  presentation?: "page" | "dialog";
 }
 
 import { ordemEdition, ordemEditions } from "../ordemDossierData";
