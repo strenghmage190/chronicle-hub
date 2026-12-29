@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-29  
 **Branch de planejamento:** `docs/roadmap-geral` (a partir de `main` em `6e3c6f63`)  
-**Status:** Aguardando aprovação para geração dos planos executáveis (`writing-plans`)
+**Status:** Aprovado — planos executáveis gerados em `docs/superpowers/plans/`
 
 ---
 
@@ -74,6 +74,8 @@ O objetivo deste documento é alinhar o roadmap completo do site nos **6 sistema
 - **Prioridade das extensões na Onda 4B:** (1) Backlinks `[[Nome]]` na Wiki/Diário respeitando Névoa de Guerra; (2) Exportação editorial em PDF temático; (3) Overlay OBS + Ponte Discord. Os itens de segunda leva (Palco de cena 2,5D, Sussurros sensoriais, PWA offline-first e Copiloto do Mestre) ficam **fora dos planos executáveis deste ciclo** (sem antecipar hooks arquiteturais agora).
 - **Arquitetura do PDF temático (Onda 4B):** adotar exportação editorial client-side via folhas `@media print` dedicadas por sistema (zero custo de servidor e zero impacto de bundle), em vez de geração server-side com headless Chromium.
 - **Cobertura do Compêndio Firestore e `Ctrl+K` (Onda 4B):** normalizar e indexar os **6 sistemas temáticos** (`vtm_v5`, `vtm_v20`, `ordem_paranormal`, `assimilacao`, `beyonders`, `etmos`), deixando `generic` fora por ora para manter alinhamento com o escopo do roadmap.
+- **Operação Zero IA (Onda 4A):** substituir imediatamente as ~6 imagens sinalizadas com IA (`public/images/auth-backdrop.jpg`, `public/images/campaign-banner.jpg`, `public/landing/assets/*`) usando domínio público/acervo próprio verificado, e manter trilha incremental de proveniência para `docs/auditoria-imagens.csv` sem bloquear a entrega.
+- **Homologação & Segurança (Onda 0 / 4A):** validar regras no emulador local do Firestore; aplicar CSP primeiro em `Report-Only` e habilitar App Check enforcement somente com `NEXT_PUBLIC_FIREBASE_APP_CHECK_SITE_KEY` e origens externas confirmadas no ambiente publicado.
 - **Identificador de tema do V20:** adotar `emerald-codex` (ou escopo equivalente em `src/lib/systems/catalog.ts` e `src/styles/tokens-themes.css`) mantendo compatibilidade de leitura com campanhas V20 antigas salvas com `crimson-gothic` (migração visual automática para V20 ou preservação explícita de escolha manual do usuário — detalhe fechado no plano da Onda 3).
 
 ---
