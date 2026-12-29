@@ -23,3 +23,10 @@ it("abre em preto por padrão e respeita a escolha de papel manila", () => {
     expect(mobileOptions('{"paper":"manila"}', master).paper).toBe("manila");
   }
 });
+
+it("restaura Ajustes apenas na Vigília", () => {
+  const raw = JSON.stringify({ start: "adjustments" });
+  expect(mobileOptions(raw, false, true).start).toBe("adjustments");
+  expect(mobileOptions(raw, false).start).toBe("");
+  expect(mobileOptions(raw, true).start).toBe("");
+});

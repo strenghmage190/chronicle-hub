@@ -5,7 +5,7 @@ import { GammaCombat } from "./GammaCombat";
 import {GammaProfile} from "./GammaProfile";
 import {GammaSecret, DiscoveredSins} from "./GammaSecret";
 import {GammaInline} from "./GammaInline";
-import {GammaPanel,GammaContext,GammaVitals} from "./GammaPanel";
+import {GammaAdjustments,GammaPanel,GammaContext,GammaVitals} from "./GammaPanel";
 import {advance,tier,loss,step,type Gamma,type Result} from "./gamma";
 import {saveGamma} from "@/lib/firebase/gamma";
 import { passivePowers, prepareArt } from "@/components/devkit/ordemCatalogEffects";
@@ -128,14 +128,14 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const { campaign, member, isStoryteller } = useCampaign();
   const { user } = useAuth();
   const { pushToast } = useToast();
-  const allowed = tabs.filter(({ id }) => id !== "secret" || isStoryteller || edition === "vigilia");
+  const allowed = tabs.filter(({ id }) => edition === "vigilia" || (id !== "adjustments" && (id !== "secret" || isStoryteller)));
   const [desktopTab, setTab] = useSheetTab<Tab>(`ordem-dossie-${edition}`, "combat", allowed.map(({ id }) => id));
   const scope = useContext(SheetScope);
   const root = useRef<HTMLDivElement>(null);
   const offsets = useRef<Partial<Record<MobilePage, number>>>({});
   const prefKey = `ordem:mobile:${scope}:${edition}`;
   const [options, setOptions] = useState(() => {
-    try { return mobileOptions(localStorage.getItem(prefKey), isStoryteller); }
+    try { return mobileOptions(localStorage.getItem(prefKey), isStoryteller, edition === "vigilia"); }
     catch { return mobileOptions(null, isStoryteller); }
   });
   function configure(next: typeof options) {
@@ -609,6 +609,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               spellbook}
           </OrdemAcervo>}
           {healing && tab !== "inventory" && <div hidden>{inventory}</div>}
+          {vigilia && <div hidden={tab !== "adjustments"}>
+            <GammaAdjustments key={rollScope} canEdit={canEdit} />
+          </div>}
           {vigilia&&tab==="case"&&<section className="ol-sheet gx-case">
             <h2>Informações do agente</h2>
             <GammaPanel/>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, BatteryCharging, Brain, Check, Dices, Fingerprint,
-  Flame, HeartPulse, MoreHorizontal, NotebookPen, Pentagon, ScanSearch, Settings2,
+  Flame, HeartPulse, MoreHorizontal, NotebookPen, Pentagon, ScanSearch, Settings2, SlidersHorizontal,
   Star, Swords, X, Zap, type LucideIcon,
 } from "lucide-react";
 import { CombatIcon, GrimoireIcon, PowersIcon, InventoryIcon, CaseIcon, SecretIcon } from "./ordemNavIcons";
@@ -15,6 +15,7 @@ export const centerPages = [
   { id: "grimoire", label: "Grimório", icon: GrimoireIcon },
   { id: "powers", label: "Poderes", icon: PowersIcon },
   { id: "inventory", label: "Inventário", icon: InventoryIcon },
+  { id: "adjustments", label: "Ajustes", icon: SlidersHorizontal },
   { id: "case", label: "Caso", icon: CaseIcon },
   { id: "secret", label: "Segredos", icon: SecretIcon },
 ] as const;
@@ -48,7 +49,7 @@ type Options = {
   hold: Hold;
 };
 
-export function mobileOptions(raw: string | null, master: boolean): Options {
+export function mobileOptions(raw: string | null, master: boolean, gamma = false): Options {
   let saved: Partial<Options> = {};
   try { saved = JSON.parse(raw ?? "{}") ?? {}; } catch { /* Preferências locais inválidas */ }
   return {
@@ -59,7 +60,7 @@ export function mobileOptions(raw: string | null, master: boolean): Options {
     hideNumbers: saved.hideNumbers === true,
     vibration: saved.vibration === true,
     reduced: saved.reduced === true,
-    start: pages.find(p => p.id === saved.start && (master || p.id !== "secret"))?.id ?? "",
+    start: pages.find(p => p.id === saved.start && (gamma || (p.id !== "adjustments" && (master || p.id !== "secret"))))?.id ?? "",
     hold: saved.hold && Object.hasOwn(holds, saved.hold) ? saved.hold : "shortcuts",
     favoriteArts: Array.isArray(saved.favoriteArts) ? saved.favoriteArts.filter(name => typeof name === "string") : [],
   };
@@ -136,7 +137,7 @@ export function OrdemMobile({ gamma, page, navigate, options, configure, meters,
     desktop.addEventListener("change", dismiss);
     return () => { stop(); desktop.removeEventListener("change", dismiss); };
   }, []);
-  const available = pages.filter(p => gamma || master || p.id !== "secret");
+  const available = pages.filter(p => gamma || (p.id !== "adjustments" && (master || p.id !== "secret")));
   const active = available.find(p => p.id === page) ?? pages[0];
   const visible: Resource[] = meters.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
   const resource = visible.find(id => id === panel);

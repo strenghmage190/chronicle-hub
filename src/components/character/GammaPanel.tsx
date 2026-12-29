@@ -72,40 +72,47 @@ function Numeric({
   max?: number;
   min?: number;
 }) {
+  const [draft, edit] = useState<string>();
+  const clamp = (v: number) => Math.max(min, Math.min(max ?? 999, Math.trunc(v)));
+  const adjust = (delta: number) => {
+    edit(undefined);
+    set(clamp(n + delta));
+  };
   return (
-    <label>
-      {label}
-      <input
-        type="number"
-        min={min}
-        max={max}
-        value={n}
-        onChange={(e) => set(Math.max(min, Math.min(max ?? 999, Math.trunc(+e.target.value))))}
-      />
-    </label>
+    <div className="gx-number">
+      <span>{label}</span>
+      <div>
+        <button type="button" aria-label={"Diminuir " + label} disabled={n <= min} onClick={() => adjust(-1)}>−</button>
+        <input aria-label={label} inputMode={min < 0 ? "text" : "numeric"} value={draft ?? n}
+          onFocus={e => e.currentTarget.select()} onBlur={() => edit(undefined)}
+          onChange={e => {
+            const raw = e.target.value;
+            if (!(min < 0 ? /^-?\d*$/ : /^\d*$/).test(raw)) return;
+            const value = clamp(Number(raw) || 0);
+            edit(raw === "" || raw === "-" ? raw : String(value));
+            set(value);
+          }} />
+        <button type="button" aria-label={"Aumentar " + label} disabled={n >= (max ?? 999)} onClick={() => adjust(1)}>+</button>
+      </div>
+    </div>
   );
 }
 function Settings({ s, set }: { s: typeof defaults; set: (v: typeof defaults) => void }) {
   return (
     <div className="gx-pair gx-settings">
       {(["bonus1", "bonus2"] as const).map((k, i) => (
-        <label key={k}>
-          <span>
-            Dado bônus {i + 1}
-            {s[k] > 0 && (
-              <b className="gx-inline" data-step={s[k]}>
-                {s[k]}
-              </b>
-            )}
-          </span>
-          <select value={s[k]} onChange={(e) => set({ ...s, [k]: +e.target.value })}>
-            {[0, ...dice].map((d) => (
-              <option key={d} value={d}>
-                {d ? "d" + d : "Nenhum"}
-              </option>
+        <div key={k} className="gx-bonus" role="group" aria-label={`Dado bônus ${i + 1}`}>
+          <span>Dado bônus {i + 1}</span>
+          <div>
+            {[0, ...dice].map(d => (
+              <button key={d} type="button" aria-pressed={s[k] === d}
+                aria-label={`Dado bônus ${i + 1} · ${d ? "d" + d : "Nenhum"}`}
+                onClick={() => set({ ...s, [k]: s[k] === d ? 0 : d })}>
+                {d ? <b className="gx-inline" data-step={d}>{d}</b> : "—"}
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </div>
       ))}
       {(["attr", "training", "mod", "damage"] as const).map((k, i) => (
         <Numeric
@@ -351,18 +358,24 @@ export function GammaVitals() {
     </section>
   );
 }
-export function GammaPanel() {
-  const [invoking, invoke] = useState("");
-  const { g, m, save, scene, ask, busy, values, pdLimit, armor, spend } = useGamma()!;
-  const [s, set] = useState(g.settings);
-
+export function GammaAdjustments({ canEdit }: { canEdit: boolean }) {
+  const { g, m, busy, save, pdLimit, armor, spend } = useGamma()!;
+  const [draft, setDraft] = useState<typeof defaults>();
+  const [resume, open] = useState(false);
+  const [feedback, report] = useState("");
+  const s = draft ?? g.settings;
+  const invalid = Math.max(0, s.attr) + Math.max(0, s.training) > 2;
+  async function apply(settings: typeof defaults) {
+    if (await save({ settings })) {
+      setDraft(undefined);
+      report(settings === defaults ? "Ajustes removidos." : "Aplicado aos próximos testes.");
+    }
+  }
   const [amount, change] = useState(1);
   const [heal, curing] = useState(false);
   const [shield, protect] = useState(false);
   const [emotional, choose] = useState(false);
-  const rank = tier(m.level),
-    last = g.last;
-  const [pv, pd] = limits(m.level, values.fis ?? 4, values.emo ?? 4, g.nature, g.vocation);
+  const rank = tier(m.level);
   const key = emotional ? "pd" : "pv",
     temp = emotional ? "tempPD" : "tempPV",
     guard = shield && !emotional && armor > 0;
@@ -371,6 +384,85 @@ export function GammaPanel() {
     m[key] + amount + (heal && g.vocation === "Curandeiro" ? rank + 2 : 0),
   );
   const hit = loss(m[key], g[temp], amount, guard);
+  return (
+    <section className="ol-sheet gx-case gx-adjustments">
+      <h2>Ajustes de teste</h2>
+      <div className="gx">
+        {!canEdit && <p role="status">Você tem acesso de leitura a esta ficha.</p>}
+        {g.pending && canEdit && <div className="gx-wait">
+          <p>O teste de {g.pending.name} já foi rolado. Os ajustes valem para os próximos testes. Conclua o atual para alterar Vida e PD.</p>
+          <button className="gx-apply" disabled={busy} onClick={() => open(true)}>Retomar teste</button>
+          {resume && <GammaTest close={() => open(false)} />}
+        </div>}
+        <fieldset disabled={busy} className="gx-modifiers">
+          <Settings s={s} set={setDraft} />
+          <div className="gx-save">
+            <button className="gx-apply" disabled={invalid} onClick={() => apply(s)}>Aplicar aos testes</button>
+            <button onClick={() => apply(defaults)}>Limpar ajustes</button>
+            <span role="status">{invalid ? "Use no máximo dois aumentos de passo." : draft ? "Alterações não aplicadas" : feedback}</span>
+          </div>
+        </fieldset>
+        <h2>Dano e recuperação</h2>
+        <fieldset className="gx-modifiers" disabled={busy || !!g.pending}>
+          <div className="gx-thresholds">
+            <span>Lesão · {m.injuries} testes <b>DT {7 + 3 * m.injuries}</b></span>
+            <span>Trauma · {m.traumas} testes <b>DT {7 + 3 * m.traumas}</b></span>
+          </div>
+          <div className="gx-pair">
+            <Numeric label="Quantidade" n={amount} set={change} />
+            <div className="gx-resource">
+              <span>Recurso</span>
+              <div>
+                <button type="button" aria-pressed={!emotional} onClick={() => choose(false)}>Vida</button>
+                <button type="button" aria-pressed={emotional} onClick={() => choose(true)}>Determinação</button>
+              </div>
+            </div>
+          </div>
+          {!emotional && armor > 0 && (
+            <label>
+              <input type="checkbox" checked={shield} onChange={() => protect(!shield)} /> Armadura −10 (
+              {armor})
+            </label>
+          )}
+          <p className="gx-preview">
+            Após dano · {key.toUpperCase()} {m[key]} → {hit.current} · Temporários {g[temp]} → {hit.temp}
+          </p>
+          <button
+            className="gx-damage"
+            disabled={!amount}
+            onClick={() =>
+              save(
+                {
+                  [temp]: hit.temp,
+                  warn:
+                    hit.current === 0 && amount > (guard ? 10 : 0) + g[temp]
+                      ? "Verifique " + (emotional ? "Trauma" : "Lesão") + " nas consequências."
+                      : "",
+                },
+                { ["meters." + key]: hit.current, ...(guard ? spend() : {}) },
+              )
+            }
+          >
+            Sofrer dano
+          </button>
+          {g.vocation === "Curandeiro" && (
+            <label>
+              <input type="checkbox" checked={heal} onChange={() => curing(!heal)} /> Cura própria +{rank + 2}
+            </label>
+          )}
+          <button onClick={() => save({}, { ["meters." + key]: cure })}>Recuperar até {cure}</button>
+          <button onClick={() => save({ [temp]: amount })}>Definir temporários</button>
+        </fieldset>
+      </div>
+    </section>
+  );
+}
+
+export function GammaPanel() {
+  const [invoking, invoke] = useState("");
+  const { g, m, save, scene, ask, busy, values } = useGamma()!;
+  const rank = tier(m.level), last = g.last;
+  const [pv, pd] = limits(m.level, values.fis ?? 4, values.emo ?? 4, g.nature, g.vocation);
   const resets = {
     rodada: "Avança a rodada e renova Prontidão. A ação extra expira.",
     cena: "Limpa Ímpeto, Análise, aumento de atributo, poderes e condições da cena. Reinicia os testes de lesão e trauma.",
@@ -417,71 +509,6 @@ export function GammaPanel() {
               </p>
             </details>
           )}
-        </details>
-        <details className="gx-modifiers">
-          <summary>Ajustes de teste e recursos</summary>
-          <h3>Dados e modificadores</h3>
-          <Settings s={s} set={set} />
-          <button className="gx-apply" onClick={() => save({ settings: s })}>
-            Aplicar aos testes
-          </button>
-          <button
-            onClick={() => {
-              set(defaults);
-              save({ settings: defaults });
-            }}
-          >
-            Limpar ajustes
-          </button>
-          <h3>Dano e recuperação</h3>
-          <div className="gx-thresholds">
-            <span>Lesão · {m.injuries} testes <b>DT {7 + 3 * m.injuries}</b></span>
-            <span>Trauma · {m.traumas} testes <b>DT {7 + 3 * m.traumas}</b></span>
-          </div>
-          <div className="gx-pair">
-            <Numeric label="Quantidade" n={amount} set={change} />
-            <label>
-              Recurso
-              <select value={key} onChange={(e) => choose(e.target.value === "pd")}>
-                <option value="pv">Vida</option>
-                <option value="pd">PD</option>
-              </select>
-            </label>
-          </div>
-          {!emotional && armor > 0 && (
-            <label>
-              <input type="checkbox" checked={shield} onChange={() => protect(!shield)} /> Armadura −10 (
-              {armor})
-            </label>
-          )}
-          <p>
-            {key.toUpperCase()} {m[key]} → {hit.current} · Temporários {g[temp]} → {hit.temp}
-          </p>
-          <button
-            className="gx-damage"
-            disabled={!amount}
-            onClick={() =>
-              save(
-                {
-                  [temp]: hit.temp,
-                  warn:
-                    hit.current === 0 && amount > (guard ? 10 : 0) + g[temp]
-                      ? "Verifique " + (emotional ? "Trauma" : "Lesão") + " nas consequências."
-                      : "",
-                },
-                { ["meters." + key]: hit.current, ...(guard ? spend() : {}) },
-              )
-            }
-          >
-            Sofrer dano
-          </button>
-          {g.vocation === "Curandeiro" && (
-            <label>
-              <input type="checkbox" checked={heal} onChange={() => curing(!heal)} /> Cura própria +{rank + 2}
-            </label>
-          )}
-          <button onClick={() => save({}, { ["meters." + key]: cure })}>Recuperar até {cure}</button>
-          <button onClick={() => save({ [temp]: amount })}>Definir temporários</button>
         </details>
         <details>
           <summary>Progressão · nível {m.level}</summary>
