@@ -513,13 +513,8 @@ function ClassicWizard({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, mode, cutInPayload, presentation, onClose]);
 
-  if (!open) return null;
-  const isPage = presentation === "page";
-  const edition = ordemEditions[ordemEdition(campaign.ordemEdition)];
-
-  // === MODO RÁPIDO (Mantido intacto via WizardShell) ===
   useEffect(() => {
-    if (mode !== "quick") return;
+    if (!open || mode !== "quick") return;
     if (!origem && manualSkills.length === 0) {
       const preset = quickArquivoPreset();
       setOrigem(preset.origem);
@@ -529,8 +524,13 @@ function ClassicWizard({
       setAttributes(preset.attributes);
       setManualSkills(preset.manualSkills);
     }
-  }, [mode, origem, manualSkills.length]);
+  }, [open, mode, origem, manualSkills.length]);
 
+  if (!open) return null;
+  const isPage = presentation === "page";
+  const edition = ordemEditions[ordemEdition(campaign.ordemEdition)];
+
+  // === MODO RÁPIDO (Mantido intacto via WizardShell) ===
   if (mode === "quick") {
     return (
       <WizardShell
