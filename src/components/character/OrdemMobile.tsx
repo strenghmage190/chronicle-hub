@@ -109,7 +109,7 @@ type Props = {
   photo?: string;
   tools: boolean;
   toggleTools: () => void;
-  attributes: readonly { key: string; label: string }[];
+  attributes: readonly { key: string; label: string; die?: number }[];
   roll: (attribute: string) => void;
   weapons: string[];
   favorites: string[];
@@ -238,7 +238,10 @@ export function OrdemMobile({ gamma, page, navigate, options, configure, meters,
           }))}
       </div>}
       {panel === "dice" && canEdit && <div className="omob-grid">{attributes.map(a =>
-        choice(a.label, Dices, () => { close(); roll(a.key); }))}</div>}
+        a.die ? <button key={a.key} type="button" aria-label={`Rolar ${a.label} com d${a.die}`}
+          onClick={() => { close(); roll(a.key); }}>
+          <b className="gx-inline" data-step={a.die}>{a.die}</b>{a.label}
+        </button> : choice(a.label, Dices, () => { close(); roll(a.key); }))}</div>}
       {resource && canEdit && <div className="omob-adjust">
         <div>{[-1, 1].map(s => <button key={s} aria-pressed={sign === s} onClick={() => setSign(s)}>
           {s < 0 ? "Diminuir" : "Recuperar"}</button>)}</div>

@@ -10,7 +10,7 @@ import {saveGamma} from "@/lib/firebase/gamma";
 import { passivePowers, prepareArt } from "@/components/devkit/ordemCatalogEffects";
 import { bonus, checkBonus } from "@/components/devkit/ordemBonuses";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
-import { Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
+import { BookOpen, FolderOpen, KeyRound, Archive, Check, ChevronDown, Flame, Hourglass, Ellipsis, FileText, Focus, GitBranch, Printer, Settings2, Moon, Sun } from "lucide-react";
 import type { CharacterData } from "@/lib/v5/types";
 import Link from "next/link";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
@@ -477,7 +477,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           options={options} configure={configure} photo={photo}
           limits={limits}
           adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
-          attributes={vigilia ? vigiliaAttributes : ORDEM_ATTRIBUTES} roll={setQuickRoll}
+          attributes={vigilia ? vigiliaAttributes.map(a => ({ ...a, die: value(a.key) })) : ORDEM_ATTRIBUTES} roll={setQuickRoll}
           weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name].quantity).map(w => w.name)}
           favorites={favorites} attack={setQuickAttack} testSkill={setQuickSkill} notes={() => setQuickNotes(true)} />
       </>}
@@ -610,11 +610,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             <button className="gamma-link" onClick={()=>navigate("powers")}>Consultar poderes <ChevronDown size={14}/></button>
             {g.last&&<div className="gx-last"><strong>{g.last.name} · {g.last.outcome}</strong><p>{g.last.rolls.join(" + ")} → {g.last.total} · RA {g.last.high} · RB {g.last.low}{g.last.attack?" · Dano "+g.last.potential:""}</p>{g.last.consequence&&<p>{g.last.consequence}</p>}</div>}
           </section>}
-          {vigilia && tab === "secret" && user && <section className="gx gx-case ol-sheet">
-            {sin && <><h2>Segredos de {character.name}</h2>{sin}</>}
-            <h2>Segredos que descobri</h2>
+          {vigilia && tab === "secret" && user && <section className="gx gx-case gx-secrets ol-sheet">
+            {sin && <><h2><KeyRound size={18} aria-hidden /> Segredos de {character.name}</h2>{sin}</>}
+            <h2><BookOpen size={18} aria-hidden /> Segredos que descobri</h2>
             <DiscoveredSins key={rollScope} cid={campaign.id} uid={user.uid} current={character.id} />
-            <h2>Descobertas da campanha</h2>
+            <h2><FolderOpen size={18} aria-hidden /> Descobertas da campanha</h2>
             <Link href={`/c/${campaign.id}/documents`} prefetch={false}>Abrir documentos da campanha</Link>
             {isStoryteller && <h2>Notas exclusivas do Mestre</h2>}
           </section>}
