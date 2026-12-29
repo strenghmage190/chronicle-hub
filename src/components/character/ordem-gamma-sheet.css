@@ -351,7 +351,7 @@
   @media (prefers-reduced-motion:no-preference) {
     &:not([data-fx=off] *,[data-reduced=true] *) {
       & .or-facet b {animation:or-reveal 300ms ease-out backwards;}
-      & .os-rings {transform-origin:center;animation:or-turn 650ms ease-out;}
+      & .os-rings {transform-origin:center;animation:gamma-spiral calc(var(--reveal,450ms) + 210ms) cubic-bezier(.18,.65,.22,1);}
       & .or-seal b {animation:or-strike 330ms ease-out;}
       & [data-fate=fear] b {animation:or-reveal 350ms 200ms ease-out backwards;}
       &:has([data-fate=lost]) [data-fate=fear] {
@@ -465,20 +465,24 @@
     & .gx-victory {animation:or-reveal 410ms 1030ms backwards;}
     & [data-fate=fear]::before {animation:gamma-mist 930ms 240ms backwards;}
     &[data-scene=safe] [data-fate=fear]::before {animation:gamma-repel 800ms 360ms both;}
-    &[data-scene=all] .os-rings {animation:or-turn 500ms ease-out, gamma-collapse 530ms 850ms both;}
+    &[data-scene=all] .os-rings {animation:gamma-spiral 850ms cubic-bezier(.18,.65,.22,1), gamma-collapse 530ms 850ms forwards;}
     &[data-scene=all] .or-seal {animation:gamma-jolt 230ms 1060ms;}
     &[data-scene=gold] [data-fate=bonus] b {animation:or-reveal 300ms backwards,gamma-convert 600ms 280ms backwards;}
     &[data-scene=gold] [data-fate=bonus]::after {
       content:"";position:absolute;top:40%;width:25px;height:25px;border-radius:50%;
       background:radial-gradient(#fff9d5,#ffcc4a55,transparent);animation:gamma-gift 600ms 490ms both;
     }
-    &[data-scene=gold] .os-rings {animation:or-turn 550ms ease-out,gamma-gild 620ms 820ms;}
+    &[data-scene=gold] .os-rings {animation:gamma-spiral 1030ms cubic-bezier(.18,.65,.22,1),gamma-gild 620ms 820ms;}
     &[data-critical=true] .or-seal {animation:gamma-stamp 400ms var(--reveal) backwards;}
     &[data-critical=true] [data-pair]::after {
       content:"";position:absolute;top:40%;height:2px;left:0;right:0;background:white;box-shadow:0 0 9px var(--stamp);
       animation:gamma-flash 520ms 370ms both;
     }
   }
+}
+@keyframes gamma-spiral {
+  from {transform:rotate(-1turn) scale(.84);opacity:.35;}
+  to {transform:rotate(0) scale(1);opacity:1;}
 }
 @keyframes gamma-break {
   0% {opacity:0;transform:rotate(-100deg) scale(.6);}

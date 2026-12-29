@@ -205,7 +205,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
         </button>
       </header>
       <div className="os-attrs">
-        {!compact && <Ritual attributes edition={edition} selected={selected?.key} showEmblem={showEmblem} />}
+        {!compact && <Ritual edition={edition} selected={selected?.key} showEmblem={showEmblem} />}
         {attrs.map(a => <button type="button" key={a.key}
           style={compact ? undefined : { left: vertices[a.key][0] / 2.4 + "%", top: vertices[a.key][1] / 2.4 + "%" }} aria-pressed={selected === a}
           aria-label={a.label + " " + (beta ? "d" : "") + value(a.key)}
