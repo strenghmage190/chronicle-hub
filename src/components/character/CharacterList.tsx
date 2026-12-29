@@ -18,7 +18,7 @@ import { WodSymbol } from "@/components/rpg/WodSymbol";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 
-import { CharacterCreationWizard, useCreationButton } from "./CharacterCreationWizard";
+import { CharacterCreationWizard, supportsCreationPage, useCreationButton } from "./CharacterCreationWizard";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
@@ -132,7 +132,19 @@ function Roster() {
       download={downloadMySheets} exporting={exporting} /> : campaignSystem === "etmos" ? <Enrollment characters={active} campaignId={campaign.id}
       uid={user?.uid} master={isStoryteller} proezas={campaign.etmosProezas}
       loading={loading} exporting={exporting} download={downloadMySheets}
-      create={(fast, index) => {setManuscript(index); setQuick(fast); creation.button.onClick();}} /> : campaignSystem === "ordem_paranormal" ? <OrdemAgentRoster campaignId={campaign.id}
+      create={(fast, index) => {
+        if (supportsCreationPage("etmos")) {
+          const query = new URLSearchParams();
+          if (fast) query.set("modo", "rapida");
+          if (index != null) query.set("manuscrito", String(index));
+          const suffix = query.toString();
+          router.push(`/c/${campaign.id}/characters/new${suffix ? `?${suffix}` : ""}`);
+          return;
+        }
+        setManuscript(index);
+        setQuick(fast);
+        creation.button.onClick();
+      }} /> : campaignSystem === "ordem_paranormal" ? <OrdemAgentRoster campaignId={campaign.id}
       uid={user?.uid} master={isStoryteller} characters={active} loading={loading}
       create={creation.button.onClick} pending={creation.pending}
       download={downloadMySheets} exporting={exporting} /> : (

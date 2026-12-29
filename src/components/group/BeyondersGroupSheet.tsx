@@ -145,11 +145,11 @@ export function BeyondersGroupSheet({
     <div className="beyonders-group-root space-y-6">
       <header className="beyonders-group-banner">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <span className="beyonders-group-seal">
               CLUBE DE TARÔ · {current.rankOrTier}
             </span>
-            <h2 className="beyonders-group-title text-lg font-bold">
+            <h2 className="beyonders-group-title break-words text-lg font-bold">
               {current.headquarters || "Sede Acima da Névoa Cinzenta"}
             </h2>
           </div>
@@ -218,7 +218,7 @@ export function BeyondersGroupSheet({
                         />
                       ) : null}
                       <div className="min-w-0">
-                        <h4 className="beyonders-group-title truncate text-sm font-bold">
+                        <h4 className="beyonders-group-title break-words text-sm font-bold">
                           {seat.codename}
                         </h4>
                         <p className="text-xs opacity-80">
@@ -244,6 +244,7 @@ export function BeyondersGroupSheet({
                   </div>
                   {editMode ? (
                     <input
+                      aria-label={`Notas de ${seat.codename}`}
                       value={seat.notes}
                       onChange={(e) =>
                         patchTeam((t) => ({
@@ -267,30 +268,33 @@ export function BeyondersGroupSheet({
         {editMode ? (
           <div className="grid gap-2 sm:grid-cols-5">
             <input
+              aria-label="Codinome do assento"
               value={seatCodename}
               onChange={(e) => setSeatCodename(e.target.value)}
               placeholder="Codinome (ex.: Justiça)"
               className="beyonders-group-input"
             />
             <select
-              aria-label="Arcano do Tarô"
+              aria-label="Arcano Maior do Tarô"
               value={seatArcana}
               onChange={(e) => setSeatArcana(e.target.value)}
               className="beyonders-group-input"
             >
-              {BEYONDERS_TAROT_DECK.map((card) => (
+              {BEYONDERS_TAROT_DECK.slice(0, 22).map((card) => (
                 <option key={card.id} value={card.id}>
                   {card.name}
                 </option>
               ))}
             </select>
             <input
+              aria-label="Caminho do assento"
               value={seatPathway}
               onChange={(e) => setSeatPathway(e.target.value)}
               placeholder="Caminho (ex.: Visionário)"
               className="beyonders-group-input"
             />
             <input
+              aria-label="Sequência do assento"
               value={seatSequence}
               onChange={(e) => setSeatSequence(e.target.value)}
               placeholder="Seq."
@@ -377,6 +381,7 @@ export function BeyondersGroupSheet({
             {editMode ? (
               <div className="mt-3 grid gap-2 sm:grid-cols-4">
                 <input
+                  aria-label="Nome do artefato selado"
                   value={artifactName}
                   onChange={(e) => setArtifactName(e.target.value)}
                   placeholder="Nome do Artefato…"
@@ -397,6 +402,7 @@ export function BeyondersGroupSheet({
                   ))}
                 </select>
                 <input
+                  aria-label="Efeito colateral do artefato"
                   value={artifactDownside}
                   onChange={(e) => setArtifactDownside(e.target.value)}
                   placeholder="Maldição / efeito colateral…"
@@ -417,12 +423,14 @@ export function BeyondersGroupSheet({
             {editMode ? (
               <div className="mt-2 grid gap-2 sm:grid-cols-4">
                 <input
+                  aria-label="Data da ata de reunião"
                   value={logDate}
                   onChange={(e) => setLogDate(e.target.value)}
                   placeholder="Data (ex.: 1349-10-04)"
                   className="beyonders-group-input"
                 />
                 <input
+                  aria-label="Resumo da ata de reunião"
                   value={logSummary}
                   onChange={(e) => setLogSummary(e.target.value)}
                   placeholder="Acordo, troca de fórmula ou missão…"
@@ -474,6 +482,7 @@ export function BeyondersGroupSheet({
             {editMode ? (
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
                 <textarea
+                  aria-label="Contatos, cifras e pistas"
                   rows={4}
                   value={draft.team.contactsAndLeads}
                   onChange={(e) =>
@@ -483,6 +492,7 @@ export function BeyondersGroupSheet({
                   className="beyonders-group-input"
                 />
                 <textarea
+                  aria-label="Notas gerais da organização"
                   rows={4}
                   value={draft.notes}
                   onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
@@ -505,7 +515,7 @@ export function BeyondersGroupSheet({
 
         <section className="beyonders-group-panel space-y-4 p-5">
           <h3 className="beyonders-group-heading">Reservas &amp; Fundos</h3>
-          {current.resources.map((bar) => (
+          {sheet.team.resources.map((bar) => (
             <div key={bar.id} className="beyonders-group-row">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
@@ -567,21 +577,28 @@ export function BeyondersGroupSheet({
               ))
             )}
             {editMode ? (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
+                  aria-label="Nome do item ou ingrediente"
                   value={newItemName}
                   onChange={(e) => setNewItemName(e.target.value)}
                   placeholder="Ingrediente / item…"
-                  className="beyonders-group-input flex-1"
+                  className="beyonders-group-input min-w-0 flex-1"
                 />
                 <input
+                  aria-label="Quantidade do item"
                   type="number"
                   min={1}
                   value={newItemQty}
                   onChange={(e) => setNewItemQty(Math.max(1, Number(e.target.value) || 1))}
                   className="beyonders-group-input w-16"
                 />
-                <button type="button" onClick={addItem} className="beyonders-group-btn">
+                <button
+                  type="button"
+                  aria-label="Adicionar item ao cofre"
+                  onClick={addItem}
+                  className="beyonders-group-btn"
+                >
                   <Plus className="h-4 w-4" />
                 </button>
               </div>

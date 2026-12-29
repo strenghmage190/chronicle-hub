@@ -21,6 +21,13 @@ export default function NewCharacterPage() {
   const { campaign, member, isStoryteller } = useCampaign();
   const router = useRouter();
   const [fast] = useState(()=>typeof window!=="undefined" && new URLSearchParams(window.location.search).get("modo")==="rapida");
+  const [etmosManuscript] = useState<number | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    const raw = new URLSearchParams(window.location.search).get("manuscrito");
+    if (raw === null) return undefined;
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : undefined;
+  });
   const list = "/c/" + campaign.id + "/characters";
   const system = campaign.system ?? "vtm_v5";
   const supported = supportsCreationPage(system);
@@ -75,6 +82,7 @@ export default function NewCharacterPage() {
             open
             presentation="page"
             initialMode={fast ? "quick" : "guided"}
+            etmosManuscript={etmosManuscript}
             campaign={campaign}
             userId={member.uid}
             defaultPlayerName={member.displayName}

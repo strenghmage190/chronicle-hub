@@ -97,17 +97,20 @@
   color: #151124;
 }
 
-.etmos-group-input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0.45rem 0.7rem;
-  border: 1px solid rgba(246, 229, 190, 0.42);
-  border-left: 4px solid var(--et-sun);
-  border-radius: 0;
-  background: var(--et-ink-bg);
-  color: var(--et-paper);
-  font-size: 0.875rem;
-  color-scheme: dark;
+@layer components {
+  .etmos-group-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid rgba(246, 229, 190, 0.42);
+    border-left: 4px solid var(--et-sun);
+    border-radius: 0;
+    background: var(--et-ink-bg);
+    color: var(--et-paper);
+    font-size: 0.875rem;
+    color-scheme: dark;
+  }
 }
 
 .etmos-group-input::placeholder {

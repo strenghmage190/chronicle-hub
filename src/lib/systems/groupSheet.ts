@@ -1085,63 +1085,73 @@ export function normalizeGroupSheet(
       ...(typeof rawTeam.headquarters === "string" ? { headquarters: rawTeam.headquarters } : {}),
       ...(Array.isArray(rawTeam.tarotSeats)
         ? {
-            tarotSeats: rawTeam.tarotSeats.map((seat) => ({
-              id: String(seat.id ?? ""),
-              codename: String(seat.codename ?? ""),
-              arcanaId: String(seat.arcanaId ?? ""),
-              pathway: String(seat.pathway ?? ""),
-              sequence: String(seat.sequence ?? ""),
-              ...(typeof seat.characterId === "string" ? { characterId: seat.characterId } : {}),
-              notes: typeof seat.notes === "string" ? seat.notes : "",
-            })),
+            tarotSeats: rawTeam.tarotSeats
+              .filter((s) => Boolean(s) && typeof s === "object")
+              .map((seat) => ({
+                id: String(seat.id ?? ""),
+                codename: String(seat.codename ?? ""),
+                arcanaId: String(seat.arcanaId ?? ""),
+                pathway: String(seat.pathway ?? ""),
+                sequence: String(seat.sequence ?? ""),
+                ...(typeof seat.characterId === "string" ? { characterId: seat.characterId } : {}),
+                notes: typeof seat.notes === "string" ? seat.notes : "",
+              })),
           }
         : {}),
       ...(Array.isArray(rawTeam.sealedArtifacts)
         ? {
-            sealedArtifacts: rawTeam.sealedArtifacts.map((art) => ({
-              id: String(art.id ?? ""),
-              name: String(art.name ?? ""),
-              grade:
-                art.grade === "0" || art.grade === "1" || art.grade === "2" || art.grade === "3"
-                  ? art.grade
-                  : "3",
-              downside: typeof art.downside === "string" ? art.downside : "",
-              status:
-                art.status === "em_uso" || art.status === "perdido"
-                  ? art.status
-                  : "selado",
-            })),
+            sealedArtifacts: rawTeam.sealedArtifacts
+              .filter((a) => Boolean(a) && typeof a === "object")
+              .map((art) => ({
+                id: String(art.id ?? ""),
+                name: String(art.name ?? ""),
+                grade:
+                  art.grade === "0" || art.grade === "1" || art.grade === "2" || art.grade === "3"
+                    ? art.grade
+                    : "3",
+                downside: typeof art.downside === "string" ? art.downside : "",
+                status:
+                  art.status === "em_uso" || art.status === "perdido"
+                    ? art.status
+                    : "selado",
+              })),
           }
         : {}),
       ...(Array.isArray(rawTeam.meetingLogs)
         ? {
-            meetingLogs: rawTeam.meetingLogs.map((log) => ({
-              id: String(log.id ?? ""),
-              date: String(log.date ?? ""),
-              summary: typeof log.summary === "string" ? log.summary : "",
-            })),
+            meetingLogs: rawTeam.meetingLogs
+              .filter((l) => Boolean(l) && typeof l === "object")
+              .map((log) => ({
+                id: String(log.id ?? ""),
+                date: String(log.date ?? ""),
+                summary: typeof log.summary === "string" ? log.summary : "",
+              })),
           }
         : {}),
       ...(typeof rawTeam.sanctuaryRank === "string" ? { sanctuaryRank: rawTeam.sanctuaryRank } : {}),
       ...(typeof rawTeam.sanctuaryWorld === "string" ? { sanctuaryWorld: rawTeam.sanctuaryWorld } : {}),
       ...(Array.isArray(rawTeam.portals)
         ? {
-            portals: rawTeam.portals.map((portal) => ({
-              id: String(portal.id ?? ""),
-              name: String(portal.name ?? ""),
-              destination: typeof portal.destination === "string" ? portal.destination : "",
-              condition: typeof portal.condition === "string" ? portal.condition : "",
-            })),
+            portals: rawTeam.portals
+              .filter((p) => Boolean(p) && typeof p === "object")
+              .map((portal) => ({
+                id: String(portal.id ?? ""),
+                name: String(portal.name ?? ""),
+                destination: typeof portal.destination === "string" ? portal.destination : "",
+                condition: typeof portal.condition === "string" ? portal.condition : "",
+              })),
           }
         : {}),
       ...(Array.isArray(rawTeam.localCharms)
         ? {
-            localCharms: rawTeam.localCharms.map((charm) => ({
-              id: String(charm.id ?? ""),
-              name: String(charm.name ?? ""),
-              effect: typeof charm.effect === "string" ? charm.effect : "",
-              active: Boolean(charm.active),
-            })),
+            localCharms: rawTeam.localCharms
+              .filter((c) => Boolean(c) && typeof c === "object")
+              .map((charm) => ({
+                id: String(charm.id ?? ""),
+                name: String(charm.name ?? ""),
+                effect: typeof charm.effect === "string" ? charm.effect : "",
+                active: Boolean(charm.active),
+              })),
           }
         : {}),
     },

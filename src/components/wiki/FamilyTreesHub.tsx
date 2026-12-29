@@ -4,6 +4,9 @@ import { RedCap } from "@/components/character/etmos/Cordel";
 import { Stamp } from "@/components/character/etmos/Stamp";
 import { EtmosRootsHeader } from "./EtmosRootsHeader";
 import "./etmos-roots.css";
+import "./beyonders-world.css";
+import "./v5-schrecknet.css";
+import "./assimilacao-world.css";
 import { safeUuid } from "@/lib/utils";
 import {
   BookOpen,

@@ -157,6 +157,9 @@ export function EtmosGroupSheet({
                   {w}
                 </option>
               ))}
+              {!WORLDS.includes(current.sanctuaryWorld as (typeof WORLDS)[number]) && (
+                <option value={current.sanctuaryWorld}>{current.sanctuaryWorld}</option>
+              )}
             </select>
           </label>
         </section>
@@ -206,18 +209,21 @@ export function EtmosGroupSheet({
             {editMode ? (
               <div className="mt-3 grid gap-2 sm:grid-cols-4">
                 <input
+                  aria-label="Nome do portal"
                   value={portalName}
                   onChange={(e) => setPortalName(e.target.value)}
                   placeholder="Nome do portal…"
                   className="etmos-group-input"
                 />
                 <input
+                  aria-label="Destino do portal"
                   value={portalDest}
                   onChange={(e) => setPortalDest(e.target.value)}
                   placeholder="Destino…"
                   className="etmos-group-input"
                 />
                 <input
+                  aria-label="Condição do portal"
                   value={portalCondition}
                   onChange={(e) => setPortalCondition(e.target.value)}
                   placeholder="Senha, senha-gesto ou custo…"
@@ -256,6 +262,7 @@ export function EtmosGroupSheet({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          aria-label={`${charm.active ? "Apagar" : "Acender"} ${charm.name}`}
                           onClick={() =>
                             patchTeam((t) => ({
                               ...t,
@@ -292,12 +299,14 @@ export function EtmosGroupSheet({
             {editMode ? (
               <div className="mt-3 grid gap-2 sm:grid-cols-4">
                 <input
+                  aria-label="Nome do encantamento local"
                   value={charmName}
                   onChange={(e) => setCharmName(e.target.value)}
                   placeholder="Nome do encantamento…"
                   className="etmos-group-input"
                 />
                 <input
+                  aria-label="Efeito do encantamento local"
                   value={charmEffect}
                   onChange={(e) => setCharmEffect(e.target.value)}
                   placeholder="O que protege ou transforma…"
@@ -315,6 +324,7 @@ export function EtmosGroupSheet({
             {editMode ? (
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
                 <textarea
+                  aria-label="Contatos da rua e passagens"
                   rows={4}
                   value={draft.team.contactsAndLeads}
                   onChange={(e) =>
@@ -324,6 +334,7 @@ export function EtmosGroupSheet({
                   className="etmos-group-input"
                 />
                 <textarea
+                  aria-label="Notas e acordos do Santuário"
                   rows={4}
                   value={draft.notes}
                   onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
@@ -345,41 +356,45 @@ export function EtmosGroupSheet({
         </section>
 
         <section className="etmos-group-panel space-y-4 p-5">
-          <h3 className="etmos-group-heading">Reservas do Santuário</h3>
-          {current.resources.map((bar) => (
-            <div key={bar.id} className="etmos-group-row">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold">{bar.label}</span>
-                  <span className="font-mono-num">
-                    {bar.current}/{bar.max}
-                  </span>
+          {sheet.team.resources.length > 0 ? (
+            <>
+              <h3 className="etmos-group-heading">Reservas do Santuário</h3>
+              {sheet.team.resources.map((bar) => (
+                <div key={bar.id} className="etmos-group-row">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold">{bar.label}</span>
+                      <span className="font-mono-num">
+                        {bar.current}/{bar.max}
+                      </span>
+                    </div>
+                  </div>
+                  {canEdit ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label={`Diminuir ${bar.label}`}
+                        onClick={() => onAdjustResource(bar.id, -1)}
+                        className="etmos-group-ghost-btn"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Aumentar ${bar.label}`}
+                        onClick={() => onAdjustResource(bar.id, 1)}
+                        className="etmos-group-ghost-btn"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-              {canEdit ? (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    aria-label={`Diminuir ${bar.label}`}
-                    onClick={() => onAdjustResource(bar.id, -1)}
-                    className="etmos-group-ghost-btn"
-                  >
-                    <Minus className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Aumentar ${bar.label}`}
-                    onClick={() => onAdjustResource(bar.id, 1)}
-                    className="etmos-group-ghost-btn"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ))}
+              ))}
+            </>
+          ) : null}
 
-          <h3 className="etmos-group-heading pt-2">Acervo &amp; Provisões</h3>
+          <h3 className="etmos-group-heading">Acervo &amp; Provisões</h3>
           <div className="space-y-2">
             {current.inventory.length === 0 ? (
               <p className="text-xs opacity-75">Despensa vazia.</p>
@@ -408,21 +423,28 @@ export function EtmosGroupSheet({
               ))
             )}
             {editMode ? (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
+                  aria-label="Nome da provisão ou talismã"
                   value={newItemName}
                   onChange={(e) => setNewItemName(e.target.value)}
                   placeholder="Provisão / talismã…"
-                  className="etmos-group-input flex-1"
+                  className="etmos-group-input min-w-0 flex-1"
                 />
                 <input
+                  aria-label="Quantidade da provisão"
                   type="number"
                   min={1}
                   value={newItemQty}
                   onChange={(e) => setNewItemQty(Math.max(1, Number(e.target.value) || 1))}
                   className="etmos-group-input w-16"
                 />
-                <button type="button" onClick={addItem} className="etmos-group-btn">
+                <button
+                  type="button"
+                  aria-label="Adicionar item ao acervo"
+                  onClick={addItem}
+                  className="etmos-group-btn"
+                >
                   <Plus className="h-4 w-4" />
                 </button>
               </div>

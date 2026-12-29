@@ -111,16 +111,19 @@
   color: #fecaca;
 }
 
-.beyonders-group-input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0.45rem 0.7rem;
-  border: 1px solid var(--bey-line);
-  border-radius: 2px;
-  background: #090c16;
-  color: var(--bey-ink);
-  font-size: 0.875rem;
-  color-scheme: dark;
+@layer components {
+  .beyonders-group-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--bey-line);
+    border-radius: 2px;
+    background: #090c16;
+    color: var(--bey-ink);
+    font-size: 0.875rem;
+    color-scheme: dark;
+  }
 }
 
 .beyonders-group-input::placeholder {

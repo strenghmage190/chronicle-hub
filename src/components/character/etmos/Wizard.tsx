@@ -97,7 +97,7 @@ export default function Wizard(p: {
       });
       if (!stage.current) return;
       const finish = () => {
-        p.onClose();
+        if (p.presentation !== "page") p.onClose();
         p.onCreated(id);
       };
       if (

@@ -192,7 +192,9 @@ export function AssimilacaoWizardSteps({
     jobDetail: draftField(jobDetail, setJobDetail),
     allyPurpose: draftField(allyPurpose, setAllyPurpose),
     supported: draftField(supported, setSupported),
-    mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
+    mode: draftField(mode, value => {
+      if (initialMode !== "quick") setMode(value === "quick" ? "quick" : "guided");
+    }),
     name: draftField(name, setName),
     playerName: draftField(playerName, setPlayerName),
     avatarUrl: draftField(avatarUrl ?? "", value => setAvatarUrl(value || null)),
@@ -615,7 +617,7 @@ export function AssimilacaoWizardSteps({
 
   if (!open) return null;
   if (registered) return <div {...fieldInput} className="ae-creation" data-depth={livingStage(tugOfWar.assimilationLevel)} data-fx={effects.fx}><Registered name={registered.name} photo={registered.photo} finish={()=>{
-    onClose();
+    if (presentation !== "page") onClose();
     onCreated(registered.id);
   }}/></div>;
 

@@ -410,8 +410,8 @@
   }
 }
 
-[data-fx="off"] [data-system="beyonders"] .arsenal-card,
-[data-fx="off"][data-system="beyonders"] .arsenal-card {
+[data-fx="off"] [data-system="beyonders"] :is(.compendium-hero, .arsenal-card),
+[data-fx="off"][data-system="beyonders"] :is(.compendium-hero, .arsenal-card) {
   background-image: none;
 }
 
