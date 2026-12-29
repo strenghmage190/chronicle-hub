@@ -1,3 +1,5 @@
+import { createCharacter, updateCharacter } from "./characters";
+import { logDiceRoll, logV20WillpowerRoll } from "./dice";
 import { defaultArticleLayout, defaultWikiLayout, type WikiLayout } from "@/lib/wiki/homeLayout";
 import { createFaction, createLocation, createNpc, saveWikiHighlights, saveWikiLayout } from "./wiki";
 import type { User } from "firebase/auth";
@@ -274,4 +276,39 @@ it.skipIf(!host)("aceita o códice V20 e restringe a troca de tema ao Mestre", a
   await updateDoc(ref, { theme: "emerald-codex" });
   await expect(updateDoc(ref, { theme: "unknown" })).rejects.toMatchObject({ code: "permission-denied" });
   expect((await getDocFromServer(doc(db, "campaigns", id))).get("theme")).toBe("emerald-codex");
+}, 30000);
+
+it.skipIf(!host)("restringe gastos e testes V20 em ficha alheia ao Mestre", async () => {
+  const gm = client("v20-gm");
+  const owner = client("v20-owner");
+  const other = client("v20-other");
+  db = gm.connection;
+  const { id, inviteCode } = await createCampaign(gm.user, { name: "Corte", system: "vtm_v20" });
+  db = owner.connection;
+  await joinCampaignByCode(owner.user, inviteCode);
+  const characterId = await createCharacter({
+    campaignId: id, userId: owner.user.uid, name: "Lia", playerName: "Ana", system: "vtm_v20",
+    initialSystemData: { bloodPoolCurrent: 1, willpowerTemp: 1 },
+  });
+  const ref = doc(db, "campaigns", id, "characters", characterId);
+  const roll = (user: User, rollType: string) => ({
+    rollerUid: user.uid, rollerName: "Narrador", system: "vtm_v20" as const,
+    rollType, label: "Autocontrole", summary: "Um sucesso", details: { characterId }, outcome: "success",
+  });
+  const spendBlood = () => updateCharacter(id, characterId, { systemDataPatch: { bloodPoolCurrent: 0 } });
+  db = other.connection;
+  await joinCampaignByCode(other.user, inviteCode);
+  await expect(spendBlood()).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(logV20WillpowerRoll(id, characterId, false, roll(other.user, "v20_pool")))
+    .rejects.toMatchObject({ code: "permission-denied" });
+  await expect(logDiceRoll(id, roll(other.user, "v20_frenzy"))).rejects.toMatchObject({ code: "permission-denied" });
+  expect((await getDocFromServer(ref)).get("systemData")).toMatchObject({ bloodPoolCurrent: 1, willpowerTemp: 1 });
+  db = gm.connection;
+  await spendBlood();
+  await logV20WillpowerRoll(id, characterId, false, roll(gm.user, "v20_pool"));
+  await new Promise(resolve => setTimeout(resolve, 300));
+  const frenzyId = await logDiceRoll(id, roll(gm.user, "v20_frenzy"));
+  expect((await getDocFromServer(ref)).get("systemData")).toMatchObject({ bloodPoolCurrent: 0, willpowerTemp: 0 });
+  expect((await getDocFromServer(doc(owner.connection, "campaigns", id, "diceLogs", frenzyId)))
+    .get("details.characterId")).toBe(characterId);
 }, 30000);
