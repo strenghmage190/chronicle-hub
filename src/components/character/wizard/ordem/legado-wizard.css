@@ -1,0 +1,986 @@
+/* Ritual autoral de criação — Ordem Paranormal: Renascimento Legado */
+
+.legado-wizard-root {
+  --lg-charcoal: #0e0f11;
+  --lg-surface: #16181c;
+  --lg-surface-raised: #1e2127;
+  --lg-ink: #f2f3f5;
+  --lg-ink-muted: #b8bdc7;
+  --lg-signal: #ffcf42;
+  --lg-signal-deep: #e5b226;
+  --lg-signal-ink: #11100c;
+  --lg-line: #2d3138;
+  --lg-line-strong: #464c56;
+  --lg-signal-soft: color-mix(in srgb, var(--lg-signal) 13%, var(--lg-surface));
+  --lg-danger: #f07b6c;
+  --lg-danger-soft: color-mix(in srgb, var(--lg-danger) 14%, var(--lg-surface));
+  --lg-ok: #78d89c;
+  --lg-ok-soft: color-mix(in srgb, var(--lg-ok) 13%, var(--lg-surface));
+  --lg-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --lg-body: var(--font-inter), system-ui, sans-serif;
+  --lg-chamfer: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    14px 100%,
+    0 calc(100% - 14px)
+  );
+  --lg-chamfer-sm: polygon(
+    0 0,
+    calc(100% - 9px) 0,
+    100% 9px,
+    100% 100%,
+    9px 100%,
+    0 calc(100% - 9px)
+  );
+
+  /* Integração com WizardShell */
+  & .ritual-studio {
+    --bg-base: var(--lg-charcoal);
+    --bg-surface: var(--lg-surface);
+    --bg-surface-elevated: var(--lg-surface-raised);
+    --text-primary: var(--lg-ink);
+    --text-secondary: var(--lg-ink-muted);
+    --border: var(--lg-line);
+    --border-strong: var(--lg-signal-deep);
+    --accent: var(--lg-signal);
+    --accent-foreground: var(--lg-signal-ink);
+    background-color: var(--lg-charcoal);
+    color: var(--lg-ink);
+    font-family: var(--lg-body);
+    overflow-x: clip;
+  }
+
+  & .studio-landscape {
+    opacity: 0.08;
+    filter: grayscale(1) contrast(1.1);
+  }
+
+  & .ritual-studio::before {
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--lg-charcoal) 92%, transparent) 0%,
+        color-mix(in srgb, var(--lg-charcoal) 97%, transparent) 100%
+      );
+  }
+
+  & .studio-bar,
+  & .studio-footer {
+    background: #0b0c0e;
+    border-color: var(--lg-line-strong);
+  }
+
+  & .studio-bar {
+    position: relative;
+    border-top: 3px solid var(--lg-signal-deep);
+  }
+
+  & .studio-bar::after {
+    content: "";
+    display: block;
+    height: 4px;
+    width: 100%;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--lg-signal) 0 10px,
+      var(--lg-signal-ink) 10px 20px
+    );
+    opacity: 0.42;
+    pointer-events: none;
+  }
+
+  & .studio-bar h1,
+  & .ritual-act-title {
+    font-family: var(--lg-heading);
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--lg-ink);
+  }
+
+  & .ritual-inscription {
+    font-family: var(--lg-heading);
+    font-weight: 700;
+    color: var(--lg-signal);
+    letter-spacing: 0.16em;
+  }
+
+  & .studio-card {
+    position: relative;
+    background: var(--lg-surface);
+    border: 1px solid var(--lg-line-strong);
+    border-radius: 0;
+    box-shadow: inset 0 3px 0 var(--lg-signal);
+    overflow-wrap: anywhere;
+  }
+
+  & .studio-segments {
+    border-color: var(--lg-line-strong);
+    border-radius: 0;
+    background: var(--lg-surface);
+  }
+
+  & .studio-segments button,
+  & .studio-exit {
+    min-height: 44px;
+    min-width: 44px;
+    color: var(--lg-ink-muted);
+    font-family: var(--lg-heading);
+    font-weight: 700;
+    border-radius: 0;
+  }
+
+  & .studio-segments button[aria-pressed="true"] {
+    background: var(--lg-signal);
+    color: var(--lg-signal-ink);
+  }
+
+  & .studio-checklist button {
+    min-height: 44px;
+    font-family: var(--lg-heading);
+    font-weight: 700;
+    border-radius: 0;
+    color: var(--lg-ink-muted);
+  }
+
+  & .studio-checklist button[aria-current="step"] {
+    color: var(--lg-signal-ink);
+    border-color: var(--lg-signal);
+    background: var(--lg-signal);
+  }
+
+  & .studio-back,
+  & .studio-mobile-card {
+    min-height: 44px;
+    border: 1px solid var(--lg-line-strong);
+    border-radius: 0;
+    background: var(--lg-surface);
+    color: var(--lg-ink);
+    font-family: var(--lg-heading);
+    font-weight: 700;
+    padding-inline: 14px;
+    clip-path: var(--lg-chamfer-sm);
+  }
+
+  & .studio-next {
+    min-height: 44px;
+    background: var(--lg-signal);
+    color: var(--lg-signal-ink);
+    border: 0;
+    border-radius: 0;
+    font-family: var(--lg-heading);
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding-inline: 20px;
+    clip-path: var(--lg-chamfer-sm);
+    transition: background-color 140ms ease;
+  }
+
+  & .studio-next:hover:enabled {
+    background: var(--lg-signal-deep);
+  }
+
+  & .studio-next:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  & :focus-visible {
+    outline: 2px solid var(--lg-signal);
+    outline-offset: 2px;
+  }
+}
+
+/* Formulário industrial do Legado */
+.lg-form {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.lg-panel {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: clamp(14px, 2.5vw, 22px);
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-line-strong);
+  clip-path: var(--lg-chamfer);
+  overflow-wrap: anywhere;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--lg-signal-deep);
+    pointer-events: none;
+  }
+
+  & > * {
+    min-width: 0;
+  }
+}
+
+.lg-tape {
+  height: 6px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--lg-signal) 0 9px,
+    var(--lg-signal-ink) 9px 18px
+  );
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.lg-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--lg-line);
+
+  & h3 {
+    margin: 0;
+    font-family: var(--lg-heading);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--lg-signal);
+  }
+
+  & small {
+    font-size: 0.8125rem;
+    color: var(--lg-ink-muted);
+  }
+}
+
+.lg-note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--lg-ink-muted);
+}
+
+.lg-quick-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--lg-surface-raised);
+  border: 1px solid var(--lg-signal-deep);
+  border-left: 4px solid var(--lg-signal);
+  clip-path: var(--lg-chamfer-sm);
+}
+
+.lg-signal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 18px;
+  border: 0;
+  background: var(--lg-signal);
+  color: var(--lg-signal-ink);
+  font-family: var(--lg-heading);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: var(--lg-chamfer-sm);
+  transition: background-color 140ms ease;
+
+  &:hover:enabled {
+    background: var(--lg-signal-deep);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.lg-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+
+.lg-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+
+  & > span {
+    font-family: var(--lg-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lg-ink-muted);
+  }
+
+  & input:not([type="checkbox"]),
+  & select,
+  & textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--lg-line-strong);
+    border-radius: 0;
+    background: var(--lg-charcoal);
+    color: var(--lg-ink);
+    font-family: var(--lg-body);
+    font-size: 0.9375rem;
+    transition: border-color 140ms ease;
+  }
+
+  & input:not([type="checkbox"]):focus-visible,
+  & select:focus-visible,
+  & textarea:focus-visible {
+    border-color: var(--lg-signal);
+    outline: 2px solid var(--lg-signal);
+    outline-offset: -3px;
+  }
+
+  & textarea {
+    resize: vertical;
+    line-height: 1.5;
+  }
+}
+
+/* Selo angular de saldo / NEX / status */
+.lg-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--lg-line-strong);
+  background: var(--lg-charcoal);
+  color: var(--lg-ink);
+  font-family: var(--lg-heading);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  white-space: nowrap;
+
+  &[data-tone="signal"] {
+    background: var(--lg-signal);
+    border-color: var(--lg-signal);
+    color: var(--lg-signal-ink);
+  }
+
+  &[data-tone="ok"] {
+    background: var(--lg-ok-soft);
+    border-color: var(--lg-ok);
+    color: var(--lg-ok);
+  }
+
+  &[data-tone="warn"] {
+    background: var(--lg-danger-soft);
+    border-color: var(--lg-danger);
+    color: var(--lg-danger);
+  }
+}
+
+/* Busca compacta reutilizável */
+.lg-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+
+  & > svg {
+    position: absolute;
+    left: 12px;
+    color: var(--lg-signal);
+    pointer-events: none;
+  }
+
+  & input[type="search"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 46px 8px 38px;
+    border: 1px solid var(--lg-line-strong);
+    border-radius: 0;
+    background: var(--lg-charcoal);
+    color: var(--lg-ink);
+    font-size: 0.9375rem;
+  }
+
+  & button {
+    position: absolute;
+    right: 0;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--lg-ink-muted);
+    cursor: pointer;
+  }
+}
+
+/* Grade de origens e trilhas selecionáveis */
+.lg-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  gap: 8px;
+}
+
+.lg-choice-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--lg-line);
+  background: var(--lg-charcoal);
+  color: var(--lg-ink-muted);
+  font-family: var(--lg-heading);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  clip-path: var(--lg-chamfer-sm);
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    border-color: var(--lg-signal-deep);
+    color: var(--lg-ink);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--lg-signal);
+    border-color: var(--lg-signal);
+    color: var(--lg-signal-ink);
+  }
+
+  & .lg-choice-check {
+    flex: none;
+  }
+}
+
+/* Painel NEX + limites PV/SAN/PE */
+.lg-nex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.lg-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lg-stat-box {
+  display: grid;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 1px solid var(--lg-line-strong);
+  border-top: 2px solid var(--lg-signal-deep);
+  background: var(--lg-charcoal);
+  text-align: center;
+  clip-path: var(--lg-chamfer-sm);
+
+  & span {
+    font-family: var(--lg-heading);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lg-signal);
+  }
+
+  & strong {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--lg-ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Atributos */
+.lg-attr-list {
+  display: grid;
+  gap: 10px;
+}
+
+.lg-attr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--lg-line);
+  border-left: 3px solid var(--lg-signal-deep);
+  background: var(--lg-charcoal);
+}
+
+.lg-attr-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+
+  & strong {
+    font-family: var(--lg-heading);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--lg-ink);
+  }
+
+  & small {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lg-ink-muted);
+  }
+}
+
+.lg-attr-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lg-score-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--lg-line-strong);
+  border-radius: 0;
+  background: var(--lg-surface);
+  color: var(--lg-ink-muted);
+  font-weight: 800;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+
+  &:hover {
+    border-color: var(--lg-signal);
+    color: var(--lg-ink);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--lg-signal);
+    border-color: var(--lg-signal);
+    color: var(--lg-signal-ink);
+  }
+}
+
+/* Perícias */
+.lg-skill-toolbar {
+  display: grid;
+  gap: 10px;
+}
+
+.lg-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  & button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--lg-line-strong);
+    border-radius: 0;
+    background: var(--lg-charcoal);
+    color: var(--lg-ink-muted);
+    font-family: var(--lg-heading);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+
+  & button[aria-pressed="true"] {
+    background: var(--lg-signal);
+    border-color: var(--lg-signal);
+    color: var(--lg-signal-ink);
+  }
+}
+
+.lg-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lg-skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--lg-line);
+  background: var(--lg-charcoal);
+
+  &[data-trained="true"] {
+    border-color: var(--lg-signal-deep);
+    background: var(--lg-signal-soft);
+  }
+
+  & .lg-skill-meta {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+
+    & strong {
+      font-family: var(--lg-heading);
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--lg-ink);
+      overflow-wrap: anywhere;
+    }
+
+    & small {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--lg-ink-muted);
+    }
+  }
+
+  &[data-trained="true"] .lg-skill-meta strong {
+    color: var(--lg-signal);
+  }
+
+  & select {
+    min-height: 44px;
+    min-width: 68px;
+    padding: 4px 8px;
+    border: 1px solid var(--lg-line-strong);
+    border-radius: 0;
+    background: var(--lg-surface);
+    color: var(--lg-ink);
+    font-weight: 800;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Arsenal & equipamento */
+.lg-arsenal-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.lg-gear-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+
+.lg-gear-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--lg-line);
+  background: var(--lg-charcoal);
+  cursor: pointer;
+  clip-path: var(--lg-chamfer-sm);
+  transition: border-color 140ms ease, background-color 140ms ease;
+
+  &:hover {
+    border-color: var(--lg-signal-deep);
+  }
+
+  &:has(:checked) {
+    border-color: var(--lg-signal);
+    background: var(--lg-signal-soft);
+  }
+
+  & input[type="checkbox"] {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    accent-color: var(--lg-signal);
+  }
+
+  & .lg-gear-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  & .lg-gear-kind {
+    font-family: var(--lg-heading);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--lg-signal);
+  }
+
+  & strong {
+    font-family: var(--lg-heading);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--lg-ink);
+    overflow-wrap: anywhere;
+  }
+
+  & small {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--lg-ink-muted);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Credencial chanfrada do Legado */
+.lg-credential {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--lg-charcoal);
+  border: 1px solid var(--lg-signal-deep);
+  color: var(--lg-ink);
+  text-align: center;
+  clip-path: var(--lg-chamfer);
+}
+
+.lg-credential-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--lg-line);
+}
+
+.lg-credential-tag {
+  font-family: var(--lg-heading);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lg-ink-muted);
+}
+
+.lg-credential-seal {
+  position: relative;
+  width: min(56%, 124px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+
+  & > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    color: var(--lg-signal);
+    --stock: var(--lg-surface);
+    --stamp: var(--lg-signal);
+    --stamp-ink: var(--lg-signal-ink);
+  }
+}
+
+.lg-credential-photo {
+  width: 82px;
+  height: 94px;
+  margin-inline: auto;
+  object-fit: cover;
+  border: 2px solid var(--lg-signal-deep);
+  clip-path: var(--lg-chamfer-sm);
+}
+
+.lg-credential-name {
+  margin: 0;
+  font-family: var(--lg-heading);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lg-ink);
+  overflow-wrap: anywhere;
+}
+
+.lg-credential-seals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.lg-credential-attrs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--lg-line);
+}
+
+.lg-credential-attr {
+  display: grid;
+  gap: 1px;
+  padding: 4px 2px;
+  background: var(--lg-surface);
+  border: 1px solid var(--lg-line);
+
+  & span {
+    font-family: var(--lg-heading);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--lg-ink-muted);
+  }
+
+  & b {
+    font-size: 0.875rem;
+    font-weight: 800;
+    color: var(--lg-signal);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.lg-credential-meta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--lg-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.lg-issues-box {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--lg-danger);
+  background: var(--lg-danger-soft);
+  color: var(--lg-ink);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Responsividade (320px / 375px / 768px / 1280px) */
+@media (max-width: 640px) {
+  .lg-attr-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .legado-wizard-root .ritual-studio {
+    & .studio-bar-inner {
+      position: relative;
+      flex-wrap: wrap;
+      padding-right: 12px;
+      gap: 8px;
+    }
+
+    & .studio-bar-inner h1 {
+      padding-right: 48px;
+    }
+
+    & .studio-exit {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 44px;
+      height: 44px;
+    }
+
+    & .studio-controls {
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    & .studio-segments button {
+      padding-inline: 10px;
+    }
+
+    & .studio-actions {
+      flex-wrap: wrap;
+    }
+
+    & .studio-footer-inner {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+/* Respeito estrito a data-fx="off" e prefers-reduced-motion */
+[data-fx="off"] .legado-wizard-root,
+.legado-wizard-root[data-fx="off"] {
+  & *,
+  & *::before,
+  & *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  & .studio-landscape,
+  & .studio-bar::after,
+  & .lg-tape {
+    display: none;
+  }
+
+  & .ritual-studio::before {
+    background: var(--lg-charcoal);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legado-wizard-root,
+  .legado-wizard-root *,
+  .legado-wizard-root *::before,
+  .legado-wizard-root *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .legado-wizard-root .studio-bar::after,
+  .legado-wizard-root .lg-tape {
+    display: none;
+  }
+}
