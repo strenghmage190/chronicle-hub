@@ -219,8 +219,10 @@
     }
   }
   .br-student {
+    min-width: 0;
     font-size: 13px;
     line-height: 1.6;
+    overflow-wrap: anywhere;
     div {
       display: flex;
       flex-wrap: wrap;
@@ -229,11 +231,16 @@
     }
     span {
       flex: 1 1 auto;
+      min-width: 0;
       text-align: center;
-      padding: 4px;
+      padding: 4px 6px;
       background: var(--street-ink);
       color: var(--street-paper);
       border-bottom: 2px solid var(--street-mint);
+      overflow-wrap: anywhere;
+    }
+    .br-vitals-strip span {
+      border-bottom-color: var(--street-sun);
     }
     b {
       color: var(--street-sun);

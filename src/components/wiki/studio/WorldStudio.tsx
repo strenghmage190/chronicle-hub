@@ -77,6 +77,8 @@ import { WorldInfobox } from "./WorldInfobox";
 import { backlinks, createArticle, names, routes, WorldContext, type Article, type Kind } from "./worldData";
 import "./worldStudio.css";
 import "./ordem-npc.css";
+import "../beyonders-world.css";
+import "../etmos-roots.css";
 import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 
 export function WorldStudio({ kind }: {kind: Kind}) {

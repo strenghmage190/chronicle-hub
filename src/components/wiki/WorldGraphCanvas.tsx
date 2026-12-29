@@ -1,5 +1,7 @@
 "use client";
 import "./ordem-world.css";
+import "./beyonders-world.css";
+import "./etmos-roots.css";
 
 import {
   ArrowUpRight,

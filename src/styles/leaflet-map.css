@@ -1022,3 +1022,41 @@
     bottom: 9rem;
   }
 }
+
+[data-system="etmos"] {
+  & .leaflet-container {
+    background: #100f1c;
+  }
+  & .leaflet-popup-content-wrapper,
+  & .leaflet-popup-tip {
+    background: #181529;
+    color: var(--street-paper, #f6e5be);
+    border: 2px solid var(--street-sun, #f2b830);
+    border-radius: 0;
+  }
+  & .chronicle-hex-coordinate span {
+    border-radius: 0;
+    border-color: var(--street-sun, #f2b830);
+    background: #100f1c;
+    color: var(--street-paper, #f6e5be);
+  }
+}
+
+[data-system="beyonders"] {
+  & .leaflet-container {
+    background: #0a0c14;
+  }
+  & .leaflet-popup-content-wrapper,
+  & .leaflet-popup-tip {
+    background: #0e1322;
+    color: #efe6d4;
+    border: 1px solid #c89b3c;
+    border-radius: 3px;
+  }
+  & .chronicle-hex-coordinate span {
+    border-radius: 2px;
+    border-color: rgba(200, 155, 60, 0.55);
+    background: #0e1322;
+    color: #efe6d4;
+  }
+}

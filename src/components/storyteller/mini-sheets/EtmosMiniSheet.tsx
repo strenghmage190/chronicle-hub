@@ -5,7 +5,7 @@ import { complexity } from "@/lib/systems/etmosDesk";
 import { MiniSheetCardShell } from "./MiniSheetPrimitives";
 import { skills } from "@/lib/systems/etmosLexicon";
 import { trackName, recoveryDT, examBonus } from "@/lib/systems/etmosSchool";
-import { attributes, normalizeEtmos, tracks } from "@/lib/systems/etmos";
+import { attributes, fatigue, limits, normalizeEtmos, tracks } from "@/lib/systems/etmos";
 import type { CharacterData } from "@/lib/v5/types";
 import { Meters, type Adjust } from "../../character/etmos/Meters";
 export function EtmosMiniSheet({
@@ -28,6 +28,9 @@ export function EtmosMiniSheet({
   actions?: ReactNode;
 }) {
   const d = normalizeEtmos(char.systemData);
+  const max = limits(d, proezas);
+  const stressState = fatigue(d, proezas) || "Normal";
+  const woundState = d.dead ? "Morte" : d.wounds > max.wounds ? "Inconsciente" : "Íntegro";
   return (
     <MiniSheetCardShell
       character={char}
@@ -48,6 +51,17 @@ export function EtmosMiniSheet({
           <p>
             DF {defense(d)} · 10 m · Complexidade máxima {complexity(d.Mente)}
           </p>
+          <div className="br-vitals-strip">
+            <span>
+              Estresse <b className="font-mono-num">{d.stress}/{max.stress}</b> · {stressState}
+            </span>
+            <span>
+              Ferimentos <b className="font-mono-num">{d.wounds}/{max.wounds}</b> · {woundState}
+            </span>
+            <span>
+              Empenho <b className="font-mono-num">{d.effort}</b>
+            </span>
+          </div>
           <p>Desenvolvimento</p>
           <div>
             {tracks.map((k) => (
