@@ -3,7 +3,7 @@ import { passivePowers } from "../devkit/ordemCatalogEffects";
 import { bonus, guardBonus } from "../devkit/ordemBonuses";
 import { fieldReflexes } from "../devkit/ordemPowers";
 import { arsenal as weapons, ammoChanges, attackTraits, isFear, type Fear, equippedWeapons, remainingAmmo, type Weapon } from "../devkit/ordemCombat";
-import { classicRecords, gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
+import { recordAllowed, classicRecords, gearKey, toArt, toGear, type RecordEntry } from "./ordemAcervo";
 import type { CharacterData } from "@/lib/v5/types";
 import { normalizeOrdemData, ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import type { sampleMeters } from "@/components/devkit/OrdemMeters";
@@ -86,8 +86,8 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const basePE = standard ? original.peMax : state.peLimit ?? (vigilia ? 1 : original.peMax);
   const values: Record<string, number> = vigilia ? state.values ?? {} : { ...original.attributes, ...original.skills, ...state.values };
   // Só a leitura recebe os bônus. Gravações comparam com os limites e efeitos originais.
-  const allRecords = [...classic, ...records];
-  const passives = standard ? passivePowers(allRecords.filter(e => e.section === "powers")
+  const allRecords = [...classic, ...records].filter(e => recordAllowed(edition, e));
+  const passives = !vigilia ? passivePowers(allRecords.filter(e => e.section === "powers")
     .map(e => toArt(e, rawMeters.determination)), rawMeters) : [];
   const peLimit = basePE + bonus(passives, ["maxPE"]);
   const gamma = { ...initial, ...state.gamma };
@@ -98,7 +98,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const value = (key: string) => {
     const count = meters.effects.filter(effect => effect.attribute === key).length;
     if (vigilia) return step(vocation.expert && gamma.specialty === key ? vocation.expert : base(key), Number(meters.identity.role === "Executor" && gamma.raised === key) - count);
-    const modifier = standard && ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(meters.activePowers, [key]) : key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
+    const modifier = !vigilia && ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(meters.activePowers, [key]) : key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
     return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1) + modifier);
   };
   const gear = allRecords.filter(e => e.section === "inventory");
@@ -108,7 +108,8 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const learned = [...new Set([...(state.learned ?? []), ...classic.filter(e => e.section !== "inventory").map(e => e.name)])];
   const powers = allRecords.filter(e => e.section === "powers").map(e => e.name.replace(/^NEX \d+% [-–—] /, ""));
   const traits = attackTraits(edition, meters.nex, standard ? String(character.systemData?.classe ?? "") : meters.identity.trail,
-    [...learned, ...powers], meters.effects);
+    [...learned, ...powers], meters.effects,
+    standard && original.classe === "Sobrevivente" ? { trail: original.trilha, stage: meters.survivorStage } : undefined);
   const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
   const protection = meters.protection + guardBonus(meters.activePowers, meters.protection, "").defense;
   const defense = vigilia ? inventorySummary(edition, bag, 0, meters.load, equipment).armor

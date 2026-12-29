@@ -1,3 +1,4 @@
+import type { Edition } from "@/lib/systems/ordemEdition";
 import type { CompendiumItem } from "@/lib/compendium/schema";
 import { ordemElement } from "@/lib/compendium/ordemElement";
 import { formatOrdemExecution, parseOrdemRitual, splitOrdemRitualDescription } from "@/lib/systems/ordemRitualParser";
@@ -250,4 +251,35 @@ export function toGear(e: RecordEntry): Item {
     /amaldiçoado|relíquia/i.test(e.kind) ? "Relíquia" : "Ferramenta",
     action: weapon ? "Empunhar" : armor ? "Vestir" : "Equipar", spaces: e.spaces ?? 1, category: e.category,
     description: [e.kind, e.branch, e.book, e.text].filter(Boolean).join("\n"), icon: "rune" };
+}
+
+// Legado reformula trilhas e origens. Os rituais e poderes paranormais do
+// Livro Básico continuam disponíveis quando a edição não os substitui.
+export function recordAllowed(edition: Edition, entry: RecordEntry) {
+  if (edition === "vigilia" || entry.section === "inventory") return true;
+  const renascido = /^Renascimento(?: Legado)?$/i.test(entry.book);
+  const official = entry.id.startsWith("oficial:") || renascido || entry.book === "Livro de Regras" || entry.book === "Sobrevivendo ao Horror";
+  if (!official) return true;
+  if (edition === "arquivo") return !renascido;
+  if (renascido || entry.section === "grimoire" || /^poder paranormal$/i.test(entry.kind)) return true;
+  return !/trilha|origem|combatente|especialista|ocultista|sobrevivente/i.test(entry.kind);
+}
+
+export function reachedTrailPowers(
+  edition: Edition,
+  trail: string,
+  nex: number,
+  items: readonly CompendiumItem[],
+) {
+  if (edition === "vigilia" || !trail) return [];
+  const reached = items.flatMap(item => {
+    if (sectionOf(item) !== "powers" || item.categoria !== "Habilidade de trilha" ||
+        normalizeSkill(item.subcategoria) !== normalizeSkill(trail)) return [];
+    const threshold = /^NEX\s+(\d{1,3})%\s*[-–—]/i.exec(item.nome);
+    if (!threshold || Number(threshold[1]) > nex) return [];
+    const power = fromCatalog(item);
+    if (!recordAllowed(edition, power) || /[-–—]\s*(Aumento de Atributo|Grau de Treinamento)\b/i.test(power.name)) return [];
+    return [power];
+  });
+  return [...new Map(reached.map(entry => [normalizeSkill(entry.name), entry])).values()];
 }

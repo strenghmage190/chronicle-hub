@@ -22,7 +22,7 @@ export function powerElement(art: Art, stats?: CastingStats) {
   const element = art.detail.split(" · ")[0];
   if (elements.includes(element)) return element;
   return art.name.match(/^Resistir a (Sangue|Morte|Energia|Conhecimento)$/)?.[1] ??
-    (art.group === "Poder paranormal" ? art.forms[0].text.match(/^Pré-requisitos: (Sangue|Morte|Energia|Conhecimento)(?: \d)?(?:,|$)/m)?.[1] : undefined);
+    (art.group === "Poder paranormal" ? art.forms[0]?.text?.match(/^Pré-requisitos: (Sangue|Morte|Energia|Conhecimento)(?: \d)?(?:,|$)/m)?.[1] : undefined);
 }
 
 export function hasAffinity(art: Art, stats: CastingStats) {
@@ -72,8 +72,8 @@ const supplementPassives: Record<string, Record<string, Record<string,number>>> 
   },
 };
 
-function requiredNex(art: Art) {
-  return Number(art.name.match(/^NEX (\d+)%/i)?.[1] ?? art.forms[0].text.match(/^Pré-requisitos: NEX (\d+)%/im)?.[1] ?? 0);
+export function requiredNex(art: Art) {
+  return Number(art.name.match(/^NEX (\d+)%/i)?.[1] ?? art.forms[0]?.text?.match(/^Pré-requisitos: NEX (\d+)%/im)?.[1] ?? 0);
 }
 
 export function passivePowers(arts: Art[], stats: CastingStats & { protection?: number }) {
@@ -144,7 +144,7 @@ export function passivePowers(arts: Art[], stats: CastingStats & { protection?: 
     }
     if (!Object.keys(bonuses).length) continue;
     const display = choice === "resist" && element ? "Resistir a " + element : name;
-    results.set(display, { name: display, bonuses, passive: true, note: art.forms[0].text, duration: "Passivo",
+    results.set(display, { name: display, bonuses, passive: true, note: art.forms[0]?.text ?? "", duration: "Passivo",
       affinity: linked ? powerElement(art, stats)! : "" });
   }
   return [...results.values()];

@@ -62,12 +62,13 @@ export function modifiedWeapon(weapon: Weapon, active: ActivePower[]): Weapon {
 export type FearMode = "normal" | "control" | "embrace";
 export type Fear = { sides: number; mode: FearMode; prepared?: boolean };
 
-export function attackTraits(edition: Edition, nex: number, path: string, learned: string[], effects: { name: string }[]) {
+export function attackTraits(edition: Edition, nex: number, path: string, learned: string[], effects: { name: string }[], survivor?: { trail: string; stage: number }) {
   const legacy = edition === "legado";
   const warrior = legacy && (path === "Guerreiro" || learned.includes("Ataque Especial"));
   const levels = warrior ? [10, 40, 60, 80] : edition === "arquivo" && path === "Combatente" ? [5, 25, 55, 85] : [];
   const fears = edition === "vigilia" ? effects.filter(isFear).length : 0;
   return {
+    ...(edition === "arquivo" && survivor && survivor.stage >= 4 && /^Durão$|^Indomável$/.test(survivor.trail) && { pancada: true }),
     steps: levels.filter(level => nex >= level).length,
     double: warrior && nex >= 99 && (path === "Guerreiro" || learned.includes("Potência Máxima")),
     curse: legacy && nex >= 35 && learned.includes("Golpes Amaldiçoados"),

@@ -12,7 +12,7 @@ import { OrdemPath } from "../devkit/OrdemPowerDetails";
 import { OrdemSigil } from "../devkit/OrdemSigil";
 import { catalog } from "../devkit/ordemInventory";
 import { grimoire } from "../devkit/ordemCasting";
-import { gearKey, pathReference, fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
+import { recordAllowed, gearKey, pathReference, fromCatalog, sectionOf, simpleDamage, type RecordEntry, type Section } from "./ordemAcervo";
 import { GrimoireIcon, InventoryIcon, PowersIcon } from "./ordemNavIcons";
 import { OrdemRitualDescription } from "./OrdemRitualDescription";
 import { ordemEditions } from "./ordemDossierData";
@@ -121,13 +121,14 @@ function Browse({ pathChoices, saveChoice, nex, campaignId, section, edition, ca
     (rows ?? []).filter(item => sectionOf(item) === section).map(item => [`${item.origem}:${item.id}`, item]),
   ), [rows, section]);
   const entries = useMemo(() => {
-    const entries = Array.from(catalogItems.values(), fromCatalog);
+    let entries = Array.from(catalogItems.values(), fromCatalog);
     if (section === "powers") {
       for (const row of rows ?? []) {
         const trail = pathReference(row);
         if (trail) entries.push(trail);
       }
     }
+    if (!homebrew) entries = entries.filter(entry => recordAllowed(edition, entry));
     const priority = edition === "legado" ? "Renascimento" : "Livro de Regras";
     entries.sort((a,b) => Number(b.book === priority) - Number(a.book === priority) || a.name.localeCompare(b.name, "pt-BR"));
     if (homebrew) return entries;

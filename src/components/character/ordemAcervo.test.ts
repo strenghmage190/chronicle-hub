@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { OrdemSystemData } from "@/lib/systems/ordem";
 import { buildOrdemOfficialItems } from "@/lib/compendium/systems/ordem";
 import { CompendiumItemSchema } from "@/lib/compendium/schema";
-import { pathReference, classicRecords, fromCatalog, sectionOf, simpleDamage, toArt, toGear } from "./ordemAcervo";
+import { reachedTrailPowers, recordAllowed, pathReference, classicRecords, fromCatalog, sectionOf, simpleDamage, toArt, toGear } from "./ordemAcervo";
 
 const entry = (categoria: string, fields = {}) => CompendiumItemSchema.parse({
   categoria, nome: "Eco", sistema: "ordem_paranormal", id: "a.b", ...fields,
@@ -158,4 +158,16 @@ it("recupera só custos fixos de poderes verificados do livro", () => {
   expect(lookup("Campo Protetor").forms[0].cost).toBe(1);
   expect(lookup("Manipular Entropia").forms[0].cost).toBe(2);
   expect(lookup("Arma de Sangue").reference).toBe(true);
+});
+
+it("separa os poderes de trilha do Livro Básico e do Legado e respeita o NEX", () => {
+  const catalog = buildOrdemOfficialItems();
+  const original = reachedTrailPowers("arquivo", "Infiltrador", 40, catalog);
+  const legacy = reachedTrailPowers("legado", "Infiltrador", 40, catalog);
+  expect(original.find(a => a.name.endsWith("Gatuno"))?.book).toBe("Livro de Regras");
+  expect(legacy.find(a => a.name.endsWith("Gatuno"))?.book).toBe("Renascimento");
+  expect(legacy.some(a => /Grau de Treinamento/.test(a.name))).toBe(false);
+  expect(reachedTrailPowers("legado", "Infiltrador", 35, catalog).some(a => a.name.endsWith("Gatuno"))).toBe(false);
+  expect(reachedTrailPowers("vigilia", "Infiltrador", 99, catalog)).toEqual([]);
+  expect(recordAllowed("legado", fromCatalog(entry("Ritual", { livro_fonte: "Livro de Regras" })))).toBe(true);
 });

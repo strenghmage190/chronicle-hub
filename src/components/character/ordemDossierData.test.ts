@@ -173,3 +173,20 @@ it("consome Pavor preparado sem descontar PD duas vezes e preserva as demais con
   expect(next.meters).toMatchObject({pd:5, effects:[{name:"Caído"}], activePowers:[]});
   expect(() => spendWeapon(character(data), action)).toThrow(/Pavor/);
 });
+
+it("aplica Gatuno da edição certa e ignora versões incompatíveis ao reabrir", () => {
+  const entry = (book: string) => ({
+    id: "oficial:gatuno-" + book, name: "NEX 40% - Gatuno", section: "powers",
+    kind: "Habilidade de trilha", text: "", book,
+  });
+  const records = [entry("Renascimento"), entry("Livro de Regras")];
+  const data = character({ nex: 40, ordemDossiers: {
+    arquivo: { records },
+    legado: { meters: { nex: 40 }, records },
+  } });
+  expect(readOrdemDossier(data, "arquivo").passives[0].bonuses).toEqual({ Atletismo: 5, Crime: 5 });
+  expect(readOrdemDossier(data, "legado").passives[0].bonuses).toEqual({ Atletismo: 5, Furtividade: 5 });
+  expect(readOrdemDossier(data, "legado").records).toHaveLength(2);
+  expect(readOrdemDossier(data, "legado").allRecords).toHaveLength(1);
+  expect(readOrdemDossier(data, "vigilia").passives).toEqual([]);
+});

@@ -1,4 +1,5 @@
 "use client";
+import { normalizeSkill } from "@/components/devkit/ordemRoll";
 import { OrdemAdvancement } from "./OrdemAdvancement";
 import { advanceFields, progressPreview, improveFields, trailFields } from "./ordemProgression";
 
@@ -41,7 +42,7 @@ import { Notebook } from "@/components/devkit/OrdemNotebook";
 import { nextScene } from "@/components/devkit/ordemEffects";
 import { danger, initialDanger } from "@/components/devkit/ordemGuard";
 import { OrdemAcervo } from "./OrdemAcervoPanel";
-import { gearKey, toArt, type RecordEntry } from "./ordemAcervo";
+import { reachedTrailPowers, gearKey, toArt, type RecordEntry } from "./ordemAcervo";
 import { grimoire } from "../devkit/ordemCasting";
 import { inventorySummary, spendArmor, type Bag } from "@/components/devkit/ordemInventory";
 import type { Edition } from "@/components/devkit/ordemRoll";
@@ -224,11 +225,17 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const sheetPowers = allRecords.filter(e=>e.section==="powers");
   const powers = tab === "powers" || gammaCombat;
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
-  const officialRituals = useOfficialCompendiumItems("ordem_paranormal", tab === "grimoire" &&
-    allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id)));
+  const officialItems = useOfficialCompendiumItems("ordem_paranormal",
+    (!vigilia && tab === "powers" && !!meters.identity.trail) ||
+    (tab === "grimoire" && allRecords.some(entry => entry.section === "grimoire" && /^(oficial|ritual):/.test(entry.id))));
+  const ownedPowerNames = new Set(sheetPowers.map(entry => normalizeSkill(entry.name)));
+  const newTrailPowers = !vigilia && tab === "powers"
+    ? reachedTrailPowers(edition, meters.identity.trail, meters.nex, officialItems ?? [])
+      .filter(entry => !ownedPowerNames.has(normalizeSkill(entry.name)))
+    : [];
   const native = grimoire[edition].filter(a => !(vigilia && (a.kind==="Pavor" || a.kind==="Relação")) && learned.includes(a.name) && (a.kind !== "Ritual") === powers);
   const arts = section === "inventory" ? [] : [...native, ...allRecords.filter(e => e.section === section && !native.some(a => a.name === e.name))
-    .map(e => toArt(e, meters.determination, officialRituals))].map(art => standard ? prepareArt(art, meters) : art);
+    .map(e => toArt(e, meters.determination, officialItems))].map(art => !vigilia ? prepareArt(art, meters) : art);
   function addEntry(entry: RecordEntry) {
     const builtin = entry.id.startsWith("native:");
     const fields: Record<string, unknown> = {};
@@ -417,7 +424,12 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     (latest.key === "pv" || (meters.determination ? latest.key === "pd" : latest.key !== "pd"));
 
   const surface = { host, skin, edition };
+  const effortTrack = meters.determination ? "pd" : "pe";
   const skillProps = {
+    empenho: standard && meters.identity.role === "Sobrevivente" && canEdit ? {
+      balance: meters[effortTrack], unit: effortTrack.toUpperCase(),
+      spend: () => update({ [effortTrack]: Math.max(0, meters[effortTrack] - 1) }),
+    } : undefined,
     activePowers: meters.activePowers,
     ...surface, element, base, value, bag, onRoll, readOnly: !canEdit, attributeFilter, changeFilter,
     update: (key: string, next: number) => {
@@ -618,6 +630,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             nex={meters.nex} campaignId={campaign.id} section={section} edition={edition} canEdit={canEdit} add={addEntry}
             remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} unit={meters.determination ? "PD" : "PE"}
             owned={section === "inventory" ? equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name) : arts.map(a => a.name)}>
+            {!vigilia && section === "powers" && records.some(entry => entry.section === "powers" && !allRecords.includes(entry)) &&
+              <p>Há poderes registrados de outra edição. Eles ficam guardados e não entram nas rolagens desta ficha.</p>}
+            {canEdit && !!newTrailPowers.length && <div className="ol-actions">
+              <button type="button" onClick={() => saveFields({ [prefix + "records"]: [...records, ...newTrailPowers] })}>
+                Aprender habilidades da trilha ({newTrailPowers.length})
+              </button>
+            </div>}
             {section === "inventory" ? inventory :
               spellbook}
           </OrdemAcervo>}

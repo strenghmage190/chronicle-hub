@@ -66,7 +66,10 @@ export function DiceTrade({ count, trade, change }: { count: number; trade: numb
 
 export type OrdemRollRecord = { skill?: boolean; label: string; formula: string; diceSides?: number[]; dice: number[]; total: number; outcome: string; difficulty: number };
 
+export type SkillEffort = { balance:number; unit:string; spend: () => void };
+
 type Props = {
+  empenho?: SkillEffort;
   activePowers?: ActivePower[];
   edition: Edition;
   attribute: { key: string; label: string };
@@ -89,7 +92,7 @@ type Props = {
   onRoll?: (roll: OrdemRollRecord) => void;
 };
 
-export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
+export function OrdemRollModal({ empenho, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
   const beta = edition === "vigilia";
   const [localActor, setActor] = useState(0);
   const actor = table?.selected ?? localActor;
@@ -108,6 +111,8 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
   const [trade, setTrade] = useState(0);
   const [dt, setDt] = useState(beta ? "7" : "15");
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[] });
+  const [useEmpenho, setEmpenho] = useState(false);
+  const withEmpenho = !!paired && !!empenho && useEmpenho;
   const [modifier, setModifier] = useState("0");
   const [lucky, setLucky] = useState(false);
   const [conditional, setConditional] = useState<string[]>([]);
@@ -122,13 +127,15 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, skillDice(activePowers, n, attribute.key, !!paired), (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier));
-  const valid = Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
+  const dice = adjustPool(pool(edition, skillDice(activePowers, n, attribute.key, !!paired), (paired ? value(paired) : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier) + (withEmpenho ? 2 : 0));
+  const valid = (!withEmpenho || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const result = attempt.rolls.length ? resolve(dice, attempt.rolls, Number(dt)) : null;
   function reset() {
     setAttempt({ id: 0, rolls: [] });
   }
   function roll() {
+    if (!valid) return;
+    if (withEmpenho) empenho?.spend();
     const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
     setAttempt({ id: attempt.id + 1, rolls });
     if (onRoll) {
@@ -224,6 +231,11 @@ export function OrdemRollModal({ lastRoll, activePowers = [], edition, attribute
       </div>
       {activePowers.some(e => e.bonuses?.lucky && e.affinity) && <label className="od-check">
         <input type="checkbox" checked={lucky} onChange={e => setLucky(e.target.checked)} />Afortunado · rerrolar um 1
+      </label>}
+      {!!paired && empenho && <label className="od-check">
+        <input type="checkbox" checked={useEmpenho} disabled={!empenho.balance && !useEmpenho}
+          onChange={e => { setEmpenho(e.target.checked); reset(); }} />
+        Empenho · +2 por 1 {empenho.unit}
       </label>}
       {options.map(([key,label]) => <label key={key} className="od-check">
         <input type="checkbox" checked={conditional.includes(key)} onChange={e => {

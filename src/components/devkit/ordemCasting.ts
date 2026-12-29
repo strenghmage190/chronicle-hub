@@ -1,4 +1,4 @@
-import { coreBook, luckyRoll } from "./ordemCatalogEffects";
+import { coreBook, luckyRoll, requiredNex } from "./ordemCatalogEffects";
 import { bonus, activeEffect, effectChoices, type EffectTarget } from "./ordemBonuses";
 import { powerActivation, type ActivePower } from "./ordemPowers";
 import { ritualEffectFromField, rollRitualEffect, type RitualEffect } from "@/lib/systems/ordemRitualEffects";
@@ -161,6 +161,9 @@ export function rollEffects(art: Art, index: number, roll: (sides: number) => nu
 }
 
 export function restriction(art: Art, index: number, stats: CastingStats) {
+  const nex = requiredNex(art);
+  if ((coreBook.test(art.book ?? "") || art.book === "Renascimento" || art.book === "Sobrevivendo ao Horror")
+      && nex > (stats.nex ?? 0)) return "Requer NEX " + nex + "%";
   if (coreBook.test(art.book ?? "") && art.name === "Sangue Fervente" && (!stats.pv || stats.pv * 2 > stats.pvMax)) return "Requer estar machucado";
   if (art.kind === "Pavor" && stats.activePowers?.some(p => p.preparedFear)) return "Pavor já preparado";
   if (art.curse && stats.cursed) return "Preparado para o próximo ataque";

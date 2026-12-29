@@ -179,6 +179,8 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
   const rolls = shot?.rolls ?? [];
   const [wounds, setWounds] = useState<number[] | null>(null);
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
+  const [usePancada, setPancada] = useState(false);
+  const pancada = !!traits?.pancada && usePancada;
   const [useCurse, setUseCurse] = useState(false);
   const charged = cursed ?? !!consumeCurse;
   const buyCurse = traits?.curse && useCurse && !charged;
@@ -197,12 +199,14 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
   const [specialIndex, setSpecialIndex] = useState(-1);
   const specials = beta ? [] : specialAttacks(activePowers, weapon.skill === "Luta", traits);
   const selected = specials[specialIndex];
-  const cost = shot?.cost ?? ((selected?.cost ?? 0) + (buyCurse ? curseCost : 0) +
+  const cost = shot?.cost ?? ((selected?.cost ?? 0) + Number(pancada) + (buyCurse ? curseCost : 0) +
     (fear && !prepared ? fearCosts[fear.mode] : 0));
   const badModifier = [attackMod, damageMod].some(n => !Number.isInteger(n) || Math.abs(n) > 99);
   const unavailable = badModifier || cost > (effort?.balance ?? 0);
   if (selected) applied.push({ name: "Ataque Especial", duration: "Ataque", note: "", affinity: "",
     bonuses: { attack: selected.attack, damage: selected.damage } });
+  if (pancada) applied.push({ name: "Pancada Forte", duration: "Ataque", note: "", affinity: "",
+    bonuses: { skillDice: 1 } });
   const automatic = beta ? [] : activePowers.filter(power =>
     checkBonus([power], skill, weapon) || bonusDamage([power], weapon).terms.length ||
     bonus([power], ["threat", "multiplier", "skillDice", ...(weapon.skill === "Luta" ? ["meleeThreat"] : [])], weapon.key ?? weapon.name)
@@ -254,13 +258,13 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
     } else {
       if (unavailable) return;
       const attack = dice.faces.map(luckyRoll(roll, activePowers, lucky, true));
-      const powers = [...automatic, selected && "Ataque Especial", (charged || buyCurse) && "Golpes Amaldiçoados",
+      const powers = [...automatic, pancada && "Pancada Forte", selected && "Ataque Especial", (charged || buyCurse) && "Golpes Amaldiçoados",
         fear?.mode === "control" && "Controlando o Pavor", fear?.mode === "embrace" && "Abraçando o Pavor",
         hurt && flow?.name, lucky && "Afortunado"].filter((name): name is string => !!name);
       const record = attackRecord(dice, weapon, attack, +defense, powers);
       if (persist) await persist(weapon, record, cost, secret);
       else {
-        if (selected) effort?.spend?.(selected.cost);
+        if (selected || pancada) effort?.spend?.((selected?.cost ?? 0) + Number(pancada));
         consumeCurse?.();
         if (rounds !== undefined) change?.(rounds - 1);
       }
@@ -322,6 +326,11 @@ export function AttackModal({ onAttack, traits, persist, secret = false, cursed,
     {!result && !reload && effort && specials.length > 0 &&
       <SpecialAttack options={specials} selected={selected} unit={effort.unit} disabled={busy}
         balance={effort.balance - cost + (selected?.cost ?? 0)} choose={setSpecialIndex}/>}
+    {!result && !reload && effort && traits?.pancada && <label className="od-check">
+      <input type="checkbox" checked={usePancada} disabled={busy || (!usePancada && cost >= effort.balance)}
+        onChange={e => setPancada(e.target.checked)} />
+      Pancada Forte · +1d20 por 1 {effort.unit}
+    </label>}
     {!result && !reload && flow && <label className="od-check"><input type="checkbox" disabled={busy} checked={hurt} onChange={e => setHurt(e.target.checked)} />
       {flow.name} · alvo machucado · +{flow.bonuses?.hurtTarget} no ataque e dano</label>}
     {!impact && !reload && activePowers.some(e => e.bonuses?.lucky) && <label className="od-check">
