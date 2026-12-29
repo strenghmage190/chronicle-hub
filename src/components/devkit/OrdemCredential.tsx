@@ -78,7 +78,7 @@ export function CredentialModal({ edition, values, progress, close, update, port
     eyebrow={beta ? "Diário de vigília" : edition === "legado" ? "Renascimento Legado" : "Ordo Realitas"}
     title={progress ? "Progressão" : "Identidade"}
     footer={<div className="ol-actions"><button onClick={close}>Cancelar</button>
-      <button className="ol-primary" disabled={!progress && (!draft.name.trim() || reading)} onClick={save}>
+      <button className="ol-primary" disabled={progress ? !!gamma && (gamma.busy || !!gamma.g.pending) : !draft.name.trim() || reading} onClick={save}>
         {progress ? "Confirmar" : "Salvar"}</button></div>}>
     <div className="oi-fields">
       <div className="oi-proof">

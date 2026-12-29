@@ -1,7 +1,8 @@
+import { levelReward, promote, rewards, trainSkill } from "./gammaLevel";
 import {actionsLeft, analysisCost, impulseAfter, readiness} from "./gammaProfiles";
 import {
   reportAid,
-  generalPower,
+  generalPower, automaticEffect,
   talentsFor,
   talentBonus,
   talentOptions,
@@ -534,6 +535,19 @@ export function GammaPanel() {
   const [pv, pd] = limits(m.level, values.fis ?? 4, values.emo ?? 4, g.nature, g.vocation);
   const effect = vocationEffect(g, m.level);
   const general = powers.filter(generalPower);
+  const levelUp = promote(g,m,values);
+  const unlocked = rewards(m.level);
+  const replace = (names:string[], index:number, name:string) =>
+    Array.from({length:Math.max(index+1,names.length)},(_,i)=>i===index ? name : names[i] ?? "");
+  const slots = [
+    ...(["talent1","talent2"] as const).slice(0,effect.slots).map((key,i)=>({
+      label: "Poder geral "+(i+1)+" · Talentoso", name:g[key], assign:(name:string)=>({[key]:name}),
+    })),
+    ...Array.from({ length:unlocked.powers },(_,i)=>({
+      label: "Poder geral · nível "+(2+i*3), name:g.levelPowers[i] ?? "",
+      assign:(name:string)=>({levelPowers:replace(g.levelPowers,i,name)}),
+    })),
+  ];
   const nextLevel = [3, 6, 9][rank];
   const resets = {
     rodada: "Avança a rodada e renova Prontidão. A ação extra expira.",
@@ -652,47 +666,72 @@ export function GammaPanel() {
               )}
             </div>
           )}
-          {(["talent1", "talent2"] as const).slice(0, effect.slots).map((k, i) => (
-            <div className="gx-progression" key={k}>
-              <label>
-                Poder geral {i + 1}
-                <select value={g[k]} onChange={(e) => save({ [k]: e.target.value })}>
+          <div className="gx-progression">
+            {levelUp ? <>
+              <strong>Nível {m.level + 1} · {levelReward(m.level + 1)}</strong>
+              <button type="button" onClick={() => ask({
+                title: "Subir para o nível " + (m.level + 1) + "?",
+                message: <p>{levelReward(m.level + 1)}. {g.nature
+                  ? "Novos limites de " + levelUp.fields["meters.pvMax"] + " PV e " + levelUp.fields.pdLimit + " PD."
+                  : "Sem natureza, os limites atuais serão mantidos."} A cena continua.</p>,
+                action: "Confirmar nível",
+                accept: () => save(levelUp.patch, levelUp.fields),
+              })}>Subir de nível</button>
+            </> : <strong>{g.pending ? "Conclua o teste para avançar" : "Nível máximo · Lenda"}</strong>}
+            {!!g.trainingPoints && <label>
+              Treinamento · {g.trainingPoints} passos disponíveis
+              <select value="" onChange={e => {
+                const key = e.target.value;
+                const change = trainSkill(g, m.level, key, values[key] ?? 4);
+                if (change) void save({trainingPoints: change.trainingPoints}, {["values." + key]: change.die});
+              }}>
+                <option value="">Aplicar um passo</option>
+                {skills.map(({name}) => {
+                  const die = values[name] ?? 4;
+                  const change = trainSkill(g, m.level, name, die);
+                  return <option key={name} value={name} disabled={!change}>
+                    {name} · d{die}{change ? " → d" + change.die : " · limite"}
+                  </option>;
+                })}
+              </select>
+            </label>}
+          </div>
+          {slots.map(({label, name, assign}, i) => {
+            const power = general.find(p => p.name === name);
+            const auto = power && automaticEffect(power);
+            return <div className="gx-progression" key={label}>
+              <label>{label}
+                <select value={name} onChange={e => save(assign(e.target.value))}>
                   <option value="">Escolher em Poderes</option>
-                  {g[k] && !general.some((p) => p.name === g[k]) && <option disabled>{g[k]}</option>}
-                  {general.map((p) => (
-                    <option
-                      key={p.name}
-                      disabled={effect.slots === 2 && p.name === g[i ? "talent1" : "talent2"]}
-                    >
-                      {p.name}
-                    </option>
-                  ))}
+                  {name && !power && <option disabled>{name}</option>}
+                  {general.map(p => <option key={p.name} disabled={slots.some((slot,j)=>j!==i && slot.name===p.name)}>{p.name}</option>)}
                 </select>
               </label>
-              {g[k] && general.some((p) => p.name === g[k]) && (
-                <label>
-                  Efeito no teste · regra da mesa
-                  <select
-                    value={g.talentEffects[g[k]] ?? ""}
-                    onChange={(e) => save({ talentEffects: { ...g.talentEffects, [g[k]]: e.target.value } })}
-                  >
-                    <option value="">Usar apenas em Poderes</option>
-                    {talentOptions.map((t) => (
-                      <option key={t} value={t}>
-                        {t === "Atributo" || t === "Treino" ? t + " +1 passo" : t}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          ))}
-          {!!effect.slots && (
-            <small>
-              Cadastre o tipo Poder geral em Poderes. Ative o efeito no teste para pagar o custo cadastrado uma
-              vez.
-            </small>
-          )}
+              {power && <label>
+                Efeito no teste · {power.cost ?? 0} {power.resource || "PD"}
+                <select disabled={!!power.resource && power.resource!=="PD"}
+                  value={g.talentEffects[name] ?? "auto"}
+                  onChange={e => {
+                    const effects = {...g.talentEffects};
+                    if (e.target.value === "auto") delete effects[name];
+                    else effects[name] = e.target.value;
+                    void save({talentEffects: effects});
+                  }}>
+                  <option value="auto">{auto ? "Automático · "+auto : "Sem bônus reconhecido"}</option>
+                  <option value="">Usar apenas em Poderes</option>
+                  {talentOptions.map(t => <option key={t} value={t}>{t==="Atributo" || t==="Treino" ? t+" +1 passo" : t}</option>)}
+                </select>
+              </label>}
+            </div>;
+          })}
+          {!!slots.length && <small>Cadastre um Poder geral em Poderes. Bônus simples como +d6 em testes são reconhecidos. Ative o poder na rolagem para pagar o custo.</small>}
+          {Array.from({length: unlocked.specializations}, (_,i) =>
+            <label key={i}>Especialização · habilidade {i+1}
+              <select value={g.specializations[i] ?? ""} onChange={e=>save({specializations: replace(g.specializations,i,e.target.value)})}>
+                <option value="">Escolher habilidade cadastrada</option>
+                {powers.filter(p=>!generalPower(p)).map(p=><option key={p.name} disabled={g.specializations.some((n,j)=>j!==i && n===p.name)}>{p.name}</option>)}
+              </select>
+            </label>)}
           {g.nature ? (
             <details className="gx-progression">
               <summary>
@@ -762,7 +801,7 @@ export function GammaTest({
   invoking,
 }: TestProps) {
   const [invokedSkill, changeSkill] = useState(initialSkill);
-  const skill = invoking ? invokedSkill : initialSkill;
+  const skill = invokedSkill;
   const { g, m, value, save, busy, powers, armImpulse, setImpulse } = useGamma()!;
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -793,7 +832,11 @@ export function GammaTest({
   const talents = talentsFor(g, m.level, powers).filter((t) => t.effect);
   const chosen = talents.filter((t) => talentNames.includes(t.name));
   const extra = talentBonus(chosen);
-  const [aidSplit, splitAid] = useState("");
+  const [aidSplit, splitAid] = useState(() => {
+    if (!g.mentorAid || action || invoking || s.attr || s.training) return "";
+    const room = Math.max(0, (12 - value(skill ?? "")) / 2);
+    return String(Math.min(Math.max(0, g.mentorAid.steps - room), Math.max(0, (12 - value(attr)) / 2)));
+  });
   const aid = g.mentorAid && aidSplit !== "" ? g.mentorAid : null;
   const [otherSkill, observe] = useState("");
   const [category, classify] = useState(weapon?.training ?? "");
@@ -872,6 +915,7 @@ export function GammaTest({
       ...(helping && skill && { helpSteps: helpSteps(value(skill)) }),
       ...(aid && { mentorAid: aid }),
       ...(clueDT && { clueDT }),
+      ...(canExamine && examine && skill && {passive: value(skill)}),
       ...(condition ? { condition } : {}),
       dt,
       faces,
@@ -885,6 +929,7 @@ export function GammaTest({
         aid ? "Ajuda · " + aid.steps + " passo(s)" : "",
         activated ? g.vocation : "",
         activated && canExamine ? "Examinar" : "",
+        activated && canExamine && otherSkill ? otherSkill + " · passivo " + value(otherSkill) : "",
         penalty ? "Sem treinamento · −2 passos" : "",
         mode === "control" ? "Controlar" : mode === "embrace" ? "Abraçar" : "",
         s.bonus1 || s.bonus2 || s.attr || s.training ? "Ajustes" : "",
@@ -954,7 +999,16 @@ export function GammaTest({
               <div className="gx-progression">
                 <label>
                   Ação de investigação
-                  <select value={investigation} onChange={(e) => investigating(e.target.value)}>
+                  <select value={investigation} onChange={(e) => {
+                    investigating(e.target.value);
+                    if (e.target.value === "teste" && skill !== initialSkill) {
+                      changeSkill(initialSkill);
+                      observe("");
+                      nextClue("");
+                      select(attribute);
+                      specify(field ?? "");
+                    }
+                  }}>
                     <option value="teste">Teste comum</option>
                     <option value="observar">Investigar · Observar sem rolar</option>
                     <option value="examinar">Investigar · Examinar +d{4 + 2 * rank}</option>
@@ -1012,7 +1066,15 @@ export function GammaTest({
                           </strong>
                         ),
                     )}
-                    {examine && <small>Examinar com {skill}</small>}
+                    {examine && otherSkill && skill && (
+                      <button type="button" onClick={() => {
+                        changeSkill(otherSkill);
+                        observe(skill);
+                        select(otherSkill === initialSkill ? attribute : skills.find(s => s.name === otherSkill)?.attr ?? attribute);
+                        specify(otherSkill === initialSkill ? field ?? "" : "");
+                        nextClue("");
+                      }}>Examinar com {otherSkill}</button>
+                    )}
                   </>
                 )}
               </div>
@@ -1234,11 +1296,12 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
   const cost = analysisCost(r.rolls,rolls,r.faces,g.analysis);
   const n = cost ?? 0;
   const [noClue, missed] = useState(false);
-  const [relevant, markRelevant] = useState(r.attack || !!r.condition);
+  const [relevant, markRelevant] = useState(r.attack || !!r.condition || !!r.clueDT);
   const result = finish(r, rolls, discard, relevant);
   const failure = role==="Executor" && result.outcome.startsWith("Falha");
   const impulse = impulseAfter(g.impulse,role,result.outcome,relevant);
-  const missedClue = r.sources?.includes("Examinar") && clueMissed(result.total, r.clueDT, noClue);
+  const passiveOnly = r.passive !== undefined && result.total <= r.passive;
+  const missedClue = r.sources?.includes("Examinar") && (passiveOnly || clueMissed(result.total, r.clueDT, noClue));
   if (fearState(rolls, r.fear, discard) !== "all") delete result.criticalDie;
   if (n) result.sources = [...(r.sources ?? []), "Análise −" + n];
   function reroll(i: number) {
@@ -1386,7 +1449,7 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
       )}
       {r.sources?.includes("Examinar") && !r.clueDT && (
         <label>
-          <input type="checkbox" checked={noClue} onChange={(e) => missed(e.target.checked)} /> Nenhuma
+          <input type="checkbox" disabled={passiveOnly} checked={passiveOnly || noClue} onChange={(e) => missed(e.target.checked)} /> Nenhuma
           informação nova · perder 1 PD
         </label>
       )}

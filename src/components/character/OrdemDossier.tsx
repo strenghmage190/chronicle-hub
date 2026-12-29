@@ -1,4 +1,5 @@
 "use client";
+import { promote, levelReward } from "./gammaLevel";
 import { GammaDecision, type Decision } from "./GammaDecision";
 import { GammaCombat } from "./GammaCombat";
 
@@ -268,6 +269,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
 
   function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}, undo = false) {
     if (!canEdit) return;
+    if (vigilia && patch.level !== undefined && Object.keys(patch).every(k => k === "level" || k === "rank")) {
+      const change = promote(g, meters, values, patch.level);
+      if (change) void save(change.patch, change.fields);
+      return;
+    }
     const { identity, ...next } = patch;
     if (next.activePowers) next.activePowers = next.activePowers.filter(e => !e.passive);
     if (next.pv !== undefined && meters.pv * 2 <= meters.pvMax && next.pv * 2 > meters.pvMax &&
@@ -337,7 +343,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     if(vigilia){
       if(g.pending)return pushToast({title:"Resolva o teste antes de encerrar a cena.",variant:"error"});
       if (busy || !canEdit) return;
+      const up = mission && promote(g,meters,values);
       setDecision({
+        promotion: up ? "Nível " + (meters.level + 1) + " · " + levelReward(meters.level + 1) : undefined,
         title: mission ? "Encerrar missão?" : `Encerrar cena ${g.scene}?`,
         action: "Confirmar encerramento",
         survival: meters.pv === 0 && patch.pv === undefined,
@@ -353,11 +361,12 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           </ul>
           <p>O Pavor e as condições sem prazo de cena permanecem.</p>
         </>,
-        accept: (_, survived) => {
-          void save(advance(g,mission?"missão":"cena"),Object.fromEntries(Object.entries({
+        accept: (_, survived, completed) => {
+          const reward = completed && up ? up : null;
+          void save({...advance(g,mission?"missão":"cena"),...reward?.patch},{...reward?.fields,...Object.fromEntries(Object.entries({
             activePowers:[],turnUses:[],cursed:false,effects:nextScene(meters.effects).filter(e=>!survived || !e.name.startsWith("Moribundo")),...(survived ? {pv:1} : {}),reaction:"",blocked:false,
             injuries:0,traumas:0,used:mission?[]:meters.used,...patch
-          }).map(([k,v])=>["meters."+k,v])));
+          }).map(([k,v])=>["meters."+k,v]))});
         },
       });
       return;

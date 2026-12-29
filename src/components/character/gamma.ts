@@ -46,6 +46,7 @@ export type Attempt = {
   helpSteps?:number;
   mentorAid?: MentorAid;
   clueDT?:number;
+  passive?:number;
   condition?:"injuries"|"traumas";
   consequence?:string;
   sources?: string[];
@@ -73,6 +74,10 @@ export const initial = {
   mentorTest: "",
   mentorReports: [] as Receipt[],
   mentorAid: null as MentorAid | null,
+  trainingPoints: 0,
+  trainingTier: 0,
+  levelPowers: [] as string[],
+  specializations: [] as string[],
   talentEffects: {} as Record<string,string>,
   settings: defaults,
   readySheet: false,

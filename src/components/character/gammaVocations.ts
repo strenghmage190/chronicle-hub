@@ -1,3 +1,4 @@
+import { rewards } from "./gammaLevel";
 import { vocationEffect, type Gamma, type MentorAid, type Receipt } from "./gamma";
 
 // Playtest Gamma pp. 53, 74, 90, 94–95. Relevância e pistas não são inferidas da DT do teste.
@@ -34,15 +35,25 @@ export function mentorCredit(
 }
 
 // O Gamma não traz o catálogo de poderes gerais (p. 110). São efeitos opcionais definidos pela mesa.
-export type GeneralPower = { name: string; kind: string; cost?: number; resource?: string };
+export type GeneralPower = { name: string; kind: string; cost?: number; resource?: string; text?: string };
 export const generalPower = (p: GeneralPower) => /^poder geral$/i.test(p.kind);
 export const talentOptions = ["d4", "d6", "d8", "d10", "d12", "+1", "+2", "Atributo", "Treino"];
+// Só reconhecer descrições completas e inequívocas. Condições exigem configuração da mesa.
+export function automaticEffect(power: GeneralPower) {
+  const text = power.text?.trim().toLowerCase().replace(/\.$/, "") ?? "";
+  const bonus = /^\+?(d4|d6|d8|d10|d12|\+1|\+2)(?: (?:em testes|no teste))?$/.exec(text);
+  if (bonus) return bonus[1];
+  if (/^\+1 passo no atributo$/.test(text)) return "Atributo";
+  if (/^\+1 passo no (treino|treinamento)$/.test(text)) return "Treino";
+  return "";
+}
 export function talentsFor(g: Gamma, level: number, powers: GeneralPower[]) {
   const names = [g.talent1, g.talent2].slice(0, vocationEffect(g, level).slots);
+  names.push(...g.levelPowers.slice(0, rewards(level).powers));
   return Array.from(new Set(names)).flatMap((name) => {
     const power = powers.find((p) => p.name === name && generalPower(p));
     if (!power || (power.resource && power.resource !== "PD")) return [];
-    const effect = g.talentEffects?.[name] ?? "";
+    const effect = g.talentEffects?.[name] ?? automaticEffect(power);
     return [{ name, effect: talentOptions.includes(effect) ? effect : "", cost: Math.max(0, power.cost ?? 0) }];
   });
 }
