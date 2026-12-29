@@ -1,6 +1,6 @@
 import { Dices, Flag } from "lucide-react";
 import { useEffect, useState } from "react";
-import { advance } from "./gamma";
+import { advance, skills } from "./gamma";
 import { GammaTest, useGamma } from "./GammaPanel";
 
 const actions = {
@@ -36,6 +36,7 @@ export function GammaCombat() {
     mark(false);
     choose(undefined);
   }, [g.round]);
+  const [helpSkill, setHelpSkill] = useState("Acrobacia");
   const [maneuver, pick] = useState("Agarrar");
   const blocked = busy || !!g.pending;
   return (
@@ -106,6 +107,13 @@ export function GammaCombat() {
                 <Dices size={16} aria-hidden /> {skill}
               </button>
             ))}
+          {action === "Ajudar" && g.vocation==="Mentor" && <label>
+            Mentor · perícia usada na ajuda
+            <select value={helpSkill} onChange={e=>setHelpSkill(e.target.value)}>
+              {skills.map(s=><option key={s.name}>{s.name}</option>)}
+            </select>
+            <button disabled={busy} onClick={()=>roll({action,skill:helpSkill})}>Testar ajuda · DT 7</button>
+          </label>}
           {action === "Mirar" && (
             <label>
               Alvo da próxima rodada
@@ -141,7 +149,7 @@ export function GammaCombat() {
         <GammaTest
           {...test}
           action={test.action + " · " + test.skill}
-          attribute={["Enganação", "Intimidar"].includes(test.skill) ? "emo" : "fis"}
+          attribute={skills.find(s=>s.name===test.skill)?.attr ?? "fis"}
           close={close}
         />
       )}

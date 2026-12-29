@@ -6,7 +6,7 @@ import {GammaProfile} from "./GammaProfile";
 import {GammaSecret, DiscoveredSins} from "./GammaSecret";
 import {GammaInline} from "./GammaInline";
 import {GammaAdjustments,GammaPanel,GammaContext,GammaVitals} from "./GammaPanel";
-import {advance,tier,loss,step,type Gamma,type Result} from "./gamma";
+import {advance,tier,loss,step,progression,vocationEffect,vocationSummary,type Gamma,type Result} from "./gamma";
 import {saveGamma} from "@/lib/firebase/gamma";
 import { passivePowers, prepareArt } from "@/components/devkit/ordemCatalogEffects";
 import { bonus, checkBonus } from "@/components/devkit/ordemBonuses";
@@ -215,12 +215,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const peLimit = basePE + bonus(passives, ["maxPE"]);
   const meters = { ...stored, rank:vigilia?tier(stored.level):stored.rank, activePowers: [...stored.activePowers, ...passives],
     pvMax: stored.pvMax + bonus(passives, ["maxPV"]) };
+  const vocation = vocationEffect(g,meters.level);
   const agent = standard && tab === "grimoire" ? normalizeOrdemData(character.systemData) : undefined;
   const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
   const value = (key: string) => {
     const count = meters.effects.filter(effect => effect.attribute === key).length;
     const modifier = standard && ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(meters.activePowers, [key]) : key === "Reflexos" ? fieldReflexes(meters.activePowers) : 0;
-    if(vigilia)return step(g.vocation==="Perito" && g.specialty===key?Math.max(8+tier(meters.level)*2,base(key)):base(key), Number(g.raised===key)-count);
+    if(vigilia)return step(vocation.expert && g.specialty===key?vocation.expert:base(key), Number(g.raised===key)-count);
     return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1) + modifier);
   };
   const gear = allRecords.filter(e => e.section === "inventory");
@@ -270,6 +271,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     } as CSSProperties,
   };
 
+  function progressionFields(level:number, attrs:Record<string,number>) {
+    if (!vigilia) return {};
+    return Object.fromEntries(Object.entries(progression(g,{...meters,level},attrs)).map(([key,v])=>[prefix+key,v]));
+  }
+
   function saveFields(fields: Record<string, unknown>) {
     if (canEdit && Object.keys(fields).length) write({}, true, fields);
   }
@@ -289,7 +295,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     if (!undo && !vigilia && (next.danger || next.pv !== undefined || next.san !== undefined || next.pd !== undefined)) {
       next.danger = danger(meters, next);
     }
-    const fields = { ...extra };
+    const fields = { ...extra, ...(next.level !== undefined && progressionFields(next.level, values)) };
     const originalFields: Partial<Record<keyof OrdemMetersData, string>> = {
       pv: "pvCurrent", pvMax: "pvMax", san: "sanCurrent", sanMax: "sanMax",
       pe: "peCurrent", pd: "pdCurrent", nex: "nex", affinity: "affinity", determination: "optionalRules.determinationPoints",
@@ -330,6 +336,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     if(!canEdit||!user||busy||!vigilia)return false;
     setBusy(true);
     try{
+      if (patch.nature !== undefined || patch.vocation !== undefined)
+        fields = {...fields, ...progression({...g,...patch},meters,values)};
       await saveGamma(campaign.id,character.id,user.uid,member.displayName,{...g,...patch,rev:g.rev+1},fields,meters.pv,meters.pd,result,peer);
       if(result)setRecent(prev=>[result.name,...prev.filter(n=>n!==result.name)].slice(0,5));
       return true;
@@ -417,10 +425,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     update: (key: string, next: number) => {
       const attributes = normalizeOrdemData(character.systemData).attributes;
       const path = standard ? (Object.hasOwn(attributes, key) ? "attributes." : "skills.") : prefix + "values.";
-      saveFields({ [path + key]: next });
+      saveFields({ [path + key]: next, ...((key==="fis"||key==="emo") && progressionFields(meters.level, {...values,[key]:next})) });
     },
   };
-  const healingBonus=vigilia&&g.vocation==="Curandeiro"?tier(meters.level)+2:0;
+  const healingBonus=vigilia?vocation.heal:0;
   const inventory = <OrdemInventory healing={healing} closeHealing={() => setHealing(false)} equipment={equipment} readOnly={!canEdit} {...surface} bag={bag}
     update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
     missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount + healingBonus })}
@@ -553,14 +561,15 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           </div>}
           editLimits={<>{vigilia && <GammaVitals />}<details className="ordem-live-limits">
             <summary title="Limites de recursos" aria-label="Limites de recursos"><Settings2 size={17} aria-hidden />{vigilia ? `Limites · Carga ${load.used}/${load.limit}` : "Limites"}</summary>
-            {limit("PV máximos", stored.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
+            {vigilia && g.nature ? <p>PV e PD calculados em Caso · Progressão.</p> : <>{limit("PV máximos", stored.pvMax, pvMax => update({ pvMax, pv: meters.pv }))}
             {meters.determination
               ? limit("PD máximos", pdLimit, next => saveFields({ [standard ? "pdMax" : prefix + "pdLimit"]: next, [standard ? "pdCurrent" : prefix + "meters.pd"]: Math.min(next, meters.pd) }))
               : <>
                 {limit("SAN máxima", meters.sanMax, sanMax => update({ sanMax, san: meters.san }))}
                 {limit("PE máximos", basePE, next => saveFields({ [standard ? "peMax" : prefix + "peLimit"]: next, [standard ? "peCurrent" : prefix + "meters.pe"]: Math.min(next + peLimit - basePE, meters.pe) }))}
               </>}
-          </details></>}
+          </>}
+            </details></>}
         />
         {changes.length > 0 && <details className="ol-sheet ordem-changes">
           <summary>Ajustes recentes · {latest.key.toUpperCase()} {latest.before} → {latest.after}</summary>
@@ -614,7 +623,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           </div>}
           {vigilia&&tab==="case"&&<section className="ol-sheet gx-case">
             <h2>Informações do agente</h2>
-            <GammaPanel/>
+            <GammaPanel powers={allRecords.filter(e=>e.section==="powers").map(e=>e.name)}/>
             <div className="gx">{sin}</div>
           </section>}
           <div hidden={tab !== "case"}>
@@ -630,7 +639,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             <h2>Poderes em uso</h2>
             {arts.length>0&&spellbook}
             {meters.activePowers.map((power,i)=><p key={i}><GammaInline text={power.name+" · "+power.note}/></p>)}
-            {g.vocation&&<p><b>{g.vocation}</b> <GammaInline text={g.vocation==="Marcial"?"Ataque +d"+(6+2*tier(meters.level))+" por "+(2+tier(meters.level))+" PD":g.vocation==="Focado"?"Foco +d"+(4+2*tier(meters.level)):g.vocation==="Curandeiro"?"Cura +"+healingBonus+" PV ou PD":g.vocation==="Talentoso"?[g.talent1,g.talent2].filter(Boolean).join(" · "):""}/></p>}
+            {g.vocation&&<p><b>{g.vocation}</b> <GammaInline text={vocationSummary(g,meters.level)}/></p>}
             {!arts.length&&!meters.activePowers.length&&!g.vocation&&<p>Nenhum poder ativo nesta cena.</p>}
             <button className="gamma-link" onClick={()=>navigate("powers")}>Consultar poderes <ChevronDown size={14}/></button>
             {g.last&&<div className="gx-last"><strong>{g.last.name} · {g.last.outcome}</strong><p>{g.last.rolls.join(" + ")} → {g.last.total} · RA {g.last.high} · RB {g.last.low}{g.last.attack?" · Dano "+g.last.potential:""}</p>{g.last.consequence&&<p>{g.last.consequence}</p>}</div>}

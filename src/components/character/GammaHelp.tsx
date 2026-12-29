@@ -4,7 +4,7 @@ import { safeUuid } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
 import type { Sheet } from "./GammaPanel";
 import { readOrdemDossier } from "./ordemDossierData";
-import { loss, rollFace, tier, type Offer } from "./gamma";
+import { loss, rollFace, mentorEligible, vocationEffect, type Offer } from "./gamma";
 
 // Each actor writes only their own sheet. A transaction checks the other revision on every handoff.
 export function GammaHelp({ sheet }: { sheet: Sheet }) {
@@ -38,10 +38,10 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
   const matches = active && active.target === id && active.id === r?.id;
   const waiting = r?.status === "aceita";
   const ready = m.identity.role === "Vigilante" && !g.readyUsed && m.pd + g.tempPD >= 2;
+  const recovery = vocationEffect(g,m.level).mentor;
   const mentor =
     g.vocation === "Mentor" &&
-    g.last?.dt === 7 &&
-    g.last.outcome.startsWith("Sucesso") &&
+    g.last && mentorEligible(g.last) &&
     !g.last.claimed && g.last.id !== g.mentorTest;
   function offer(kind: Offer["kind"], bond = "") {
     if (!recipient) return;
@@ -197,11 +197,11 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
                 o.delivered &&
                 recipient?.g.last?.id === o.test &&
                 recipient.g.last.outcome.startsWith("Sucesso") &&
-                tier(m.level) > 0 && (
+                recovery > 0 && (
                   <button
-                    onClick={() => save({ offer: null }, { "meters.pd": Math.min(pdLimit, m.pd + tier(m.level)) })}
+                    onClick={() => save({ offer: null }, { "meters.pd": Math.min(pdLimit, m.pd + recovery) })}
                   >
-                    Sucesso relevante · recuperar {tier(m.level)} PD
+                    Sucesso relevante · recuperar {recovery} PD
                   </button>
                 )}
             </article>

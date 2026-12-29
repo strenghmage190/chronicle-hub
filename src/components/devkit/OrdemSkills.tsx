@@ -148,7 +148,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
   const [recentOnly, setRecentOnly] = useState(false);
   const [trained, setTrained] = useState(false);
   const matching = list.filter(({ name, attr }) => (!selected || (gamma ? selectedAttrs[name] || attr : attr) === selected.key) &&
-    (!recentOnly || recent?.includes(name)) && (!favoriteOnly || favorites?.includes(name)) && (!trained || base(name) > (beta ? 4 : 0)) && normalize(name).includes(q));
+    (!recentOnly || recent?.includes(name)) && (!favoriteOnly || favorites?.includes(name)) && (!trained || (gamma ? value(name) : base(name)) > (beta ? 4 : 0)) && normalize(name).includes(q));
   const filters = [selected, q, favoriteOnly, recentOnly, trained].filter(Boolean).length;
   function clearFilters() {
     setFilter(""); setQuery(""); setFavoriteOnly(false); setRecentOnly(false); setTrained(false);
@@ -161,6 +161,7 @@ function SkillIndex({ activePowers = [], showEmblem, edition, value, base, updat
 
   function picker(key: string, label: string, attribute = false) {
     const choices = beta ? dice : attribute ? [0, 1, 2, 3, 4, 5] : [0, 5, 10, 15];
+    if(gamma?.g.vocation==="Perito" && gamma.g.specialty===key) return <strong>Perito · d{value(key)}</strong>;
     return <select aria-label={label} value={base(key)} disabled={readOnly || stress === "Vazio"}
       onChange={e => update(key, Number(e.target.value))}>
       {choices.map(n => <option key={n} disabled={!!gamma && n>(attribute?(gamma.m.level<6?10:12):skillCap(tier(gamma.m.level),gamma.g.vocation==="Perito"&&gamma.g.specialty===key))} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}</option>)}

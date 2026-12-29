@@ -132,11 +132,12 @@ export function advance(g: Gamma, phase: Phase): Gamma {
     ...(phase === "missão" ? { tempPV: 0, tempPD: 0 } : {}),
   };
 }
-export function prepare(attr: number, skill: number, bonuses: number[], a: number, s: number, nonlethal?: 0 | 1 | 2) {
+export function prepare(attr: number, skill: number, bonuses: number[], a: number, s: number, nonlethal?: 0 | 1 | 2, untrained?: number) {
   if (Math.max(0, a) + Math.max(0, s) > 2) throw Error("Escolha até dois aumentos de passo.");
   if (bonuses.length > 2) throw Error("Escolha apenas dois dados bônus.");
-  const penalty = nonlethal ?? 0;
-  return [step(attr, a - penalty), step(skill, s - (nonlethal === undefined ? 0 : 2 - penalty)), ...bonuses];
+  const attributePenalty = (nonlethal ?? 0) + (untrained ?? 0);
+  const trainingPenalty = (nonlethal === undefined ? 0 : 2-nonlethal) + (untrained === undefined ? 0 : 2-untrained);
+  return [step(attr, a - attributePenalty), step(skill, s - trainingPenalty), ...bonuses];
 }
 export function evaluate(rolls: number[], fear: number, modifier: number, dt: number, discard = -1) {
   const kept = rolls.filter((v, i) => i !== discard && v >= fear);
@@ -162,3 +163,52 @@ export function finish(a: Attempt, rolls: number[], discard: number, relevant: b
   return { ...a, ...r, rolls, discard, relevant, potential, claimed: false };
 }
 export const rollFace = (faces: number) => 1 + Math.floor(Math.random() * faces);
+
+// Playtest Gamma pp. 94–95, 110. Ficha sem natureza mantém os limites definidos pela mesa.
+export function progression(g: Gamma, m: {level:number; pv:number; pd:number}, values: Record<string,number>) {
+  if (!g.nature) return {};
+  const [pv,pd] = limits(m.level, values.fis ?? 4, values.emo ?? 4, g.nature, g.vocation);
+  return {
+    "meters.pvMax": pv, pdLimit: pd,
+    ...(m.pv > pv && {"meters.pv":pv}),
+    ...(m.pd > pd && {"meters.pd":pd}),
+  };
+}
+
+export function vocationEffect(g: Gamma, level: number, attr = "", context: "ataque"|"examinar"|"teste" = "teste") {
+  const rank = tier(level), v = g.vocation;
+  const die = v === "Marcial" && context === "ataque" ? 6 + 2*rank
+    : ((v === "Focado" && attr && attr === g.specialty) || (v === "Observador" && context === "examinar"))
+      ? 4 + 2*rank : 0;
+  return {
+    die, cost: die && v !== "Observador" ? rank+2 : 0,
+    expert: v === "Perito" ? Math.min(12, 8+2*rank) : 0,
+    heal: v === "Curandeiro" ? rank+2 : 0,
+    slots: v === "Talentoso" ? (rank >= 2 ? 2 : 1) : 0,
+    mentor: v === "Mentor" ? rank : 0,
+  };
+}
+
+export function trainingPenalty(category:string, proficiency:string, other:boolean) {
+  return !!category && category !== "Simples" && category !== proficiency && !other;
+}
+export function mentorEligible(test: {name:string;dt:number;outcome:string}) {
+  return test.name.startsWith("Ajudar · ") && test.dt === 7 && test.outcome.startsWith("Sucesso");
+}
+
+export function vocationSummary(g:Gamma, level:number) {
+  const rank = tier(level), v = vocationEffect(g,level,g.specialty,"ataque");
+  switch(g.vocation){
+    case "Robusto": return "+"+3*(rank+1)+" PV máximos";
+    case "Resoluto": return "+"+3*(rank+1)+" PD máximos";
+    case "Cativante": return "+"+(rank+1)+" em relações";
+    case "Curandeiro": return "Cura +"+v.heal+" PV ou PD";
+    case "Observador": return "Examinar +d"+(4+2*rank)+" · investigar com duas perícias";
+    case "Focado": return g.specialty ? attributes[g.specialty as keyof typeof attributes]+" +d"+v.die+" por "+v.cost+" PD" : "Escolha um atributo";
+    case "Marcial": return "Ataque +d"+v.die+" por "+v.cost+" PD · "+(g.specialty||"Escolha a proficiência");
+    case "Mentor": return "Ajudar DT 7 · oferecer RA"+(rank?" · recuperar "+rank+" PD em sucesso relevante":"");
+    case "Perito": return g.specialty ? g.specialty+" d"+v.expert+(rank===3?" +1":"") : "Escolha uma perícia";
+    case "Talentoso": return [g.talent1,g.talent2].slice(0,v.slots).map(n=>n||"Escolha um poder").join(" · ");
+    default: return "";
+  }
+}

@@ -3,6 +3,7 @@ import type { ActivePower } from "./ordemPowers";
 import { pool, resolve, type Edition } from "./ordemRoll";
 
 export type Weapon = {
+  training?: string;
   name: string;
   icon: string;
   skill: "Luta" | "Pontaria";
@@ -23,7 +24,7 @@ export const arsenal: Record<Edition, Weapon[]> = {
       count: 1, sides: 6, threat: 19, multiplier: 2 },
   ],
   vigilia: [
-    { name: "Gládio", icon: "Espada", skill: "Luta", detail: "Marcial · +1 no ataque", highBonus: 4, accuracy: 1 },
+    { name: "Gládio", training: "Históricas", icon: "Espada", skill: "Luta", detail: "Marcial · +1 no ataque", highBonus: 4, accuracy: 1 },
     { name: "Balista", icon: "Balestra", skill: "Pontaria", detail: "Cerco · Ignora 5 de RD", capacity: 1,
       highBonus: 10, accuracy: 0 },
   ],

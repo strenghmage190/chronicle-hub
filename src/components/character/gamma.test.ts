@@ -1,4 +1,4 @@
-import { finish, tier, vocations } from "./gamma";
+import { finish, tier, vocations, progression, vocationEffect, trainingPenalty, mentorEligible } from "./gamma";
 import { expect, it } from "vitest";
 import { evaluate, step, advance, initial, budget, limits, loss, skillCap, prepare } from "./gamma";
 
@@ -104,4 +104,44 @@ it("aplica duas reduções ao ataque não letal, sem mudar os demais dados", () 
   expect(prepare(10, 8, [], 0, 0, 1)).toEqual([8, 6]);
   expect(prepare(10, 8, [], 0, 0, 0)).toEqual([10, 4]);
   expect(prepare(10, 8, [], 0, 0)).toEqual([10, 8]);
+});
+
+it("recalcula máximos sem curar, preserva zeros e fichas sem natureza", () => {
+  const m = { level: 3, pv: 0, pd: 24 };
+  const g = { ...initial, nature:"Equilibrada", vocation:"Robusto" };
+  expect(progression(initial,m,{fis:6})).toEqual({});
+  expect(progression(g,m,{fis:6,emo:8})).toEqual({"meters.pvMax":21,pdLimit:17,"meters.pd":17});
+  expect(progression({...g,vocation:"Resoluto"}, {...m,pv:21,pd:0},{fis:6,emo:8})).toEqual({"meters.pvMax":15,pdLimit:23,"meters.pv":15});
+});
+it("distingue contexto, custo e patamar das dez vocações", () => {
+  for(const level of [1,2,3,5,6,8,9,10]){
+    const rank = level < 3 ? 0 : level < 6 ? 1 : level < 9 ? 2 : 3;
+    for(const vocation of vocations){
+      const g = {...initial,vocation,specialty:"fis"};
+      const v = vocationEffect(g,level);
+      expect(v.heal).toBe(vocation==="Curandeiro"?2+rank:0);
+      expect(v.slots).toBe(vocation==="Talentoso"?(rank>=2?2:1):0);
+      expect(v.expert).toBe(vocation==="Perito"?Math.min(12,8+2*rank):0);
+      expect(v.mentor).toBe(vocation==="Mentor"?rank:0);
+      expect(v.die).toBe(0);
+      expect(vocationEffect(g,level,"fis","ataque").die).toBe(vocation==="Marcial"?6+rank*2:vocation==="Focado"?4+rank*2:0);
+      expect(vocationEffect(g,level,"emo","examinar").die).toBe(vocation==="Observador"?4+rank*2:0);
+      expect(vocationEffect(g,level,"fis","ataque").cost).toBe(["Marcial","Focado"].includes(vocation)?2+rank:0);
+    }
+  }
+});
+it("respeita proficiência externa e exige ajuda bem-sucedida para Mentor",()=>{
+  expect(trainingPenalty("Históricas","Táticas",false)).toBe(true);
+  expect(trainingPenalty("Históricas","Históricas",false)).toBe(false);
+  expect(trainingPenalty("Táticas","",true)).toBe(false);
+  expect(trainingPenalty("Simples","",false)).toBe(false);
+  expect(mentorEligible({name:"Defender-se · Luta",dt:7,outcome:"Sucesso"})).toBe(false);
+  expect(mentorEligible({name:"Ajudar · Luta",dt:7,outcome:"Sucesso crítico"})).toBe(true);
+});
+
+it("distribui a penalidade de arma e acumula com dano não letal",()=>{
+  expect(prepare(10,8,[],0,0,undefined,1)).toEqual([8,6]);
+  expect(prepare(10,8,[],0,0,undefined,0)).toEqual([10,4]);
+  expect(prepare(10,8,[],0,0,undefined,2)).toEqual([6,8]);
+  expect(prepare(10,8,[],0,0,1,1)).toEqual([6,4]);
 });
