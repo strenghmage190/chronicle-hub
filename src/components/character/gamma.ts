@@ -43,6 +43,9 @@ export type Attempt = {
   modifier: number;
   attack: boolean;
   damage: number;
+  helpSteps?:number;
+  mentorAid?: MentorAid;
+  clueDT?:number;
   condition?:"injuries"|"traumas";
   consequence?:string;
   sources?: string[];
@@ -51,7 +54,9 @@ export type Attempt = {
 };
 export type Result = ReturnType<typeof evaluate> &
   Attempt & { relevant: boolean; claimed: boolean; potential: number; discard: number };
+export type MentorAid = { id:string; source:string; steps:number; amount:number };
 export type Offer = {
+  steps?:number;
   id: string;
   target: string;
   test: string;
@@ -61,11 +66,14 @@ export type Offer = {
   delivered: boolean;
   index: number;
 };
-export type Receipt = { source: string; id: string; status: "aceita" | "recusada" | "aplicada"; index: number };
+export type Receipt = { success?:boolean; relevant?:boolean; source: string; id: string; status: "aceita" | "recusada" | "aplicada"; index: number };
 export const initial = {
   offer: null as Offer | null,
   receipt: null as Receipt | null,
   mentorTest: "",
+  mentorReports: [] as Receipt[],
+  mentorAid: null as MentorAid | null,
+  talentEffects: {} as Record<string,string>,
   settings: defaults,
   readySheet: false,
   rev: 0,
@@ -115,7 +123,7 @@ export function advance(g: Gamma, phase: Phase): Gamma {
   const next = {
     ...g,
     round: g.round + 1,
-    offer: g.offer?.delivered ? g.offer : null,
+    offer: g.offer?.delivered || g.offer?.steps ? g.offer : null,
     readyUsed: false,
     extraAction: false,
   };

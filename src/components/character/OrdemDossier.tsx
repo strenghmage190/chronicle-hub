@@ -5,6 +5,7 @@ import { GammaCombat } from "./GammaCombat";
 import {GammaProfile} from "./GammaProfile";
 import {GammaSecret, DiscoveredSins} from "./GammaSecret";
 import {GammaInline} from "./GammaInline";
+import {MentorSettlement} from "./GammaHelp";
 import {GammaAdjustments,GammaPanel,GammaContext,GammaVitals} from "./GammaPanel";
 import {advance,tier,loss,step,progression,vocationEffect,vocationSummary,type Gamma,type Result} from "./gamma";
 import {saveGamma} from "@/lib/firebase/gamma";
@@ -232,6 +233,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   else if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
   const gammaCombat = vigilia && tab === "combat";
   const centeredProfile=gammaCombat;
+  const sheetPowers = allRecords.filter(e=>e.section==="powers");
   const powers = tab === "powers" || gammaCombat;
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
   const officialRituals = useOfficialCompendiumItems("ordem_paranormal", tab === "grimoire" &&
@@ -470,8 +472,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     </label>;
   }
 
-  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,ask:setDecision,visible:canEdit&&!character.isPrivate,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
+  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,ask:setDecision,visible:canEdit&&!character.isPrivate,powers:sheetPowers,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
     data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
+    {vigilia && canEdit && !character.isPrivate && !!g.offer?.steps && <MentorSettlement key={rollScope+g.offer.id}/>}
     <div ref={setHost} />
     <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
     <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
@@ -623,7 +626,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           </div>}
           {vigilia&&tab==="case"&&<section className="ol-sheet gx-case">
             <h2>Informações do agente</h2>
-            <GammaPanel powers={allRecords.filter(e=>e.section==="powers").map(e=>e.name)}/>
+            <GammaPanel/>
             <div className="gx">{sin}</div>
           </section>}
           <div hidden={tab !== "case"}>

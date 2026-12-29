@@ -1,3 +1,13 @@
+import {
+  reportAid,
+  generalPower,
+  talentsFor,
+  talentBonus,
+  talentOptions,
+  helpSteps,
+  clueMissed,
+  type GeneralPower,
+} from "./gammaVocations";
 import type { Decision } from "./GammaDecision";
 import { Dices, X } from "lucide-react";
 import { GammaStage } from "./GammaStage";
@@ -23,7 +33,10 @@ import {
   rollFace,
   tier,
   vocations,
-  vocationEffect, vocationSummary, trainingPenalty, progression,
+  vocationEffect,
+  vocationSummary,
+  trainingPenalty,
+  progression,
   type Gamma,
   type Result,
   type Attempt,
@@ -33,6 +46,7 @@ import {
 import type { OrdemMetersData } from "./ordemDossierData";
 
 export type Sheet = {
+  powers: GeneralPower[];
   cid: string;
   id: string;
   visible: boolean;
@@ -83,17 +97,31 @@ function Numeric({
     <div className="gx-number">
       <span>{label}</span>
       <div>
-        <button type="button" aria-label={"Diminuir " + label} disabled={n <= min} onClick={() => adjust(-1)}>−</button>
-        <input aria-label={label} inputMode={min < 0 ? "text" : "numeric"} value={draft ?? n}
-          onFocus={e => e.currentTarget.select()} onBlur={() => edit(undefined)}
-          onChange={e => {
+        <button type="button" aria-label={"Diminuir " + label} disabled={n <= min} onClick={() => adjust(-1)}>
+          −
+        </button>
+        <input
+          aria-label={label}
+          inputMode={min < 0 ? "text" : "numeric"}
+          value={draft ?? n}
+          onFocus={(e) => e.currentTarget.select()}
+          onBlur={() => edit(undefined)}
+          onChange={(e) => {
             const raw = e.target.value;
             if (!(min < 0 ? /^-?\d*$/ : /^\d*$/).test(raw)) return;
             const value = clamp(Number(raw) || 0);
             edit(raw === "" || raw === "-" ? raw : String(value));
             set(value);
-          }} />
-        <button type="button" aria-label={"Aumentar " + label} disabled={n >= (max ?? 999)} onClick={() => adjust(1)}>+</button>
+          }}
+        />
+        <button
+          type="button"
+          aria-label={"Aumentar " + label}
+          disabled={n >= (max ?? 999)}
+          onClick={() => adjust(1)}
+        >
+          +
+        </button>
       </div>
     </div>
   );
@@ -105,11 +133,21 @@ function Settings({ s, set }: { s: typeof defaults; set: (v: typeof defaults) =>
         <div key={k} className="gx-bonus" role="group" aria-label={`Dado bônus ${i + 1}`}>
           <span>Dado bônus {i + 1}</span>
           <div>
-            {[0, ...dice].map(d => (
-              <button key={d} type="button" aria-pressed={s[k] === d}
+            {[0, ...dice].map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={s[k] === d}
                 aria-label={`Dado bônus ${i + 1} · ${d ? "d" + d : "Nenhum"}`}
-                onClick={() => set({ ...s, [k]: s[k] === d ? 0 : d })}>
-                {d ? <b className="gx-inline" data-step={d}>{d}</b> : "—"}
+                onClick={() => set({ ...s, [k]: s[k] === d ? 0 : d })}
+              >
+                {d ? (
+                  <b className="gx-inline" data-step={d}>
+                    {d}
+                  </b>
+                ) : (
+                  "—"
+                )}
               </button>
             ))}
           </div>
@@ -253,34 +291,39 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
           )}
           {b.degree >= 2 && !b.used && (
             <button
-              onClick={() => ask({
-                title: "Motivar " + b.name,
-                message: "Uso manual. Para enviar PD à outra ficha, use Ajuda entre agentes.",
-                reason: "Como você ajuda?",
-                action: "Usar relação",
-                accept: (why) => {
-                  const d = b.degree === 2 ? 4 : 8;
-                  save({
-                    bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
-                    warn: `${b.name} · ${why} · Recuperar ${rollFace(d) + rollFace(d)} PD na ficha de destino.`,
-                  });
-                },
-              })}
+              onClick={() =>
+                ask({
+                  title: "Motivar " + b.name,
+                  message: "Uso manual. Para enviar PD à outra ficha, use Ajuda entre agentes.",
+                  reason: "Como você ajuda?",
+                  action: "Usar relação",
+                  accept: (why) => {
+                    const d = b.degree === 2 ? 4 : 8;
+                    save({
+                      bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
+                      warn: `${b.name} · ${why} · Recuperar ${rollFace(d) + rollFace(d)} PD na ficha de destino.`,
+                    });
+                  },
+                })
+              }
             >
               Motivar manualmente
             </button>
           )}
           {b.degree === 3 && !b.used && !g.extraAction && (
             <button
-              onClick={() => ask({
-                title: "Usar ação extra?",
-                message: `${b.name} está em perigo e será beneficiado pela ação?`,
-                action: "Usar ação extra",
-                accept: () => save({
-                  extraAction: true,
-                  bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
-                }),
-              })}
+              onClick={() =>
+                ask({
+                  title: "Usar ação extra?",
+                  message: `${b.name} está em perigo e será beneficiado pela ação?`,
+                  action: "Usar ação extra",
+                  accept: () =>
+                    save({
+                      extraAction: true,
+                      bonds: g.bonds.map((x) => (x === b ? { ...b, used: true } : x)),
+                    }),
+                })
+              }
             >
               Ação extra
             </button>
@@ -311,7 +354,7 @@ function Bonds({ invoke }: { invoke: (id: string) => void }) {
       <button
         disabled={!name.trim() || (!fits(next) && used <= next.reduce((n, b) => n + b.degree, 0))}
         onClick={() => {
-          if (degree === 3 && uid && !g.bonds.some(b => b.uid === uid && b.degree === 3)) {
+          if (degree === 3 && uid && !g.bonds.some((b) => b.uid === uid && b.degree === 3)) {
             confirmDevotion(name.trim(), saveRelation);
           } else void saveRelation();
         }}
@@ -390,39 +433,62 @@ export function GammaAdjustments({ canEdit }: { canEdit: boolean }) {
       <h2>Ajustes de teste</h2>
       <div className="gx">
         {!canEdit && <p role="status">Você tem acesso de leitura a esta ficha.</p>}
-        {g.pending && canEdit && <div className="gx-wait">
-          <p>O teste de {g.pending.name} já foi rolado. Os ajustes valem para os próximos testes. Conclua o atual para alterar Vida e PD.</p>
-          <button className="gx-apply" disabled={busy} onClick={() => open(true)}>Retomar teste</button>
-          {resume && <GammaTest close={() => open(false)} />}
-        </div>}
+        {g.pending && canEdit && (
+          <div className="gx-wait">
+            <p>
+              O teste de {g.pending.name} já foi rolado. Os ajustes valem para os próximos testes. Conclua o
+              atual para alterar Vida e PD.
+            </p>
+            <button className="gx-apply" disabled={busy} onClick={() => open(true)}>
+              Retomar teste
+            </button>
+            {resume && <GammaTest close={() => open(false)} />}
+          </div>
+        )}
         <fieldset disabled={busy} className="gx-modifiers">
           <Settings s={s} set={setDraft} />
           <div className="gx-save">
-            <button className="gx-apply" disabled={invalid} onClick={() => apply(s)}>Aplicar aos testes</button>
+            <button className="gx-apply" disabled={invalid} onClick={() => apply(s)}>
+              Aplicar aos testes
+            </button>
             <button onClick={() => apply(defaults)}>Limpar ajustes</button>
-            <span role="status">{invalid ? "Use no máximo dois aumentos de passo." : draft ? "Alterações não aplicadas" : feedback}</span>
+            <span role="status">
+              {invalid
+                ? "Use no máximo dois aumentos de passo."
+                : draft
+                  ? "Alterações não aplicadas"
+                  : feedback}
+            </span>
           </div>
         </fieldset>
         <h2>Dano e recuperação</h2>
         <fieldset className="gx-modifiers" disabled={busy || !!g.pending}>
           <div className="gx-thresholds">
-            <span>Lesão · {m.injuries} testes <b>DT {7 + 3 * m.injuries}</b></span>
-            <span>Trauma · {m.traumas} testes <b>DT {7 + 3 * m.traumas}</b></span>
+            <span>
+              Lesão · {m.injuries} testes <b>DT {7 + 3 * m.injuries}</b>
+            </span>
+            <span>
+              Trauma · {m.traumas} testes <b>DT {7 + 3 * m.traumas}</b>
+            </span>
           </div>
           <div className="gx-pair">
             <Numeric label="Quantidade" n={amount} set={change} />
             <div className="gx-resource">
               <span>Recurso</span>
               <div>
-                <button type="button" aria-pressed={!emotional} onClick={() => choose(false)}>Vida</button>
-                <button type="button" aria-pressed={emotional} onClick={() => choose(true)}>Determinação</button>
+                <button type="button" aria-pressed={!emotional} onClick={() => choose(false)}>
+                  Vida
+                </button>
+                <button type="button" aria-pressed={emotional} onClick={() => choose(true)}>
+                  Determinação
+                </button>
               </div>
             </div>
           </div>
           {!emotional && armor > 0 && (
             <label>
-              <input type="checkbox" checked={shield} onChange={() => protect(!shield)} /> Armadura −10 (
-              {armor})
+              <input type="checkbox" checked={shield} onChange={() => protect(!shield)} /> Armadura −10 ({armor}
+              )
             </label>
           )}
           <p className="gx-preview">
@@ -459,13 +525,15 @@ export function GammaAdjustments({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-export function GammaPanel({powers = []}: {powers?:string[]}) {
+export function GammaPanel() {
   const [invoking, invoke] = useState("");
-  const { g, m, save, scene, ask, busy, values, pdLimit } = useGamma()!;
-  const rank = tier(m.level), last = g.last;
+  const { g, m, save, scene, ask, busy, values, pdLimit, powers } = useGamma()!;
+  const rank = tier(m.level),
+    last = g.last;
   const [pv, pd] = limits(m.level, values.fis ?? 4, values.emo ?? 4, g.nature, g.vocation);
-  const effect = vocationEffect(g,m.level);
-  const nextLevel = [3,6,9][rank];
+  const effect = vocationEffect(g, m.level);
+  const general = powers.filter(generalPower);
+  const nextLevel = [3, 6, 9][rank];
   const resets = {
     rodada: "Avança a rodada e renova Prontidão. A ação extra expira.",
     cena: "Limpa Ímpeto, Análise, aumento de atributo, poderes e condições da cena. Reinicia os testes de lesão e trauma.",
@@ -474,12 +542,13 @@ export function GammaPanel({powers = []}: {powers?:string[]}) {
   };
   function end(p: Phase) {
     if (p === "cena" || p === "missão") scene(p === "missão");
-    else if (p === "descanso") ask({
-      title: "Descanso narrativo?",
-      message: resets.descanso,
-      action: "Renovar relações",
-      accept: () => save(advance(g, p)),
-    });
+    else if (p === "descanso")
+      ask({
+        title: "Descanso narrativo?",
+        message: resets.descanso,
+        action: "Renovar relações",
+        accept: () => save(advance(g, p)),
+      });
     else save(advance(g, p));
   }
   return (
@@ -523,9 +592,7 @@ export function GammaPanel({powers = []}: {powers?:string[]}) {
               {k === "nature" ? "Natureza" : "Vocação"}
               <select
                 value={g[k]}
-                onChange={(e) =>
-                  save({ [k]: e.target.value, ...(k === "vocation" ? { specialty: "" } : {}) })
-                }
+                onChange={(e) => save({ [k]: e.target.value, ...(k === "vocation" ? { specialty: "" } : {}) })}
               >
                 <option value="">Escolher</option>
                 {(k === "nature" ? ["Física", "Equilibrada", "Emocional"] : vocations).map((n) => (
@@ -565,11 +632,7 @@ export function GammaPanel({powers = []}: {powers?:string[]}) {
           )}
           {g.vocation === "Cativante" && <p>Na criação, pode começar com mais um ponto alocado.</p>}
           {g.vocation === "Focado" && (
-            <select
-              aria-label="Foco"
-              value={g.specialty}
-              onChange={(e) => save({ specialty: e.target.value })}
-            >
+            <select aria-label="Foco" value={g.specialty} onChange={(e) => save({ specialty: e.target.value })}>
               <option value="">Atributo</option>
               {names.map(([k, l]) => (
                 <option key={k} value={k}>
@@ -578,26 +641,79 @@ export function GammaPanel({powers = []}: {powers?:string[]}) {
               ))}
             </select>
           )}
-          {g.vocation && <div className="gx-progression">
-            <strong>{vocationSummary(g,m.level)}</strong>
-            {nextLevel && <small>Nível {nextLevel} · {vocationSummary(g,nextLevel)}</small>}
-          </div>}
-          {(["talent1", "talent2"] as const).slice(0,effect.slots).map((k,i) => (
-            <label key={k}>Poder geral {i+1}
-              <select value={g[k]} onChange={e=>save({[k]:e.target.value})}>
-                <option value="">Escolher em Poderes</option>
-                {Array.from(new Set([g[k],...powers])).filter(Boolean).map(n=>
-                  <option key={n} disabled={n===g[i?"talent1":"talent2"]}>{n}</option>)}
-              </select>
-            </label>
+          {g.vocation && (
+            <div className="gx-progression">
+              <strong>{vocationSummary(g, m.level)}</strong>
+              {nextLevel && (
+                <small>
+                  Nível {nextLevel} · {vocationSummary(g, nextLevel)}
+                </small>
+              )}
+            </div>
+          )}
+          {(["talent1", "talent2"] as const).slice(0, effect.slots).map((k, i) => (
+            <div className="gx-progression" key={k}>
+              <label>
+                Poder geral {i + 1}
+                <select value={g[k]} onChange={(e) => save({ [k]: e.target.value })}>
+                  <option value="">Escolher em Poderes</option>
+                  {g[k] && !general.some((p) => p.name === g[k]) && <option disabled>{g[k]}</option>}
+                  {general.map((p) => (
+                    <option
+                      key={p.name}
+                      disabled={effect.slots === 2 && p.name === g[i ? "talent1" : "talent2"]}
+                    >
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {g[k] && general.some((p) => p.name === g[k]) && (
+                <label>
+                  Efeito no teste · regra da mesa
+                  <select
+                    value={g.talentEffects[g[k]] ?? ""}
+                    onChange={(e) => save({ talentEffects: { ...g.talentEffects, [g[k]]: e.target.value } })}
+                  >
+                    <option value="">Usar apenas em Poderes</option>
+                    {talentOptions.map((t) => (
+                      <option key={t} value={t}>
+                        {t === "Atributo" || t === "Treino" ? t + " +1 passo" : t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
           ))}
-          {!!effect.slots && <small>Cadastre os poderes gerais em Poderes e escolha aqui os concedidos por Talentoso.</small>}
-          {g.nature ? <details className="gx-progression">
-            <summary>{pv} PV · {pd} PD · Ver cálculo</summary>
-            <p>PV · Físico {values.fis ?? 4} + {m.level} × {g.nature==="Física"?4:g.nature==="Emocional"?2:3}{g.vocation==="Robusto"?" + "+3*(rank+1)+" de Robusto":""} = {pv}</p>
-            <p>PD · Emoção {values.emo ?? 4} + {m.level} × {g.nature==="Emocional"?4:g.nature==="Física"?2:3}{g.vocation==="Resoluto"?" + "+3*(rank+1)+" de Resoluto":""} = {pd}</p>
-            {(m.pvMax!==pv || pdLimit!==pd) && <button onClick={()=>save({},progression(g,m,values))}>Sincronizar limites antigos</button>}
-          </details> : <p>Escolha uma natureza para calcular PV e PD automaticamente.</p>}
+          {!!effect.slots && (
+            <small>
+              Cadastre o tipo Poder geral em Poderes. Ative o efeito no teste para pagar o custo cadastrado uma
+              vez.
+            </small>
+          )}
+          {g.nature ? (
+            <details className="gx-progression">
+              <summary>
+                {pv} PV · {pd} PD · Ver cálculo
+              </summary>
+              <p>
+                PV · Físico {values.fis ?? 4} + {m.level} ×{" "}
+                {g.nature === "Física" ? 4 : g.nature === "Emocional" ? 2 : 3}
+                {g.vocation === "Robusto" ? " + " + 3 * (rank + 1) + " de Robusto" : ""} = {pv}
+              </p>
+              <p>
+                PD · Emoção {values.emo ?? 4} + {m.level} ×{" "}
+                {g.nature === "Emocional" ? 4 : g.nature === "Física" ? 2 : 3}
+                {g.vocation === "Resoluto" ? " + " + 3 * (rank + 1) + " de Resoluto" : ""} = {pd}
+              </p>
+              {(m.pvMax !== pv || pdLimit !== pd) && (
+                <button onClick={() => save({}, progression(g, m, values))}>Sincronizar limites antigos</button>
+              )}
+            </details>
+          ) : (
+            <p>Escolha uma natureza para calcular PV e PD automaticamente.</p>
+          )}
         </details>
 
         <details className="gx-advance">
@@ -646,7 +762,7 @@ export function GammaTest({
 }: TestProps) {
   const [invokedSkill, changeSkill] = useState(initialSkill);
   const skill = invoking ? invokedSkill : initialSkill;
-  const { g, m, value, save, busy, armImpulse, setImpulse } = useGamma()!;
+  const { g, m, value, save, busy, powers, armImpulse, setImpulse } = useGamma()!;
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -656,8 +772,7 @@ export function GammaTest({
   const [attr, select] = useState(attribute);
   const [s, set] = useState(g.settings);
   const [difficulty, target] = useState(7);
-  const helping = action?.startsWith("Ajudar · ") && g.vocation==="Mentor";
-  const dt = helping ? 7 : condition ? 7 + 3 * m[condition] : difficulty;
+  const helping = action?.startsWith("Ajudar · ") && g.vocation === "Mentor";
   const [mode, change] = useState<FearMode>(g.fearMode);
   const plan = fearPlan(g.fear, mode);
   const [boost, toggleBoost] = useState(!!armImpulse && !!g.impulse && m.identity.role === "Executor");
@@ -669,19 +784,36 @@ export function GammaTest({
   const role = m.identity.role,
     rank = tier(m.level),
     b = g.bonds.find((x) => x.id === bond && !x.used);
-  const [examine, examining] = useState(false);
+  const [investigation, investigating] = useState("teste");
+  const examine = investigation === "examinar";
+  const [third, setThird] = useState("");
+  const [threshold, nextClue] = useState("");
+  const [talentNames, chooseTalents] = useState<string[]>([]);
+  const talents = talentsFor(g, m.level, powers).filter((t) => t.effect);
+  const chosen = talents.filter((t) => talentNames.includes(t.name));
+  const extra = talentBonus(chosen);
+  const [aidSplit, splitAid] = useState("");
+  const aid = g.mentorAid && aidSplit !== "" ? g.mentorAid : null;
   const [otherSkill, observe] = useState("");
   const [category, classify] = useState(weapon?.training ?? "");
   const [trained, train] = useState(false);
   const [split, distribute] = useState(1);
-  const penalty = weapon && trainingPenalty(category, g.vocation==="Marcial" ? g.specialty : "", trained);
-  const canExamine = g.vocation==="Observador" && !!skill && !weapon && !action && !condition;
-  const effect = vocationEffect(g,m.level,attr,weapon ? "ataque" : canExamine && examine ? "examinar" : "teste");
+  const penalty = weapon && trainingPenalty(category, g.vocation === "Marcial" ? g.specialty : "", trained);
+  const canExamine = g.vocation === "Observador" && !!skill && !weapon && !action && !condition && !invoking;
+  const clueDT = canExamine && examine && threshold ? Number(threshold) : undefined;
+  const dt = helping ? 7 : condition ? 7 + 3 * m[condition] : (clueDT ?? difficulty);
+  const effect = vocationEffect(
+    g,
+    m.level,
+    attr,
+    weapon ? "ataque" : canExamine && examine ? "examinar" : "teste",
+  );
   const special = effect.die;
   const activated = !!special && (voc || (canExamine && examine));
-  const cost = plan.cost + (activated ? effect.cost : 0);
+  const cost = plan.cost + extra.cost + (activated ? effect.cost : 0);
   const bonuses = [
     extraDie ?? 0,
+    ...extra.dice,
     s.bonus1,
     s.bonus2,
     boost ? 4 : 0,
@@ -705,14 +837,17 @@ export function GammaTest({
       value(attr),
       skill ? value(skill === "Aptidão" && specialty ? title : skill) : 4,
       bonuses,
-      s.attr,
-      s.training,
+      s.attr + extra.steps + (aid ? Number(aidSplit) : 0),
+      s.training + extra.training + (aid ? aid.steps - Number(aidSplit) : 0),
       nonlethal,
       penalty ? split : undefined,
     );
   } catch (e) {
     warning = (e as Error).message;
   }
+  if (helping && (!skill || !helpSteps(value(skill)))) warning = "Ajudar exige uma perícia d6 ou maior.";
+  if (canExamine && examine && threshold && (!Number.isSafeInteger(+threshold) || +threshold <= value(skill!)))
+    warning = "Use a DT de uma pista acima do valor passivo.";
   if (weapon && !category) warning = "Escolha a categoria da arma para verificar o treinamento.";
   if (bond && !b) warning = "Relação indisponível. Reabra o teste.";
   if (mode && !g.fear) warning = "O Pavor terminou. Reabra o teste.";
@@ -720,7 +855,7 @@ export function GammaTest({
   if (cost > m.pd + g.tempPD) warning = "PD insuficientes.";
   if (weapon?.capacity && !rounds) warning = "Recarregue antes de atacar.";
   const mod =
-    Math.min(2, s.mod + (weapon?.accuracy ?? 0)) +
+    Math.min(2, s.mod + extra.mod + (weapon?.accuracy ?? 0)) +
     Number(rank === 3 && g.vocation === "Perito" && skill === g.specialty);
   function pay(n: number) {
     const r = loss(m.pd, g.tempPD, n);
@@ -733,6 +868,9 @@ export function GammaTest({
       id: safeUuid(),
       attr,
       name: title,
+      ...(helping && skill && { helpSteps: helpSteps(value(skill)) }),
+      ...(aid && { mentorAid: aid }),
+      ...(clueDT && { clueDT }),
       ...(condition ? { condition } : {}),
       dt,
       faces,
@@ -742,6 +880,8 @@ export function GammaTest({
         boost ? "Ímpeto" : "",
         nonlethal !== undefined ? "Não letal" : "",
         b ? "Relação" : "",
+        ...chosen.map((t) => t.name),
+        aid ? "Ajuda · " + aid.steps + " passo(s)" : "",
         activated ? g.vocation : "",
         activated && canExamine ? "Examinar" : "",
         penalty ? "Sem treinamento · −2 passos" : "",
@@ -761,6 +901,7 @@ export function GammaTest({
     save(
       {
         pending,
+        ...(aid && { mentorAid: null }),
         tempPD,
         impulse: g.impulse - Number(boost),
         fear: p === 1 ? 0 : g.fear,
@@ -786,178 +927,296 @@ export function GammaTest({
     >
       <header>
         <strong>{r?.name ?? title}</strong>
-        <button disabled={busy} aria-label="Fechar teste" title={r ? "Recolher teste pendente" : "Fechar teste"} onClick={close}>
+        <button
+          disabled={busy}
+          aria-label="Fechar teste"
+          title={r ? "Recolher teste pendente" : "Fechar teste"}
+          onClick={close}
+        >
           <X size={18} aria-hidden />
         </button>
       </header>
       <fieldset disabled={busy}>
         {r ? (
           <>
-            {nextSkill && <p className="gx-wait">Confirme {r.name} para abrir o teste de {nextSkill}.</p>}
+            {nextSkill && (
+              <p className="gx-wait">
+                Confirme {r.name} para abrir o teste de {nextSkill}.
+              </p>
+            )}
             <Resolve key={r.id + r.rolls.join("-") + String(r.rerolled)} r={r} close={onResolved ?? close} />
           </>
         ) : (
           <>
-            <div className="gx-pair">
-              <label>
-                Atributo
-                <select
-                  disabled={!!condition}
-                  value={attr}
-                  onChange={(e) => {
-                    select(e.target.value);
-                    toggleVoc(false);
-                  }}
-                >
-                  {names.map(([k, l]) => (
-                    <option key={k} value={k}>
-                      {l} · d{value(k)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {condition ? (
-                <p>
-                  {skill} · DT {dt}
-                  <br />
-                  Tabela d20 +{rank}
-                </p>
-              ) : (
-                helping ? <p>Mentor · DT 7</p> : <Numeric label="Dificuldade" n={dt} set={target} />
-              )}
-            </div>
-            {invoking && (
-              <label>
-                Perícia do teste
-                <select
-                  value={skill}
-                  onChange={(e) => {
-                    changeSkill(e.target.value);
-                    select(skills.find((s) => s.name === e.target.value)?.attr ?? "fis");
-                  }}
-                >
-                  {skills.map((s) => (
-                    <option key={s.name}>{s.name}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {skill === "Aptidão" && (
-              <label>
-                Especialidade
-                <select value={specialty} onChange={(e) => specify(e.target.value)}>
-                  <option value="">Aptidão geral</option>
-                  {aptitudeFields.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {weapon && <div className="gx-progression">
-              <label>Treinamento da arma
-                <select value={category} onChange={e=>{classify(e.target.value);train(false)}}>
-                  <option value="">Identificar categoria</option>
-                  {["Simples","Históricas","Táticas","Pesadas"].map(n=><option key={n}>{n}</option>)}
-                </select>
-              </label>
-              {category && category!=="Simples" && (g.vocation==="Marcial" && category===g.specialty
-                ? <small>Proficiência de Marcial</small>
-                : <label><input type="checkbox" checked={trained} onChange={e=>train(e.target.checked)}/> Treinamento por outro poder</label>)}
-              {penalty && <label>Sem treinamento · −2 passos
-                <select value={split} onChange={e=>distribute(Number(e.target.value))}>
-                  <option value="1">−1 em cada dado</option>
-                  <option value="2">−2 no atributo</option>
-                  <option value="0">−2 no treino</option>
-                </select>
-              </label>}
-            </div>}
-            {weapon && (
-              <label>
-                Tipo de dano
-                <select
-                  value={nonlethal ?? ""}
-                  onChange={(e) =>
-                    reduce(e.target.value === "" ? undefined : (Number(e.target.value) as 0 | 1 | 2))
-                  }
-                >
-                  <option value="">Padrão da arma</option>
-                  <option value="1">Não letal · −1 em cada dado</option>
-                  <option value="2">Não letal · −2 no atributo</option>
-                  <option value="0">Não letal · −2 no treino</option>
-                </select>
-              </label>
-            )}
-            <details>
-              <summary>Ajustes deste teste</summary>
-              <Settings s={s} set={set} />
-            </details>
-            {role === "Executor" && (
-              <button aria-pressed={boost} disabled={!g.impulse} onClick={() => toggleBoost(!boost)}>
-                Ímpeto · +d4 · saldo {g.impulse}
-              </button>
-            )}
-            {canExamine && <div className="gx-progression">
-              <label>Ação de investigação
-                <select value={examine?"examinar":"teste"} onChange={e=>examining(e.target.value==="examinar")}>
-                  <option value="teste">Teste comum</option>
-                  <option value="examinar">Investigar · Examinar +d{4+2*rank}</option>
-                </select>
-              </label>
-              {examine && <>
-                <label>Segunda perícia do ponto de interesse
-                  <select value={otherSkill} onChange={e=>observe(e.target.value)}>
-                    <option value="">Escolher outra perícia</option>
-                    {skills.filter(s=>s.name!==skill).map(s=><option key={s.name}>{s.name}</option>)}
+            {canExamine && (
+              <div className="gx-progression">
+                <label>
+                  Ação de investigação
+                  <select value={investigation} onChange={(e) => investigating(e.target.value)}>
+                    <option value="teste">Teste comum</option>
+                    <option value="observar">Investigar · Observar sem rolar</option>
+                    <option value="examinar">Investigar · Examinar +d{4 + 2 * rank}</option>
                   </select>
                 </label>
-                <small>{skill} {value(skill!)}{otherSkill && " · "+otherSkill+" "+value(otherSkill)} · Examinar com {skill}</small>
-              </>}
-            </div>}
-            {!!special && !canExamine && (
-              <button aria-pressed={voc} onClick={() => toggleVoc(!voc)}>
-                {g.vocation} +d{special} · {effect.cost} PD
+                {investigation !== "teste" && (
+                  <>
+                    <label>
+                      Segunda perícia do ponto de interesse
+                      <select
+                        value={otherSkill}
+                        onChange={(e) => {
+                          observe(e.target.value);
+                          setThird("");
+                        }}
+                      >
+                        <option value="">Escolher outra perícia</option>
+                        {skills
+                          .filter((s) => s.name !== skill)
+                          .map((s) => (
+                            <option key={s.name}>{s.name}</option>
+                          ))}
+                      </select>
+                    </label>
+                    {examine ? (
+                      <label>
+                        DT da próxima pista de {skill}
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder="Se a mesa informar"
+                          value={threshold}
+                          onChange={(e) => nextClue(e.target.value)}
+                        />
+                      </label>
+                    ) : (
+                      <label>
+                        Observar outra perícia
+                        <select value={third} onChange={(e) => setThird(e.target.value)}>
+                          <option value="">Escolher perícia</option>
+                          {skills
+                            .filter((s) => s.name !== skill && s.name !== otherSkill)
+                            .map((s) => (
+                              <option key={s.name}>{s.name}</option>
+                            ))}
+                        </select>
+                      </label>
+                    )}
+                    <small>Pistas passivas até a DT indicada</small>
+                    {[skill, otherSkill, examine ? "" : third].map(
+                      (n) =>
+                        n && (
+                          <strong key={n}>
+                            {n} · DT {value(n)}
+                          </strong>
+                        ),
+                    )}
+                    {examine && <small>Examinar com {skill}</small>}
+                  </>
+                )}
+              </div>
+            )}
+            {canExamine && investigation === "observar" ? (
+              <button className="gx-main" onClick={close}>
+                Concluir observação
               </button>
+            ) : (
+              <>
+                <div className="gx-pair">
+                  <label>
+                    Atributo
+                    <select
+                      disabled={!!condition}
+                      value={attr}
+                      onChange={(e) => {
+                        select(e.target.value);
+                        toggleVoc(false);
+                      }}
+                    >
+                      {names.map(([k, l]) => (
+                        <option key={k} value={k}>
+                          {l} · d{value(k)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {condition ? (
+                    <p>
+                      {skill} · DT {dt}
+                      <br />
+                      Tabela d20 +{rank}
+                    </p>
+                  ) : helping ? (
+                    <p>Mentor · DT 7</p>
+                  ) : clueDT !== undefined ? (
+                    <p>Próxima pista · DT {clueDT}</p>
+                  ) : (
+                    <Numeric label="Dificuldade" n={dt} set={target} />
+                  )}
+                </div>
+                {invoking && (
+                  <label>
+                    Perícia do teste
+                    <select
+                      value={skill}
+                      onChange={(e) => {
+                        changeSkill(e.target.value);
+                        select(skills.find((s) => s.name === e.target.value)?.attr ?? "fis");
+                      }}
+                    >
+                      {skills.map((s) => (
+                        <option key={s.name}>{s.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {skill === "Aptidão" && (
+                  <label>
+                    Especialidade
+                    <select value={specialty} onChange={(e) => specify(e.target.value)}>
+                      <option value="">Aptidão geral</option>
+                      {aptitudeFields.map((name) => (
+                        <option key={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {weapon && (
+                  <div className="gx-progression">
+                    <label>
+                      Treinamento da arma
+                      <select
+                        value={category}
+                        onChange={(e) => {
+                          classify(e.target.value);
+                          train(false);
+                        }}
+                      >
+                        <option value="">Identificar categoria</option>
+                        {["Simples", "Históricas", "Táticas", "Pesadas"].map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {category &&
+                      category !== "Simples" &&
+                      (g.vocation === "Marcial" && category === g.specialty ? (
+                        <small>Proficiência de Marcial</small>
+                      ) : (
+                        <label>
+                          <input type="checkbox" checked={trained} onChange={(e) => train(e.target.checked)} />{" "}
+                          Treinamento por outro poder
+                        </label>
+                      ))}
+                    {penalty && (
+                      <label>
+                        Sem treinamento · −2 passos
+                        <select value={split} onChange={(e) => distribute(Number(e.target.value))}>
+                          <option value="1">−1 em cada dado</option>
+                          <option value="2">−2 no atributo</option>
+                          <option value="0">−2 no treino</option>
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                )}
+                {weapon && (
+                  <label>
+                    Tipo de dano
+                    <select
+                      value={nonlethal ?? ""}
+                      onChange={(e) =>
+                        reduce(e.target.value === "" ? undefined : (Number(e.target.value) as 0 | 1 | 2))
+                      }
+                    >
+                      <option value="">Padrão da arma</option>
+                      <option value="1">Não letal · −1 em cada dado</option>
+                      <option value="2">Não letal · −2 no atributo</option>
+                      <option value="0">Não letal · −2 no treino</option>
+                    </select>
+                  </label>
+                )}
+                <details>
+                  <summary>Ajustes deste teste</summary>
+                  <Settings s={s} set={set} />
+                </details>
+                {role === "Executor" && (
+                  <button aria-pressed={boost} disabled={!g.impulse} onClick={() => toggleBoost(!boost)}>
+                    Ímpeto · +d4 · saldo {g.impulse}
+                  </button>
+                )}
+                {g.mentorAid && (
+                  <label>
+                    Ajuda do Mentor
+                    <select value={aidSplit} onChange={(e) => splitAid(e.target.value)}>
+                      <option value="">Guardar para outro teste</option>
+                      {Array.from({ length: g.mentorAid.steps + 1 }, (_, i) => (
+                        <option key={i} value={i}>
+                          Atributo +{i} · treino +{g.mentorAid!.steps - i}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {talents.map((t) => (
+                  <button
+                    key={t.name}
+                    aria-pressed={talentNames.includes(t.name)}
+                    onClick={() =>
+                      chooseTalents((prev) =>
+                        prev.includes(t.name) ? prev.filter((n) => n !== t.name) : [...prev, t.name],
+                      )
+                    }
+                  >
+                    {t.name} · {t.effect} · {t.cost} PD
+                  </button>
+                ))}
+                {!!special && !canExamine && (
+                  <button aria-pressed={voc} onClick={() => toggleVoc(!voc)}>
+                    {g.vocation} +d{special} · {effect.cost} PD
+                  </button>
+                )}
+                <FearControl
+                  die={g.fear}
+                  mode={mode}
+                  choose={change}
+                  balance={m.pd + g.tempPD - (cost - plan.cost)}
+                  receive={g.fear ? undefined : (fear) => save({ fear, fearMode: "" })}
+                />
+                {g.bonds.some((x) => x.degree && !x.used) && (
+                  <label>
+                    Relação
+                    <select value={bond} onChange={(e) => link(e.target.value)}>
+                      <option value="">Nenhuma</option>
+                      {g.bonds
+                        .filter((x) => x.degree && !x.used)
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name} +d{bondDie[x.degree]}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+                {b && (
+                  <input
+                    aria-label="Como essa relação ajuda?"
+                    placeholder="Como essa relação ajuda?"
+                    value={reason}
+                    onChange={(e) => describe(e.target.value)}
+                  />
+                )}
+                {role === "Analista" && <p>Análise · {g.analysis}/4 disponíveis após rolar</p>}
+                <p className="gx-formula">
+                  {faces.map((f) => "d" + f).join(" + ")} {mod ? (mod > 0 ? "+" + mod : mod) : ""}{" "}
+                  {fear ? " · Pavor d" + fear : ""}
+                </p>
+                {warning && <p role="alert">{warning}</p>}
+                {b && !reason.trim() && <small>Descreva a ajuda da relação para liberar a rolagem.</small>}
+                <button className="gx-main" disabled={!!warning || (!!b && !reason.trim())} onClick={roll}>
+                  <Dices size={18} aria-hidden /> Rolar · {cost} PD
+                </button>
+              </>
             )}
-            <FearControl
-              die={g.fear}
-              mode={mode}
-              choose={change}
-              balance={m.pd + g.tempPD - (cost - plan.cost)}
-              receive={g.fear ? undefined : (fear) => save({ fear, fearMode: "" })}
-            />
-            {g.bonds.some((x) => x.degree && !x.used) && (
-              <label>
-                Relação
-                <select value={bond} onChange={(e) => link(e.target.value)}>
-                  <option value="">Nenhuma</option>
-                  {g.bonds
-                    .filter((x) => x.degree && !x.used)
-                    .map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.name} +d{bondDie[x.degree]}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            )}
-            {b && (
-              <input
-                aria-label="Como essa relação ajuda?"
-                placeholder="Como essa relação ajuda?"
-                value={reason}
-                onChange={(e) => describe(e.target.value)}
-              />
-            )}
-            {role === "Analista" && <p>Análise · {g.analysis}/4 disponíveis após rolar</p>}
-            <p className="gx-formula">
-              {faces.map((f) => "d" + f).join(" + ")} {mod ? (mod > 0 ? "+" + mod : mod) : ""}{" "}
-              {fear ? " · Pavor d" + fear : ""}
-            </p>
-            {warning && <p role="alert">{warning}</p>}
-            {b && !reason.trim() && <small>Descreva a ajuda da relação para liberar a rolagem.</small>}
-            <button className="gx-main" disabled={!!warning || (!!b && !reason.trim())} onClick={roll}>
-              <Dices size={18} aria-hidden /> Rolar · {cost} PD
-            </button>
           </>
         )}
       </fieldset>
@@ -972,7 +1231,9 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
     analysis = role === "Analista";
   const n = rolls.reduce((sum, v, i) => sum + Math.abs(v - r.rolls[i]), 0);
   const [noClue, missed] = useState(false);
-  const result = finish(r, rolls, discard, false);
+  const [relevant, markRelevant] = useState(false);
+  const result = finish(r, rolls, discard, relevant);
+  const missedClue = r.sources?.includes("Examinar") && clueMissed(result.total, r.clueDT, noClue);
   if (fearState(rolls, r.fear, discard) !== "all") delete result.criticalDie;
   if (n) result.sources = [...(r.sources ?? []), "Análise −" + n];
   function reroll(i: number) {
@@ -1081,9 +1342,48 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
           </div>
         ))}
       </details>
-      {r.sources?.includes("Examinar") && <label>
-        <input type="checkbox" checked={noClue} onChange={e=>missed(e.target.checked)}/> Nenhuma informação nova · perder 1 PD
-      </label>}
+      {r.mentorAid && (
+        <div className="gx-progression">
+          {r.mentorAid.amount > 0 && !r.sources?.includes("RA do Mentor") && (
+            <>
+              <strong>RA do Mentor · {r.mentorAid.amount}</strong>
+              <small>Escolha um dado para substituir ou mantenha a rolagem.</small>
+              {r.rolls.map((v, i) => (
+                <button
+                  key={i}
+                  disabled={!!n || v === r.mentorAid?.amount}
+                  onClick={() =>
+                    save({
+                      pending: {
+                        ...r,
+                        sources: [...(r.sources ?? []), "RA do Mentor"],
+                        rolls: r.rolls.map((x, j) => (i === j ? r.mentorAid!.amount : x)),
+                      },
+                    })
+                  }
+                >
+                  Dado {i + 1} · {v} → {r.mentorAid!.amount}
+                </button>
+              ))}
+            </>
+          )}
+          <label>
+            <input type="checkbox" checked={relevant} onChange={(e) => markRelevant(e.target.checked)} /> Teste
+            relevante para a história
+          </label>
+        </div>
+      )}
+      {r.clueDT && (
+        <p>
+          Próxima pista · DT {r.clueDT} · {missedClue ? "Sem informação nova · −1 PD" : "Informação revelada"}
+        </p>
+      )}
+      {r.sources?.includes("Examinar") && !r.clueDT && (
+        <label>
+          <input type="checkbox" checked={noClue} onChange={(e) => missed(e.target.checked)} /> Nenhuma
+          informação nova · perder 1 PD
+        </label>
+      )}
       {r.attack && <p>Dano potencial · {result.potential}</p>}
       {r.condition && (
         <p>
@@ -1097,8 +1397,10 @@ function Resolve({ r, close }: { r: Attempt; close: () => void }) {
         disabled={g.receipt?.status === "aceita" || (rolls.length === 4 && discard < 0)}
         onClick={async () => {
           const { fields, patch, summary } = resolveCondition(result, m, g, pdLimit);
-          if (noClue && r.sources?.includes("Examinar")) {
-            const paid = loss(m.pd,g.tempPD,1);
+          if (r.mentorAid)
+            patch.mentorReports = reportAid(g, r.mentorAid, result.outcome.startsWith("Sucesso"), relevant);
+          if (missedClue) {
+            const paid = loss(m.pd, g.tempPD, 1);
             patch.tempPD = paid.temp;
             fields["meters.pd"] = paid.current;
             result.consequence = "Sem informação nova · −1 PD";

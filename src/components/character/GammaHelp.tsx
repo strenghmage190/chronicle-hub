@@ -1,16 +1,18 @@
-import { useState, useEffect } from "react";
-import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { mentorCredit, helpSteps, reportAid } from "./gammaVocations";
+import { useGamma, type Sheet } from "./GammaPanel";
+import { useState, useEffect, useRef } from "react";
+import { subscribeCampaignCharacters, subscribeCharacter } from "@/lib/firebase/characters";
 import { safeUuid } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";
-import type { Sheet } from "./GammaPanel";
 import { readOrdemDossier } from "./ordemDossierData";
-import { loss, rollFace, mentorEligible, vocationEffect, type Offer } from "./gamma";
+import { skills, loss, rollFace, mentorEligible, vocationEffect, type Offer } from "./gamma";
 
 // Each actor writes only their own sheet. A transaction checks the other revision on every handoff.
 export function GammaHelp({ sheet }: { sheet: Sheet }) {
   const { cid, id, g, m, busy, save, pdLimit } = sheet;
   const [watch, toggle] = useState(false);
   const [rows, set] = useState<CharacterData[]>([]);
+  const [training, setTraining] = useState("");
   const [target, pick] = useState("");
   const [index, select] = useState(0);
   const [failed, fail] = useState(false);
@@ -33,37 +35,52 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
   const { offer: o, receipt: r, pending: p } = g;
   const recipient = peers.find((c) => c.id === (o?.target ?? target));
   const response = recipient?.g.receipt;
+  const accepted =
+    !!o?.steps && (recipient?.g.mentorAid?.id === o.id || recipient?.g.pending?.mentorAid?.id === o.id);
   const source = peers.find((c) => c.id === r?.source);
   const active = source?.g.offer;
   const matches = active && active.target === id && active.id === r?.id;
   const waiting = r?.status === "aceita";
   const ready = m.identity.role === "Vigilante" && !g.readyUsed && m.pd + g.tempPD >= 2;
-  const recovery = vocationEffect(g,m.level).mentor;
+  const recovery = vocationEffect(g, m.level).mentor;
   const mentor =
     g.vocation === "Mentor" &&
-    g.last && mentorEligible(g.last) &&
-    !g.last.claimed && g.last.id !== g.mentorTest;
-  function offer(kind: Offer["kind"], bond = "") {
+    g.last &&
+    mentorEligible(g.last) &&
+    !g.last.claimed &&
+    g.last.id !== g.mentorTest;
+  const canAid = g.vocation === "Mentor" && g.last?.helpSteps && !g.last.claimed && g.last.id !== g.mentorTest;
+  function offer(kind: Offer["kind"], bond = "", basicSteps = 0) {
     if (!recipient) return;
-    const send = () => save(
-      {
-        offer: {
-          id: safeUuid(),
-          target: recipient.id,
-          test: kind === "Motivação" ? "" : (recipient.g.pending?.id ?? ""),
-          kind,
-          bond,
-          index: 0,
-          amount: 0,
-          delivered: false,
+    const help = !basicSteps && kind === "Mentor" && canAid && g.last ? g.last : null;
+    const send = () =>
+      save(
+        {
+          ...(help && { mentorTest: help.id }),
+          offer: {
+            ...(help && { steps: help.helpSteps }),
+            ...(basicSteps ? { steps: basicSteps } : {}),
+            id: safeUuid(),
+            target: recipient.id,
+            test: kind === "Motivação" ? "" : (recipient.g.pending?.id ?? ""),
+            kind,
+            bond,
+            index: 0,
+            amount: help && mentor ? help.high : 0,
+            delivered: false,
+          },
         },
-      },
-      {},
-      undefined,
-      { id: recipient.id, rev: recipient.rev },
-    );
+        {},
+        undefined,
+        { id: recipient.id, rev: recipient.rev },
+      );
     if (kind === "Prontidão") {
-      sheet.ask({ title: "Oferecer Prontidão?", message: "O alvo está em alcance curto?", action: "Oferecer", accept: send });
+      sheet.ask({
+        title: "Oferecer Prontidão?",
+        message: "O alvo está em alcance curto?",
+        action: "Oferecer",
+        accept: send,
+      });
     } else if (kind === "Motivação") {
       sheet.ask({
         title: "Oferecer Motivação?",
@@ -118,7 +135,11 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
         {
           receipt,
           warn,
-          pending: { ...p, sources:[...(p.sources??[]),active.kind], rolls: p.rolls.map((v, i) => (i === active.index ? active.amount : v)) },
+          pending: {
+            ...p,
+            sources: [...(p.sources ?? []), active.kind],
+            rolls: p.rolls.map((v, i) => (i === active.index ? active.amount : v)),
+          },
         },
         {},
         undefined,
@@ -147,29 +168,86 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
                 Reação indisponível. <button onClick={() => save({ receipt: null })}>Liberar teste</button>
               </p>
             ))}
+          {g.mentorAid && (
+            <p>
+              Ajuda recebida. Escolha a distribuição dos passos ao testar.{" "}
+              <button
+                onClick={() =>
+                  save({
+                    mentorAid: null,
+                    mentorReports: reportAid(g, g.mentorAid!),
+                  })
+                }
+              >
+                Dispensar
+              </button>
+            </p>
+          )}
           {!waiting &&
             peers.map((c) => {
               const a = c.g.offer;
               if (!a || a.delivered || a.target !== id || a.id === r?.id || (a.test && p?.id !== a.test))
                 return null;
-              const respond = (accept: boolean) =>
-                save(
+              if (
+                a.steps &&
+                (![1, 2].includes(a.steps) ||
+                  a.kind !== "Mentor" ||
+                  !Number.isInteger(a.amount) ||
+                  a.amount < 0 ||
+                  a.amount > 12)
+              )
+                return null;
+              if (
+                a.steps &&
+                (g.mentorAid ||
+                  p?.mentorAid ||
+                  g.mentorReports.some((report) => report.id === a.id) ||
+                  (!a.test && p))
+              )
+                return null;
+              const respond = (accept: boolean) => {
+                if (accept && a.steps) {
+                  const aid = { id: a.id, source: c.id, steps: a.steps, amount: a.amount };
+                  return save(
+                    {
+                      receipt: { id: a.id, source: c.id, index: 0, status: "aplicada" },
+                      ...(p ? { pending: { ...p, mentorAid: aid } } : { mentorAid: aid }),
+                    },
+                    {},
+                    undefined,
+                    { id: c.id, rev: c.rev },
+                  );
+                }
+                return save(
                   { receipt: { id: a.id, source: c.id, index, status: accept ? "aceita" : "recusada" } },
                   {},
                   undefined,
                   { id: c.id, rev: c.rev },
                 );
+              };
               return (
                 <article key={a.id}>
                   {c.name} · {a.kind}
-                  {a.test && p && (
-                    <select value={index} aria-label="Dado da ajuda" onChange={(e) => select(+e.target.value)}>
-                      {p.rolls.map((v, i) => (
-                        <option key={i} value={i} disabled={a.kind === "Prontidão" && v === 1}>
-                          Dado {i + 1} · {v}
-                        </option>
-                      ))}
-                    </select>
+                  {a.steps ? (
+                    <p>
+                      {a.test ? "Teste já rolado" : a.steps + " passo(s) no próximo teste"}
+                      {a.amount > 0 ? " · RA " + a.amount : ""}
+                    </p>
+                  ) : (
+                    a.test &&
+                    p && (
+                      <select
+                        value={index}
+                        aria-label="Dado da ajuda"
+                        onChange={(e) => select(+e.target.value)}
+                      >
+                        {p.rolls.map((v, i) => (
+                          <option key={i} value={i} disabled={a.kind === "Prontidão" && v === 1}>
+                            Dado {i + 1} · {v}
+                          </option>
+                        ))}
+                      </select>
+                    )
                   )}
                   <button
                     disabled={a.kind === "Prontidão" && (!p || !(p.rolls[index] > 1))}
@@ -190,7 +268,8 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
                   {o.kind === "Prontidão" ? " · 2 PD" : ""}
                 </button>
               )}
-              {(!o.delivered || response?.status !== "aceita") && (
+              {accepted && <p>Aguardando resultado do aliado.</p>}
+              {!accepted && (!o.delivered || response?.status !== "aceita") && (
                 <button onClick={() => save({ offer: null })}>{o.delivered ? "Concluir" : "Cancelar"}</button>
               )}
               {o.kind === "Mentor" &&
@@ -220,8 +299,41 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
                   {ready && recipient.g.pending && (
                     <button onClick={() => offer("Prontidão")}>Oferecer Prontidão</button>
                   )}
-                  {mentor && recipient.g.pending && (
-                    <button onClick={() => offer("Mentor")}>Oferecer RA {g.last?.high}</button>
+                  {canAid &&
+                  g.last &&
+                  !recipient.g.mentorAid &&
+                  !recipient.g.pending?.mentorAid &&
+                  (!recipient.g.pending || mentor) ? (
+                    <button onClick={() => offer("Mentor")}>
+                      Oferecer ajuda{!recipient.g.pending ? " · " + g.last.helpSteps + " passo(s)" : ""}
+                      {mentor ? " · RA " + g.last.high : ""}
+                    </button>
+                  ) : (
+                    !canAid &&
+                    mentor &&
+                    recipient.g.pending && (
+                      <button onClick={() => offer("Mentor")}>Oferecer RA {g.last?.high}</button>
+                    )
+                  )}
+                  {g.vocation === "Mentor" && !recipient.g.pending && !recipient.g.mentorAid && (
+                    <label>
+                      Ajudar sem teste de RA
+                      <select value={training} onChange={(e) => setTraining(e.target.value)}>
+                        <option value="">Escolher perícia treinada</option>
+                        {skills
+                          .filter((s) => sheet.value(s.name) >= 6)
+                          .map((s) => (
+                            <option value={s.name} key={s.name}>
+                              {s.name} · d{sheet.value(s.name)}
+                            </option>
+                          ))}
+                      </select>
+                      {training && !!helpSteps(sheet.value(training)) && (
+                        <button onClick={() => offer("Mentor", "", helpSteps(sheet.value(training)))}>
+                          Oferecer {helpSteps(sheet.value(training))} passo(s)
+                        </button>
+                      )}
+                    </label>
                   )}
                   {g.bonds
                     .filter((b) => !b.used && b.degree >= 2)
@@ -239,4 +351,38 @@ export function GammaHelp({ sheet }: { sheet: Sheet }) {
       )}
     </details>
   );
+}
+
+// Apenas o dono da ficha credita PD. A mesma oferta é consumida na transação que confere as duas revisões.
+export function MentorSettlement() {
+  const { cid, id, g, m, save, busy, pdLimit } = useGamma()!;
+  const offer = g.offer!;
+  const [peer, setPeer] = useState<CharacterData | null>(null);
+  const sent = useRef("");
+  useEffect(() => subscribeCharacter(cid, offer.target, setPeer, () => setPeer(null)), [cid, offer.target]);
+  useEffect(() => {
+    if (
+      busy ||
+      !peer ||
+      peer.isPrivate ||
+      peer.id !== offer.target ||
+      peer.systemData?.ordemEdition !== "vigilia"
+    )
+      return;
+    const other = readOrdemDossier(peer, "vigilia").gamma;
+    const report = other.mentorReports.find((r) => r.source === id && r.id === offer.id);
+    if (!report) return;
+    const key = [offer.id, g.rev, other.rev].join(":");
+    if (sent.current === key) return;
+    sent.current = key;
+    const pd = mentorCredit(offer.id, report, vocationEffect(g, m.level).mentor, m.pd, pdLimit);
+    const gained = pd === undefined ? 0 : Math.max(0, pd - m.pd);
+    void save(
+      { offer: null, warn: gained ? "Mentor · +" + gained + " PD" : "Ajuda concluída" },
+      gained ? { "meters.pd": pd } : {},
+      undefined,
+      { id: peer.id, rev: other.rev },
+    );
+  }, [busy, peer, offer, id, g, m, pdLimit, save]);
+  return null;
 }

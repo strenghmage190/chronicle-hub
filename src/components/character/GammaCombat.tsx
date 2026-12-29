@@ -8,15 +8,14 @@ const actions = {
   Ajudar: "Escolha a perícia que descreve sua ajuda. Para ajudar com uma relação, abra Caso.",
   Fintar:
     "Enganação contra Intuição. Se vencer, +2 passos no próximo ataque contra esse alvo até o fim da próxima rodada.",
-  Mirar:
-    "Escolha um alvo visível ao alcance. Na próxima rodada, adicione d6 ao ataque à distância contra ele.",
+  Mirar: "Escolha um alvo visível ao alcance. Na próxima rodada, adicione d6 ao ataque à distância contra ele.",
   Manobras: "Ataque oposto a Acrobacia ou Luta. Se o alvo também atacar você, compare os ataques.",
 };
 type Action = keyof typeof actions;
 type Check = { action: string; skill: string; extraDie?: number };
 
 export function GammaCombat() {
-  const { g, save, busy, scene } = useGamma()!;
+  const { g, save, busy, scene, value } = useGamma()!;
   const [resume, setResume] = useState(false);
   const [phase, select] = useState("Geral");
   const [spent, mark] = useState(false);
@@ -36,13 +35,15 @@ export function GammaCombat() {
     mark(false);
     choose(undefined);
   }, [g.round]);
-  const [helpSkill, setHelpSkill] = useState("Acrobacia");
+  const [helpSkill, setHelpSkill] = useState("");
   const [maneuver, pick] = useState("Agarrar");
   const blocked = busy || !!g.pending;
   return (
     <section className="gx gx-round" aria-label="Rodada de combate">
       <div className="gx-turn">
-        <strong><small>Cena {g.scene}</small>Rodada {g.round}</strong>
+        <strong>
+          <small>Cena {g.scene}</small>Rodada {g.round}
+        </strong>
         <button title="Marcador local desta rodada" aria-pressed={spent} onClick={() => mark(!spent)}>
           Ação · {spent ? "Gasta" : "Disponível"}
         </button>
@@ -102,18 +103,33 @@ export function GammaCombat() {
             </button>
           )}
           {action === "Ajudar" &&
+            g.vocation !== "Mentor" &&
             ["Enganação", "Intimidar", "Pontaria"].map((skill) => (
               <button key={skill} disabled={busy} onClick={() => roll({ action, skill })}>
                 <Dices size={16} aria-hidden /> {skill}
               </button>
             ))}
-          {action === "Ajudar" && g.vocation==="Mentor" && <label>
-            Mentor · perícia usada na ajuda
-            <select value={helpSkill} onChange={e=>setHelpSkill(e.target.value)}>
-              {skills.map(s=><option key={s.name}>{s.name}</option>)}
-            </select>
-            <button disabled={busy} onClick={()=>roll({action,skill:helpSkill})}>Testar ajuda · DT 7</button>
-          </label>}
+          {action === "Ajudar" && g.vocation === "Mentor" && (
+            <label>
+              Mentor · perícia usada na ajuda
+              <select value={helpSkill} onChange={(e) => setHelpSkill(e.target.value)}>
+                <option value="">Escolher perícia treinada</option>
+                {skills
+                  .filter((s) => value(s.name) >= 6)
+                  .map((s) => (
+                    <option key={s.name} value={s.name}>
+                      {s.name} · d{value(s.name)}
+                    </option>
+                  ))}
+              </select>
+              <button
+                disabled={busy || !helpSkill || value(helpSkill) < 6}
+                onClick={() => roll({ action, skill: helpSkill })}
+              >
+                Testar ajuda · DT 7
+              </button>
+            </label>
+          )}
           {action === "Mirar" && (
             <label>
               Alvo da próxima rodada
@@ -145,13 +161,15 @@ export function GammaCombat() {
           close={close}
           onResolved={() => setResume(false)}
         />
-      ) : test && (
-        <GammaTest
-          {...test}
-          action={test.action + " · " + test.skill}
-          attribute={skills.find(s=>s.name===test.skill)?.attr ?? "fis"}
-          close={close}
-        />
+      ) : (
+        test && (
+          <GammaTest
+            {...test}
+            action={test.action + " · " + test.skill}
+            attribute={skills.find((s) => s.name === test.skill)?.attr ?? "fis"}
+            close={close}
+          />
+        )
       )}
     </section>
   );
