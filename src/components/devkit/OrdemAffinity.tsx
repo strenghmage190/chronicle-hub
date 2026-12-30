@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ScanEye } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -32,21 +32,28 @@ export function OrdemAffinity({ edition, stats, update, skin, host, studyHost }:
   host: HTMLElement | null; skin: React.HTMLAttributes<HTMLDivElement>;
 }) {
   const [open, setOpen] = useState(false);
-  const [choice, setChoice] = useState<Element>("Conhecimento");
+  const [choice, setChoice] = useState<Element | "Medo">("Conhecimento");
   const [pact, setPact] = useState("");
   const [transcend, setTranscend] = useState(false);
   const eligible = stats.nex >= 50;
   const legacy = edition === "legado";
   const linked = eligible && !!stats.affinity;
-  const current = elements[choice];
+  const current = choice === "Medo" ? null : elements[choice];
+  // A escolha colore somente o diálogo até o registro da afinidade.
+  const preview = studyHost ? {
+    "data-element": choice,
+    style: { ...skin.style, "--seal": `url("${getOrdemElementCutoutSrc(choice, "light")}")` } as CSSProperties,
+  } : undefined;
   function show(requested?: Element) {
     const candidate = stats.connection || stats.manifestation;
-    setChoice(requested ?? (candidate in elements ? candidate as Element : "Conhecimento"));
+    const initial = candidate in elements ? candidate as Element : "Conhecimento";
+    setChoice(requested ?? (studyHost && !linked && !stats.connection ? "Medo" : initial));
     setPact(stats.pact);
     setTranscend(!!requested || !!stats.affinity);
     setOpen(true);
   }
   function save() {
+    if (choice === "Medo") return;
     const simulate = !!studyHost && !eligible;
     const active = simulate || (eligible && (legacy || transcend));
     update({ ...(simulate && { nex: 50 }), manifestation: choice, connection: eligible || simulate ? choice : "",
@@ -68,23 +75,26 @@ export function OrdemAffinity({ edition, stats, update, skin, host, studyHost }:
     <button aria-haspopup="dialog" onClick={() => show()} title="Afinidade e transcendência" aria-label="Afinidade e transcendência">
       <ScanEye size={16} />{linked ? <><span className="oa-link" aria-hidden />{stats.affinity}</> : "Afinidade"}
     </button>
-    {open && host && createPortal(<div {...skin}>
+    {open && host && createPortal(<div {...skin} {...preview}>
       <Modal open onClose={() => setOpen(false)} eyebrow={"NEX " + stats.nex + "% · " + (legacy ? "Legado" : "Ordo Realitas")}
         title={legacy ? "Afinidade e pacto" : "Transcendência"} frameClassName="ol-sheet oa-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
           <button onClick={() => setOpen(false)}>Cancelar</button>
-          <button className="ol-primary" onClick={save}>{eligible ? "Registrar" : studyHost ? "Simular afinidade · NEX 50%" : "Prévia visual"}</button>
+          <button className="ol-primary" disabled={!current} onClick={save}>{eligible ? "Registrar" : studyHost ? "Simular afinidade · NEX 50%" : "Prévia visual"}</button>
         </div>}>
-        <div className="oa-image" style={{ backgroundImage: `url("${current.art}")` }}>
-          <span key={choice} style={{ backgroundImage: `url("${getOrdemElementCutoutSrc(choice, "light")}")` }} />
-          <strong>{choice}</strong>
+        <div className="oa-image" key={choice} style={current ? { backgroundImage: `url("${current.art}")` } : undefined}>
+          <span style={{ backgroundImage: `url("${getOrdemElementCutoutSrc(choice, "light")}")` }} />
+          <strong className={studyHost ? "op1-title" : undefined}>{studyHost ? <span className="sr-only">{choice}</span> : choice}</strong>
         </div>
         <div className="oa-choices">{choices.map(name =>
           <button key={name} aria-pressed={name === choice} onClick={() => {
             setChoice(name);
             setPact(name === stats.connection ? stats.pact : "");
-          }}>{name}</button>)}</div>
-        {!eligible ? <p>A conexão exige NEX 50%. {studyHost
+          }}>
+            {studyHost && <i aria-hidden style={{ maskImage: `url("${getOrdemElementCutoutSrc(name, "light")}")` }} />}
+            {name}
+          </button>)}</div>
+        {!current ? <p>Escolha um elemento para ver sua marca e seu opressor.</p> : !eligible ? <p>A conexão exige NEX 50%. {studyHost
           ? "A simulação leva o agente de teste a 50% e registra a transcendência após a conexão."
           : "A prévia muda apenas a manifestação visual."}</p> : legacy ?
           <label>Subafinidade<select value={pact} onChange={e => setPact(e.target.value)}>
@@ -93,12 +103,12 @@ export function OrdemAffinity({ edition, stats, update, skin, host, studyHost }:
           </select></label> :
           <label className="od-check"><input type="checkbox" checked={transcend}
             onChange={e => setTranscend(e.target.checked)} />Transcendi após a conexão</label>}
-        <div className="oa-note" role="status">
+        {current && <div className="oa-note" role="status">
           <b>Opressor · {current.oppressor}</b>
           {legacy ? pact && eligible ? "O pacto restringe outros elementos. Registre os benefícios, as modificações e o dano adicional à parte."
             : "A afinidade abre um pacto opcional com o elemento."
             : "A primeira transcendência após a conexão concede afinidade. Dispensa componentes do elemento e concede +2d20 contra ele e −2d20 contra o opressor."}
-        </div>
+        </div>}
       </Modal>
     </div>, host)}
   </>;

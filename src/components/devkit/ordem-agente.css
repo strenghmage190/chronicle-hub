@@ -17,11 +17,10 @@
   min-height: 100dvh;
   --trace: #ff7663;
   --file-title: "Ordo Título", var(--font-space-grotesk), sans-serif;
-}
-.op1 > .ordem-lab:first-child {
   --brush: url("/images/ordem/papers/lab-marker.webp");
   --chalk: #f4eee2;
-  --lettering: url("/images/ordem/elements/sangue-title.webp");
+}
+.op1 > .ordem-lab:first-child {
   padding: 0 clamp(15px, 3.3vw, 58px) 36px;
   max-width: 1536px;
   margin: auto;
@@ -36,6 +35,7 @@
   --op1-cut: polygon(0 4%, 33% 0, 58% 4%, 97% 0, 100% 87%, 80% 98%, 40% 94%, 2% 100%);
 }
 .op1 .ordem-lab[data-element="Sangue"] {
+  --lettering: url("/images/ordem/elements/sangue-title.webp");
   --op1-field: #20090a;
   --op1-veil: url("/images/ordem/papers/lab-pulso.webp");
   --op1-veil-filter: brightness(1.65);
@@ -294,10 +294,10 @@
   font: 400 24px/1.1 var(--file-title);
   letter-spacing: .025em;
 }
-.op1 [data-element="Sangue"] .om-panel { --scene: url("/images/ordem/scenes/affinity-sangue.webp"); }
-.op1 [data-element="Morte"] .om-panel { --scene: url("/images/ordem/scenes/affinity-morte.webp"); }
-.op1 [data-element="Conhecimento"] .om-panel { --scene: url("/images/ordem/scenes/affinity-conhecimento.webp"); }
-.op1 [data-element="Energia"] .om-panel { --scene: url("/images/ordem/scenes/affinity-energia.webp"); }
+.op1 [data-element="Sangue"] { --scene: url("/images/ordem/scenes/affinity-sangue.webp"); }
+.op1 [data-element="Morte"] { --scene: url("/images/ordem/scenes/affinity-morte.webp"); }
+.op1 [data-element="Conhecimento"] { --scene: url("/images/ordem/scenes/affinity-conhecimento.webp"); }
+.op1 [data-element="Energia"] { --scene: url("/images/ordem/scenes/affinity-energia.webp"); }
 .dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .om-panel {
   --edge: clamp(10px, 1.3cqi, 18px);
   padding: 0 var(--edge) 10px;

@@ -21,6 +21,7 @@ import "../character/ordem-arquivo-sheet.css";
 import "../character/ordem-legado-sheet.css";
 import "./ordem-agente.css";
 import "./ordem-pericias.css";
+import "./ordem-modais-agente.css";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
 import { OrdemShield } from "./OrdemShield";
@@ -363,7 +364,15 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             </button>;
           })}
         </div>}
-        <OrdemMeters vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
+        <OrdemMeters vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
+          skin={onScenario ? {
+            ...skin,
+            className: "ordem-lab op1-state",
+            onKeyDown(event) {
+              // O primeiro Esc fecha a lista nativa sem descartar o diálogo.
+              if (event.key === "Escape" && event.currentTarget.querySelector("select:is(:open)")) event.stopPropagation();
+            },
+          } : skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
           update={updateSample}
           restore={() => {
             if (onScenario) return onScenario(stress);
