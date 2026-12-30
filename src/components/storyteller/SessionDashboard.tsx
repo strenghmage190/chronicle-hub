@@ -124,6 +124,8 @@ const V5MiniSheet = dynamic(() => import("./mini-sheets/V5MiniSheet").then(m => 
 const V20Desk = dynamic(() => import("./V20Desk").then(m => m.V20Desk));
 const V20MiniSheet = dynamic(() => import("./mini-sheets/V20MiniSheet").then(m => m.V20MiniSheet), { loading: LoadingSheet });
 const OrdemMiniSheet = dynamic(() => import("./mini-sheets/OrdemMiniSheet").then(m => m.OrdemMiniSheet), { loading: LoadingSheet });
+import { horrorRules } from "@/lib/systems/ordemHorror";
+import { turnDice } from "@/lib/firebase/ordemCommands";
 import { adjustDossier, ordemEdition, readOrdemDossier } from "../character/ordemDossierData";
 const OrdemLiveShield = dynamic(() => import("./OrdemLiveShield"), { loading: LoadingSheet });
 const InvestigationBoard = dynamic(() => import("@/components/session/InvestigationBoard").then(m => m.InvestigationBoard));
@@ -415,7 +417,8 @@ function SessionWorkspace() {
     adjust(id, char => applyCharacterTrackerField(char, field, delta));
   const handleAdjustOrdem = (id: string, field: OrdemResourceField, delta: number) => {
     const edition = ordemEdition(characters.find(c => c.id === id)?.systemData?.ordemEdition);
-    adjustSystem(id, char => field !== "nex" ? adjustDossier(char, edition, field, delta) :
+    const dice=turnDice();
+    adjustSystem(id, char => field !== "nex" ? adjustDossier(char, edition, field, delta,horrorRules(campaign),dice()) :
       edition === "arquivo" && ordemEdition(char.systemData?.ordemEdition) === edition ?
         { ...char.systemData, ...applyOrdemResourceDelta(normalizeOrdemData(char.systemData), field, delta) } : char.systemData ?? {});
   };
@@ -979,7 +982,7 @@ function SessionWorkspace() {
                 {classicCombat ? "Voltar ao combate de campo" : "Abrir iniciativa clássica"}
               </button>}
               {ordemDesk && !classicCombat ? <OrdemLiveCombat openForge={() => setForgeOpen(true)} key={JSON.stringify([campaign.id,member.uid,edition])} characters={characters} npcs={npcs}
-                health={(id, delta) => adjustSystem(id, char => adjustDossier(char, ordemEdition(char.systemData?.ordemEdition), "pv", delta))}/> :
+                health={(id,delta)=>handleAdjustOrdem(id,"pv",delta)}/> :
               !occult && (ordemDesk ? combatOpen && classicOrder : initiative)}
             </VisitedPanel>
           </div>
@@ -988,8 +991,10 @@ function SessionWorkspace() {
             {classicOrder}
           </> : <OrdemLiveShield order={deskLayout.layout.order} reorder={deskLayout.reorder}
             recruit={<button className="osh-action" {...creation.button}>Nova ficha</button>} book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
-            characters={characters} adjust={(id, edition, field, delta) =>
-              adjustSystem(id, char => adjustDossier(char, edition, field, delta))}
+            characters={characters} adjust={(id, edition, field, delta) => {
+              const dice=turnDice();
+              adjustSystem(id,char=>adjustDossier(char,edition,field,delta,horrorRules(campaign),dice()));
+            }}
             classic={() => { setTableTab("Central da Ordem"); setClassicDesk(true); }}
             investigation={tableTab === "Investigação"}/>)}
           <div hidden={tableTab !== "Notas do escudo"}>

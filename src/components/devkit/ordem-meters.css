@@ -339,3 +339,16 @@
 .om-active small { display: block; color: var(--meter-ink); font: 600 13px/1.5 var(--heading); }
 .om-active p { white-space: pre-line; font: 14px/1.45 var(--heading); }
 .om-panel .om-active button { color: var(--meter-ink); font-weight: 700; font-size: 14px; }
+
+.ordem-lab .om-horror {
+  border-inline-start: 3px solid var(--stamp);
+  padding: 8px 12px;
+  color: var(--ink);
+  font: 14px/1.45 var(--heading);
+  background: color-mix(in srgb, var(--stamp) 8%, var(--stock));
+  & summary { cursor: pointer; }
+  & strong { color: var(--stamp); }
+  & span { display: block; }
+  & p { margin-block: 8px; }
+  & summary:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
+}

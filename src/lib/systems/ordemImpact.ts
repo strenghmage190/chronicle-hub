@@ -8,6 +8,7 @@ import { danger, initialDanger } from "@/components/devkit/ordemGuard";
 import { toxins, poison, resolveHazards, rollDie, type TurnStats } from "@/components/devkit/ordemField";
 import type { Effect } from "@/components/devkit/ordemEffects";
 import type { Fighter } from "@/components/devkit/ordemEncounter";
+import { resolveHorror, horrorFields, type HorrorRules } from "./ordemHorror";
 import { applySheetFields } from "./sheetPatch";
 
 export const targetOf = (e:InitiativeEntry) => JSON.stringify([e.id,e.kind,e.characterId??"",e.npcId??""]);
@@ -41,10 +42,10 @@ function affected(effects:Effect[],p:Impact) {
   if (p.poison) return [...effects,{...poison(p.poison,()=>1),rounds:p.rounds}];
   return !p.condition ? effects : addCondition(effects,p.condition,p.rounds || "Cena");
 }
-export function applyImpact(character:CharacterData,p:Impact) {
+export function applyImpact(character:CharacterData,p:Impact,rules:HorrorRules={},roll=rollDie) {
   if (!validImpact(p) || character.system!=="ordem_paranormal" || character.isPrivate ||
       ordemEdition(character.systemData?.ordemEdition)!=="arquivo") throw Error("Confira o alvo e a edição da ficha.");
-  const {meters:m,bag,value} = readOrdemDossier(character,"arquivo");
+  const {meters:m,bag,value,pdLimit} = readOrdemDossier(character,"arquivo");
   const active = m.activePowers;
   const prefix="ordemDossiers.arquivo.meters.";
   const fields:Record<string,unknown>={};
@@ -74,8 +75,13 @@ export function applyImpact(character:CharacterData,p:Impact) {
     if (mental && m.determination && p.amount-rd>m.pd) status.mad=true;
     fields[prefix+"danger"]=status;
   } else if (mental && m.determination && p.amount-rd>m.pd) fields[prefix+"danger"]={...m.danger,mad:true};
+  const result=resolveHorror({...m,effects},key,mental?p.amount-rd:m.pv-next,rules,value,roll,pdLimit);
+  if (result) {
+    Object.assign(fields,horrorFields(result));
+    if (mental) next=Number(fields[key+"Current"]);
+  }
   const data=applySheetFields(character.systemData??{},fields);
-  return {data, rd, key, before:m[key], next, effects};
+  return {data, rd, key, before:m[key], next, effects:result?.effects??effects,report:result?.horrorLog[0]};
 }
 
 export function hitVictim(row:Fighter,p:Impact):Fighter {

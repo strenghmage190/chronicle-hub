@@ -104,6 +104,8 @@ export function FieldTeam({ agents, edition, guard, adjust, host, skin, stage, r
           <div className="om-main">{vitals(agent).map(row =>
             <Meter key={row.id} {...row} change={value => adjust(index, { [row.id]: value })} />)}</div>
         </div>
+        {agent.live?.edition==="arquivo" && agent.horrorLog.map((line,i)=>
+          <div key={i} className="osh-flag">{line}</div>)}
         {agent.effects.map((effect, i) => <div className="osh-flag" key={i}>{effect.name} · {effect.note}</div>)}
         <div className="osh-nav">
           <button aria-label="Agente anterior" onClick={() => move(-1)}><ChevronLeft size={18}/>Anterior</button>

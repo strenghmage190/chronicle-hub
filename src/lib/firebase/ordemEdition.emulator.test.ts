@@ -302,8 +302,14 @@ it.skipIf(!host)("Mestre troca o manual de uma campanha antiga sem editar as fic
       await updateCampaignSettings(id, { ordemEdition });
       expect((await getDocFromServer(ref(player))).get("ordemEdition")).toBe(ordemEdition);
     }
+    await updateCampaignSettings(id,{ordemFear:true,ordemWounds:false});
+    expect((await getDocFromServer(ref(player))).data()).toMatchObject({ordemFear:true,ordemWounds:false});
+    await updateCampaignSettings(id,{ordemWounds:true});
+    expect((await getDocFromServer(ref(co))).data()).toMatchObject({ordemFear:true,ordemWounds:true});
+    await expect(updateDoc(ref(gm),{ordemWounds:"sim",updatedAt:serverTimestamp()})).rejects.toMatchObject(denied);
     for (const client of [player, co, outside]) {
       db = client;
+      await expect(updateCampaignSettings(id,{ordemFear:false})).rejects.toMatchObject(denied);
       await expect(updateCampaignSettings(id, { ordemEdition: "legado" })).rejects.toMatchObject(denied);
     }
     for (const patch of [{ ordemEdition: "invalida" }, { ordemEdition: "vigilia", storytellerId: "owner" }]) {
@@ -316,6 +322,7 @@ it.skipIf(!host)("Mestre troca o manual de uma campanha antiga sem editar as fic
         archived: { booleanValue: system === "ordem_paranormal" },
       });
       await expect(updateCampaignSettings(id, { ordemEdition: "vigilia" })).rejects.toMatchObject(denied);
+      await expect(updateCampaignSettings(id,{ordemWounds:true})).rejects.toMatchObject(denied);
     }
   } finally {
     await Promise.all(clients.map(client => deleteApp(client.app)));
@@ -525,5 +532,40 @@ it.skipIf(!host)("impacto de Ordem exige Mestre e não duplica dano na confirma�
     await expect(getDocFromServer(doc(reader,"campaigns",id,"secrets","ordem-combat"))).rejects.toMatchObject(denied);
   } finally {
     await Promise.all(clients.map(async client=>{await terminate(client); await deleteApp(client.app);}));
+  }
+},30000);
+
+it.skipIf(!host)("aplica as opções atuais de Horror na transação e preserva a cena ao reabrir",async()=>{
+  const {clients,id}=await fixture();
+  const [gm,owner,,co]=clients;
+  try {
+    db=owner;
+    const key=await createCharacter({system:"ordem_paranormal",campaignId:id,userId:"owner",name:"Ana",playerName:"Jogadora",
+      initialSystemData:{ordemEdition:"arquivo",pvCurrent:20,pvMax:20,sanCurrent:2,sanMax:10}});
+    const row={id:"alvo",kind:"pc" as const,characterId:key,name:"Ana",initiative:3,conditions:[],notes:""};
+    const ref=doc(gm,"campaigns",id,"liveState","initiative");
+    await setDoc(ref,{active:true,sceneName:"Sala",entries:[row],round:1,turnIndex:0,updatedAt:serverTimestamp()});
+    const scene=(await getDocFromServer(ref)).data() as CampaignInitiativeState;
+    const read=async()=>readOrdemDossier((await getDocFromServer(doc(owner,"campaigns",id,"characters",key))).data() as CharacterData,"arquivo").meters;
+    const p={...emptyImpact,target:targetOf(row),amount:10};
+    db=gm;
+    await updateCampaignSettings(id,{ordemFear:false,ordemWounds:true});
+    await expect(applyCombatImpact(id,"gm",scene,"",p)).resolves.toContain("DT 17");
+    const hit=await read();
+    expect(hit.pv).toBe(10);
+    expect(hit.horrorLog).toHaveLength(1);
+    expect(hit.fearCount).toBe(0);
+    await updateCampaignSettings(id,{ordemFear:true,ordemWounds:false});
+    db=co;
+    await expect(applyCombatImpact(id,"co",scene,"",{...p,type:"Mental",amount:2})).resolves.toContain("2d10");
+    expect(await read()).toMatchObject({fearCount:1});
+    expect((await read()).horrorLog).toHaveLength(2);
+    db=gm;
+    await updateCampaignSettings(id,{ordemFear:false});
+    await applyCombatImpact(id,"gm",scene,"",{...p,type:"Mental",amount:20});
+    expect((await read()).fearCount).toBe(1);
+    expect((await getDocFromServer(ref)).get("entries")).toEqual([row]);
+  }finally{
+    await Promise.all(clients.map(client=>deleteApp(client.app)));
   }
 },30000);

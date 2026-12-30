@@ -354,6 +354,8 @@ export async function updateCampaignSettings(
       | "etmosFamiliar"
       | "etmosStudy"
       | "ordemEdition"
+      | "ordemFear"
+      | "ordemWounds"
       | "etmosProezas"
       | "genericPresets"
       | "worldCalendar"
@@ -416,6 +418,8 @@ export async function updateCampaignSettings(
   if (typeof patch.etmosScarcity === "boolean") sanitized.etmosScarcity = patch.etmosScarcity;
   if (typeof patch.etmosFamiliar === "boolean") sanitized.etmosFamiliar = patch.etmosFamiliar;
   if (typeof patch.etmosStudy === "boolean") sanitized.etmosStudy = patch.etmosStudy;
+  if (typeof patch.ordemFear === "boolean") sanitized.ordemFear = patch.ordemFear;
+  if (typeof patch.ordemWounds === "boolean") sanitized.ordemWounds = patch.ordemWounds;
   if (patch.ordemEdition) sanitized.ordemEdition = patch.ordemEdition;
   if (typeof patch.etmosProezas === "boolean") sanitized.etmosProezas = patch.etmosProezas;
   if (patch.genericPresets !== undefined) {

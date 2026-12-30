@@ -624,6 +624,12 @@ service cloud.firestore {
         (cards.size() <= 5 || validWikiBlock(cards[5]));
     }
 
+    function validOrdemOptions(data) {
+      return (!('ordemFear' in data) && !('ordemWounds' in data)) ||
+        (data.system == 'ordem_paranormal' && data.get('ordemFear', false) is bool &&
+          data.get('ordemWounds', false) is bool);
+    }
+
     function isValidCampaign(data) {
       let allowed = [
         'name',
@@ -640,7 +646,7 @@ service cloud.firestore {
         'wallpaperBlur',
         'ecdiseCaseUrl',
         'allowPlayerHomebrew',
-        'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'ordemEdition', 'genericPresets',
+        'etmosLineages', 'etmosPrepared', 'etmosFocus', 'etmosSource', 'etmosScarcity', 'etmosFamiliar', 'etmosStudy', 'etmosProezas', 'ordemEdition', 'ordemFear', 'ordemWounds', 'genericPresets',
         'playerCartographyMode',
         'worldCalendar',
         'journalCover',
@@ -685,6 +691,7 @@ service cloud.firestore {
         (!('etmosScarcity' in data) || (data.system == 'etmos' && data.etmosScarcity is bool)) &&
         (!('etmosFamiliar' in data) || (data.system == 'etmos' && data.etmosFamiliar is bool)) &&
         (!('etmosStudy' in data) || (data.system == 'etmos' && data.etmosStudy is bool)) &&
+        validOrdemOptions(data) &&
         (!('ordemEdition' in data) || (data.system == 'ordem_paranormal' && data.ordemEdition in ['arquivo', 'vigilia', 'legado'])) &&
         (!('etmosProezas' in data) || (data.system == 'etmos' && data.etmosProezas is bool)) &&
         (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
@@ -2302,9 +2309,10 @@ service cloud.firestore {
       allow update: if isAuthenticated() && resource.data.storytellerId == request.auth.uid &&
         resource.data.get('system', '') == 'ordem_paranormal' &&
         resource.data.get('archived', false) == false &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ordemEdition', 'updatedAt']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ordemEdition', 'ordemFear', 'ordemWounds', 'updatedAt']) &&
         request.resource.data.updatedAt == request.time &&
-        request.resource.data.ordemEdition in ['arquivo', 'vigilia', 'legado'];
+        validOrdemOptions(request.resource.data) &&
+        request.resource.data.get('ordemEdition', 'arquivo') in ['arquivo', 'vigilia', 'legado'];
 
       // Only a portal published for this campaign in the same commit can become active.
       allow update: if isAuthenticated() && resource.data.storytellerId == request.auth.uid &&

@@ -1,3 +1,4 @@
+import { horrorRules } from "../systems/ordemHorror";
 import type { CharacterData, DiceLogEntry } from "../v5/types";
 import type { Encounter } from "@/components/devkit/ordemEncounter";
 import { applyImpact, hitVictim, impactRequest, targetOf, type Impact } from "../systems/ordemImpact";
@@ -48,6 +49,7 @@ export async function applyCombatImpact(cid:string, uid:string, expected:Scene, 
   const secret = (entityId:string, content:string) => ({
     entityId, entityType:"campaign", content, updatedBy:uid, updatedAt:serverTimestamp(),
   });
+  const dice=turnDice();
   return runTransaction(db,async tx=>{
     const scene=(await tx.get(live)).data() as Scene | undefined;
     const stored=(await tx.get(archive)).get("content") ?? "";
@@ -72,9 +74,10 @@ export async function applyCombatImpact(cid:string, uid:string, expected:Scene, 
       const ref=doc(db,"campaigns",cid,"characters",entry.characterId);
       const character=(await tx.get(ref)).data() as CharacterData | undefined;
       if (!character || character.campaignId!==cid) throw Error("Ficha indisponível.");
-      const result=applyImpact(character,p);
+      const campaign=(await tx.get(doc(db,"campaigns",cid))).data();
+      const result=applyImpact(character,p,horrorRules(campaign??{}),dice());
       tx.update(ref,{systemData:result.data,updatedAt:serverTimestamp()});
-      message=result.before+" → "+result.next+" "+result.key.toUpperCase();
+      message=result.before+" → "+result.next+" "+result.key.toUpperCase()+(result.report?" · "+result.report:"");
     } else {
       const state=loadEncounter(scene,"arquivo",saved,[],[]);
       const victim=state.rows.find(r=>r.id===entry.id)!;

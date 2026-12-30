@@ -1,3 +1,6 @@
+import { resolveHorror, horrorFields, recoverFear, type HorrorRules } from "@/lib/systems/ordemHorror";
+import { applySheetFields } from "@/lib/systems/sheetPatch";
+import { rollDie } from "../devkit/ordemField";
 import { conditionState } from "../devkit/ordemStudyConditions";
 import { fieldConditions } from "../devkit/ordemField";
 import { martialPowers, martialState } from "@/lib/systems/ordemMartial";
@@ -66,7 +69,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
     pin: null,
   };
   const rawMeters: OrdemMetersData = {
-    protection: 0, reaction: "", blocked: false, lastRest: "", effects: [], turnLog: [], injuries: 0, traumas: 0,
+    protection: 0, reaction: "", blocked: false, lastRest: "", effects: [], turnLog: [], fearCount: 0, horrorLog: [], injuries: 0, traumas: 0,
     powerElements: {}, activePowers: [], turnUses: [], used: [], cursed: false, load: 0, rank: 0, level: 1, manifestation: "", connection: "", pact: "",
     ...stored, danger, journal, pv, san, pe, pd,
     survivorStage: standard ? original.survivorStage ?? 1 : 1,
@@ -164,17 +167,24 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   };
 }
 
-export function adjustDossier(character: CharacterData, edition: Edition, field: "pv" | "san" | "pe" | "pd", delta: number) {
+export function adjustDossier(character: CharacterData, edition: Edition, field: "pv" | "san" | "pe" | "pd", delta: number, rules:HorrorRules={}, roll=rollDie) {
   const data = character.systemData ?? {};
   if (ordemEdition(data.ordemEdition) !== edition || (character.system && character.system !== "ordem_paranormal")) return data;
-  const { meters, peLimit, pdLimit } = readOrdemDossier(character, edition);
+  const { meters, peLimit, pdLimit, value:score } = readOrdemDossier(character, edition);
   if (field !== "pv" && meters.determination !== (field === "pd")) return data;
   const limit = { pv: meters.pvMax, san: meters.sanMax, pe: peLimit, pd: pdLimit }[field];
   const value = Math.max(0, Math.min(limit, meters[field] + delta));
+  if (edition==="arquivo" && (field==="san" || field==="pv") && delta<0) {
+    const result=resolveHorror(meters,field,-delta,rules,score,roll,pdLimit);
+    if (result) return applySheetFields(data,{[field+"Current"]:value,...horrorFields(result)});
+  }
   if (value === meters[field]) return data;
   const dossiers = data.ordemDossiers as Partial<Record<Edition, DossierRecord>> | undefined;
   const record = dossiers?.[edition];
   const next = { ...record?.meters };
+  if (edition==="arquivo" && (field==="san" || field==="pd") && delta>0 && meters.effects.some(e=>e.fear)) {
+    next.effects=recoverFear(meters.effects);
+  }
   const result = { ...data };
   if (edition === "arquivo") result[field + "Current"] = value;
   else next[field] = value;

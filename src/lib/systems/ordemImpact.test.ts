@@ -42,3 +42,24 @@ it("separa cura de dano ritual e rejeita uma soma de cura como dano",()=>{
   expect(impactRequest(event,[entry])).toEqual(attack);
   expect(impactRequest({...event,details:{...event.details,impact:{...attack,amount:15}}},[entry])).toBeUndefined();
 });
+it("apura dano líquido do ataque, evita rolar na prévia e registra o teste uma só vez",()=>{
+  const p={...attack,amount:16,condition:""};
+  const stats={...agent,systemData:{...agent.systemData,pvCurrent:20}};
+  const roll=()=>1;
+  expect(applyImpact(stats,p).report).toBeUndefined();
+  expect(applyImpact(stats,{...p,amount:15},{ordemWounds:true},roll).report).toBeUndefined();
+  const result=applyImpact(stats,p,{ordemWounds:true},roll);
+  expect(result.report).toContain("DT 17");
+  expect(result.next).toBe(10);
+  expect(readOrdemDossier({...agent,systemData:result.data},"arquivo").meters.effects).toMatchObject([{wound:"agi"}]);
+});
+it("registra novo Medo a zero mesmo sem mudança no recurso e não acumula Enlouquecendo",()=>{
+  const stats={...agent,systemData:{pvCurrent:10,sanCurrent:2,sanMax:12}};
+  const p={...attack,amount:2,type:"Mental",condition:"",reduction:0};
+  const rules={ordemFear:true};
+  const first=applyImpact(stats,p,rules,()=>4);
+  const second=applyImpact({...stats,systemData:first.data},p,rules,()=>4);
+  expect(readOrdemDossier({...stats,systemData:second.data},"arquivo").meters).toMatchObject({
+    san:0,fearCount:2,danger:{mad:false},effects:[{fear:"Desorientação"},{fear:"Desespero"}]
+  });
+});

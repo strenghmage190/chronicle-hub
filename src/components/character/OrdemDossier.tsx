@@ -9,6 +9,7 @@ import type { BreachAttack } from "@/lib/systems/ordemCommands";
 import type { RecentDamage } from "./OrdemCommands";
 import { inspirationState } from "@/lib/systems/ordemInspiration";
 import { OrdemInspiration } from "./OrdemInspiration";
+import { horrorRules, resolveHorror, recoverFear } from "@/lib/systems/ordemHorror";
 import { survivorTalents, survivorChoicesPath, scarCost, type ScarTrigger } from "@/lib/systems/ordemSurvivor";
 import { normalizeSkill } from "@/components/devkit/ordemRoll";
 import { orderedSecondary, trainingChoices, trainingSelections } from "./ordemTraining";
@@ -333,6 +334,16 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     if (canEdit && Object.keys(fields).length) write({}, true, fields);
   }
 
+  const horror=standard ? horrorRules(campaign) : {};
+  function damageRoll(key:"pv"|"san"|"pd",hit:number) {
+    const result=resolveHorror(meters,key,hit,horror,value,undefined,pdLimit);
+    if (result) {
+      setChanges([]);
+      pushToast({title:result.horrorLog[0],variant:"success"});
+    }
+    return result;
+  }
+
   function update(patch: Partial<OrdemMetersData>, extra: Record<string, unknown> = {}, undo = false,
     effort?: { cost: number; minimum: number; expected: Record<string, unknown> }) {
     if (!canEdit) return;
@@ -349,7 +360,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     if (standard) {
       const mind=meters.determination ? "pd" : "san";
       if ((next[mind]??meters[mind])>meters[mind] && meters.effects.some(e=>e.fear)) {
-        next.effects=(next.effects??meters.effects).filter(e=>!e.fear || e.scene || !!e.rounds);
+        next.effects=recoverFear(next.effects??meters.effects);
       }
       if (next.effects) {
         const count=(list:typeof meters.effects)=>list.filter(e=>e.wound==="vig").length;
@@ -367,7 +378,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     if (next.pe !== undefined) next.pe = Math.max(0, Math.min(peLimit, next.pe));
     if (next.pd !== undefined) next.pd = Math.max(0, Math.min(pdLimit, next.pd));
     if (!undo && !vigilia && (next.danger || next.pv !== undefined || next.san !== undefined || next.pd !== undefined)) {
-      next.danger = danger(meters, next);
+      next.danger = next.horrorLog?.length && next.danger ? next.danger : danger(meters, next);
     }
     const fields = { ...extra, ...(next.level !== undefined && progressionFields(next.level, values)) };
     const originalFields: Partial<Record<keyof OrdemMetersData, string>> = {
@@ -378,6 +389,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       const original = originalFields[key as keyof OrdemMetersData];
       fields[standard && original ? original : prefix + "meters." + key] = value;
     }
+    // A ficha antiga infere Enlouquecendo de SAN zero se o booleano não estiver salvo.
+    if (standard && next.horrorLog?.length && next.danger) fields[prefix+"meters.danger.mad"]=next.danger.mad;
     if (standard && next.protection !== undefined) {
       delete fields[prefix + "meters.protection"];
       fields.defense = Math.max(0, 10 + base("agi") + next.protection);
@@ -463,7 +476,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       return;
     }
     update({
-      activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), ...(standard && {turnLog:[]}), reaction: "", blocked: false,
+      activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), ...(standard && {turnLog:[],fearCount:0,horrorLog:[]}), reaction: "", blocked: false,
       danger: { ...initialDanger(false), dying: meters.danger.dying, mad: meters.danger.mad },
       injuries: 0, traumas: 0, used: vigilia ? meters.used : [], ...patch,
     }, Object.fromEntries(Object.entries({
@@ -492,6 +505,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
 
   function adjustResource(key: Resource, after: number) {
     if (!canEdit || meters[key] === after) return;
+    if (standard && (key==="pv" || key==="san") && after<meters[key]) {
+      const result=damageRoll(key,meters[key]-after);
+      if (result) return update({[key]:after,...result});
+    }
     const expected = vigilia || key === "pe" ? meters.danger : danger(meters, { [key]: after });
     setChanges(previous => [{ key, before: meters[key], after, previous: meters.danger, expected }, ...previous].slice(0, 8));
     update({ [key]: after });
@@ -647,7 +664,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
+        <OrdemMeters autoMassive={horror.ordemWounds} key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
           spent: effortSpent, limit: effortLimit(meters.nex, meters.identity.role, meters.identity.origin, experience),
           unit: effortTrack.toUpperCase(),
         }} scar={talents.scarred && canEdit ? {
@@ -662,13 +679,17 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               patch = { ...patch, [effortTrack]: cost.effort };
             }
             if (cost.pvMax !== undefined) patch = { ...patch, pvMax: cost.pvMax, pv: cost.pv };
-            update(patch, fields);
+            const result=trigger==="physical" && patch.pv!==undefined ? damageRoll("pv",meters.pv-patch.pv) : undefined;
+            update({...patch,...result}, fields);
           },
         } : undefined} preview={vigilia ? undefined : n => progressPreview(character.systemData ?? {},edition,n)} combatBar={combatBar} {...surface} values={meters} onAdjust={adjustResource} update={update} startScene={() => finishScene()} load={load} value={value}
           peLimit={peLimit} pdLimit={pdLimit} learned={learned} finishScene={finishScene}
           spend={() => saveFields(bagFields(spendArmor(bag)))}
-          applyDamage={(patch, spendsArmor,hit) => {
-            if(!vigilia)return update(patch, spendsArmor ? bagFields(spendArmor(bag)) : {});
+          applyDamage={(patch, spendsArmor,hit,trigger) => {
+            if (!vigilia) {
+              const result=trigger==="effort" ? undefined : damageRoll(trigger==="physical"?"pv":meters.determination?"pd":"san",hit);
+              return update({...patch,...result},spendsArmor ? bagFields(spendArmor(bag)) : {});
+            }
             const damage=loss(meters.pv,g.tempPV,hit);
             void save({tempPV:damage.temp},{...Object.fromEntries(Object.entries(patch).map(([k,v])=>["meters."+k,v])),"meters.pv":damage.current,...(spendsArmor?spend():{})});
           }}

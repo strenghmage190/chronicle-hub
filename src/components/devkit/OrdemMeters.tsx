@@ -63,7 +63,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
     level: beta ? 3 : 6,
     load: 0,
     determination: beta,
-    effects: [] as Effect[], turnLog: [] as string[],
+    effects: [] as Effect[], turnLog: [] as string[], fearCount: 0, horrorLog: [] as string[],
     rank: 0,
     injuries: 0,
     traumas: 0,
@@ -179,7 +179,7 @@ export function Meter({ id, value, max, status, change, vitalElement }: {
   );
 }
 
-export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   nextTurn?: () => void;
   turnEffort?: { spent: number; limit: number; unit: string };
@@ -208,7 +208,8 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
   protection?: StudyProtection;
   combatBar?: HTMLElement | null;
   scar?: ScarReaction;
-  applyDamage?: (patch: Partial<Values>, spendArmor: boolean,hit:number) => void;
+  autoMassive?:boolean;
+  applyDamage?: React.ComponentProps<typeof OrdemGuard>["applyDamage"];
 }) {
   const [expanded, setExpanded] = useState<Track | null>(null);
   const [dialog, setDialog] = useState<"identity" | "portrait" | "progress" | "notes" | "rest" | null>(null);
@@ -286,7 +287,13 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
         <Meter key={row.id} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
-      <OrdemGuard protection={protection} affinityHost={credentialHost} nextTurn={study ? advance : nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      {edition==="arquivo" && !!values.horrorLog.length &&
+        <details className="om-horror">
+          <summary><strong>Sobrevivendo ao Horror</strong> <span role="status">{values.horrorLog[0]}</span></summary>
+          {values.horrorLog.slice(1).map((line,i)=><p key={i}>{line}</p>)}
+          <small>Rolagens de Medo na cena · {values.fearCount}</small>
+        </details>}
+      <OrdemGuard autoMassive={autoMassive} protection={protection} affinityHost={credentialHost} nextTurn={study ? advance : nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
       {((!study && nextTurn) || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">

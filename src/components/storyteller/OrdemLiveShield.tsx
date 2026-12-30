@@ -118,6 +118,26 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
             <button onClick={classic}><ShieldSeal name="notas"/>Central clássica</button>
           </div>
         </header>
+        {edition==="arquivo" && !investigation && <details className="ol-sheet osh-horror">
+          <summary>Sobrevivendo ao Horror · regras da campanha</summary>
+          <fieldset disabled={!primary || saving}>
+            <label>
+              <input type="checkbox" checked={!!campaign.ordemFear} onChange={e=>{
+                const ordemFear=e.target.checked;
+                void save(()=>updateCampaignSettings(cid,{ordemFear}));
+              }}/>
+              <span><strong>Medo</strong>2d10 ao zerar SAN ou receber novo dano mental em zero. Com Determinação, use PD.</span>
+            </label>
+            <label>
+              <input type="checkbox" checked={!!campaign.ordemWounds} onChange={e=>{
+                const ordemWounds=e.target.checked;
+                void save(()=>updateCampaignSettings(cid,{ordemWounds}));
+              }}/>
+              <span><strong>Ferimentos debilitantes</strong>Fortitude ao sobreviver a dano massivo. Na falha, 1d6 determina o ferimento.</span>
+            </label>
+          </fieldset>
+          {!primary && <small>Somente o Mestre principal pode mudar estas regras.</small>}
+        </details>}
         {editing && !investigation && <div className="ol-sheet ordo-order">
           <p aria-live="polite">{picked ? `Trocar ${picked} com qual bloco?` : "Arraste ou selecione dois blocos para trocar de posição."}</p>
           {order.map(name => <button key={name} draggable aria-pressed={picked === name}

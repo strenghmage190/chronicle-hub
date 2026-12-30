@@ -41,9 +41,10 @@ type Props = {
   combatBar?: HTMLElement | null;
   armor: number;
   spend: () => void;
-  applyDamage?: (patch: Partial<Stats>, spendArmor: boolean, hit:number) => void;
+  autoMassive?:boolean;
+  applyDamage?: (patch: Partial<Stats>, spendArmor: boolean, hit:number, trigger:ScarTrigger) => void;
 };
-export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
+export function OrdemGuard({ autoMassive, protection, affinityHost, nextTurn, scar, combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
   const [mode, setMode] = useState<"defense" | "survival" | null>(null);
   const [section, setSection] = useState("Defesa");
   const field = useStudyField();
@@ -105,7 +106,8 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
   const incoming = Math.max(0, Math.trunc(Number(amount)) - ignored);
   const canAvoid = !beta && (paranormal || trigger === "mental") && bonus(stats.activePowers, ["avoidOnWill"]) > 0;
   const avoided = canAvoid && passedWill;
-  const damage = receiveHit(stats, avoided || bonus(stats.activePowers, damageType === "Sangue" ? ["immune", "immuneBlood"] : ["immune"]) ? 0 : Math.max(0, Math.trunc(incoming / (extra.half || scarActive ? 2 : 1)) - rd), damageGroup, massive);
+  const net = avoided || bonus(stats.activePowers, damageType === "Sangue" ? ["immune", "immuneBlood"] : ["immune"]) ? 0 : Math.max(0, Math.trunc(incoming / (extra.half || scarActive ? 2 : 1)) - rd);
+  const damage = receiveHit(stats,net,damageGroup,autoMassive ? net*2>=stats.pvMax : massive);
   const { absorbed } = damage;
   const mentalRD = protection ? rd : bonus(stats.activePowers, ["mental"]);
   const hit = trigger === "physical" ? damage.hit : scarActive || (trigger === "mental" && avoided) ? 0
@@ -187,7 +189,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
                 field.report(log,{taken:field.round.taken+hit});
               }
               if (scarActive) scar?.apply(trigger, patch);
-              else if (applyDamage) applyDamage(patch, armored,hit);
+              else if (applyDamage) applyDamage(patch, armored,hit,trigger);
               else {
                 if (armored) spend();
                 const shaken = field?.is("Fascinado") ? {effects:effects.filter(e=>e.name!=="Fascinado")} : {};
@@ -279,7 +281,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
             <input type="checkbox" checked={!!scarActive} disabled={!scar.available(trigger)} onChange={e => setScar(e.target.checked)} />
             Cicatrizado · {trigger === "physical" ? "metade do dano por 1 " + scar.unit + " máximo" : "ignorar por 1 PV máximo"}
           </label>}
-          {trigger === "physical" && stats.activePowers.some(e => e.bonuses?.escape && !stats.used.includes(e.name)) &&
+          {trigger === "physical" && !autoMassive && stats.activePowers.some(e => e.bonuses?.escape && !stats.used.includes(e.name)) &&
             <label className="od-check"><input type="checkbox" checked={massive} onChange={e => setMassive(e.target.checked)} />Dano massivo</label>}
           <div className="od-result" role="status">
             {trigger === "physical" && <>{damage.used && "Escapar da Morte · "}{absorbed > 0 && absorbed + " PV temporários · "}{extra.half && "Metade · "}RD {rd} · </>}
