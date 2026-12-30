@@ -1,0 +1,299 @@
+/* A mesma gravura acompanha a peça da mochila até a janela de uso. */
+.dk.op1 .ordem-lab[data-element] {
+  & .oi-seal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    color: var(--trace);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  & .oi-seal .op1-traces {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    stroke-width: 2;
+    opacity: .92;
+    mask: radial-gradient(closest-side, transparent 32%, #0003 44%, black 61%);
+  }
+  & .oi-seal .op1-spiral { transform-origin: center; }
+  & .oi-seal .oi-print {
+    width: 62%;
+    mix-blend-mode: screen;
+    transform: none;
+    background-color: #09090b;
+    background-size: 82%;
+    background-repeat: no-repeat;
+    filter: grayscale(1) brightness(.77) contrast(2.1);
+    mask: radial-gradient(closest-side, black 88%, transparent 100%);
+  }
+  & .oi-seal .oi-print::after { content: none; }
+  & .oi-seal::after {
+    content: "";
+    position: absolute;
+    inset: 19%;
+    mask: radial-gradient(closest-side, black 80%, transparent 98%);
+    background: var(--trace);
+    mix-blend-mode: multiply;
+  }
+  &[data-element="Sangue"] .oi-seal .op1-traces { color: #ff473d; }
+
+  &[data-element="Energia"] .oi-seal .op1-traces { stroke-width: 3; }
+}
+
+.dk.op1 .ordem-lab[data-element] .oi-panel[data-inventory] {
+  --cut: var(--op1-cut, inset(0 round 30px));
+  & header {
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    font: clamp(24px,4cqi,31px)/1 var(--file-title);
+    letter-spacing: .02em;
+  }
+  & header > svg { color: var(--trace); width: 23px; height: 23px; }
+  & header small {
+    font: 500 14px/1 var(--heading);
+    color: var(--ink-soft);
+    text-transform: none;
+    border-left: 1px solid var(--line-strong);
+    padding-left: 11px;
+  }
+  & header b { font: 22px/1 var(--file-title); color: var(--trace); }
+  & .oi-gauge {
+    transform: none;
+    margin: 12px 0 4px;
+    gap: 4px;
+  }
+  & .oi-gauge i {
+    min-width: 0;
+    height: 10px;
+    background: var(--arq-el-soft);
+    clip-path: var(--cut);
+  }
+  & .oi-gauge i[data-filled="true"] {
+    background: var(--op1-signal, none), var(--trace);
+    mask: var(--brush) center / 100% 100%;
+  }
+  & .oi-summary {
+    color: var(--ink-soft);
+    font: 500 14px/1.3 var(--heading);
+    margin-bottom: 13px;
+  }
+  & .oi-summary span { display: inline-flex; align-items: center; gap: 6px; }
+  & .oi-summary b { color: #ff9287; }
+  & .oi-gauge[data-over="true"] i { background: #ff9287; }
+  & .oi-tools { border: 0; background: #030305b8; padding: 4px; }
+  & .oi-tools div { flex-wrap: wrap; gap: 4px; }
+  & .oi-tools button {
+    font: 19px/1 var(--file-title);
+    letter-spacing: .035em;
+    padding-inline: clamp(12px,3.5cqi,32px);
+    color: var(--ink-soft);
+    clip-path: var(--cut);
+  }
+  & .oi-tools button:is(:hover,:focus-visible) { color: var(--ink); background: var(--arq-el-soft); }
+  & .oi-tools button[aria-pressed="true"] {
+    background: var(--op1-signal, none),var(--trace);
+    mask: var(--brush) center / 100% 100%;
+    color: #09080a;
+  }
+  & .oi-tools .oi-search { padding-inline: 10px; color: var(--trace); }
+  & .oi-search svg { width: 21px; height: 21px; }
+  & .oi-tools label { padding-left: 12px; min-width: 0; color: var(--trace); }
+  & ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px 12px;
+    margin-top: 13px;
+  }
+  & li[data-equipped] { background: none; box-shadow: none; min-width: 0; }
+  & .oi-section { grid-column: 1 / -1; padding-top: 9px; }
+  & .oi-section h3 {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font: 600 13px/1.4 var(--num);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--trace);
+    margin: 0;
+  }
+  & .oi-section h3::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+  & li button {
+    position: relative;
+    isolation: isolate;
+    height: 100%;
+    gap: 6px;
+    border: 0;
+    padding: 12px 8px 12px 2px;
+    background: linear-gradient(105deg, var(--arq-el-soft), transparent 73%), #0504089c;
+    color: var(--ink);
+  }
+  & li button::before, & li button::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+  }
+  & li button::before {
+    z-index: -1;
+    inset: 0;
+    opacity: .28;
+    background: var(--op1-veil) center / cover;
+    filter: var(--op1-veil-filter, none);
+    mask: linear-gradient(105deg, black, transparent 74%);
+  }
+  & li button::after { inset: 0 auto auto 0; width: 32px; height: 2px; background: var(--line-strong); }
+  & li[data-equipped="true"] button::after {
+    background: var(--trace);
+    width: 42%;
+    height: 3px;
+    mask: var(--brush) left / 100% 100%;
+  }
+  & li button:is(:hover,:focus-visible) {
+    background: var(--arq-el-soft);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  & .oi-seal { width: clamp(80px, 11cqi, 112px); flex-shrink: 0; }
+  & .oi-info { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+  & .oi-info strong {
+    font: 400 clamp(21px,2.8cqi,26px)/1.04 var(--file-title);
+    letter-spacing: .02em;
+    overflow-wrap: anywhere;
+  }
+  & .oi-info small { color: var(--ink-soft); font: 500 13px/1.25 var(--heading); }
+  & .oi-intent {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 4px;
+    gap: 5px;
+    color: var(--trace);
+    font: 17px/1 var(--file-title);
+    letter-spacing: .04em;
+  }
+  & li button:is(:hover,:focus-visible) .oi-intent { text-decoration: underline; text-underline-offset: 3px; }
+  & li b { color: var(--trace); font: 600 14px var(--num); }
+  & > p { color: var(--ink-soft); text-align: center; padding-block: 24px; }
+  @container (max-width: 765px) {
+    & ul { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    & .oi-seal { width: 84px; }
+  }
+  @container (max-width: 515px) {
+    & ul { grid-template-columns: minmax(0,1fr); gap: 5px; }
+    & li button { padding: 4px 12px 4px 2px; gap: 10px; }
+    & .oi-tools div button { font-size: 17px; padding-inline: 4px; }
+    & .oi-seal { width: 78px; }
+    & .oi-info { gap: 2px; }
+    & .oi-intent { margin-top: 2px; font-size: 16px; }
+  }
+  @container (max-width: 330px) {
+    & header small { display: none; }
+    & header b { font-size: 19px; }
+    & .oi-tools div button { font-size: 15px; padding-inline: 2px; }
+  }
+}
+
+.dk.op1 .ordem-lab.op1-state[data-edition-study][data-element] .rpg-modal-frame.ol-sheet.oi-elemental {
+  & .oi-relic {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0,1fr) 48% minmax(0,1fr);
+    background: #040306ed;
+    padding: 4px;
+    border-block: 1px solid var(--line);
+    color: var(--trace);
+    text-align: center;
+  }
+  & .oi-relic::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--grain) center / cover;
+    filter: var(--op1-veil-filter, none);
+    opacity: .38;
+    mask: linear-gradient(90deg, #0004, #000, #0004);
+  }
+  & .oi-relic small { display: block; font: 500 13px/1.3 var(--heading); color: var(--ink-soft); }
+  & .oi-relic strong { display: block; font: 30px/1.3 var(--file-title); }
+  & .oi-relic[data-equipped="true"]::before { opacity: .54; }
+  & .oi-location {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+    margin: -8px auto 14px;
+    position: relative;
+    width: fit-content;
+    padding: 7px 22px;
+    background: var(--op1-signal, none),var(--trace);
+    clip-path: var(--cut);
+    color: var(--stamp-ink);
+    font: 18px/1 var(--file-title);
+    letter-spacing: .045em;
+  }
+  & .chronicle-scroll p { color: var(--ink); font: 500 16px/1.45 var(--heading); }
+  & .oi-count {
+    font: 19px var(--file-title);
+    letter-spacing: .03em;
+    color: var(--ink);
+    border: 0;
+    border-block: 1px solid var(--line);
+    padding-block: 10px;
+  }
+  & .oi-count output { color: var(--trace); min-width: 30px; font: 26px/1 var(--file-title); }
+  & .oi-count button { clip-path: var(--cut); border: none; background: var(--face); color: var(--trace); }
+  & .oi-count button:enabled:is(:hover,:focus-visible) { background: var(--trace); color: var(--stamp-ink); }
+  & .oi-count svg { width: 23px; height: 23px; }
+  & .oi-feedback { font: 500 14px/1.35 var(--heading); color: var(--ink-soft); }
+  & .oi-feedback .oi-warning {
+    display: block;
+    flex: 1 0 100%;
+    padding: 8px 12px;
+    border-left: 2px solid var(--trace);
+    background: var(--arq-el-soft);
+    color: var(--ink);
+  }
+  & .oi-feedback b {
+    flex-basis: 100%;
+    padding: 8px 12px;
+    background: var(--arq-el-soft);
+    color: var(--trace);
+    font: 21px/1.25 var(--file-title);
+  }
+  & .ol-actions .ol-primary:enabled { min-height: 54px; font-size: 23px; }
+  & .ol-actions .ol-primary svg { width: 21px; }
+  & .ol-actions .ol-primary[data-stow="true"]:enabled {
+    color: var(--trace);
+    background: var(--face);
+    box-shadow: inset 0 0 0 2px var(--line-strong);
+    mask: none;
+  }
+  & .ol-actions .ol-primary:enabled::after { content: none; }
+  & .ol-actions .ol-primary:enabled:is(:hover,:focus-visible) { background: var(--ink); color: var(--stamp-ink); }
+  @media (max-width: 375px) {
+    & .oi-relic small { font-size: 12px; }
+    & .oi-relic strong { font-size: 24px; }
+    & .oi-count { font-size: 17px; }
+  }
+}
+
+.dk.op1 .ordem-lab[data-element] :is(.oi-panel, .oi-elemental) button:focus-visible {
+  outline: 2px solid var(--trace);
+  outline-offset: 2px;
+  box-shadow: inset 0 0 0 3px #08060a, inset 0 0 0 5px var(--trace);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dk.op1 .ordem-lab[data-fx="on"] {
+    & .oi-elemental .oi-seal .op1-traces, & .oi-panel li button:is(:hover,:focus-visible) .op1-traces {
+      animation: var(--impact);
+    }
+    & .oi-elemental .oi-print, & .oi-elemental .oi-feedback b { animation: op1-take .22s ease-out; }
+    & .oi-panel li button .oi-print, & .oi-intent svg { transition: translate .17s ease-out; }
+    & .oi-panel li button:hover .oi-print { translate: 0 -3px; }
+    & .oi-panel li button:hover .oi-intent svg { translate: 4px; }
+  }
+}

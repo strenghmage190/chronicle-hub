@@ -28,6 +28,7 @@ import "./ordem-grimorio-elemental.css";
 import "./ordem-pericias.css";
 import "./ordem-criticos.css";
 import "./ordem-modais-agente.css";
+import "./ordem-inventario-elemental.css";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
 import { OrdemShield } from "./OrdemShield";
@@ -429,7 +430,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           favorite={onScenario ? name => setFavorites(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]) : undefined}
           weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />
-        <OrdemInventory protection={protection} key={`bag-${edition}`} edition={edition} host={host} skin={study ? { ...skin, className: "ordem-lab op1-state" } : skin} bag={bag} update={updateBag}
+        <OrdemInventory studyElement={study ? element : undefined} protection={protection} key={`bag-${edition}`} edition={edition} host={host} skin={study ? { ...skin, className: "ordem-lab op1-state" } : skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}
           heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],
             pv: Math.min(prev[edition].pvMax, prev[edition].pv + amount) } }))} />

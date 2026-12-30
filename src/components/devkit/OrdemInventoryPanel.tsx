@@ -1,6 +1,7 @@
-import { useState, type HTMLAttributes } from "react";
+import { Fragment, useState, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { Backpack, Check, ChevronRight, Crosshair, Minus, Plus, Search, X } from "lucide-react";
+import { Archive, Backpack, Check, Hand, Shield, SprayCan, ChevronRight, Crosshair, Minus, Plus, Search, X } from "lucide-react";
+import { OrdemTraces } from "./OrdemTraces";
 import { OrdemSigil } from "./OrdemSigil";
 import { Modal } from "@/components/ui/Modal";
 import { protections, studyCatalog, type StudyProtection } from "./ordemProtection";
@@ -9,6 +10,7 @@ import { normalizeSkill, type Edition } from "./ordemRoll";
 import "./ordem-inventory.css";
 
 type Props = {
+  studyElement?: string;
   readOnly?: boolean;
   protection?: StudyProtection;
   equipment?: Item[];
@@ -43,7 +45,19 @@ function Print({ item }: { item: Item }) {
   </span>;
 }
 
-export function OrdemInventory({ protection, equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+function ItemSeal({ element, item }: { element: string; item: Item }) {
+  return <span className="oi-seal" aria-hidden="true">
+    <OrdemTraces element={element} />
+    <Print item={item} />
+  </span>;
+}
+
+function spaceLabel(item: Item) {
+  const n = item.spaces ?? 1;
+  return item.extra ? "+" + item.extra + " de carga" : n === 1 ? "1 espaço" : n + " espaços";
+}
+
+export function OrdemInventory({ studyElement, protection, equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -51,6 +65,7 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
   const active = healing ? catalog[edition].find(item => item.name === "Cicatrizante") : selected;
   const [receipt, setReceipt] = useState("");
   const { limit, used, armor, hands, count } = load;
+  const free = limit === null ? 0 : Math.max(0, limit - used);
 
   const equipped = filter === "Em uso";
   const items = (equipment ?? (protection ? studyCatalog : catalog[edition])).filter(item => {
@@ -59,8 +74,8 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
       normalizeSkill(item.name + " " + item.kind).includes(normalizeSkill(query));
   });
   const group = (item: Item) => bag[item.key ?? item.name]?.equipped ? "Equipados" :
-    item.kind === "Suprimento" ? "Consumíveis" : "Equipamentos";
-  const groups = ["Equipados", "Equipamentos", "Consumíveis"];
+    studyElement ? "Na mochila" : item.kind === "Suprimento" ? "Consumíveis" : "Equipamentos";
+  const groups = ["Equipados", "Na mochila", "Equipamentos", "Consumíveis"];
   if (filter === "Mochila") items.sort((a, b) => groups.indexOf(group(a)) - groups.indexOf(group(b)));
   function closeItem() {
     setReceipt("");
@@ -71,8 +86,16 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
   const quantity = slot?.quantity ?? 0;
   const piece = protections.find(item => item === active);
   const canAttack = attack && active?.kind === "Arma" && attackKeys?.includes(active.key ?? active.name);
-  const busy = active?.action === "Empunhar" && !slot?.equipped && hands >= 2;
+  const held = active?.action === "Empunhar";
+  const busy = held && !slot?.equipped && hands >= 2;
   const blocked = limit !== null && used + (active?.spaces ?? 1) > limit * 2 && !active?.extra;
+  const spray = active?.name === "Cicatrizante" && !active.key;
+  const Action = slot?.equipped ? Archive : held ? Hand : Shield;
+  function toggleItem() {
+    if (!active || busy || !quantity) return;
+    if (protection && piece) protection.toggle(piece);
+    else update({ ...bag, [active.key ?? active.name]: { ...slot, quantity, equipped: !slot?.equipped } });
+  }
   function adjust(delta: number) {
     if (!active) return;
     const next = quantity + delta;
@@ -80,6 +103,7 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
     setReceipt("");
   }
   function useSpray() {
+    if (!quantity || missing <= 0) return;
     const dice = [1 + Math.floor(Math.random() * 8), 1 + Math.floor(Math.random() * 8)];
     const amount = dice[0] + dice[1] + 2;
     if (consumeHealing && active) {
@@ -88,28 +112,40 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
       adjust(-1);
       heal(amount);
     }
-    setReceipt(`${dice.join(" + ")} + 2 · Recuperou ${Math.min(amount, missing)} PV`);
+    const result = dice.join(" + ") + " + 2" + (studyElement ? " = " + amount : "");
+    setReceipt(`${result} · Recuperou ${Math.min(amount, missing)} PV`);
   }
 
-  return <section className={equipment ? "oi-panel" : "ol-sheet oi-panel"} aria-label="Inventário">
+  return <section data-inventory={studyElement} className={equipment ? "oi-panel" : "ol-sheet oi-panel"} aria-label="Inventário">
     {!equipment && <header>
       <Backpack size={18} />Inventário
+      {studyElement && <small>{count} {count === 1 ? "peça" : "peças"}</small>}
       <b>{limit === null ? `Armadura ${armor}` : `Carga ${used}/${limit}`}</b>
     </header>}
     {edition==="vigilia"&&limit!==null&&<p className="gx-load">Até {limit} sem penalidades · {limit+1} a {limit*2} ficando <b>LENTO</b></p>}
-    {limit !== null && <div className="oi-gauge" aria-hidden="true">
+    {limit !== null && <div className="oi-gauge" data-over={studyElement ? used > limit : undefined} aria-hidden="true">
       {Array.from({ length: limit }, (_, i) => <i key={i} data-filled={i < used} />)}
     </div>}
     <div className="oi-summary" role="status">
-      <span>{count} {count === 1 ? "peça" : "peças"}{extra > 0 && limit !== null && ` · +${extra} avulsa`}</span>
+      {studyElement && limit !== null ?
+        <span>{free} {free === 1 ? "espaço livre" : "espaços livres"}{extra > 0 && " · +" + extra + " avulsa"}</span> :
+      <span>{count} {count === 1 ? "peça" : "peças"}{extra > 0 && limit !== null && ` · +${extra} avulsa`}</span>}
       {limit !== null && used > limit && <b>{used > limit * 2 ? "Acima do máximo" : edition==="vigilia"?"LENTO":"Sobrecarga"}</b>}
-      <span>Mãos {hands}/2</span>
+      <span>{studyElement && <Hand size={15} aria-hidden />}Mãos {hands}/2</span>
     </div>
     <div className="oi-tools">
       {!searching && <div>{(equipment ? ["Mochila", "Em uso"] : ["Mochila", "Em uso", "Catálogo"]).map(mode =>
         <button key={mode} type="button" aria-pressed={filter === mode}
           onClick={() => { setFilter(mode); setQuery(""); }}>{mode}</button>)}</div>}
       {searching && <label><Search size={15} /><input autoFocus type="search" value={query}
+        onKeyDown={event => {
+          if (studyElement && event.key === "Escape") {
+            event.preventDefault();
+            setQuery("");
+            setSearching(false);
+            event.currentTarget.closest(".oi-tools")?.querySelector<HTMLButtonElement>(".oi-search")?.focus();
+          }
+        }}
         placeholder={`Buscar em ${filter.toLowerCase()}`} aria-label="Buscar item" onChange={e => setQuery(e.target.value)} /></label>}
       <button type="button" className="oi-search" aria-label={searching ? "Fechar busca" : "Pesquisar itens"}
         aria-expanded={searching} onClick={() => { setSearching(!searching); setQuery(""); }}>
@@ -119,22 +155,41 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
     <ul>
       {items.map((item, index) => {
         const entry = bag[item.key ?? item.name];
-        return <li key={item.key ?? item.name} data-equipped={!!entry?.equipped}>
-          {filter === "Mochila" && (!index || group(items[index - 1]) !== group(item)) &&
-            <h3 className="omob-category">{group(item)}</h3>}
-          <button type="button" aria-haspopup="dialog" onClick={() => { setReceipt(""); setActive(item); }}>
-            <Print item={item} />
-            <span>{item.name}<small>{item.kind}{item.armor && ` · +${item.armor} armadura`}</small></span>
-            {entry?.equipped && <Check aria-label="Em uso" className="oi-checked" size={19} />}
-            <b>{entry?.quantity ? `×${entry.quantity}` : <ChevronRight size={16} aria-hidden />}</b>
-          </button>
-        </li>;
+        const heading = filter === "Mochila" && (!index || group(items[index - 1]) !== group(item));
+        const quantity = entry?.quantity ?? 0;
+        const dose = item.name === "Cicatrizante";
+        const detail = dose && quantity ? quantity + (quantity === 1 ? " dose" : " doses") : spaceLabel(item);
+        const action = !quantity ? "Adicionar" : entry?.equipped ? "Guardar" : item.action ??
+          (dose ? "Usar dose" : "Consultar");
+        return <Fragment key={item.key ?? item.name}>
+          {studyElement && heading && <li className="oi-section" role="presentation"><h3>{group(item)}</h3></li>}
+          <li data-equipped={!!entry?.equipped}>
+            {!studyElement && heading && <h3 className="omob-category">{group(item)}</h3>}
+            <button type="button" aria-haspopup="dialog" onClick={() => { setReceipt(""); setActive(item); }}>
+              {studyElement ? <>
+                <ItemSeal element={studyElement} item={item} />
+                <span className="oi-info">
+                  <small>{item.kind} · {detail}</small>
+                  <strong>{item.name}</strong>
+                  <span className="oi-intent">{action}<ChevronRight size={15} aria-hidden /></span>
+                </span>
+                {quantity > 1 && !dose && <b>×{quantity}</b>}
+              </> : <>
+                <Print item={item} />
+                <span>{item.name}<small>{item.kind}{item.armor && ` · +${item.armor} armadura`}</small></span>
+                {entry?.equipped && <Check aria-label="Em uso" className="oi-checked" size={19} />}
+                <b>{entry?.quantity ? `×${entry.quantity}` : <ChevronRight size={16} aria-hidden />}</b>
+              </>}
+            </button>
+          </li>
+        </Fragment>;
       })}
     </ul>
     {!items.length && <p role="status">{query ? "Nenhum item encontrado." : equipped
-      ? "Nenhum item equipado." : "Mochila vazia. Abra o Compêndio para adicionar itens."}</p>}
+      ? "Nenhum item equipado." : studyElement ? "Mochila vazia. Abra o Catálogo para adicionar itens." : "Mochila vazia. Abra o Compêndio para adicionar itens."}</p>}
     {active && host && createPortal(<div {...skin}>
-      <Modal open title={active.name} eyebrow={active.kind} frameClassName="ol-sheet oi-modal"
+      <Modal open title={active.name} eyebrow={studyElement ? active.kind + " · " + studyElement : active.kind}
+        frameClassName={studyElement ? "ol-sheet oi-modal oi-elemental" : "ol-sheet oi-modal"}
         maxWidthClass="max-w-md" onClose={closeItem}
         footer={!readOnly && <div className="ol-actions">
           {canAttack &&
@@ -143,13 +198,26 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
           {healing && !quantity ? <button type="button" onClick={closeItem}>Concluir</button> : !quantity ? <button type="button" className="ol-primary" disabled={blocked} onClick={() => adjust(1)}>
             <Plus />Adicionar à mochila</button> :
           active.action ? <button type="button" className={canAttack ? undefined : "ol-primary"} disabled={busy}
-            onClick={() => protection && piece ? protection.toggle(piece) : update({ ...bag, [active.key ?? active.name]: { ...slot, quantity, equipped: !slot?.equipped } })}>
-            {slot?.equipped ? "Guardar" : active.action}</button> :
-          !active.key && active.name === "Cicatrizante" ? <button type="button" className="ol-primary" disabled={!missing}
-            onClick={useSpray}>{missing ? "Usar uma dose" : "Vida completa"}</button> :
+            data-stow={studyElement ? !!slot?.equipped : undefined} onClick={toggleItem}>
+            {studyElement && <Action size={21} aria-hidden />}{slot?.equipped ? "Guardar" : active.action}</button> :
+          spray ? <button type="button" className="ol-primary" disabled={!missing}
+            onClick={useSpray}>{studyElement && <SprayCan size={21} aria-hidden />}{missing ? "Usar uma dose" : "Vida completa"}</button> :
           <button type="button" className="ol-primary" onClick={closeItem}>Concluir</button>}
         </div>}>
-        <div className="oi-record">
+        {studyElement ? <>
+          <div className="oi-relic" data-equipped={!!slot?.equipped}>
+            <div><small>{spray ? "Cura" : "Carga"}</small><strong>{spray ? "2d8+2" : active.extra ? "0" : active.spaces ?? 1}</strong>
+              <small>{spray ? "PV" : "por peça"}</small></div>
+            <ItemSeal key={String(!!slot?.equipped) + (receipt ? quantity : "")} element={studyElement} item={active} />
+            <div><small>{held ? "Mãos" : "Categoria"}</small>
+              <strong>{held ? "1" : active.category ?? "—"}</strong>
+              {held ? <small>{hands}/2 em uso</small> : (active.extra || spray) && <small>{spaceLabel(active)}</small>}</div>
+          </div>
+          <div className="oi-location" role="status">
+            {slot?.equipped ? <Check size={16}/> : <Backpack size={16}/>}
+            {!quantity ? receipt ? "Sem estoque" : "No catálogo" : slot?.equipped ? "Em uso" : "Na mochila"}
+          </div>
+        </> : <div className="oi-record">
           <Print item={active} />
           <div>
             <strong>{!quantity ? "No catálogo" : slot?.equipped ? "Em uso" : "Na mochila"}</strong>
@@ -157,10 +225,10 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
             {limit !== null && <small>{active.extra ? "+2 de capacidade" : ((active.spaces ?? 1) + " espaço(s) por peça")}</small>}
             {active.armor && <small>Armadura +{active.armor}</small>}
           </div>
-        </div>
+        </div>}
         <p className="whitespace-pre-wrap">{active.description}</p>
         {!readOnly && quantity > 0 && <div className="oi-count">
-          <span>Quantidade</span>
+          <span>{studyElement && spray ? "Doses restantes" : "Quantidade"}</span>
           <button type="button" aria-label="Retirar uma unidade" onClick={() => adjust(-1)}><Minus size={17} /></button>
           <output>{quantity}</output>
           <button type="button" aria-label="Adicionar uma unidade" disabled={blocked || !!active.extra}
@@ -168,7 +236,7 @@ export function OrdemInventory({ protection, equipment, attack, attackKeys, heal
         </div>}
         <div className="oi-feedback" role="status">
           {receipt && <b>{receipt}</b>}
-          {busy && quantity > 0 && <span>Guarde um item para liberar uma mão.</span>}
+          {busy && quantity > 0 && <span className="oi-warning">Guarde um item para liberar uma mão.</span>}
           {limit !== null && <span>Carga {used}/{limit}{blocked ? " · Limite máximo atingido" : used > limit ? " · Sobrecarga" : ""}</span>}
         </div>
       </Modal>
