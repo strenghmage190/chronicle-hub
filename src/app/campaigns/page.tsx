@@ -419,7 +419,8 @@ function CampaignsLobbyContent() {
   const active = campaigns.filter(c => !c.archived);
   const asStoryteller = active.filter(master);
   const ordered = [...active].sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt));
-  const spotlight = failed ? null : ordered.find(c => c.id === lastCampaignId) ?? ordered[0] ?? null;
+  const pendingRoles = campaigns.some(c => c.storytellerId !== user.uid && !Object.hasOwn(memberships, c.id));
+  const spotlight = failed || pendingRoles ? null : ordered.find(c => c.id === lastCampaignId) ?? ordered[0] ?? null;
   const isHost = !!spotlight && master(spotlight);
   const q = wikiSearchKey(query.trim());
   const shelf = tab === "archived"
@@ -629,7 +630,7 @@ function CampaignsLobbyContent() {
           </div>
 
           {failed ? <LoadFailure message="Não foi possível carregar suas campanhas." retry={() => retry(n => n + 1)} /> :
-          fetching || campaigns.some(c => c.storytellerId !== user.uid && !Object.hasOwn(memberships, c.id)) ? (
+          fetching || pendingRoles ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((i) => (
                 <div

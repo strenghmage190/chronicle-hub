@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadingState, useReadingScroll } from "@/components/layout/ReadingMemory";
 import { ArrowUpRight, BookOpen, Circle, Clock3, Eye, EyeOff, Link2, LockKeyhole, Pin, Tv, Users, ChevronLeft, ChevronRight, Map as MapIcon, Pencil, Plus, Search } from "lucide-react";
 import { LoadFailure } from "@/components/layout/SectionLoading";
 import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
@@ -73,9 +74,10 @@ export function WikiBentoHome({
 }: WikiBentoHomeProps) {
   const { campaign, isStoryteller } = useCampaign();
   const gm = isStoryteller && canCustomize && !shared;
-  const [mode, setMode] = useState("read");
-  const [density, setDensity] = useState("detail");
-  const [npcOnly, filterNpcs] = useState(false);
+  const reading = "wiki:" + category + ":" + shared + ":";
+  const [mode, setMode] = useReadingState(reading + "mode", "read");
+  const [density, setDensity] = useReadingState(reading + "density", "detail");
+  const [npcOnly, filterNpcs] = useReadingState(reading + "npcOnly", false);
   const [clocks, showClocks] = useState(false);
   const prepare = gm && mode === "prepare";
   const session = gm && mode === "session";
@@ -104,9 +106,9 @@ export function WikiBentoHome({
   const bannerHidden = layout.hidden?.includes("banner");
   const links = layout.shortcuts ?? defaultShortcuts;
   const hidden = layout.position === "hidden";
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useReadingState(reading + "query", "");
   const [slide, setSlide] = useState(0);
-  const [limit, setLimit] = useState(18);
+  const [limit, setLimit] = useReadingState(reading + "limit", 18);
   const groups = [
     { kind: "npc", label: "NPCs" },
     { kind: "faction", label: factionLabel },
@@ -139,6 +141,8 @@ export function WikiBentoHome({
   const current = slide % (featured.length || 1);
   const item = featured[current];
   const pending = Object.values(world.status).includes("loading");
+  const catalogue = useReadingScroll<HTMLElement>(reading + "catalog", !pending);
+  const indexPane = useReadingScroll<HTMLElement>(reading + "index", !pending);
   const failed = Object.values(world.status).includes("error");
 
   const toolbar = !editing && (
@@ -332,9 +336,9 @@ export function WikiBentoHome({
         {master && failure && <p role="alert">{failure} <button type="button" className="world-shortcut" onClick={() => retry(v => v + 1)}>Tentar novamente</button></p>}
         <div className="wiki-layout" data-position={layout.position}>
           {hidden || layout.position === "top" ? null : category && !shared ? (
-            <aside className="wiki-index chronicle-scroll" aria-label="Índice da Wiki">{index(prepare)}</aside>
+            <aside ref={indexPane} className="wiki-index chronicle-scroll" aria-label="Índice da Wiki">{index(prepare)}</aside>
           ) : feature}
-          <section className="wiki-catalog chronicle-scroll" aria-label="Acervo da campanha">
+          <section ref={catalogue} className="wiki-catalog chronicle-scroll" aria-label="Acervo da campanha">
             {bannerHidden && toolbar}
             {(prepare || !gm) && layout.hidden?.includes("search") && <div>{actions}</div>}
             {blocks}

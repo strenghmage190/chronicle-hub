@@ -1,4 +1,3 @@
-import { advanceInitiativeCharacter, turnCharacter, turnLeaders } from "./ordemCommands";
 import { dateFromDay, getAbsoluteDay, normalizeWorldCalendar } from "@/lib/diary/worldCalendar";
 import {
   addDoc,
@@ -32,7 +31,7 @@ import type {
   WorldClockWeather,
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
-import { normalizeMapId } from "./map";
+import { normalizeMapId } from "@/lib/map/refugeMap";
 
 export async function publishSpotlight(
   campaignId: string,
@@ -155,6 +154,7 @@ export async function saveInitiativeState(
   const db = requireFirebaseDb();
   const ref = doc(db, "campaigns", campaignId, "liveState", "initiative");
   const payload = { ...initiativeData(state), updatedAt: serverTimestamp() };
+  const { advanceInitiativeCharacter, turnCharacter, turnLeaders } = await import("./ordemCommands");
   const id = turnCharacter(state);
   if (!expected && !id) return setDoc(ref,payload);
   const leaders = id && (!expected || turnCharacter(expected) !== id || expected.round !== state.round)

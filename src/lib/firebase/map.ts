@@ -1,7 +1,7 @@
 import { normalizeHexOverlay } from "@/lib/map/hexOverlay";
 import type { MapHexOverlay } from "@/lib/v5/types";
 import { isAllowedAudioUrl } from "@/lib/audio/ambientEngine";
-import { refugeSheetId } from "@/lib/map/refugeMap";
+import { normalizeMapId, refugeSheetId } from "@/lib/map/refugeMap";
 import { clampTerrainFactor, normalizeTravelMode } from "@/lib/map/travelTime";
 import { renderPlayerMap } from "./mapProjection";
 import {
@@ -185,12 +185,7 @@ export function normalizeMapLayer(value: unknown, fallback: MapLayerId = "genera
   return fallback;
 }
 
-export function normalizeMapId(value: unknown): string {
-  if (typeof value !== "string") return "main";
-  const trimmed = value.trim().slice(0, 80);
-  if (/^(main|player_map|sub_[a-zA-Z0-9_-]+)$/.test(trimmed) || refugeSheetId(trimmed)) return trimmed;
-  return "main";
-}
+export { normalizeMapId };
 
 export function normalizeSubMapId(value: unknown): string | null {
   if (typeof value !== "string") return null;

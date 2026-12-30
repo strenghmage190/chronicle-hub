@@ -38,9 +38,7 @@ import type {
 } from "@/lib/v5/types";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 import { appendEnemies, enemyEntry, statblockRef } from "./npcStatblocks";
-import { normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
-import { enemyPreset } from "@/lib/wiki/enemies";
-import { readWikiLayout, layoutSchema, type WikiTarget, type WikiLayout } from "@/lib/wiki/homeLayout";
+import type { WikiTarget } from "@/lib/wiki/homeLayout";
 import { subscribeCached } from "./liveStore";
 
 function sanitizeTags(tags?: string[]): string[] {
@@ -163,38 +161,13 @@ export async function moveWikiImage(
   });
 }
 
-function wikiLayoutRef(campaignId: string, target?: WikiTarget) {
+export function wikiLayoutRef(campaignId: string, target?: WikiTarget) {
   if (!campaignId || campaignId.includes("/")) throw new Error("Campanha inválida.");
   if (target) {
     if (!target.id || target.id.includes("/")) throw new Error("Verbete inválido.");
     return doc(requireFirebaseDb(), "campaigns", campaignId, target.type + "s", target.id, "wikiSettings", "layout");
   }
   return doc(requireFirebaseDb(), "campaigns", campaignId, "wikiSettings", "home");
-}
-
-export function subscribeWikiLayout(
-  campaignId: string, uid: string, gm: boolean, receive: (layout: WikiLayout) => void, onError: (error: Error) => void, target?: WikiTarget,
-) {
-  const ref = wikiLayoutRef(campaignId, target);
-  return subscribeCached<WikiLayout>(
-    JSON.stringify(["wiki-layout", ref.path, uid, gm]),
-    (emit, fail) => onSnapshot(ref, snapshot => emit(readWikiLayout(snapshot.data(), !!target)), fail),
-    receive, onError,
-  );
-}
-
-export async function saveWikiLayout(campaignId: string, layout: WikiLayout, initial: WikiLayout, target?: WikiTarget) {
-  const db = requireFirebaseDb();
-  const ref = wikiLayoutRef(campaignId, target);
-  const wikiLayoutSchema = layoutSchema(!!target);
-  const next = wikiLayoutSchema.parse(layout);
-  await runTransaction(db, async tx => {
-    const current = readWikiLayout((await tx.get(ref)).data(), !!target);
-    if (JSON.stringify(current) !== JSON.stringify(wikiLayoutSchema.parse(initial))) {
-      throw new Error("O layout mudou em outra janela. Reabra o editor para ver a nova versão.");
-    }
-    tx.set(ref, next);
-  });
 }
 
 type WikiHighlight = { type: "npc" | "faction" | "location"; id: string };
@@ -356,6 +329,8 @@ function archiveInitiativeEntry(tx: Transaction, ref: DocumentReference, state: 
 }
 
 export async function transformLostInfected(campaignId: string, characterId: string): Promise<string> {
+  const { normalizeAssimilacaoData } = await import("@/lib/systems/assimilacao");
+  const { enemyPreset } = await import("@/lib/wiki/enemies");
   const db = requireFirebaseDb();
   const campaign = doc(db, "campaigns", campaignId);
   const characterRef = doc(campaign, "characters", characterId);

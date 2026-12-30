@@ -1,6 +1,7 @@
 import { createContext, useEffect, useMemo, useState } from "react";
 import type { WikiLayout } from "@/lib/wiki/homeLayout";
-import { subscribeWikiLayout, createFaction, createLocation, createNpc, subscribeCampaignFactions, subscribeCampaignLocations, subscribeCampaignNpcs, type CreateNpcInput } from "@/lib/firebase/wiki";
+import { subscribeWikiLayout } from "@/lib/firebase/wikiLayout";
+import { createFaction, createLocation, createNpc, subscribeCampaignFactions, subscribeCampaignLocations, subscribeCampaignNpcs, type CreateNpcInput } from "@/lib/firebase/wiki";
 import { subscribeMapPins, subscribeMapZones } from "@/lib/firebase/map";
 import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";

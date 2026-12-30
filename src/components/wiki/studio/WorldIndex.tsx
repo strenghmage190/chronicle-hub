@@ -1,3 +1,4 @@
+import { useReadingState } from "@/components/layout/ReadingMemory";
 import { wikiSearchKey } from "@/lib/wiki/mentions";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -29,20 +30,21 @@ export function WorldIndex({ uid, world, kind, gm, campaignId, screenShareMode =
   uid: string; world: WorldData; kind: Kind; gm: boolean; campaignId: string; screenShareMode?: boolean; selected: string | null; select: (id: string) => void;
   create: (parent?: string) => void; statusLabels: Record<string, string>;
 }) {
-  const [searchOpen, setSearchOpen] = useState(false);
+  const reading = "index:" + kind + ":" + screenShareMode + ":";
+  const [searchOpen, setSearchOpen] = useReadingState(reading + "searchOpen", false);
   const searchPanelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const [search, setSearch] = useState("");
-  const [relation, setRelation] = useState("");
-  const [status, setStatus] = useState("");
-  const [fog, setFog] = useState("");
-  const [faction, setFaction] = useState("");
-  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [search, setSearch] = useReadingState(reading + "search", "");
+  const [relation, setRelation] = useReadingState(reading + "relation", "");
+  const [status, setStatus] = useReadingState(reading + "status", "");
+  const [fog, setFog] = useReadingState(reading + "fog", "");
+  const [faction, setFaction] = useReadingState(reading + "faction", "");
+  const [collapsed, setCollapsed] = useReadingState<string[]>(reading + "collapsed", []);
   // Studio remonta o índice ao trocar conta, campanha, papel ou tipo de registro.
   const scope = "chronicle:wiki:" + JSON.stringify([uid, campaignId, gm, kind]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
-  const [shelf, setShelf] = useState<"favorites" | "recent" | null>(null);
+  const [shelf, setShelf] = useReadingState<"favorites" | "recent" | null>(reading + "shelf", null);
   const [temporary, setTemporary] = useState(false);
   const rows: Article[] = world.articles[kind];
   const opened = !screenShareMode && rows.some(a => a.id === selected && a.campaignId === campaignId) ? selected : null;

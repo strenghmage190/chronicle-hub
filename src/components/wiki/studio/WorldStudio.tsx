@@ -177,7 +177,8 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
     const url=new URL(window.location.href);
     if(id) url.searchParams.set("selected",id); else url.searchParams.delete("selected");
     url.searchParams.delete("edit");
-    window.history.replaceState(null,"",url);
+    if (id && !selected) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
     setCreation(null);setEditor(null);
   }
   function select(id:string|null) { if (id!==selected && discard()) navigate(id); }

@@ -101,3 +101,12 @@ export function saveShelf(key: string, shelf: Shelf, toggle?: string) {
     JSON.stringify({ ...shelf, removed: [...removed] }),
   );
 }
+
+const sources = ["char", "npc", "fac", "loc", "doc", "sess", "tree", "comp"];
+
+export function searchSources(tab: "Tudo" | "Favoritos" | "Recentes" | "Atalhos", shelf: Shelf, searching: boolean) {
+  if (tab === "Tudo") return searching ? sources.join(",") : "";
+  if (tab === "Atalhos") return "";
+  const ids = tab === "Favoritos" ? shelf.pins : shelf.recent;
+  return sources.filter(source => ids.some(id => id.startsWith(source + "-"))).join(",");
+}

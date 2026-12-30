@@ -21,7 +21,7 @@ import { getClanSymbolSrc } from "@/lib/v5/wodAssets";
 
 import { useCreationButton } from "./CharacterCreationWizard";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import { getTotalHealthMax, normalizeAssimilacaoData } from "@/lib/systems/assimilacao";
 import { getSystemMeta } from "@/lib/systems/catalog";
 import { etmosSummary,normalizeEtmos } from "@/lib/systems/etmos";

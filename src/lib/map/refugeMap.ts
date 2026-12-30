@@ -78,3 +78,10 @@ export function refugeRoadAccess(sectors: RefugeSectors): ReadonlySet<string> {
   }
   return connected;
 }
+
+export function normalizeMapId(value: unknown): string {
+  if (typeof value !== "string") return "main";
+  const trimmed = value.trim().slice(0, 80);
+  if (/^(main|player_map|sub_[a-zA-Z0-9_-]+)$/.test(trimmed) || refugeSheetId(trimmed)) return trimmed;
+  return "main";
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadingState, useReadingScroll } from "@/components/layout/ReadingMemory";
 import { VampModal } from "@/components/character/wizard/V5Poster";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { examplePool } from "@/lib/dice/v5Table";
@@ -105,14 +106,18 @@ function CampaignCompendium() {
 
   const [homebrewStatus, setHomebrewStatus] = useState<"loading" | "ready" | "error">("loading");
   const [homebrewItems, setHomebrewItems] = useState<StoredHomebrewItem[]>([]);
-  const [originFilter, setOriginFilter] = useState<OriginFilter>("todos");
-  const [categoryFilter, setCategoryFilter] = useState("Todas");
-  const [collection, setCollection] = useState("");
-  const [refinements, setRefinements] = useState<Refinements>({});
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [query, setSearch] = useState("");
+  const reading = "catalog:";
+  const [originFilter, setOriginFilter] = useReadingState<OriginFilter>(reading + "originFilter", "todos");
+  const [categoryFilter, setCategoryFilter] = useReadingState(reading + "categoryFilter", "Todas");
+  const [collection, setCollection] = useReadingState(reading + "collection", "");
+  const [refinements, setRefinements] = useReadingState<Refinements>(reading + "refinements", {});
+  const [visibleCount, setVisibleCount] = useReadingState(reading + "visibleCount", PAGE_SIZE);
+  const [query, setSearch] = useReadingState(reading + "query", "");
   const search = useDeferredValue(query);
-  const [selection, setSelectedItem] = useState<CompendiumItem | null>(null);
+  const [selection, select] = useReadingState<Pick<CompendiumItem, "id" | "origem"> | null>(reading + "item", null);
+  const setSelectedItem = useCallback((item: CompendiumItem | null) => {
+    select(item && { id: item.id, origem: item.origem });
+  }, [select]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CompendiumItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CompendiumItem | null>(null);
@@ -124,6 +129,14 @@ function CampaignCompendium() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    if (params.has("q") || params.has("categoria")) {
+      setSelectedItem(null);
+      setRefinements({});
+      setOriginFilter("todos");
+      setCategoryFilter("Todas");
+      setCollection("");
+      setSearch("");
+    }
     if (params.get("categoria") === "Arma") {
       setCategoryFilter("Arma");
       setWeaponCharacterId(params.get("ficha") || undefined);
@@ -165,8 +178,8 @@ function CampaignCompendium() {
   const mergedItems = useMemo(() => campaignSystem === "ordem_paranormal" && collection
     ? allItems.filter(item => ordemCollection(item) === collection) : allItems, [campaignSystem, allItems, collection]);
 
-  const chosenItem = selection?.origem === "homebrew"
-    ? homebrewItems.find(item => item.id === selection.id) ?? null : selection;
+  const chosenItem = selection && allItems.find(item =>
+    item.id === selection.id && item.origem === selection.origem);
 
   const categories = useMemo(() => [...new Set(allItems.map(i => i.categoria))], [allItems]);
   const collections = useMemo(() => {
@@ -179,7 +192,7 @@ function CampaignCompendium() {
     [mergedItems, originFilter, search]
   );
   const night = campaignSystem === "vtm_v5";
-  const [powers, setPowers] = useState(false);
+  const [powers, setPowers] = useReadingState(reading + "powers", false);
   const categoryItems = useMemo(
     () => categoryFilter === "Todas" ? matches : matches.filter(item => item.categoria === categoryFilter &&
       (!night || !powers || categoryFilter !== "Disciplina" || !!item.nivelOuCirculo)),
@@ -406,7 +419,7 @@ function CampaignCompendium() {
   const title = vampire ? "Códice da Noite" : ordem ? "Arquivo da Ordo Realitas" : assim ? "Manual Pós-Colapso" : "Compêndio da Campanha";
   const backdrop = vampire ? getThemeMeta(vampireTheme).defaultBackdrop : ordem ? "/images/ordem/scenes/ordo-desk.webp" : assim ? (ASSIMILACAO_ART_GALLERY.find(asset => asset.category === "artes" && asset.width > asset.height)?.src ?? "/images/themes/assimilacao.jpg") : getThemeMeta(campaign.theme).defaultBackdrop;
   const [projecting, setProjecting] = useState(false);
-  const reader = useRef<HTMLElement>(null);
+  const reader = useReadingScroll<HTMLElement>(reading + "reader", !waiting && !!chosenItem);
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of matches) {
@@ -426,7 +439,7 @@ function CampaignCompendium() {
       setProjecting(false);
     }
   };
-  const index = useRef<HTMLDivElement>(null);
+  const index = useReadingScroll<HTMLDivElement>(reading + "index", !waiting);
   function resetList() {
     setVisibleCount(PAGE_SIZE);
     setSelectedItem(null);
@@ -443,7 +456,7 @@ function CampaignCompendium() {
         reader.current?.scrollIntoView({ block: "start" });
       });
     }
-  }, [night]);
+  }, [night, setSelectedItem]);
 
   function returnToIndex() {
     const target = index.current?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? index.current;

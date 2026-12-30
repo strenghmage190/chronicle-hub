@@ -4,7 +4,7 @@ import { BookMarked, Dices, ExternalLink, StickyNote, UserCheck } from "lucide-r
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
-import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
 import type { CharacterData } from "@/lib/v5/types";

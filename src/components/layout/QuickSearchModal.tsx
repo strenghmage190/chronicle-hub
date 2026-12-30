@@ -24,6 +24,7 @@ import {
   defaultKeys,
   keyLabel,
   readShelf,
+  searchSources,
   remember,
   saveShelf,
   shelfKey,
@@ -36,7 +37,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";
 import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
 import { subscribeFamilyTrees } from "@/lib/firebase/familyTrees";
@@ -141,21 +142,24 @@ export function QuickSearchModal({
       setTemporary(true);
     }
   }
-  const needsEntities =
-    open &&
-    (tab === "Favoritos" ||
-      tab === "Recentes" ||
-      (tab === "Tudo" && Boolean(queryText.trim())));
-  const officialItems = useOfficialCompendiumItems(
-    campaignSystem,
-    needsEntities,
-  );
+  const [searching, setSearching] = useState(false);
+  const query = open && tab === "Tudo" ? queryText.trim() : "";
+  useEffect(() => {
+    if (!query) return setSearching(false);
+    if (searching) return;
+    const timer = setTimeout(() => setSearching(true), 220);
+    return () => clearTimeout(timer);
+  }, [query, searching]);
+
+  const sources = open ? searchSources(tab, shelf, searching && !!query) : "";
+  const needsEntities = !!sources;
+  const officialItems = useOfficialCompendiumItems(campaignSystem, sources.includes("comp"));
   const sysMeta = getSystemMeta(campaignSystem);
   const base = `/c/${campaign.id}`;
 
   // The empty palette offers local navigation without starting data subscriptions.
   useEffect(() => {
-    if (!needsEntities || !user) return;
+    if (!sources || !user) return;
     let reported = false,
       active = true;
     const report = (error: unknown) => {
@@ -169,7 +173,7 @@ export function QuickSearchModal({
     };
 
     const unsubs = [
-      subscribeCampaignCharacters(
+      sources.includes("char") && subscribeCampaignCharacters(
         campaign.id,
         (list) => {
           if (active) setCharacters(list);
@@ -179,7 +183,7 @@ export function QuickSearchModal({
           report(error);
         },
       ),
-      subscribeCampaignNpcs(
+      sources.includes("npc") && subscribeCampaignNpcs(
         campaign.id,
         isStoryteller,
         (list) => {
@@ -190,7 +194,7 @@ export function QuickSearchModal({
           report(error);
         },
       ),
-      subscribeCampaignFactions(
+      sources.includes("fac") && subscribeCampaignFactions(
         campaign.id,
         isStoryteller,
         (list) => {
@@ -201,7 +205,7 @@ export function QuickSearchModal({
           report(error);
         },
       ),
-      subscribeCampaignLocations(
+      sources.includes("loc") && subscribeCampaignLocations(
         campaign.id,
         isStoryteller,
         (list) => {
@@ -212,7 +216,7 @@ export function QuickSearchModal({
           report(error);
         },
       ),
-      subscribeCampaignDocuments(
+      sources.includes("doc") && subscribeCampaignDocuments(
         campaign.id,
         isStoryteller,
         user.uid,
@@ -224,7 +228,7 @@ export function QuickSearchModal({
           report(error);
         },
       ),
-      subscribeCampaignSessions(
+      sources.includes("sess") && subscribeCampaignSessions(
         campaign.id,
         isStoryteller,
         (list) => {
@@ -235,7 +239,7 @@ export function QuickSearchModal({
           report(error);
         },
       ),
-      subscribeFamilyTrees(
+      sources.includes("tree") && subscribeFamilyTrees(
         campaign.id,
         isStoryteller,
         user.uid,
@@ -247,7 +251,7 @@ export function QuickSearchModal({
           report(error);
         },
       ),
-      subscribeHomebrewItems(
+      sources.includes("comp") && subscribeHomebrewItems(
         campaign.id,
         (list) => {
           if (active) setHomebrewItems(list);
@@ -261,7 +265,7 @@ export function QuickSearchModal({
 
     return () => {
       active = false;
-      for (const unsub of unsubs) unsub();
+      for (const unsub of unsubs) if (unsub) unsub();
       // Discard labels while this tab has no subscription to access changes.
       setCharacters([]);
       setNpcs([]);
@@ -272,7 +276,7 @@ export function QuickSearchModal({
       setFamilyTrees([]);
       setHomebrewItems([]);
     };
-  }, [needsEntities, campaign.id, isStoryteller, user, pushToast]);
+  }, [sources, campaign.id, isStoryteller, user, pushToast]);
 
   useEffect(() => {
     if (open) {

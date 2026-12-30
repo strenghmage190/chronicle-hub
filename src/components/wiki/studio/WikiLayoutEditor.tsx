@@ -10,7 +10,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable } 
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { uploadImageToCloudinary } from "@/lib/upload/cloudinary";
-import { saveWikiLayout } from "@/lib/firebase/wiki";
+import { saveWikiLayout } from "@/lib/firebase/wikiLayout";
 import {
   defaultArticleLayout, defaultShortcuts, maxWikiCards, type WikiTarget, defaultWikiLayout, validWikiLink,
   wikiDestinations, wikiSections, type WikiLayout, type WikiCard,

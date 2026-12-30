@@ -20,7 +20,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { VitalSigns } from "@/components/character/VitalSigns";
 import { CampaignHero, RpgPanel } from "@/components/rpg";
 import { MentionText } from "@/components/wiki/MentionText";
-import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import { subscribeCampaignSessions } from "@/lib/firebase/diary";
 import { subscribeCampaignDocuments } from "@/lib/firebase/documents";
 import {

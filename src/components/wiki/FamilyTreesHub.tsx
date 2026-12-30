@@ -49,7 +49,7 @@ import {
   TreeMemberModal,
   type TreeMemberSavePayload,
 } from "@/components/wiki/TreeMemberModal";
-import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import {
   createFamilyTree,
   deleteFamilyTree,

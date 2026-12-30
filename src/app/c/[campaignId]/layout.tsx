@@ -8,6 +8,7 @@ import "@/styles/etmos-sheet.css";
 import "@/styles/etmos-controls.css";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ReadingMemory } from "@/components/layout/ReadingMemory";
 import { LoadFailure } from "@/components/layout/SectionLoading";
 import CampaignLoading from "./loading";
 import { AppShell } from "@/components/layout/AppShell";
@@ -207,7 +208,9 @@ function CampaignSession({ children, campaignId }: { children: ReactNode; campai
     <CampaignContext.Provider value={contextValue}>
       <CampaignTitleSync campaign={campaign} />
       <AppShell campaign={campaign} member={effectiveMember}>
-        {children}
+        <ReadingMemory key={JSON.stringify([campaign.system, effectiveMember.role, isStoryteller])}>
+          {children}
+        </ReadingMemory>
       </AppShell>
     </CampaignContext.Provider>
   );

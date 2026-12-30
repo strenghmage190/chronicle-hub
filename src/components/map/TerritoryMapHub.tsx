@@ -125,7 +125,7 @@ import {
   updateMapZone,
 } from "@/lib/firebase/map";
 import { updateCampaignSettings } from "@/lib/firebase/campaigns";
-import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import { watchExpeditions } from "@/lib/firebase/expeditions";
 import { RefugeLocationControls } from "./RefugeLocationControls";
 import { subscribeGroupSheet, subscribeRefugeLocations, type RefugeLocation } from "@/lib/firebase/groupSheet";

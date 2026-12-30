@@ -33,7 +33,7 @@ import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { Expeditions } from "@/components/session/Expeditions";
-import { subscribeCampaignCharacters } from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import {
   adjustAssimilacaoReserveType,
   adjustAssimilacaoStat,

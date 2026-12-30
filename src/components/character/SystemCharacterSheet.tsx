@@ -5,7 +5,7 @@ import { SheetScope } from "./shared/SheetTabs";
 import { WorkspaceTitle } from "../layout/WorkspaceTabsBar";
 import { useContext, useEffect, useState } from "react";
 import { VisibilityProvider } from "./shared/SheetVisibility";
-import { subscribeCharacter, setCharacterPrivacy } from "@/lib/firebase/characters";
+import { subscribeCharacter, setCharacterPrivacy } from "@/lib/firebase/characterSubscriptions";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { CharacterData } from "@/lib/v5/types";
 import dynamic from "next/dynamic";

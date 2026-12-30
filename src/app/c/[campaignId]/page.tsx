@@ -1,9 +1,11 @@
 "use client";
 
-import { NightHub } from "@/components/v5/NightHub";
+import dynamic from "next/dynamic";
+
+const NightHub = dynamic(() => import("@/components/v5/NightHub").then(m => m.NightHub));
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { PlayerChronicleHome } from "@/components/chronicle/PlayerChronicleHome";
+const PlayerChronicleHome = dynamic(() => import("@/components/chronicle/PlayerChronicleHome").then(m => m.PlayerChronicleHome));
 import { useCampaign } from "@/components/providers/CampaignProvider";
 
 export default function CampaignIndexPage() {

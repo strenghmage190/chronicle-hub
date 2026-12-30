@@ -18,11 +18,11 @@ import {defaultKeys,keyLabel,readKeys,shortcutCommand,type Keys} from "./searchP
 import { NightLinks, NightPin, useNightLinks } from "../v5/NightShortcuts";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadOfficialCompendiumItems } from "@/lib/compendium/officialCatalogAsync";
-import { TableSafety } from "@/components/v5/TableSafety";
+const TableSafety = dynamic(() => import("@/components/v5/TableSafety").then(m => m.TableSafety));
 import "@/components/v5/night.css";
 import { DiceDrawer } from "@/components/dice/DiceDrawer";
-import { SpotlightOverlay } from "@/components/live/SpotlightOverlay";
-import { LiveWorldBar } from "@/components/live/LiveWorldBar";
+const SpotlightOverlay = dynamic(() => import("@/components/live/SpotlightOverlay").then(m => m.SpotlightOverlay));
+const LiveWorldBar = dynamic(() => import("@/components/live/LiveWorldBar").then(m => m.LiveWorldBar));
 import { CampaignAudioBar } from "@/components/audio/CampaignAudioBar";
 import { useCampaignTour } from "./useCampaignTour";
 import { NavigationGlyph } from "./NavigationGlyph";

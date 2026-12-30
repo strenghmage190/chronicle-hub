@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import {
+  searchSources,
   readShelf,
   remember,
   visibleShelf,
@@ -51,4 +52,13 @@ it("preserva atalhos do navegador e ignora repetição e composição", () => {
       false,
     ),
   ).toBe("dice");
+});
+
+it("inscreve só as categorias presentes nas listas da busca", () => {
+  const shelf = { pins: ["npc-a", "nav-characters", "npc-b"], recent: ["nav-lobby", "comp-c", "char-d"] };
+  expect(searchSources("Favoritos", shelf, false)).toBe("npc");
+  expect(searchSources("Recentes", shelf, false)).toBe("char,comp");
+  expect(searchSources("Tudo", shelf, false)).toBe("");
+  expect(searchSources("Tudo", shelf, true).split(",")).toHaveLength(8);
+  expect(searchSources("Atalhos", shelf, true)).toBe("");
 });

@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
-import { subscribeWikiLayout } from "@/lib/firebase/wiki";
+import { subscribeWikiLayout } from "@/lib/firebase/wikiLayout";
 import { defaultArticleLayout, type WikiLayout, type WikiTarget, type wikiSections } from "@/lib/wiki/homeLayout";
 import { CustomCard } from "./WikiBentoHome";
 import dynamic from "next/dynamic";

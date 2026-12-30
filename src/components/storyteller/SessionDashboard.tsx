@@ -55,11 +55,7 @@ import { characterResources } from "@/lib/firebase/sessionResources";
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
 import { subscribeCampaignMembers } from "@/lib/firebase/campaigns";
 import { publishSpotlight, subscribePlayerWhispers } from "@/lib/firebase/live";
-import {
-  grantBulkXp,
-  adjustBeyondersResources,
-  subscribeCampaignCharacters,
-} from "@/lib/firebase/characters";
+import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import {
   ASSIMILACAO_HEALTH_LEVELS,
   getHealthPerLevel,
@@ -491,6 +487,7 @@ function SessionWorkspace() {
     if (selectedIds.length === 0 || xpAmount <= 0) return;
     setGrantingXp(true);
     try {
+      const { grantBulkXp, adjustBeyondersResources } = await import("@/lib/firebase/characters");
       const count = occult
         ? await adjustBeyondersResources(campaign.id, selectedIds, "points", xpAmount)
         : await grantBulkXp(campaign.id, selectedIds, xpAmount);

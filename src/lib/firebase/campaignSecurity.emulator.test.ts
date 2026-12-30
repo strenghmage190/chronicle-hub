@@ -1,7 +1,8 @@
 import { createCharacter, updateCharacter } from "./characters";
 import { logDiceRoll, logV20WillpowerRoll } from "./dice";
 import { defaultArticleLayout, defaultWikiLayout, type WikiLayout } from "@/lib/wiki/homeLayout";
-import { createFaction, createLocation, createNpc, saveWikiHighlights, saveWikiLayout } from "./wiki";
+import { createFaction, createLocation, createNpc, saveWikiHighlights } from "./wiki";
+import { saveWikiLayout } from "./wikiLayout";
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import { collection,query,where,getDocs,connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
