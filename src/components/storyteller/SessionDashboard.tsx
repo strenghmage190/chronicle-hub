@@ -1341,6 +1341,7 @@ function SessionWorkspace() {
       {xpModalOpen ? (
         <Modal
           open={xpModalOpen}
+          frameClassName={ordemDesk ? "ordo-award" : undefined}
           onClose={() => setXpModalOpen(false)}
           title={
             occult
@@ -1380,6 +1381,7 @@ function SessionWorkspace() {
                   <button
                     key={preset}
                     type="button"
+                    aria-pressed={xpAmount === preset}
                     onClick={() => setXpAmount(preset)}
                     className={cn(
                       "font-mono-num h-10 rounded-xl border px-4 text-sm font-semibold transition",

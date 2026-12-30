@@ -53,6 +53,9 @@
       border-bottom-color: #adbed146;
     }
     & .ordo-bar .shield-menu { --nav-mark: var(--mark); --nav-edge: var(--rim); --nav-ground: var(--folio); }
+    & .ordo-warning[open] summary, & .membrane-options button[aria-pressed="true"] {
+      color: var(--wax-ink); background: var(--wax); border-color: var(--wax);
+    }
     & .ordo-grip { background-color: var(--folio); border-color: var(--rim); }
     & [data-shield-tabs][aria-label]:not(.ws-segments) {
       background: var(--bg-base);
@@ -158,6 +161,7 @@
       & i { border: 3px solid var(--stock); outline-offset: 2px; box-shadow: 0 0 14px #cbeaffb3; }
     }
     & .osh-track svg { opacity: .66; }
+    & .osh-clock label { font: 12px/1.4 var(--label); }
     & .osh-track button:enabled:hover { background: radial-gradient(ellipse 50% 52% at 50% 41%,#bacde337,transparent); }
     & .osh-ticks { gap: 4px; }
     & .osh-ticks i { clip-path: polygon(0 5%,100% 0,92% 91%,3% 100%); background-color: #45515d; }
@@ -209,7 +213,8 @@
   & [data-ordem-workspace] > aside { background: #090e13; }
   & :is(.ordo-bar > button,.btn-ghost-glass,.osh-tabs button,.osh-clock button,.ordo-order button,
     .oiq-steps button,.oiq-bar button,.oiq-position button,.omb-folders button,.ot-buttons button,.ordo-scene button,.osh-nav button,.ofm-nav button,
-    .rpg-modal-frame:not(.oa-night) .ol-actions button,.rpg-modal-close,.osh .osh-action,.btn-accent) {
+    .rpg-modal-frame:not(.oa-night) .ol-actions button,.rpg-modal-frame:not(.oa-night) .rpg-modal-close,
+    .studio-actions button,.studio-segments button,.ordo-award button[aria-pressed],.ordo-award .bg-amber-500,.osh .osh-action,.btn-accent) {
     min-width: 44px;
     min-height: 44px;
     padding: 6px 12px;
@@ -224,7 +229,7 @@
     &:enabled:hover { background-color: var(--over); border-color: var(--mark); color: var(--print); }
     &.ol-danger { color: #ffb7a8; border-color: #bf7367; background: #331b1b; }
     &:disabled { opacity: .52; cursor: not-allowed; }
-    &:is([aria-pressed="true"],[aria-expanded="true"],.osh-action,.ol-primary,.btn-accent,:has(+ .shield-menu:popover-open)) {
+    &:is([aria-pressed="true"],[aria-expanded="true"],.osh-action,.ol-primary,.btn-accent,.studio-next,.ordo-award .bg-amber-500,:has(+ .shield-menu:popover-open)) {
       color: var(--wax-ink);
       background: var(--wax);
       border-color: var(--wax);
@@ -236,7 +241,22 @@
   & :is(.ordo-bar > button,.osh-clock button,.rpg-modal-close):has(> svg:only-child):not(.shield-more,[data-shield-dice]) {
     padding-inline: 6px;
   }
-  & :is(.osh,.rpg-modal-frame:not(.oa-night),.ordem-desk,.ordo-agent) {
+  & .wiki-forge .ritual-studio[data-edition="ordem_paranormal"] {
+    --accent: var(--medo-cut);
+    --accent-foreground: var(--medo-shadow);
+    --accent-muted: var(--medo-ink);
+    --accent-soft: #b5d4ec24;
+    --text-primary: var(--medo-ink);
+    --text-secondary: #becbd6;
+    --ritual-title: var(--medo-type);
+    --bg-base: #090d12;
+    --bg-surface: var(--medo-scene);
+    --border: var(--medo-line);
+    & .studio-landscape { display: none; }
+    & .studio-bar { background: linear-gradient(90deg,#080c10bd,#10171df2),var(--medo-forest) center 32%/cover; }
+    & .studio-card { background: var(--medo-scene); border-color: var(--medo-line); }
+  }
+  & :is(.osh,.rpg-modal-frame:not(.oa-night),.ordem-desk,.ordo-agent,.wiki-forge,.ordo-supplement,.ordo-document) {
     & :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),select,textarea) {
       color-scheme: dark;
       color: var(--print);
@@ -254,18 +274,79 @@
       &::placeholder { color: #99aab8; opacity: 1; }
       &:autofill { -webkit-text-fill-color: var(--print); box-shadow: inset 0 0 0 100px #101820; }
     }
-    & select:not([multiple]) {
-      appearance: none;
-      padding-right: 30px;
-      background-image: linear-gradient(45deg,transparent 49%,currentColor 50% 67%,transparent 68%),
-        linear-gradient(-45deg,transparent 49%,currentColor 50% 67%,transparent 68%);
-      background-position: right 16px center, right 10px center;
-      background-size: 7px 7px;
-      background-repeat: no-repeat;
+    & select {
+      font: 600 15px/1.3 var(--font-space-grotesk,sans-serif);
+      background-color: #131d26;
+      border: 1px solid #637689;
       &:enabled { cursor: pointer; }
+      &:disabled { opacity: .64; cursor: not-allowed; }
+      & option { color: #eff6fb; background: #10171e; }
+      &[multiple] option { padding: 8px; }
+      &[multiple] option:checked { color: #080e15; background: #ddeaf5; }
     }
-    & input:is([type="checkbox"],[type="radio"]) { accent-color: var(--wax); }
+    & select:not([multiple],[size]) {
+      overflow-wrap: anywhere;
+      appearance: none;
+      text-overflow: ellipsis;
+      padding: 8px 35px 8px 11px;
+      background-image:
+        linear-gradient(45deg,transparent 45%,currentColor 46% 65%,transparent 66%),
+        linear-gradient(-45deg,transparent 45%,currentColor 46% 65%,transparent 66%),
+        linear-gradient(#8495a5,#8495a5);
+      background-position: right 14px center, right 9px center, right 29px center;
+      background-size: 6px 6px, 6px 6px, 1px 18px;
+      background-repeat: no-repeat;
+      &:is(:focus-visible,:enabled:hover) { color: white; background-color: #253342; }
+    }
+    & .osh-clock select:not([multiple],[size]) { width: 60px; padding-left: 8px; font: 20px var(--medo-type); }
+    & label:has(> input[type="search"]) {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #acc0d2;
+      padding-inline: 11px 6px;
+      background: #080e14;
+      border: 1px solid #536373;
+      box-shadow: inset 0 -1px #8394a7;
+      cursor: text;
+      min-width: 0;
+      & > svg { color: inherit; width: 17px; height: 17px; flex: none; }
+      & > input[type="search"] {
+        flex: 1;
+        width: 0;
+        height: 44px;
+        padding: 0 3px;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+        outline: none;
+        font: 500 16px/1.25 var(--font-space-grotesk,sans-serif);
+        &::-webkit-search-cancel-button { cursor: pointer; width: 18px; height: 18px; }
+      }
+      &:hover { border-color: #a0b3c4; }
+      &:focus-within {
+        color: white;
+        outline: 2px solid #eaf7ff;
+        outline-offset: 1px;
+        background-color: #13202b;
+        box-shadow: inset 0 -2px #cde4f6;
+      }
+      &:has(input:not(:placeholder-shown)) { color: white; }
+    }
   }
+  & .osh :is(.ot-find,.ocl-filters) { padding-block: 10px; gap: 8px; }
+  & .osh .ofm > label:has(input[type="search"]) { margin-block: 10px 4px; }
+  & .osh .ot-find { grid-template-columns: minmax(0,1fr) 116px; }
+  & .osh .ocl .ocl-filters {
+    grid-template-columns: minmax(0,1.15fr) minmax(0,1fr) minmax(0,.82fr);
+    & select:has(option:checked:not([value=""])) { border-color: var(--mark); background-color: #283745; }
+  }
+  & .osh .osh-tools:has(.ot) { container: omd-rolls / inline-size; }
+  & .osh .ot-find select:has(option:checked:not([value="all"])) { border-color: var(--mark); background-color: #283745; }
+  & .rpg-modal-frame .or-options .or-choose { border: 1px solid #637689; background: #131d26; padding-inline: 8px; }
+  & .rpg-modal-frame .or-picker label:has(input[type="search"]) { margin: 3px; top: 0; }
+  & .rpg-modal-frame .ot-select label { gap: 5px; }
+  & input:is([type="checkbox"],[type="radio"]):not(.oa-night *) { accent-color: var(--medo-cut); }
   & :is(button,input,textarea,select,summary,a):focus-visible {
     mask: none;
     outline: 2px solid #e4f5ff;
@@ -323,6 +404,70 @@
   }
 }
 
+/* A lista continua nativa quando o navegador não permite estilizar as opções. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .session-dashboard[data-edition="ordem_paranormal"][data-ordem-medo][data-ordem-dark]
+    :is(.osh,.rpg-modal-frame:not(.oa-night),.ordem-desk,.ordo-agent,.wiki-forge,.ordo-supplement,.ordo-document) select:not([multiple],[size]) {
+    &, &::picker(select) { appearance: base-select; }
+    & { display: flex; align-items: center; justify-content: space-between; padding-right: 10px; gap: 6px; background-image: none; }
+    &::picker-icon {
+      content: "";
+      width: 8px;
+      height: 8px;
+      margin: -3px 2px 0 auto;
+      border-right: 2px solid;
+      border-bottom: 2px solid;
+      color: currentColor;
+      transform: rotate(45deg);
+      flex: none;
+    }
+    &:open { background-color: #24313e; border-color: #d7e6f1; }
+    &:open::picker-icon { transform: translateY(4px) rotate(225deg); }
+    &::picker(select) {
+      padding: 5px;
+      margin-block: 4px;
+      max-height: min(350px,45dvh);
+      max-width: min(440px,96vw);
+      color: #e7f1fc;
+      border: 1px solid #788998;
+      border-radius: 0;
+      background: linear-gradient(#0b1117ed,#10171dfc),var(--medo-forest) center/cover;
+      box-shadow: 0 12px 26px #02060abc;
+      scrollbar-color: #697b8c #0a0f15;
+      overscroll-behavior: contain;
+    }
+    & option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      min-height: 44px;
+      background: transparent;
+      font: 500 16px/1.35 var(--font-space-grotesk,sans-serif);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+      & + option { border-top: 1px solid #becfe326; }
+      &:is(:hover,:focus-visible) { background: #2a3948; outline: 1px solid #c4d7e6; outline-offset: -2px; }
+      &:checked { background: #e2edf7; color: #080d12; font-weight: 700; }
+      &:checked:focus-visible { outline: 2px solid #111a22; outline-offset: -4px; }
+      &::checkmark { order: 1; margin-left: auto; }
+      &:disabled { opacity: .55; cursor: not-allowed; }
+    }
+  }
+}
+@container omd-rolls (max-width: 308px) {
+  .session-dashboard[data-edition="ordem_paranormal"][data-ordem-medo][data-ordem-dark] .osh .ot-find { grid-template-columns: 1fr; }
+}
+@container (max-width: 530px) {
+  .session-dashboard[data-edition="ordem_paranormal"][data-ordem-medo][data-ordem-dark] .osh .ocl .ocl-filters {
+    grid-template-columns: minmax(0,1.18fr) minmax(0,1fr);
+    & label { grid-column: 1/-1; }
+  }
+}
+@container (max-width: 305px) {
+  .session-dashboard[data-edition="ordem_paranormal"][data-ordem-medo][data-ordem-dark] .osh .ocl .ocl-filters { grid-template-columns: minmax(0,1fr); }
+}
 @container ordem-desk (min-width: 890px) {
   .session-dashboard[data-ordem-medo][data-ordem-dark] .ordem-live-skin[data-edition-study="arquivo"][data-fx="on"] .osh .osh-head {
     &::before {
@@ -357,6 +502,13 @@
       transition: background-color 140ms, color 140ms, border-color 140ms, scale 120ms;
       &:enabled:active { scale: .97; }
     }
+    & label:has(> input[type="search"]) {
+      transition: background-color 150ms, box-shadow 170ms;
+      & > svg { transition: transform 190ms; }
+      &:focus-within > svg { transform: rotate(-12deg) scale(1.12); }
+    }
+    & select::picker-icon { transition: transform 180ms; }
+    & select::picker(select) { animation: omd-emerge 150ms ease-out; }
     & .rpg-modal-frame:not(.oa-night) { animation: omd-emerge 210ms cubic-bezier(.16,1,.3,1); }
     & .rpg-modal-frame:not(.oa-night) .rpg-modal-head::after { animation: omd-apparition 640ms ease-out; }
     & .ot-modal [data-rolled="true"] .or-facet[data-kept="true"] b { animation: omd-reveal 460ms cubic-bezier(.2,1,.3,1); }

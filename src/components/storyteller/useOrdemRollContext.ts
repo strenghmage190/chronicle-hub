@@ -36,7 +36,7 @@ export function useOrdemRollContext(characters: CharacterData[]) {
   const context: RollContext = {
     edition, host, skin, stage, value, log, activePowers: sheet?.meters.activePowers,
     actors: agents.map(c => c.name),
-    element: sheet?.meters.manifestation || sheet?.meters.affinity || "Conhecimento",
+    element: sheet?.meters.manifestation || sheet?.meters.affinity || (edition === "arquivo" ? "Medo" : "Conhecimento"),
     live: { key: edition + ":" + (agent?.id ?? ""), privateActors: agents.map(c => !!c.isPrivate), selected: agent ? agents.indexOf(agent) : agents.length, busy,
       select: index => select(agents[index]?.id ?? "") },
   };
