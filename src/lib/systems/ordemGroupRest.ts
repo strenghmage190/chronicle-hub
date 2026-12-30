@@ -1,6 +1,6 @@
 import type { CharacterData } from "../v5/types";
 import { archiveSceneFields, ordemEdition, readOrdemDossier } from "@/components/character/ordemDossierData";
-import { archiveRest, restGear, type ArchivePlan } from "@/components/devkit/ordemArchiveRest";
+import { archiveRest, restGear, type ArchivePlan, type RestContext } from "@/components/devkit/ordemArchiveRest";
 import { ORDEM_INTERLUDE_ACTIONS, ORDEM_REST_CONDITIONS, type OrdemMealType } from "./ordemRules";
 
 export type Refuge = {
@@ -28,7 +28,7 @@ export function participant(actor:CharacterData) {
 }
 export const doing=(c:Choice,a:string)=>c.first===a||c.second===a;
 
-export function checkChoice(scene:Refuge,id:string,c:Choice,{meters,context}:ReturnType<typeof participant>) {
+export function checkChoice(scene:Refuge,id:string,c:Choice,{meters,context}:{meters:ReturnType<typeof participant>['meters'];context:RestContext}) {
   if(!scene.ids.includes(id) || !c || !actionName(c.first) || (c.second!=="" && !actionName(c.second)) ||
     !Object.hasOwn(mealNames,c.meal) || !Array.isArray(c.targets) || typeof c.patient!=="string") throw Error("Ações inválidas.");
   if (c.extra && (!Object.hasOwn(mealNames,c.extra) || !doing(c,"alimentar") || meters.identity.origin!=="Chef"))
@@ -41,7 +41,7 @@ export function checkChoice(scene:Refuge,id:string,c:Choice,{meters,context}:Ret
   if (doing(c,"tratar")!==!!c.patient || (c.patient && !scene.ids.includes(c.patient)))
     throw Error("Escolha quem terá um ferimento tratado.");
   const plan:ArchivePlan={first:c.first,second:c.second,condition:scene.condition,byRank:scene.byRank,
-    meal:c.meal,companions:0,assisted:false,wound:c.wound,kit:context.hasKit,
+    meal:c.meal,companions:0,assisted:false,wound:c.wound,kit:!!context.hasKit,
     self:c.patient===id || c.targets.includes(id)};
   const {blocked}=archiveRest(meters,plan,context);
   if(blocked) throw Error(blocked);

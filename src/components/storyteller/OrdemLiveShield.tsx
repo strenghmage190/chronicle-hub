@@ -7,6 +7,7 @@ import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import { sections, type DeskSection } from "./ordemLayout";
+import { OrdemGroupRest } from "./OrdemGroupRest";
 import { useOrdemSkin } from "./useOrdemPanel";
 import type { Campaign, CharacterData } from "@/lib/v5/types";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -33,10 +34,10 @@ function fieldAgent(character: CharacterData) {
     portrait: sanitizeImageUrl(portrait) ?? character.avatarUrl ?? undefined } };
 }
 
-export default function OrdemLiveShield({ campaign, primary, characters, adjust, classic, investigation, book, recruit, order, reorder }: {
+export default function OrdemLiveShield({ campaign, viewer, primary, characters, adjust, classic, investigation, book, recruit, order, reorder }: {
   order: DeskSection[]; reorder: (next: DeskSection[]) => void;
   recruit: React.ReactNode;
-  book: ManualControls; campaign: Campaign; primary: boolean; characters: CharacterData[];
+  book: ManualControls; viewer:string; campaign: Campaign; primary: boolean; characters: CharacterData[];
   adjust: (id: string, edition: Edition, field: Resource, delta: number) => void;
   classic: () => void; investigation?: boolean;
 }) {
@@ -118,6 +119,7 @@ export default function OrdemLiveShield({ campaign, primary, characters, adjust,
             <button onClick={classic}><ShieldSeal name="notas"/>Central clássica</button>
           </div>
         </header>
+        {edition==="arquivo" && !investigation && <OrdemGroupRest key={cid+":"+viewer} cid={cid} uid={viewer} characters={characters} host={host}/>}
         {edition==="arquivo" && !investigation && <details className="ol-sheet osh-horror">
           <summary>Sobrevivendo ao Horror · regras da campanha</summary>
           <fieldset disabled={!primary || saving}>

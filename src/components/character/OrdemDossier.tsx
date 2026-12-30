@@ -1,7 +1,7 @@
 "use client";
 
 import { spendSheetEffort } from "@/lib/firebase/ordemEffort";
-import { restGear } from "@/components/devkit/ordemArchiveRest";
+import { OrdemInterludeModal } from "./OrdemInterludeModal";
 import { remainingTemp, effortLimit, peritoSkills } from "@/lib/systems/ordemEffort";
 import { changeOrders } from "@/lib/firebase/ordemCommands";
 import { readArsenalShot } from "@/lib/systems/ordemArsenalShot";
@@ -673,7 +673,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters rest={standard?{...restGear(bag,equipment),experience}:undefined} autoMassive={horror.ordemWounds} key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
+        <OrdemMeters restControl={standard && canEdit ? <OrdemInterludeModal key={rollScope} character={character}
+          cid={campaign.id} uid={member.uid} save={saveFields} focus={focus} host={host}/> : undefined} autoMassive={horror.ordemWounds} key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
           spent: effortSpent, limit: effortLimit(meters.nex, meters.identity.role, meters.identity.origin, experience),
           unit: effortTrack.toUpperCase(),
         }} scar={talents.scarred && canEdit ? {

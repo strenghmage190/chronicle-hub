@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { panelWidth, readLayout, type DeskSection } from "./ordemLayout";
 
-export function useOrdemLayout(key: string | null) {
+export function useOrdemLayout(key: string | null, medo = false) {
   const root = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState(() => readLayout(null));
+  const [layout, setLayout] = useState(() => readLayout(null,medo));
   const [loaded, setLoaded] = useState<string>();
   const [narrow, setNarrow] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -14,8 +14,8 @@ export function useOrdemLayout(key: string | null) {
   useEffect(() => {
     const node = root.current;
     if (!key || !node) return;
-    try { setLayout(readLayout(localStorage.getItem(key))); }
-    catch { setLayout(readLayout(null)); }
+    try { setLayout(readLayout(localStorage.getItem(key),medo)); }
+    catch { setLayout(readLayout(null,medo)); }
     setLoaded(key);
     const observer = new ResizeObserver(([entry]) => {
       setNarrow(entry.contentRect.width < 980);
@@ -23,7 +23,7 @@ export function useOrdemLayout(key: string | null) {
     });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [key]);
+  }, [key,medo]);
 
   useEffect(() => {
     if (!key || loaded !== key || dragging) return;

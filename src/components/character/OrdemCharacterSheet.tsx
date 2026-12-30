@@ -17,7 +17,6 @@ import {
   Backpack,
   BookMarked,
   BookOpen,
-  Coffee,
   Dices,
   Lock,
   Pencil,
@@ -146,7 +145,6 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
   const { saveState, enqueue, flushPending, overlay, discard } = useCharacterWrites(campaign.id, characterId, pushToast);
   const [classic, setClassic] = useState(false);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
-  const [interludeOpen, setInterludeOpen] = useState(false);
   const printing = useSheetPrinting();
   const [editingItem, editItem] = useState<{ id: string; cursed: boolean } | null>(null);
   const editingItemId = printing ? null : editingItem?.id;
@@ -688,17 +686,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
           ) : null}
         </span>
         <div className="flex items-center gap-1.5">
-          {canEdit ? (
-            <button
-              type="button"
-              onClick={() => setInterludeOpen(true)}
-              title="Abrir Ações de Interlúdio (Descanso, Relaxar, Alimentar-se...)"
-              className="ordem-tactical-btn inline-flex min-h-8 items-center gap-1 border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[9.5px] font-bold text-[var(--text-primary)] hover:border-[var(--accent)]"
-            >
-              <Coffee className="h-2.5 w-2.5 text-[var(--accent)]" />
-              Interlúdio
-            </button>
-          ) : null}
+          {canEdit && <OrdemInterludeModal classic key={[campaign.id,character.id,user?.uid].join(":")}
+            character={character} cid={campaign.id} uid={user?.uid??""} save={saveProgress}/>}
           <span>{ordem.patente}</span>
         </div>
       </div>
@@ -2355,8 +2344,6 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         ) : null
       }
     />
-    {canEdit && interludeOpen && <OrdemInterludeModal key={character.id} character={character}
-      onClose={() => setInterludeOpen(false)} save={saveProgress}/>}
     <OrdemModifierPopover
       target={modifierTarget}
       isStoryteller={isStoryteller}

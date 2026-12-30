@@ -1,0 +1,130 @@
+/* A sala do Mestre usa a tinta branca de Medo. Os agentes mantêm as próprias marcas. */
+.session-dashboard[data-edition="ordem_paranormal"][data-ordem-dark][data-ordem-medo] {
+  --rim:#56616b;
+  --folio:#10151b;
+  --slip:#1c232b;
+  --print:#eff1f3;
+  --mark:#e3edf9;
+  --over:#39434b;
+  --wax:#556273;
+  background:#090c10;
+}
+.ordem-lab.ordem-live-skin[data-edition-study="arquivo"][data-element="Medo"][data-paper="slate"] {
+  --stock:#10161d;
+  --stock-deep:#090e13;
+  --stock-raised:#1d2731;
+  --stamp:#e0ebf8;
+  --stamp-ink:#0a111a;
+  --stamp-solid:#35475b;
+  --edge:#e2e8ee;
+  --ink:#f1f1ee;
+  --ink-soft:#b9c3cf;
+  --arq-paper-shade:linear-gradient(130deg,#111820f7,#10161bf2 68%,#141f27df);
+  --arq-paper-tex:url("/images/ordem/papers/lab-mata.webp");
+  & .osh {--thread:#adbed1}
+  & .osh-desk {
+    background:linear-gradient(#05080bc9,#06090df2),url("/images/ordem/papers/lab-bosque.webp") center top/cover;
+  }
+  &[data-fx="off"] .osh-desk {background:#090c10}
+}
+.oc-refuge {
+  --oc-line:#c6daed42;
+  --oc-label:"Ordo Abrigo",var(--heading);
+  --oc-paper:#ebf1f9;
+  position:relative;
+  isolation:isolate;
+  min-width:0;
+  container:refuge / inline-size;
+  background:#0d1218;
+  border:1px solid var(--oc-line);
+  box-shadow:0 6px 24px #05070b70;
+  color:var(--oc-paper);
+  font:15px/1.42 var(--heading);
+  & > header {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center;
+    gap:12px 22px;
+    position:relative;
+    padding:17px 24px;
+    overflow:hidden;
+    isolation:isolate;
+    background:linear-gradient(90deg,#090e15dd 10%,#080e169e 65%,#090e1585),url("/images/ordem/papers/lab-bosque.webp") center 48% / cover;
+  }
+  & > header::before {
+    content:"";position:absolute;inset:0 -12%;z-index:-1;
+    background:radial-gradient(ellipse at 54% 80%,#bccddd40,transparent 45%),radial-gradient(ellipse at 76% 12%,#a2bfd42e,transparent 30%);
+    animation:oc-fog 13s ease-in-out infinite alternate;
+  }
+  & h2, & h3, & legend { margin:0;font:32px/1.1 var(--oc-label);letter-spacing:.03em;color:var(--oc-paper) }
+  & h3, & legend { font-size:22px }
+  & small { display:block;font:12px/1.4 var(--label);text-transform:uppercase;letter-spacing:.1em;color:#d0dce5 }
+  & p { color:#cad6e0; font:14px/1.45 var(--heading);margin:4px 0;overflow-wrap:anywhere }
+  & [role="alert"] {color:#ffc1ad;padding:8px 18px}
+  & button {
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    min-height:44px;padding:7px 14px;cursor:pointer;
+    background:#080e13a3;color:var(--oc-paper);border:1px solid var(--oc-line);
+    font:16px/1.28 var(--heading);
+    transition:background-color .16s, color .16s, transform .16s;
+  }
+  & button:enabled:hover { background:#2c3b48;color:white;border-color:#aec4d5 }
+  & button:enabled:active {transform:translateY(1px)}
+  & :is(button,input):focus-visible {outline:2px solid white;outline-offset:2px}
+  & button:disabled {opacity:.6;cursor:default}
+  & .oc-start, & button[aria-pressed="true"] {
+    background:var(--oc-paper);color:#0d151e;font:20px/1.15 var(--oc-label);
+    padding:8px 21px;
+  }
+  & .oc-start {clip-path:polygon(0 4%,32% 0,68% 4%,99% 0,100% 96%,62% 100%,24% 97%,1% 100%)}
+  & .oc-start:focus-visible {background:#badcfa;text-decoration:underline}
+  & .chronicle-progress {width:clamp(95px,20cqi,260px);height:7px;background:#cedee333;border:none}
+  & .chronicle-progress i {height:100%;display:block;background:#eff6ff;box-shadow:0 0 6px #ffffff88;transition:width .4s}
+  & fieldset, & .oc-plans {min-width:0;padding:16px 22px;display:grid;gap:10px}
+  & legend {float:left;}
+  & label {display:flex;gap:10px;align-items:center;min-height:42px;overflow-wrap:anywhere;cursor:pointer}
+  & input {width:18px;height:18px;accent-color:var(--oa,var(--oc-paper));flex:none}
+  & footer {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--oc-line);padding-top:14px}
+}
+.oc-eye {
+  display:grid;place-content:center;
+  width:104px;height:88px;color:#edf3ff;
+  filter:drop-shadow(0 0 6px #b0d6ff8c);
+  & .op1-traces {position:static;width:102px;height:102px;animation:oc-eye 8s ease-in-out infinite;transform-origin:center}
+}
+.oc-shelters,.oc-roster {display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.oc-refuge .oc-shelters button {font:16px var(--heading);padding:6px;flex-wrap:wrap;gap:6px}
+.oc-shelters b {font:14px var(--label)}
+.oc-roster label {border-left:2px solid var(--oa);padding:7px;background:#ffffff08;color:var(--oa)}
+.oc-refuge .oc-plans > div {
+  border-left:2px solid var(--oa);
+  & button {
+    display:grid;width:100%;grid-template-columns:minmax(115px,1fr) minmax(0,1.5fr) auto;
+    justify-items:start;text-align:left;overflow-wrap:anywhere;
+  }
+  & button:disabled {opacity:1}
+  & b {display:flex;align-items:center;gap:9px;color:var(--oa)}
+  & b svg {flex:none}
+  & small {text-transform:none;letter-spacing:0;margin-top:4px}
+  & p {padding:6px 12px}
+}
+@container refuge (max-width:620px){
+  .oc-refuge > header {padding:14px;gap:12px;grid-template-columns:70px minmax(0,1fr)}
+  .oc-eye {width:70px;height:68px}
+  .oc-eye .op1-traces {width:78px;height:78px}
+  .oc-refuge h2 {font-size:26px}
+  .oc-refuge > header .oc-start,.oc-refuge .chronicle-progress {grid-column:1/-1;width:100%}
+  .oc-refuge fieldset,.oc-refuge .oc-plans {padding:13px}
+  .oc-shelters,.oc-roster {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .oc-refuge .oc-plans > div button {grid-template-columns:minmax(0,1fr) auto;padding:9px}
+  .oc-plans button > span {grid-column:1}
+  .oc-plans button > svg {grid-area:1/2/3}
+  .oc-refuge footer button {flex:1 0 auto}
+}
+@keyframes oc-fog {from{transform:translateX(-7%);opacity:.45}to{transform:translateX(7%);opacity:1}}
+@keyframes oc-eye {0%,84%,90%,100%{transform:scaleY(1)}87%{transform:scaleY(.08)}}
+[data-fx="off"] .oc-refuge :is(header::before,.op1-traces) {animation:none}
+[data-fx="off"] .oc-refuge > header::before {animation:none}
+@media(prefers-reduced-motion:reduce) {
+  .oc-refuge *, .oc-refuge > header::before {animation:none!important;transition:none!important}
+}

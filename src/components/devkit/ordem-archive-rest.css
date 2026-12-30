@@ -206,3 +206,17 @@
 @media(prefers-reduced-motion: reduce) {
   .oa-night * {animation:none!important;transition:none!important}
 }
+.oa-night .oa-patients fieldset {
+  min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:4px;
+  & legend {color:var(--oa);font:18px var(--title)}
+  & label {background:#080a0db3;padding:8px;overflow-wrap:anywhere;min-height:42px}
+  & label:has(:checked){box-shadow:inset 2px 0 var(--oa);color:var(--oa)}
+  & label:has(:disabled){opacity:.6}
+}
+.or-foot:has(.oc-live) {flex-wrap:wrap}
+.or-foot .oc-live {order:3;width:100%;font:14px/1.4 var(--heading);color:var(--ink)}
+.om-panel .or-foot .or-open[data-collective] {background:var(--oa);color:var(--oa-bg);font-size:17px}
+.oa-night .oa-record ~ * {min-width:0}
+.oa-night .oa-body:has(.oa-record) .oa-bar i {animation:oa-gain .9s cubic-bezier(.18,.7,.24,1) both;transform-origin:left}
+.oa-night .oa-body:has(.oa-record) .oa-bar i+i {animation:none}
+@keyframes oa-gain {from{transform:scaleX(0)}}

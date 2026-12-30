@@ -182,7 +182,8 @@ export function Meter({ id, value, max, status, change, vitalElement }: {
   );
 }
 
-export function OrdemMeters({ rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+  restControl?: ReactNode;
   rest?: Partial<RestContext>;
   startScene: () => void;
   nextTurn?: () => void;
@@ -359,9 +360,9 @@ export function OrdemMeters({ rest, autoMassive, protection, vitalElement, crede
           <Meter id="load" value={values.load} max={values.load + free} change={load => update({ load })} />)}
       </div>
       <div className="or-foot">
-        <button className="or-open" data-refuge={edition==="arquivo"?vitalElement||studyElement(values):undefined} aria-haspopup="dialog" onClick={() => setDialog("rest")}>
+        {restControl ?? <button className="or-open" data-refuge={edition==="arquivo"?vitalElement||studyElement(values):undefined} aria-haspopup="dialog" onClick={() => setDialog("rest")}>
           <MoonStar size={17} />{beta ? "Recuperação" : "Interlúdio"}
-        </button>
+        </button>}
         {edition === "arquivo" && <label className="om-option" title="Sobrevivendo ao Horror">
           <input type="checkbox" checked={values.determination} aria-label="Usar Determinação · Sobrevivendo ao Horror"
             onChange={e => update({ determination: e.target.checked })} />

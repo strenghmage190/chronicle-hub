@@ -17,3 +17,9 @@ it("só restaura ordens completas sem repetir uma ferramenta", () => {
   expect(readLayout('{"order":["Pistas","Pistas","Equipe"]}').order).toEqual(initial);
   expect(readLayout('{"order":["Pistas","Manual","Equipe"]}').order).toEqual(["Pistas","Manual","Equipe"]);
 });
+
+it("abre o Arquivo em Medo sem trocar o papel escolhido nem as outras edições",()=>{
+  expect(readLayout(null,true).dark).toBe(true);
+  expect(readLayout('{"dark":false}',true).dark).toBe(false);
+  expect(readLayout(null).dark).toBe(false);
+});

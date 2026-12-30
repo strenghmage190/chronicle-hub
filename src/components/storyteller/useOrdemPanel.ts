@@ -24,7 +24,7 @@ export function useOrdemSkin(stage: number) {
   const { dark, focus } = useContext(OrdemAppearance);
   const edition = ordemEdition(campaign.ordemEdition);
   return {
-    className: "ordem-lab ordem-live-skin", "data-edition-study": edition,
+    className: "ordem-lab ordem-live-skin", "data-edition-study": edition, "data-element":edition==="arquivo"?"Medo":undefined,
     "data-fx": focus ? "off" : "on", "data-paper": edition === "vigilia" || dark ? "slate" : "manila",
     style: { "--wear": stage / 4, "--bond": 0, "--seal": "none",
       "--manifestation": stage > 1 ? 'url("/images/ordem/papers/lab-medo.webp")' : "none",

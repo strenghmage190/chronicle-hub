@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { BedDouble, BookOpen, Check, Coffee, Dumbbell, Eye, Flame, HeartPulse, Minus, Plus, Search, Stethoscope, Utensils, Wrench, Zap, Bandage } from "lucide-react";
+import { checkChoice, mealNames as meals, type Choice, type Refuge, type RestReceipt } from "@/lib/systems/ordemGroupRest";
 import { Modal } from "@/components/ui/Modal";
 import { getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
 import { ORDEM_INTERLUDE_ACTIONS, ORDEM_REST_CONDITIONS, type OrdemMealType } from "@/lib/systems/ordemRules";
@@ -20,7 +21,7 @@ const options = {
 } as const;
 const labels={pv:"PV",pe:"PE",san:"SAN",pd:"PD"};
 const icons={pv:HeartPulse,pe:Zap,san:Eye,pd:Flame};
-const meals={nutritivo:"Nutritivo",energetico:"Energético",favorito:"Favorito",rapido:"Rápido"};
+
 const signed=(n:number)=>(n>0?"+":"")+n;
 
 function results(stats:Stats, result:ReturnType<typeof archiveRest>, context:RestContext) {
@@ -31,21 +32,38 @@ function results(stats:Stats, result:ReturnType<typeof archiveRest>, context:Res
     return {key,before,after,gain:after-before,max:caps[key]};
   });
 }
-export function OrdemArchiveRest({stats,element,context,complete,close}:{
+export function OrdemArchiveRest({stats,element,context,complete,close,group,report}:{
+  group?:{scene:Refuge;id:string;choice?:Choice;submit:(choice:Choice)=>Promise<void>};
+  report?:RestReceipt;
   stats:Stats; element:string; context:RestContext; complete:(patch:Partial<Stats>)=>void; close:()=>void;
 }){
   const wounds=stats.effects.flatMap((e,i)=>e.wound?[{name:e.name,i}]:[]);
-  const [plan,set]=useState<ArchivePlan>(()=>({
+  const [targets,choose]=useState(group?.choice?.targets??[]);
+  const [patient,treatOne]=useState(group?.choice?.patient??"");
+  const [pending,busy]=useState(false);
+  const [problem,warn]=useState("");
+  const [draft,set]=useState<ArchivePlan>(()=>({
     first:"dormir",second:"relaxar",condition:"normal",meal:"nutritivo",companions:0,
     kit:!!context.hasKit,self:false,assisted:false,wound:wounds[0]?.i??null,
+    ...(group && {condition:group.scene.condition,byRank:group.scene.byRank}),
+    ...(group?.choice && {...group.choice,extra:group.choice.extra||undefined}),
   }));
+  const plan=group?{...draft,self:patient===group.id || targets.includes(group.id)}:draft;
   const [slot,select]=useState<"first"|"second">("second");
-  const [receipt,save]=useState<{record:string;result:ReturnType<typeof archiveRest>;rows:ReturnType<typeof results>}>();
+  const [individual,save]=useState<RestReceipt>();
+  const receipt=individual??report;
   const preview=archiveRest(stats,plan,context);
   const rows=receipt?.rows??results(stats,preview,context);
   const actions=[plan.first,plan.second];
   const sleep=actions.includes("dormir"), relax=actions.includes("relaxar"), eating=actions.includes("alimentar");
   const care=actions.includes("cuidados"),treat=actions.includes("tratar"),medical=care||treat;
+  const choice:Choice={first:plan.first,second:plan.second,meal:plan.meal,extra:eating?plan.extra??"":"",
+    targets:care?targets:[],patient:treat?patient:"",wound:sleep?plan.wound:null};
+  let blocked=preview.blocked;
+  if(group) {
+    try{checkChoice(group.scene,group.id,choice,{meters:stats,context})}
+    catch(e){blocked=(e as Error).message}
+  }
   const pd=stats.determination;
   const shelter=ORDEM_REST_CONDITIONS.find(s=>s.id===plan.condition)!;
   const hints={nutritivo:"+"+preview.limit+" PV ao dormir",energetico:"+"+preview.limit+" PE ao dormir",
@@ -59,13 +77,20 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
       first=slot==="first"?first:plan.second||plan.first;
       if(first===second) second="";
     }
-    if(first==="dormir" && (second==="cuidados"||second==="tratar")) {
+    const swap=first==="dormir" && (second==="cuidados"||second==="tratar");
+    if(swap && second) {
       first=second;
       second="dormir";
     }
+    if(group){
+      if(first!=="cuidados" && second!=="cuidados")choose([]);
+      else if(second!=="dormir")choose(targets.filter(id=>id!==group.id));
+      if(first!=="tratar" && second!=="tratar" || second!=="dormir" && patient===group.id)treatOne("");
+      warn("");
+    }
     set({...plan,first,second,self:second==="dormir" && (first==="cuidados" || first==="tratar"),
       assisted:false,treated:false});
-    select(slot==="first"?"second":"first");
+    select(swap?"second":slot==="first"?"second":"first");
   }
   function plate(field:"meal"|"extra"){
     const value=plan[field];
@@ -77,8 +102,14 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
       {value && <small>{hints[value]}</small>}
     </div>;
   }
-  function apply(){
-    if(receipt || preview.blocked)return;
+  async function apply(){
+    if(receipt || blocked || pending)return;
+    if(group){
+      busy(true);
+      try{ await group.submit(choice); close(); }
+      catch(error){warn(error instanceof Error?error.message:"Falha ao enviar. Tente novamente.");busy(false)}
+      return;
+    }
     const result=archiveRest(stats,plan,context,rollDie);
     const rows=results(stats,result,context);
     const record=[
@@ -90,32 +121,33 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
       result.patch.tempPD>0 && result.patch.tempPD+" PD temporários",
       result.review>0 && "+"+result.review+" ao revisar o caso",
     ].filter(Boolean).join(" · ");
-    save({record,result,rows});
+    save({record,tests:result.tests,rows});
     complete({...result.patch,lastRest:record});
   }
   const tone=element==="Sangue"?"sangue":element==="Morte"?"morte":element==="Energia"?"energia":element==="Conhecimento"?"conhecimento":"medo";
-  return <Modal open title="Interlúdio" eyebrow={"Ordo Realitas  /  "+element} onClose={close}
+  return <Modal open title={group||report?"Interlúdio coletivo":"Interlúdio"} eyebrow={"Ordo Realitas  /  "+element} onClose={close}
     emblem={<span className="oa-emblem" style={{"--mark":'url("'+getOrdemElementCutoutSrc(element,"light")+'")'} as CSSProperties} aria-hidden/>}
     frameClassName={"oa-night oa-"+tone} maxWidthClass="max-w-3xl"
     footer={<div className="oa-footer">
-      {!receipt && <div className="oa-mobile" aria-live="polite">{preview.blocked||rows.map(r=><span key={r.key}>{labels[r.key]} <b>{signed(r.gain)}</b></span>)}</div>}
+      {!receipt && <div className="oa-mobile" aria-live="polite">{blocked||rows.map(r=><span key={r.key}>{labels[r.key]} <b>{signed(r.gain)}</b></span>)}</div>}
       {receipt?<button className="oa-go" onClick={close}>Voltar à ficha</button>:<>
         <button onClick={close}>Cancelar</button>
-        <button className="oa-go" disabled={!!preview.blocked} onClick={apply}><Check size={17}/>{medical?"Rolar e concluir":"Concluir interlúdio"}</button>
+        <button className="oa-go" disabled={!!blocked||pending} onClick={apply}><Check size={17}/>{pending?"Enviando…":group?"Enviar ações":medical?"Rolar e concluir":"Concluir interlúdio"}</button>
       </>}
     </div>}>
     <div className="oa-body">
       <section className="oa-main" key={receipt?"result":"plan"}>
         {receipt?<div role="status" className="oa-record" data-rolled="true">
           <h3>Nova cena</h3>
-          {receipt.result.tests.map((test,i)=><div key={i}>
+          {receipt.tests.map((test,i)=><div key={i}>
             <b>{options[test.action as Action][0]} · {test.outcome}</b>
-            <OrdemElementDice element={element} rolls={test.rolls} faces={receipt.result.test.faces} keptIndex={test.keptIndex} total={test.total}/>
+            <OrdemElementDice element={element} rolls={test.rolls} faces={test.rolls.map(()=>20)} keptIndex={test.keptIndex} total={test.total}/>
           </div>)}
           <p>{receipt.record}</p>
-          {medical && !plan.self && receipt.result.tests.some(test=>test.outcome.startsWith("Sucesso")) &&
+          {!report && medical && !plan.self && receipt.tests.some(test=>test.outcome.startsWith("Sucesso")) &&
             <small>Avise os pacientes para marcar o cuidado recebido antes de dormir neste interlúdio.</small>}
         </div>:<>
+          {group && <small>{stats.identity.name} · Abrigo {shelter.label.toLowerCase()} · {group.scene.ids.length} na equipe</small>}
           <div className="oa-slots" role="group" aria-label="Editar ação">
             {(["first","second"] as const).map((key,i)=>{
               const a=plan[key];
@@ -133,10 +165,10 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
             })}
           </div>
           <div className="oa-tools">
-            <button onClick={()=>set({...plan,first:plan.second||plan.first,second:plan.first,self:false})} disabled={!plan.second}>Inverter ordem</button>
-            <button onClick={()=>{set({...plan,second:"",self:false});select("second")}} disabled={!plan.second}>Remover 2ª ação</button>
+            <button onClick={()=>{set({...plan,first:plan.second||plan.first,second:plan.first,self:false});choose([]);treatOne("")}} disabled={!plan.second}>Inverter ordem</button>
+            <button onClick={()=>{set({...plan,second:"",self:false});choose([]);treatOne("");select("second")}} disabled={!plan.second}>Remover 2ª ação</button>
           </div>
-          {(sleep||relax) && <>
+          {!group && (sleep||relax) && <>
             <h3>Condição do abrigo</h3>
             {context.collector?<small>Coletora · descanso sempre precário.</small>:<div className="oa-choice" role="group" aria-label="Condição do abrigo">
               {ORDEM_REST_CONDITIONS.map(s=><button key={s.id} aria-pressed={plan.condition===s.id} onClick={()=>set({...plan,condition:s.id})}>
@@ -146,32 +178,50 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
             {preview.adapted && <small>{stats.identity.origin} considera o abrigo normal.</small>}
             {pd && preview.rank>0 && <label><input type="checkbox" checked={!!plan.byRank} onChange={e=>set({...plan,byRank:e.target.checked})}/>Evolução por patentes · {context.rank}</label>}
           </>}
-          {relax && <div className="oa-group"><span>Companheiros relaxando</span>
+          {!group && relax && <div className="oa-group"><span>Companheiros relaxando</span>
             <button aria-label="Remover companheiro" disabled={!plan.companions} onClick={()=>set({...plan,companions:plan.companions-1})}><Minus size={16}/></button>
             <output>{plan.companions}</output>
             <button aria-label="Adicionar companheiro" disabled={plan.companions>=99} onClick={()=>set({...plan,companions:plan.companions+1})}><Plus size={16}/></button>
           </div>}
           {eating && <>
             <h3>Refeição</h3>{plate("meal")}
-            <label><input type="checkbox" checked={!!plan.extra} onChange={e=>set({...plan,extra:e.target.checked?plan.meal:undefined})}/>Ingrediente Secreto · Chef</label>
+            {(!group || stats.identity.origin==="Chef") && <label><input type="checkbox" checked={!!plan.extra} onChange={e=>set({...plan,extra:e.target.checked?plan.meal:undefined})}/>Ingrediente Secreto · Chef</label>}
             {plan.extra && plate("extra")}
           </>}
           {medical && <div className="oa-aid">
             <h3>Medicina · DT 20</h3>
             {care && <small>Cuidados prolongados · Veterano. Soma uma recuperação base de PV ao sono de até {context.int} {context.int===1?"paciente":"pacientes"}.</small>}
             {treat && <small>Tratar ferimento · Treinado. Cura um ferimento ao dormir após o tratamento.</small>}
-            <div className="oa-choice">
+            {group?<div className="oa-patients">
+              {care && <fieldset><legend>Cuidados · {targets.length}/{context.int}</legend>
+                {group.scene.ids.map((id,i)=><label key={id}>
+                  <input type="checkbox" checked={targets.includes(id)}
+                    disabled={!targets.includes(id) && (targets.length>=context.int || id===group.id && plan.second!=="dormir")}
+                    onChange={e=>choose(e.target.checked?[...targets,id]:targets.filter(t=>t!==id))}/>
+                  {group.scene.names[i]}{id===group.id?" · em mim (−1d20)":""}
+                </label>)}
+              </fieldset>}
+              {treat && <fieldset><legend>Tratar ferimento</legend>
+                {group.scene.ids.map((id,i)=><label key={id}>
+                  <input type="radio" name="oc-treatment" checked={id===patient}
+                    disabled={id===group.id && (plan.second!=="dormir"||!wounds.length)} onChange={()=>treatOne(id)}/>
+                  {group.scene.names[i]}{id===group.id?" · em mim (−1d20)":""}
+                </label>)}
+              </fieldset>}
+              <small>O paciente precisa dormir. {context.hasKit?"Kit na mochila.":"Sem kit, −5."}</small>
+            </div>:<><div className="oa-choice">
               <button aria-pressed={!plan.self} onClick={()=>set({...plan,self:false})}>Atender aliados</button>
               <button aria-pressed={plan.self} disabled={!sleep} onClick={()=>set({...plan,self:true,first:care?"cuidados":"tratar",second:"dormir"})}>Em mim · −1d20</button>
             </div>
-            <label><input type="checkbox" checked={plan.kit} onChange={e=>set({...plan,kit:e.target.checked})}/>Kit de Medicina {context.hasKit?"· na mochila":plan.kit?"· emprestado":"· sem kit, −5"}</label>
+            <label><input type="checkbox" checked={plan.kit} onChange={e=>set({...plan,kit:e.target.checked})}/>Kit de Medicina {context.hasKit?"· na mochila":plan.kit?"· emprestado":"· sem kit, −5"}</label></>}
             <b>{preview.test.formula.replace("+-","−")} {preview.test.low?"· menor dado":""}</b>
           </div>}
           {sleep && <div className="oa-external">
-            {!(plan.self && care) && <label><input type="checkbox" checked={plan.assisted} onChange={e=>set({...plan,assisted:e.target.checked})}/>Recebi cuidados prolongados de um aliado</label>}
-            {!!wounds.length && !(plan.self && treat) && <label><input type="checkbox" checked={!!plan.treated} onChange={e=>set({...plan,treated:e.target.checked})}/>Um aliado tratou meu ferimento</label>}
+            {!group && !(plan.self && care) && <label><input type="checkbox" checked={plan.assisted} onChange={e=>set({...plan,assisted:e.target.checked})}/>Recebi cuidados prolongados de um aliado</label>}
+            {!group && !!wounds.length && !(plan.self && treat) && <label><input type="checkbox" checked={!!plan.treated} onChange={e=>set({...plan,treated:e.target.checked})}/>Um aliado tratou meu ferimento</label>}
             {(plan.assisted||plan.treated) && <small>Marque apenas após sucesso em Medicina neste interlúdio.</small>}
-            {(plan.treated||plan.self && treat) && wounds.map(({name,i})=><label key={i}>
+            {group && !!wounds.length && <small>Ferimento prioritário se receber tratamento</small>}
+            {(group||plan.treated||plan.self && treat) && wounds.map(({name,i})=><label key={i}>
               <input type="radio" name="oa-wound" checked={i===plan.wound} onChange={()=>set({...plan,wound:i})}/>{name} · nº {i+1}
             </label>)}
           </div>}
@@ -179,7 +229,7 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
             const prep=ORDEM_INTERLUDE_ACTIONS.find(o=>o.id===a&&o.category==="preparo");
             return prep && <small key={i}>{prep.label} · {a==="revisar"?"Teste com a DT do Mestre"+(preview.review?" (+"+preview.review+")":""):prep.summary}</small>;
           })}
-          {preview.blocked && <strong role="alert">{preview.blocked}</strong>}
+          {(blocked||problem) && <strong role="alert">{blocked||problem}</strong>}
           {stats.lastRest && <details><summary>Último interlúdio</summary>{stats.lastRest}</details>}
         </>}
       </section>
@@ -201,7 +251,7 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
           {medical && plan.self && !preview.blocked && <small>Se passar, {care?"o sono rende mais "+preview.limit+" PV, até o máximo.":"o ferimento escolhido será curado."}</small>}
           {!!stats.tempPD && <small>Expiram {stats.tempPD} PD temporários.</small>}
           {!!preview.patch.tempPD && <small>+{preview.patch.tempPD} PD temporários até o fim da próxima cena.</small>}
-          <p>Concluir inicia uma nova cena. Confirme o abrigo com o Mestre.</p>
+          <p>{group?"O Mestre encerra a cena. Companhia, pratos do Chef e testes de Medicina entram no cálculo final.":"Concluir inicia uma nova cena. Confirme o abrigo com o Mestre."}</p>
         </>}
       </section>
     </div>

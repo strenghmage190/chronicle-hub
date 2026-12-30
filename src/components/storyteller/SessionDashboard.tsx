@@ -174,7 +174,7 @@ function SessionWorkspace() {
   const [loading, setLoading] = useState(true);
   const fieldDesk = campaignSystem === "assimilacao";
   const ordemDesk = campaignSystem === "ordem_paranormal";
-  const deskLayout = useOrdemLayout(ordemDesk ? JSON.stringify(["ordem-layout", campaign.id, member.uid]) : null);
+  const deskLayout = useOrdemLayout(ordemDesk ? JSON.stringify(["ordem-layout", campaign.id, member.uid]) : null, ordemDesk && ordemEdition(campaign.ordemEdition)==="arquivo");
   const { layout: { dark, focus, left, compact, width }, open: panelOpen, toggle } = deskLayout;
   const [classicDesk, setClassicDesk] = useState(false);
   const [tableTab, setTableTab] = useState(
@@ -811,7 +811,7 @@ function SessionWorkspace() {
     >
     <div ref={deskLayout.root} {...(fieldDesk ? fieldInput : {})}
       data-ordem-compact={ordemDesk && compact || undefined}
-      data-ordem-fullscreen={ordemDesk && fullscreen || undefined} data-ordem-dark={ordemDesk && dark || undefined} data-ordem-focus={ordemDesk && focus || undefined}
+      data-ordem-fullscreen={ordemDesk && fullscreen || undefined} data-ordem-dark={ordemDesk && dark || undefined} data-ordem-medo={ordemDesk && edition==="arquivo" || undefined} data-ordem-focus={ordemDesk && focus || undefined}
       data-edition={campaignSystem==="beyonders"?undefined:campaignSystem} data-combat-fullscreen={compactCombat && fullscreen || undefined} className="session-dashboard mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 sm:py-7 xl:space-y-2 xl:py-3">
       {isStoryteller && <WikiPins/>}
       {!ordemDesk && !planner && <DueScenes onOpen={() => setPlanner(true)}/>}
@@ -989,7 +989,7 @@ function SessionWorkspace() {
           {ordemDesk && (tableTab === "Central da Ordem" || tableTab === "Investigação") && (classicDesk && tableTab === "Central da Ordem" ? <>
             <button className="btn-ghost-glass" onClick={() => setClassicDesk(false)}>Voltar ao escudo</button>
             {classicOrder}
-          </> : <OrdemLiveShield order={deskLayout.layout.order} reorder={deskLayout.reorder}
+          </> : <OrdemLiveShield viewer={member.uid} order={deskLayout.layout.order} reorder={deskLayout.reorder}
             recruit={<button className="osh-action" {...creation.button}>Nova ficha</button>} book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
             characters={characters} adjust={(id, edition, field, delta) => {
               const dice=turnDice();
