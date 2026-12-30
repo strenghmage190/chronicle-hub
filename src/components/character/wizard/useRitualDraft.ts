@@ -37,7 +37,7 @@ function serialize(fields: DraftFields) {
 }
 
 export function useRitualDraft(key: string | null, fields: DraftFields) {
-  const [status, setStatus] = useState<"saved" | "unavailable">();
+  const [status, setStatus] = useState<"saved" | "restored" | "unavailable">();
   const defaults = useRef(fields);
   const last = useRef<string | null>(null);
   const complete = useRef(false);
@@ -57,7 +57,8 @@ export function useRitualDraft(key: string | null, fields: DraftFields) {
             for (const [name, field] of Object.entries(fields)) {
               if (Object.hasOwn(values, name)) field.restore((values as Record<string, unknown>)[name]);
             }
-            setStatus("saved");
+            last.current = saved;
+            setStatus("restored");
           }
         }
         return;

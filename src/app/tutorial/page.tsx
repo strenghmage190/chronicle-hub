@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -76,13 +76,18 @@ export default function Tutorial() {
   const [id, setId] = useState<CampaignSystem>("vtm_v5");
   const [role, setRole] = useState<Role>("jogador");
   const [step, setStep] = useState(0);
+  const [completed, setCompleted] = useState<number[]>([]);
+  const lesson = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("system");
+    const preset = CAMPAIGN_SYSTEMS.find(s => s.id === requested);
+    if (preset) setId(preset.id);
     try {
       const state = JSON.parse(localStorage.getItem(progressKey) ?? "null");
       if (
-        state &&
+        state && (!preset || preset.id === state.id) &&
         CAMPAIGN_SYSTEMS.some((s) => s.id === state.id) &&
         (state.role === "jogador" || state.role === "mestre") &&
         Number.isInteger(state.step) &&
@@ -92,6 +97,9 @@ export default function Tutorial() {
         setId(state.id);
         setRole(state.role);
         setStep(state.step);
+        if (Array.isArray(state.completed)) {
+          setCompleted(tracks[state.role as Role].map((_, i) => i).filter(i => state.completed.includes(i)));
+        }
       }
     } catch {
       /* A demonstração continua em memória. */
@@ -101,9 +109,20 @@ export default function Tutorial() {
   useEffect(() => {
     if (ready)
       try {
-        localStorage.setItem(progressKey, JSON.stringify({ id, role, step }));
+        localStorage.setItem(progressKey, JSON.stringify({ id, role, step, completed }));
       } catch {}
-  }, [ready, id, role, step]);
+  }, [ready, id, role, step, completed]);
+
+  function goToStep(index: number) {
+    setStep(index);
+    requestAnimationFrame(() => lesson.current?.querySelector("h2")?.focus());
+  }
+
+  function restart() {
+    setCompleted([]);
+    setAttempt(previous => previous + 1);
+    goToStep(0);
+  }
   const meta = getSystemMeta(id),
     track = tracks[role];
   return (
@@ -134,7 +153,10 @@ export default function Tutorial() {
               value={id}
               onChange={(e) => {
                 setId(e.target.value as CampaignSystem);
-                setStep(0);
+                const url = new URL(window.location.href);
+                url.searchParams.set("system", e.target.value);
+                window.history.replaceState(null, "", url);
+                restart();
               }}
             >
               {CAMPAIGN_SYSTEMS.map((s) => (
@@ -153,7 +175,7 @@ export default function Tutorial() {
               onClick={() => {
                 if (role !== key) {
                   setRole(key);
-                  setStep(0);
+                  restart();
                 }
               }}
             >
@@ -162,7 +184,7 @@ export default function Tutorial() {
             </button>
           ))}
         </div>
-        <section className={styles.lesson}>
+        <section className={styles.lesson} ref={lesson}>
           <nav aria-label="Etapas do tutorial">
             <div className={styles.route}>
               <span className={styles.overline}>{meta.shortName}</span>
@@ -176,9 +198,9 @@ export default function Tutorial() {
                   <button
                     aria-label={`Etapa ${i + 1}: ${label}`}
                     aria-current={step === i ? "step" : undefined}
-                    onClick={() => setStep(i)}
+                    onClick={() => goToStep(i)}
                   >
-                    <span className="font-mono-num">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono-num">{completed.includes(i) ? "✓" : String(i + 1).padStart(2, "0")}</span>
                     {label}
                   </button>
                 </li>
@@ -186,10 +208,7 @@ export default function Tutorial() {
             </ol>
             <button
               className={styles.reset}
-              onClick={() => {
-                setAttempt(previous => previous + 1);
-                setStep(0);
-              }}
+              onClick={restart}
             >
               <RotateCcw size={16} />
               Reiniciar
@@ -198,9 +217,12 @@ export default function Tutorial() {
           {ready && (
             <Exercise
               key={[attempt, role, id, step].join("-")}
-              {...{ role, id, step }}
-              next={() => setStep(step + 1)}
-              restart={() => setStep(0)}
+              {...{ role, id, step, completed, restart }}
+              next={(done) => {
+                if (done && !completed.includes(step)) setCompleted([...completed, step]);
+                goToStep(step + 1);
+              }}
+              resume={() => goToStep(track.findIndex((_, i) => !completed.includes(i)))}
             />
           )}
         </section>
@@ -217,12 +239,16 @@ function Exercise({
   id,
   step,
   next,
+  completed,
+  resume,
   restart,
 }: {
   role: Role;
   id: CampaignSystem;
   step: number;
-  next: () => void;
+  next: (done: boolean) => void;
+  completed: number[];
+  resume: () => void;
   restart: () => void;
 }) {
   const [result, setResult] = useState("");
@@ -231,6 +257,7 @@ function Exercise({
   const track = tracks[role],
     title = track[step];
   const done = Boolean(result);
+  const finished = completed.length === track.length;
   const action = (label: string, outcome: string) => (
     <button className={done ? "btn-ghost-glass" : "btn-accent"} onClick={() => setResult(outcome)}>
       {label}
@@ -240,14 +267,16 @@ function Exercise({
     <article className={styles.exercise}>
       <div className={styles.heading}>
         <TurnSeal system={id} />
-        <h2 className="font-display">{title || "Exercício concluído"}</h2>
+        <h2 className="font-display" tabIndex={-1}>{title || (finished ? "Exercício concluído" : "Etapas pendentes")}</h2>
       </div>
       {!title ? (
         <>
           <p>
-            Você concluiu o percurso de {role}. Experimente o outro papel ou
-            entre em uma campanha.
+            {finished
+              ? "Você concluiu o percurso de " + role + ". Experimente o outro papel ou entre em uma campanha."
+              : "Você completou " + completed.length + " de " + track.length + " etapas."}
           </p>
+          {!finished && <button className="btn-accent" onClick={resume}>Retomar etapa pendente</button>}
           <Link className="btn-accent" href="/campaigns">
             Minhas campanhas
           </Link>
@@ -428,7 +457,7 @@ function Exercise({
           <p className={styles.result} aria-live="polite">{result}</p>
           <button
             className={done ? "btn-accent" : "btn-ghost-glass"}
-            onClick={next}
+            onClick={() => next(done)}
           >
             {done ? "Continuar" : "Pular etapa"}
             <ArrowRight size={16} />

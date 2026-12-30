@@ -36,7 +36,7 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
     id: "sheets",
     title: "Fichas vivas multi-sistema",
     routeLabel: "c/sao-paulo/characters/helena",
-    screenshot: "/landing/screenshots/01-character-sheet.png",
+    screenshot: "/landing/screenshots/01-character-sheet.webp",
     descriptionLead: "Cada jogador edita sua ficha com ",
     badge1: {
       label: "Sincronização ao vivo",

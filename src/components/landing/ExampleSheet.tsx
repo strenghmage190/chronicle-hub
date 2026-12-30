@@ -92,7 +92,7 @@ function Sample({ id }: { id: CampaignSystem }) {
             <img
               key={token}
               alt={`Partícula ${token}`}
-              src={`/images/etmos/Cartas De Particulas/${token}.png`}
+              src={`/images/etmos/preview-${token}.webp`}
               width={54}
               height={76}
             />

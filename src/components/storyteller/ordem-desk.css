@@ -510,7 +510,7 @@
 .ordem-desk .ordem-index > button[aria-pressed=true] { border-inline-start-color: var(--accent-muted); }
 .ordem-desk .ordem-evidence article .btn-ghost-glass { background: var(--bg-surface); color: var(--text-primary); }
 @container ordem-mesa (width >= 720px) {
-  .ordem-team { position: sticky; top: 1rem; }
+  .ordem-desk[data-ordem-edition] .ordem-team.ordem-desk-panel { position: sticky; top: 1rem; }
   .ordem-agents { max-height: calc(100dvh - 9rem); overflow: auto; }
 }
 .ordem-desk .encounter-columns { grid-template-columns: minmax(0, 1fr); gap: 1rem; }

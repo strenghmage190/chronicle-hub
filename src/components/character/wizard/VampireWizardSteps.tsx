@@ -1274,7 +1274,7 @@ export function VampireWizardSteps({
       open={open}
       onClose={onClose}
       presentation={presentation}
-      draftStatus={draft.status}
+      draft={draft}
       system={system}
       title="Ritual do Abraço (V5)"
       subtitle="Crônica da Noite • O Ritual do Abraço"

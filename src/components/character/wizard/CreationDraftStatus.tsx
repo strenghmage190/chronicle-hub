@@ -8,9 +8,10 @@ export function CreationDraftStatus({ draft, busy }: {
   return (
     <div className="inline-flex min-w-0 items-center text-xs">
       <span role="status">
-        {draft.status === "unavailable" ? "Rascunho indisponível" : "Rascunho salvo"}
+        {draft.status === "unavailable" ? "Sem salvamento local. Mantenha a página aberta."
+          : draft.status === "restored" ? "Rascunho recuperado" : "Rascunho salvo"}
       </span>
-      {draft.status === "saved" && (
+      {draft.status !== "unavailable" && (
         <button type="button" disabled={busy}
           title="Descartar rascunho e recomeçar" aria-label="Descartar rascunho e recomeçar"
           className="inline-grid size-11 shrink-0 place-items-center rounded-[var(--radius-control)] hover:bg-current/10"

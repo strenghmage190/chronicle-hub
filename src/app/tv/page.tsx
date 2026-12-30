@@ -11,10 +11,12 @@ import {
   AudioLines,
 } from "lucide-react";
 import "./tv.css";
-import { SpotlightView } from "@/components/live/SpotlightOverlay";
+import dynamic from "next/dynamic";
 import { tvRequest, TvRejected } from "@/lib/tv/client";
 import type { TvFrame } from "@/lib/tv/projection";
 import { resolveHubSystemSkin } from "@/lib/systems/hubSkin";
+
+const SpotlightView = dynamic(() => import("@/components/live/SpotlightOverlay").then(m => m.SpotlightView));
 
 type Link = { local: string } | { id: string; token: string; pin: string };
 

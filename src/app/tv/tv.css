@@ -29,7 +29,7 @@
       rgba(var(--bg-base-rgb), 0.92),
       rgba(var(--bg-base-rgb), 0.35)
     ),
-    url("/images/auth-backdrop.jpg");
+    url("/images/tv-backdrop.webp");
 }
 .tv-header,
 .tv-header > *,

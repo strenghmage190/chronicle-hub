@@ -116,9 +116,7 @@
 .art {
   position: absolute;
   inset: 0;
-  background:
-    var(--art) 60% center/var(--fit) no-repeat,
-    radial-gradient(ellipse at 60% 50%, var(--tint), #08090b);
+  background: radial-gradient(ellipse at 60% 50%, var(--tint), #08090b);
 }
 .hero {
   padding-top: 4rem;
@@ -144,6 +142,7 @@
     radial-gradient(ellipse at 78% 25%, var(--tint), #08090b 68%);
 }
 .tabs {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
@@ -192,6 +191,13 @@
 
   .tabs {
     justify-content: start;
+    column-gap: 14px;
+    row-gap: 0;
+  }
+  .tabs button {
+    gap: 5px;
+    font-size: 13px;
+    min-height: 44px;
   }
 }
 .dial {
