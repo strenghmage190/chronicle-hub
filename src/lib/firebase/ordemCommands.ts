@@ -1,3 +1,4 @@
+import { horrorRules, resolveHorror } from "../systems/ordemHorror";
 import { advanceField, rollDie } from "@/components/devkit/ordemField";
 import { resistance, wornProtection } from "@/components/devkit/ordemProtection";
 import { danger } from "@/components/devkit/ordemGuard";
@@ -246,8 +247,13 @@ async function writeTurn(tx: Transaction, agents: CollectionReference, id: strin
     markWeakness ||= grant.weakness && edition === "legado";
     if (!standard || grant.kind === "official") standard = grant;
   }
+  const hazards=edition==="arquivo" && meters.effects.some(e=>e.poison || e.name==="Em chamas");
+  const rules=hazards ? horrorRules((await tx.get(agents.parent!)).data()??{}) : {};
   const field = edition==="arquivo" ? advanceField(meters,value,meters.activePowers,
-    type=>resistance(type,wornProtection(bag),meters.activePowers,{}).total,roll) : undefined;
+    type=>resistance(type,wornProtection(bag),meters.activePowers,{}).total,roll,undefined,(before,hit)=>{
+      const result=resolveHorror(before,"pv",hit,rules,value,roll);
+      if (result) Object.assign(before,result);
+    }) : undefined;
   const turn = field?.patch ?? advancePowerTurn(meters);
   const effects = turn.activePowers.filter((power) => !power.passive);
   if (move)
@@ -292,6 +298,7 @@ async function writeTurn(tx: Transaction, agents: CollectionReference, id: strin
       [prefix+"effects"]: JSON.parse(JSON.stringify(field.patch.effects)),
       [prefix+"danger"]: danger(meters,field.patch),
       [prefix+"turnLog"]:field.log,
+      ...(field.patch.horrorLog!==meters.horrorLog && {[prefix+"horrorLog"]:field.patch.horrorLog}),
       [prefix+"used"]:field.patch.used,
       "systemData.pvCurrent":field.patch.pv,
     }),

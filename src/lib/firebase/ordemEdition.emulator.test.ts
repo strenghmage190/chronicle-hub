@@ -1,3 +1,4 @@
+import { advanceInitiativeCharacter } from "./ordemCommands";
 import {saveCombat,applyCombatImpact} from "./ordemCombat";
 import {emptyImpact,targetOf} from "../systems/ordemImpact";
 import type { CampaignInitiativeState } from "../v5/types";
@@ -18,6 +19,7 @@ import { skillCatalog } from "@/components/devkit/ordemSkillCatalog";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator,
+  runTransaction,
   doc,
   getDocFromServer,
   getFirestore,
@@ -565,6 +567,17 @@ it.skipIf(!host)("aplica as opções atuais de Horror na transação e preserva 
     await applyCombatImpact(id,"gm",scene,"",{...p,type:"Mental",amount:20});
     expect((await read()).fearCount).toBe(1);
     expect((await getDocFromServer(ref)).get("entries")).toEqual([row]);
+    await updateCampaignSettings(id,{ordemWounds:true});
+    await updateDoc(doc(gm,"campaigns",id,"characters",key),{
+      "systemData.pvMax":10,"systemData.pvCurrent":10,
+      "systemData.ordemDossiers.arquivo.meters.effects":[{name:"Em chamas",kind:"condition",note:"Fogo",rounds:1}],
+      updatedAt:serverTimestamp(),
+    });
+    await runTransaction(gm,tx=>advanceInitiativeCharacter(tx,id,scene,{...scene,round:2},[],sides=>sides===6?5:1));
+    const burned=await read();
+    expect(burned.pv).toBe(5);
+    expect(burned.effects).toMatchObject([{wound:"vig"}]);
+    expect(burned.horrorLog[0]).toContain("Dano massivo · 5 PV");
   }finally{
     await Promise.all(clients.map(client=>deleteApp(client.app)));
   }

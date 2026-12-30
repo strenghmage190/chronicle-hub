@@ -29,7 +29,7 @@ it("acumula ferimentos de Vigor sem alterar o atributo ou a ficha original",()=>
 });
 
 const rules={ordemFear:true,ordemWounds:true};
-const stats={...readOrdemDossier({name:"Ana",systemData:{nex:25,pvCurrent:25,pvMax:25,sanCurrent:5,sanMax:15}},"arquivo").meters,
+const stats={...readOrdemDossier({name:"Ana",personalNotes:"",systemData:{nex:25,pvCurrent:25,pvMax:25,sanCurrent:5,sanMax:15}},"arquivo").meters,
   fearCount:0,horrorLog:[] as string[]};
 const value=(k:string)=>k==="vig"?2:0;
 function dice(...faces:number[]){

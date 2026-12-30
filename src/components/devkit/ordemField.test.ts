@@ -131,3 +131,11 @@ it("Empuxo ataca por Pontaria e preserva Força no dano sem alterar a arma da fi
   expect(damage(thrown,3,false).fixed).toBe(3);
   expect(blade.skill).toBe("Luta");
 });
+
+it("separa cada dano recorrente após RD sem somar fontes ou confundir perda direta de PV",()=>{
+  const hits:number[][]=[];
+  const v=turn(["Em chamas","Sangrando"]);
+  const next=advanceField(v,()=>1,[],()=>1,()=>4,undefined,(before,damage)=>hits.push([before.pv,damage]));
+  expect(hits).toEqual([[30,3]]);
+  expect(next.patch.pv).toBe(23);
+});

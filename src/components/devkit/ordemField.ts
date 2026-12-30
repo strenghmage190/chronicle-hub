@@ -53,7 +53,7 @@ export function poison(name: string, roll = rollDie): Effect {
 }
 
 export function resolveHazards<T extends TurnStats>(v: T, hazards: Effect[], value: Value, active: ActivePower[], rd: Value, roll: Roll,
-  price: Value = () => 0) {
+  price: Value = () => 0, onDamage?:(before:T,hit:number)=>void) {
   const log: string[] = [];
   let confusion = 0;
   const patch = { ...v, effects: [...v.effects], danger: {...v.danger} };
@@ -72,6 +72,7 @@ export function resolveHazards<T extends TurnStats>(v: T, hazards: Effect[], val
       patch.activePowers = result.activePowers;
       if (result.used) patch.used = result.used;
       loss = result.hit;
+      if (loss>0) onDamage?.(patch,loss);
     }
     log.push([type && type + " " + amount, reduction && "RD " + reduction, "−" + Math.min(loss, patch.pv) + " PV"].filter(Boolean).join(" · "));
     patch.pv = Math.max(0, patch.pv - loss);
@@ -118,9 +119,9 @@ export function resolveHazards<T extends TurnStats>(v: T, hazards: Effect[], val
   return { patch, log, confusion };
 }
 
-export function advanceField<T extends TurnStats>(v: T, value: Value, checks: ActivePower[], rd: Value, roll = rollDie, price?: Value) {
+export function advanceField<T extends TurnStats>(v: T, value: Value, checks: ActivePower[], rd: Value, roll = rollDie, price?: Value, onDamage?:(before:T,hit:number)=>void) {
   const active = checks.some(e=>e.name==="Condições") ? checks : [...checks, conditionState(fieldConditions(v)).penalty];
-  const { patch, log, confusion } = resolveHazards(v, v.effects, value, active, rd, roll, price);
+  const { patch, log, confusion } = resolveHazards(v, v.effects, value, active, rd, roll, price, onDamage);
   // Um efeito com uma rodada ainda resolve o último gatilho antes de sair.
   patch.effects = tickConditions(patch.effects);
   if (v.danger.dying) patch.danger.turns = Math.min(3, v.danger.turns + 1);
