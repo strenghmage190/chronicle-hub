@@ -12,10 +12,11 @@ import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { Modal } from "@/components/ui/Modal";
 import { getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
 import { artTheme, powerGroups, studyGrimoire } from "./ordemStudyGrimoire";
+import { OrdemRollSeal } from "./OrdemRollSeal";
 import { OrdemSigil } from "./OrdemSigil";
 import { conjurationDifficulty, consultationReason, conjure, rollEffects, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
 import { ORDEM_ATTRIBUTES, calcOrdemRitualDt } from "@/lib/systems/ordem";
-import { pool, normalizeSkill, type Edition } from "./ordemRoll";
+import { pool, normalizeSkill, rollOmen, type Edition } from "./ordemRoll";
 import "./ordem-grimoire.css";
 
 type Props = {
@@ -44,8 +45,9 @@ function artElementStyle(art: Art) {
   return tone ? { "--ordem-element-color": tone.color } as CSSProperties : undefined;
 }
 
-function Seal({ art, spent, element }: { art: Art; spent: boolean; element?: string }) {
+function Seal({ art, spent, element, broken }: { art: Art; spent: boolean; element?: string; broken?: boolean }) {
   if (element) return <div className="og-seal og-manifest" data-ritual={element} data-spent={spent}>
+    {broken != null && <OrdemRollSeal element={element} broken={broken} />}
     <svg className="og-marks" viewBox="0 0 400 184" aria-hidden fill="none" stroke="currentColor" strokeLinecap="round">
       {[0, 1].map(side => <g key={side} transform={side ? "translate(400 0) scale(-1 1)" : undefined}>
         {element === "Medo" && <path d="M0 92Q112 7 200 8 M0 92Q119 172 200 176 M13 95Q87 31 143 37 M18 85Q80 139 136 145 M34 75L18 51M68 56L47 27M93 43L82 17" />}
@@ -139,6 +141,8 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
   const selected = active?.forms[form];
   const recent = active && latest?.name === active.name && latest.detail === active.detail ? latest : undefined;
   const receipt = showReceipt ? recent?.result : undefined;
+  const casting = receipt?.test;
+  const specialCast = theme && casting && rollOmen(casting.result, casting.rolls);
   const choiceKey = active && elementChoice(active);
   const passiveName = active && choiceKey === "resist" ? "Resistir a " + powerElement(active, stats) :
     active?.name.replace(/^NEX \d+% [-–—] /, "");
@@ -279,7 +283,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
             : completedLabel : ""}
         </span>
         {receipt ? <>
-          <Seal art={active} spent element={theme} />
+          <Seal art={active} spent element={theme} broken={specialCast ? receipt.failure : undefined} />
           {drain != null && !readOnly && receipt.patch.pv == null && <label className="od-check">
             Dano efetivo para cura
             <input type="number" min={0} max={9999} value={actualDamage} placeholder={String(receipt.effect?.total)}

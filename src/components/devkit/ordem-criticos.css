@@ -49,7 +49,9 @@
     & strong { animation: var(--impact); }
     & path { transform-origin: center; animation: var(--surge) .84s .12s ease-out backwards; }
     &[data-omen="disaster"] path { animation-name: var(--break); }
-    &[data-omen="disaster"] ~ .or-seal .op1-traces { animation: var(--break) .84s ease-out; }
+    & ~ .or-dice .or-facet[data-kept="true"] b { animation: op1-imprint .55s .17s ease-out backwards; }
+    &[data-omen="disaster"] ~ .or-dice .or-facet[data-kept="true"] b { animation-name: op1-fracture; }
+    & ~ .or-dice .or-facet[data-kept="false"] b { animation: op1-recede .65s ease-out; }
     &[data-omen="disaster"] strong { animation: op1-fracture .48s .14s ease-out backwards; }
   }
 }
@@ -94,4 +96,32 @@
 @keyframes op1-fracture {
   from { opacity: 0; transform: translateY(-8px) rotate(5deg); }
   45% { transform: translateY(4px) rotate(-6deg); }
+}
+
+@keyframes op1-imprint {
+  from { opacity: .25; transform: scale(.82); }
+  48% { transform: scale(1.12); filter: brightness(1.45); }
+}
+@keyframes op1-recede {
+  36% { opacity: .48; transform: scale(.88); }
+}
+.op1 .op1-apparition { width: 100%; display: block; aspect-ratio: 1; pointer-events: none; }
+.dk.op1 .ordem-lab[data-edition-study] .op1-check .or-stage .or-seal:has(.op1-apparition) {
+  container-type: inline-size;
+  background: radial-gradient(circle, #07070b 28%, transparent 68%);
+  & b {
+    animation: none;
+    background: none;
+    border: none;
+    color: var(--ink);
+    font: 20cqi/1 var(--file-title);
+    text-shadow: 0 0 10px var(--arq-el-soft);
+  }
+}
+.op1 .or-stage .or-seal .op1-spiral { transform-origin: 120px 120px; }
+.dk.op1 .ordem-lab.op1-grimoire[data-edition-study] .og-modal .og-manifest:has(.op1-apparition) {
+  & .op1-apparition { position: absolute; height: 100%; width: auto; }
+  & .og-marks { opacity: .28; }
+  & .og-orbit { display: none; }
+  & .og-glyph { width: auto; height: 32%; aspect-ratio: 1; animation: none; }
 }

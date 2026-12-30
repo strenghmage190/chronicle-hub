@@ -122,3 +122,15 @@ it("marca o crítico real da arma, o 20 mantido e o desastre apenas na bancada d
   expect(render([20, 1], 15, false, "Medo", 0)).not.toContain("data-omen");
   expect(render([1, 1], 15)).not.toContain("data-omen");
 });
+
+it("mantém o total fora da animação e evita um segundo selo sobre o ritual", () => {
+  const stage = { edition: "arquivo" as const, attr: "agi", faces: [20, 20], rolls: [20, 6],
+    result: { total: 35, keptIndex: 0, critical: true }, faceted: true };
+  for (const studyElement of ["Medo", "Sangue", "Morte", "Conhecimento", "Energia"]) {
+    const html = renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement }));
+    expect(html).toMatch(/<canvas[^>]*class="op1-apparition".*?<\/canvas><b>35<\/b>/);
+    expect(html).not.toContain("op1-traces");
+  }
+  expect(renderToStaticMarkup(createElement(RollStage, stage))).not.toContain("op1-apparition");
+  expect(renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement: "Morte", compact: true }))).not.toContain("op1-apparition");
+});

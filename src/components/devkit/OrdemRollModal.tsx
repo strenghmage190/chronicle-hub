@@ -10,8 +10,9 @@ import { ShieldSeal } from "./OrdemShieldSeal";
 import { recordTest, type TableRoll } from "./ordemTable";
 import { Modal } from "@/components/ui/Modal";
 import { needsTraining, trainingLevels } from "./ordemSkillCatalog";
+import { OrdemRollSeal } from "./OrdemRollSeal";
 import { OrdemTraces, vertices } from "./OrdemTraces";
-import { adjustPool, normalizeSkill, pool, resolve, type Edition } from "./ordemRoll";
+import { adjustPool, normalizeSkill, pool, resolve, rollOmen, type Edition } from "./ordemRoll";
 import "./ordem-roll.css";
 
 export { vertices } from "./OrdemTraces";
@@ -396,11 +397,7 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
   faceted?: boolean;
   result: { total: number; keptIndex: number | null; critical?: boolean; outcome?: string } | null;
 }) {
-  const ones = rolls.length > 0 && rolls.every(n => n === 1);
-  const omen = studyElement && edition === "arquivo" && result?.keptIndex != null
-    ? result.critical ? "critical" : result.outcome === "Sucesso automático" ? "natural"
-      : ones && result.outcome === "Falha" ? "disaster" : undefined
-    : undefined;
+  const omen = studyElement && edition === "arquivo" && result ? rollOmen(result, rolls) : undefined;
   return <div className="or-stage" data-gamma={gamma ? true : undefined} data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
     {omen && studyElement && <div className="op1-omen" data-omen={omen} role="status">
       <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
@@ -408,7 +405,9 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
       <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
     </div>}
     {((studyElement && !compact) || gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
-      {studyElement ? <OrdemTraces element={studyElement} selected={result ? undefined : attr} /> : <Ritual edition={edition} selected={attr} />}
+      {studyElement && result && (omen || studyElement === "Morte")
+        ? <OrdemRollSeal element={studyElement} broken={omen === "disaster"} />
+        : studyElement ? <OrdemTraces element={studyElement} selected={result ? undefined : attr} /> : <Ritual edition={edition} selected={attr} />}
       {result && <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>}
     </div>}
     <div className="or-dice" aria-hidden="true">
@@ -459,7 +458,7 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
         const kept = result ? result.keptIndex === null || result.keptIndex === i : undefined;
         const label = faceted && kept != null && !(studyElement && result?.keptIndex === null) ? kept ? "Usado" : "Descartado" : `d${face}`;
         const natural = faceted && kept && face === 20 && result?.keptIndex != null
-          ? rolls[i] === 20 ? "20 NATURAL" : ones && (!studyElement || omen === "disaster") ? "DESASTRE" : undefined
+          ? rolls[i] === 20 ? "20 NATURAL" : (studyElement ? omen === "disaster" : rolls.every(n => n === 1)) ? "DESASTRE" : undefined
           : undefined;
         return <span key={i} data-natural={natural} data-kept={kept} className={faceted ? "or-facet" : undefined}>
           <b data-step={edition === "vigilia" ? face : undefined}>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>

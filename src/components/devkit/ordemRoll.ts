@@ -29,6 +29,14 @@ export function resolve({ edition, low, bonus }: ReturnType<typeof pool>, rolls:
   return { total, outcome, keptIndex: pair ? null : rolls.indexOf(kept) };
 }
 
+// A marca é visual. Um 1 que ainda passa na DT não é desastre.
+export function rollOmen(result: { keptIndex: number | null; critical?: boolean; outcome?: string }, rolls: number[]) {
+  if (result.keptIndex == null || !rolls.length) return;
+  if (result.critical) return "critical";
+  if (result.outcome === "Sucesso automático") return "natural";
+  if (result.outcome === "Falha" && rolls.every(n => n === 1)) return "disaster";
+}
+
 export const normalizeSkill = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 export function adjustPool(dice: ReturnType<typeof pool>, modifier: number) {
