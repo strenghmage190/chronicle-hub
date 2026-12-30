@@ -1,3 +1,4 @@
+import { useOrdemThrow } from "./OrdemThrow";
 import {GammaInline} from "../character/GammaInline";
 import { elementChoice, elements, powerElement, prepareArt } from "./ordemCatalogEffects";
 import { ritualRule, skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
@@ -89,6 +90,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const theme = studyElement && active ? artTheme(active, studyElement) : undefined;
+  const toss = useOrdemThrow(edition === "arquivo" ? theme : undefined);
   const [formLabel, setForm] = useState<string>();
   const form = Math.max(0, active?.forms.findIndex(option => option.label === formLabel) ?? 0);
   const [latest, setLatest] = useState<GrimoireReceipt>();
@@ -207,6 +209,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
       name: art.name, detail: art.detail, label: next.power?.linked ? "Afinidade · " + stats.affinity : next.power ? "Normal" : art.forms[form].label, result: next,
       balance: { before: balance, after: (unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance, resource: unit },
     });
+    if (next.test) toss.start(next.test.faces);
     setShowReceipt(true);
   }
 
@@ -269,14 +272,15 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
       <Modal open title={active.name}
         eyebrow={[active.group || active.kind, active.circle && `${active.circle}º círculo`, getOrdemElementTone(active.detail.split(" · ")[0])?.label].filter(Boolean).join(" · ")}
         subtitle={receipt ? recent?.label : undefined}
-        onClose={() => { setCastError(""); setActive(null); }} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
+        onClose={() => { toss.finish(); setCastError(""); setActive(null); }} frameClassName="ol-sheet og-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
           {castError && <p role="alert">{castError}</p>}
-          {readOnly || consult || receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
+          {toss.skip ?? (readOnly || consult || receipt || block ? <button type="button" onClick={() => setActive(null)}>Fechar</button> :
             <button className="ol-primary" type="button" onClick={() => void invoke(active)}>
               <Sparkles />{action}{activation?.linked && " com afinidade"} · {cost(active, form)}
-            </button>}
+            </button>)}
         </div>}>
+        {toss.stage ?? <>
         <span className="sr-only" role="status" aria-atomic="true">
           {receipt ? receipt.test
             ? `${receipt.test.result.outcome}. Total ${receipt.test.result.total}, DT ${receipt.test.dt}.`
@@ -380,6 +384,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
             {!power && active.once && !block && <span>Uma vez por {active.once}</span>}
             {block && <strong>{block}</strong>}
           </div>
+        </>}
         </>}
       </Modal>
     </div>, host)}

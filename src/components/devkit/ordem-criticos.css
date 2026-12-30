@@ -126,3 +126,30 @@
   & .og-orbit { display: none; }
   & .og-glyph { width: auto; height: 32%; aspect-ratio: 1; animation: none; }
 }
+
+.op1-toss {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: min(46dvh, 390px);
+  padding-block: 18px;
+  color: var(--trace);
+  background: radial-gradient(ellipse, var(--arq-el-soft), transparent 73%);
+  & .op1-flight {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-bottom: 16px;
+  }
+  & [data-toss-die] { width: min(49%, 192px); overflow: visible; }
+  & [data-many="true"] [data-toss-die] { width: min(33%, 144px); }
+  & strong { font: 26px/1.2 var(--file-title); letter-spacing: .05em; }
+  & small { font: 17px/1.4 var(--file-title); color: #eee3d5; }
+}
+.op1 .or-dice:has(> .op1-die:nth-child(5):last-child) {
+  width: min(100%, clamp(218px, 56vw, 266px));
+  padding-inline: 0;
+  gap: 6px;
+  justify-content: center;
+}

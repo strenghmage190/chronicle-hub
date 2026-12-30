@@ -236,7 +236,7 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
         </button>)}
       </div>}
       {!selected && <p>Toque para filtrar{!readOnly && " · Toque de novo para rolar"}</p>}
-      {studyElement && localLastRoll && <div className="op1-slip" role="status">
+      {studyElement && !target && !quickRoll && !requested && localLastRoll && <div className="op1-slip" role="status">
         <span>Último teste · DT {localLastRoll.difficulty}</span>
         <strong>{localLastRoll.label}</strong><b>{localLastRoll.total}</b>
         <span>{localLastRoll.outcome}</span>

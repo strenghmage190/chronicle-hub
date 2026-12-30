@@ -174,3 +174,34 @@ it("não antecipa o descarte nem perde o tipo de dado ao somar dano", () => {
   expect(hit).toContain(">d8<");
   expect(hit).not.toContain("Descartado");
 });
+
+it("gira as faces antes da revelação sem sortear valores nem anunciar o resultado", async () => {
+  const { OrdemThrowFrame } = await import("./OrdemThrow");
+  for (const element of ["Medo", "Sangue", "Morte", "Conhecimento", "Energia"]) {
+    const draw = (seconds: number) => renderToStaticMarkup(createElement(OrdemThrowFrame, {
+      element, faces: [4, 6, 8, 10, 12, 20], seconds,
+    }));
+    const frame = draw(.32);
+    expect(frame).toBe(draw(.32));
+    expect(frame).not.toBe(draw(.7));
+    expect(frame.match(/data-toss-die=/g)).toHaveLength(6);
+    expect(frame).toContain(`data-throw="${element}"`);
+    expect(frame).not.toMatch(/NaN|Infinity|data-kept|data-omen|Usado|Descartado|Total/);
+  }
+});
+
+it("usa o traço do elemento nas cinco faces e mantém só o terceiro dado", async () => {
+  const { OrdemThrowFrame } = await import("./OrdemThrow");
+  const faces = [20, 20, 20, 20, 20], rolls = [7, 12, 20, 3, 16];
+  const frame = renderToStaticMarkup(createElement(OrdemThrowFrame, { element: "Morte", faces, seconds: .5 }));
+  expect(frame.match(/data-toss-die="20"/g)).toHaveLength(5);
+  expect(frame).not.toContain("<text");
+  expect(frame).toContain("5d20");
+  const result = resolve(pool("arquivo", 5), rolls, 15);
+  const html = renderToStaticMarkup(createElement(RollStage, {
+    studyElement: "Morte", edition: "arquivo", attr: "agi", faces, rolls, result, faceted: true,
+  }));
+  expect(html.match(/data-kept="false"/g)).toHaveLength(4);
+  expect(html.match(/data-kept="true"/g)).toHaveLength(1);
+  expect(html).toMatch(/data-kept="true".*?<title>20<\/title>/);
+});

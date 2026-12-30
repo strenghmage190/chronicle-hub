@@ -33,23 +33,24 @@ const marks: Record<string, string[]> = {
   Energia: ["M21 1L34 12L29 32L36 29L27 54L12 62L1 51L7 28L1 31L9 10Z", "M1 16L26 1L14 33L24 29L13 62", "M0 14L14 2L36 5L30 20L12 34L23 32L1 60L36 56"],
 };
 
-export function OrdemNumeral({ element, total }: { element: string; total: number }) {
+export function OrdemNumeral({ element, total, miniature }: { element: string; total: number; miniature?: boolean }) {
   const value = String(total);
   const blood = element === "Sangue", energy = element === "Energia", gold = element === "Conhecimento";
   const face = gold || energy ? angular : curved;
   const color = blood ? "#ff7764" : gold ? "#ffda78" : energy ? "#ff8edc" : element === "Morte" ? "#f3e7cc" : "#fffaf1";
   const size = value.length === 1 ? 1.26 : Math.min(1, 2.15 / value.length);
-  return <svg className="op1-numeral" viewBox="-60 -60 120 120" fill="none" stroke={color}
+  return <svg className={miniature ? undefined : "op1-numeral"}
+    {...(miniature && { x: -60, y: -60, width: 120, height: 120 })} viewBox="-60 -60 120 120" fill="none" stroke={color}
     strokeLinejoin={gold || energy ? "miter" : "round"} strokeLinecap={gold ? "square" : "round"}>
-    <title>{value}</title>
+    {!miniature && <title>{value}</title>}
     <g transform={`scale(${size} ${Math.max(.85, size)})`}>
       {Array.from(value, (char, i) => {
         const x = (i - (value.length - 1) / 2) * 48 - 18;
         if (char === "-") return <path key={i} d={`M${x + 5} 0h27`} strokeWidth="6" />;
         const d = marks[element]?.[+char] ?? face[+char];
         return <g key={i} transform={`translate(${x} -31)`}>
-          <path d={d} strokeWidth={blood ? 8 : 6} />
-          {gold ? <path d="M18 -5L22 1L18 7L14 1ZM18 55L22 61L18 67L14 61Z" fill={color} /> :
+          <path d={d} strokeWidth={miniature ? 9 : blood ? 8 : 6} />
+          {gold ? <path d="M18 -5L22 1L18 7L14 1ZM18 55L22 61L18 67L14 61Z" fill={color} /> : (!miniature || energy) &&
             <path d={d} transform={energy ? "translate(-4 2)" : "translate(-2 1)"}
               stroke={energy ? "#64f7ff" : "#150e10"} opacity={energy ? .95 : .64}
               strokeWidth={energy ? 2.4 : 1.1} strokeDasharray={energy ? "21 8 4 6" : "13 3 1 2 8 3"} />}

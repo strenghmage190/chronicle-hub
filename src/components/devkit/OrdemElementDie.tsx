@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { OrdemNumeral } from "./OrdemNumeral";
 
-const inks: Record<string, string> = {
+export const inks: Record<string, string> = {
   Medo: "#f5f3e9", Sangue: "#ff413b", Morte: "#e1d5bc", Conhecimento: "#ffcb42", Energia: "#ff62ce",
 };
 const edge = "M0 -37 32 -18 32 18 0 37 -32 18 -32 -18Z";

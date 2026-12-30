@@ -1,3 +1,4 @@
+import { useOrdemThrow } from "./OrdemThrow";
 import { eclecticOptions, peritoOptions } from "@/lib/systems/ordemEffort";
 import { safeUuid } from "@/lib/utils";
 import type { InspirationPool } from "@/lib/systems/ordemInspiration";
@@ -126,6 +127,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const groups = [...attrs].sort((a, b) => Number(b.key === attribute.key) - Number(a.key === attribute.key));
   const [trade, setTrade] = useState(0);
   const [dt, setDt] = useState(beta ? "7" : "15");
+  const toss = useOrdemThrow(edition === "arquivo" ? studyElement : undefined);
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[], extra: 0 });
   const [talent, setTalent] = useState<"" | "empenho" | "entendido">("");
   const [expert, setExpert] = useState(0);
@@ -189,6 +191,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
     const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
     const sides = withEntendido ? 4 : expertChoice?.sides;
     const extra = sides ? 1 + Math.floor(Math.random() * sides) : 0;
+    toss.start(sides ? [...dice.faces, sides] : dice.faces);
     setAttempt({ id: attempt.id + 1, rolls, extra });
     if (onRoll) {
       const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
@@ -236,13 +239,13 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
     bodyClassName={studyElement && !choosing ? "op1-check" : undefined}
     frameClassName={table ? "ol-sheet or-modal ot-modal" + (table.secret ? " ot-secret" : "") : "ol-sheet or-modal or-check-modal"} maxWidthClass="max-w-md"
     footer={<div className="ol-actions">
-      {choosing ? <button type="button" onClick={back}>Voltar ao teste</button> :
+      {toss.skip ?? (choosing ? <button type="button" onClick={back}>Voltar ao teste</button> :
         <button type="button" className="ol-primary" disabled={!valid || insufficient || requiresTraining || paying || table?.busy || (!!table && !table.secret && table.privateActors?.[actor])} onClick={roll}>
           <Dices />{label}
           {studyElement && specialistCost > 0 && <small aria-hidden> · {specialistCost} {specialist?.unit}</small>}
-        </button>}
+        </button>)}
     </div>}>
-    {choosing ? <div className="or-picker" onKeyDown={e => {
+    {toss.stage ?? (choosing ? <div className="or-picker" onKeyDown={e => {
       if (e.key === "Escape") { e.preventDefault(); back(); }
     }}>
       <label><Search size={17} /><input type="search" autoFocus value={query} aria-label="Buscar perícia"
@@ -371,7 +374,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
           </span>
         </> : <span>{dice.formula}{studyElement && expertChoice && " + 1d" + expertChoice.sides}{withEntendido && " + 1d4"}</span>}
       </div>
-    </>}
+    </>)}
   </Modal>;
 }
 

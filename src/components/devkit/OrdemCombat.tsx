@@ -1,3 +1,4 @@
+import { useOrdemThrow } from "./OrdemThrow";
 import { weaknessBonuses } from "@/lib/systems/ordemCommands";
 import { rerollArsenalShot, type ArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import {useGamma,GammaTest} from "../character/GammaPanel";
@@ -209,6 +210,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
   const rolls = shot?.rolls ?? [];
   const [actualDamage, setActualDamage] = useState("");
   const [recovery, setRecovery] = useState<number[] | null>(null);
+  const toss = useOrdemThrow(edition === "arquivo" ? studyElement : undefined);
   const [wounds, setWounds] = useState<number[] | null>(savedShot?.wounds ?? null);
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
   const [usePancada, setPancada] = useState(false);
@@ -296,6 +298,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
           shot && inspiration ? {finish:shot.id,rerolled:!!shot.rerolled} : undefined, 0,
           martial && shot ? {id: shot.id} : undefined);
       }
+      toss.start(harm.faces);
       setWounds(wounds);
       onRoll?.(record);
     } else if (reload && weapon.capacity) {
@@ -332,6 +335,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
         consumeCurse?.();
         if (rounds !== undefined) change?.(rounds - 1);
       }
+      toss.start(dice.faces);
       setShot(nextShot);
       onRoll?.(record);
     }
@@ -364,10 +368,13 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
   return <Modal open emblem={emblem} title={weapon.name} eyebrow={`${impact ? "Dano" : "Ataque"} · ${skill}`}
     frameClassName={target ? "ol-sheet or-modal oc-modal ot-modal" : "ol-sheet or-modal oc-modal"} maxWidthClass="max-w-md" onClose={() => { if (!busy) close(); }}
     footer={<div className="ol-actions">
+      {toss.skip ?? <>
       {!target && !result && <button type="button" onClick={() => setDetails(true)}>Detalhes</button>}
       {target && impact && <button onClick={() => target.apply(total)}>Aplicar dano</button>}
       <button type="button" className="ol-primary" disabled={busy || (!!shot?.test && inspirationPending) || (!reload && (!valid || (!result && !!unavailable)))} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{busy ? "Salvando…" : action}</button>
+      </>}
     </div>}>
+    {toss.stage ?? <>
     {error && <small role="alert">{error}</small>}
     {!impact && shot?.test && inspiration?.(shot.test, rerolled => {
       lastPublished.current = performance.now();
@@ -475,5 +482,6 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
     {beta && (!dice.fear || reload) && <small className="oc-rule">{weapon.capacity && !rounds && !result
       ? "Confirme que usou um virote de ferro, gastou uma ação e passou em Atletismo (DT 7)."
       : result?.critical ? "Crítico · some os dois dados ao dano." : "RA · use o maior dado do ataque."}</small>}
+    </>}
   </Modal>;
 }
