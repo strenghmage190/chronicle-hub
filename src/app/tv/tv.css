@@ -1,6 +1,5 @@
 .tv-stage {
   --tv-line: color-mix(in srgb, var(--accent-muted) 34%, transparent);
-  --tv-art: var(--bg-pattern);
   --tv-space: clamp(1rem, 3.5vw, 5rem);
   display: flex;
   flex-direction: column;
@@ -8,28 +7,11 @@
   padding: clamp(0.75rem, 2.8vh, 2.5rem) var(--tv-space) var(--tv-space);
   background:
     linear-gradient(var(--bg-base), transparent 40%, var(--bg-base)),
-    var(--tv-art) center/cover,
+    var(--bg-pattern),
     var(--bg-base);
   color: var(--text-primary);
   overflow-wrap: anywhere;
   text-align: center;
-}
-.tv-stage[data-system="vampiro"] {
-  --tv-art:
-    linear-gradient(
-      rgba(var(--bg-base-rgb), 0.52),
-      rgba(var(--bg-base-rgb), 0.72)
-    ),
-    url("/images/campaign-banner.jpg");
-}
-.tv-stage.tv-pair {
-  --tv-art:
-    radial-gradient(
-      ellipse,
-      rgba(var(--bg-base-rgb), 0.92),
-      rgba(var(--bg-base-rgb), 0.35)
-    ),
-    url("/images/tv-backdrop.webp");
 }
 .tv-header,
 .tv-header > *,

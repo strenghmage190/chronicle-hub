@@ -1,7 +1,8 @@
 "use client";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { GoogleSignInButton } from "@/components/ui/GoogleSignInButton";
 import { appCheckHeaders } from "@/lib/firebase/clientApp";
-import { loginWithEmail } from "@/lib/firebase/auth";
+import { formatFirebaseError, loginWithEmail, loginWithGoogle } from "@/lib/firebase/auth";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 type RequestInfo = { state: string; challenge: string; port: number };
 function readRequest(): RequestInfo | null {
@@ -20,7 +21,7 @@ function readRequest(): RequestInfo | null {
   return { state, challenge, port };
 }
 export default function DesktopAuthorization() {
-  const { user, loading } = useAuth();
+  const { user, loading, isConfigured } = useAuth();
   const account = user
     ? {
         id: user.uid,
@@ -32,8 +33,9 @@ export default function DesktopAuthorization() {
       }
     : null;
   const [request, update] = useState<RequestInfo | null | undefined>(undefined);
-  const [busy, work] = useState(false),
+  const [pending, work] = useState<"google" | "submit" | null>(null),
     [error, show] = useState("");
+  const busy = pending !== null;
   const current = useRef(account?.id);
   current.current = account?.id;
   useEffect(() => {
@@ -51,10 +53,22 @@ export default function DesktopAuthorization() {
     callback.searchParams.set("code", code);
     window.location.replace(callback.href);
   }
+  async function enterWithGoogle() {
+    if (!request || busy || account) return;
+    work("google");
+    show("");
+    try {
+      await loginWithGoogle();
+    } catch (err) {
+      show(formatFirebaseError(err));
+    } finally {
+      work(null);
+    }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!request || busy) return;
-    work(true);
+    work("submit");
     show("");
     try {
       if (!account) {
@@ -87,7 +101,7 @@ export default function DesktopAuthorization() {
           : "Não foi possível entrar. Confira os dados e tente novamente.",
       );
     } finally {
-      work(false);
+      work(null);
     }
   }
   return (
@@ -115,6 +129,11 @@ export default function DesktopAuthorization() {
               </>
             ) : (
               <>
+                <GoogleSignInButton
+                  pending={pending === "google"}
+                  disabled={busy || !isConfigured}
+                  onClick={enterWithGoogle}
+                />
                 <label className="grid gap-1">
                   E-mail
                   <input
@@ -140,7 +159,7 @@ export default function DesktopAuthorization() {
             {error && <p role="alert">{error}</p>}
             <button
               className="btn-accent min-h-11"
-              disabled={busy}
+              disabled={busy || !isConfigured}
               type="submit"
             >
               {busy

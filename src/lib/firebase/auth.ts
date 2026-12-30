@@ -1,7 +1,10 @@
 import {
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
+  GoogleAuthProvider,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type User,
@@ -9,29 +12,43 @@ import {
 import { requireFirebaseAuth } from "./clientApp";
 import { clearLiveStore } from "./liveStore";
 
+async function createProfile(user: User, displayName: string, email: string) {
+  const { profileStore } = await import("./profileStore");
+  const { db, doc, setDoc, serverTimestamp } = profileStore();
+  await setDoc(doc(db, "users", user.uid), {
+    displayName,
+    email,
+    avatarUrl: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
 export async function registerWithEmail(
   email: string,
   password: string,
   displayName: string
 ): Promise<User> {
   const auth = requireFirebaseAuth();
-  const { profileStore } = await import("./profileStore");
-  const { db, doc, setDoc, serverTimestamp } = profileStore();
-  const cleanName = displayName.trim();
+  const cleanName = displayName.trim().slice(0, 80);
   const cleanEmail = email.trim();
 
   const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
   await updateProfile(credential.user, { displayName: cleanName });
 
-  await setDoc(doc(db, "users", credential.user.uid), {
-    displayName: cleanName,
-    email: cleanEmail,
-    avatarUrl: null,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  await createProfile(credential.user, cleanName, cleanEmail);
 
   return credential.user;
+}
+
+export async function loginWithGoogle(): Promise<User> {
+  const credential = await signInWithPopup(requireFirebaseAuth(), new GoogleAuthProvider());
+  const { user } = credential;
+  if (getAdditionalUserInfo(credential)?.isNewUser && user.email) {
+    const name = user.displayName?.trim() || "Membro da Mesa";
+    await createProfile(user, name.slice(0, 80), user.email);
+  }
+  return user;
 }
 
 export async function loginWithEmail(email: string, password: string): Promise<User> {
@@ -91,6 +108,18 @@ export function formatFirebaseError(error: unknown): string {
         return "E-mail ou senha incorretos.";
       case "auth/email-already-in-use":
         return "Este e-mail já está cadastrado.";
+      case "auth/account-exists-with-different-credential":
+        return "Este e-mail já tem uma conta. Entre com o método que usou no cadastro.";
+      case "auth/popup-blocked":
+        return "Permita pop-ups neste site e tente entrar com o Google novamente.";
+      case "auth/popup-closed-by-user":
+      case "auth/cancelled-popup-request":
+        return "A janela do Google foi fechada. Tente novamente quando quiser.";
+      case "auth/unauthorized-domain":
+      case "auth/operation-not-supported-in-this-environment":
+        return "O Google está indisponível neste endereço. Abra o site no navegador ou entre com e-mail.";
+      case "auth/operation-not-allowed":
+        return "Esta forma de acesso está indisponível. Tente outra opção.";
       case "auth/weak-password":
         return "A senha deve ter pelo menos 6 caracteres.";
       case "auth/invalid-email":
@@ -102,8 +131,6 @@ export function formatFirebaseError(error: unknown): string {
       case "auth/network-request-failed":
       case "unavailable":
         return "Não foi possível conectar. Confira sua conexão e tente novamente.";
-      case "auth/operation-not-allowed":
-        return "Este método de acesso está indisponível.";
       case "auth/user-disabled":
         return "O acesso a esta conta foi desativado.";
       default:

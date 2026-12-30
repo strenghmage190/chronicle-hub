@@ -83,7 +83,7 @@ aside{font-size:14px;color:#c2ccc9;margin-top:18px}
 <div class="layout">
 <button class="card" aria-haspopup="dialog">
 <small id="code"></small>
-<span class="print" aria-hidden="true"><i></i></span>
+<span class="print" aria-hidden="true"><span id="engraving"></span><i></i></span>
 <strong id="object"></strong>
 <span class="open"></span>
 </button>
@@ -295,7 +295,7 @@ function load(){
  current=scenes[select.selectedIndex]
  article.dataset.system=current.id
  $('#theme').hidden=current.id!=='generic'
- article.dataset.theme=current.id==='generic'?$('#theme').value:''
+ showEngraving()
  $('.open').textContent=current.action+' ↗'
  $('#code').textContent=$('dialog .tag').textContent=current.code
  $('dialog footer small').textContent=current.label
@@ -309,7 +309,11 @@ function load(){
  show(Number(diary))
 }
 select.onchange=load
-$('#theme').onchange=()=>article.dataset.theme=$('#theme').value
+function showEngraving(){
+ article.dataset.theme=current.id==='generic'?$('#theme').value:''
+ $('#engraving').innerHTML=gravura(current.id,article.dataset.theme)
+}
+$('#theme').onchange=showEngraving
 if(['#beyonders','#etmos'].includes(location.hash))select.value=location.hash.slice(1)
 function markField(input){
  const length=input.value.length
@@ -344,7 +348,7 @@ card.onpointermove=e=>{
 card.onpointerleave=card.onpointercancel=restCard
 card.onclick=()=>{
  restCard()
- $('.vision').innerHTML=gravura(current.id,article.dataset.theme)
+ $('.vision').replaceChildren($('#engraving svg').cloneNode(true))
  modal.showModal()
  modal.scrollTop=0
 }
