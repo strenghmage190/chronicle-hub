@@ -4,7 +4,7 @@ import { initialBag } from "./ordemInventory";
 import { studyCatalog, resistance } from "./ordemProtection";
 import { addCondition, conditionState } from "./ordemStudyConditions";
 import { initialDanger } from "./ordemGuard";
-import { advanceField, newRound, targetTurn, resolveHazards, toxins, poison, type TurnStats } from "./ordemField";
+import { fieldConditions, thrownWeapon, advanceField, newRound, targetTurn, resolveHazards, toxins, poison, type TurnStats } from "./ordemField";
 import { attackPool, damage, modifiedWeapon, arsenal } from "./ordemCombat";
 import { improvedCatalog, equipmentChecks } from "./ordemStudyGear";
 import {skillDice} from "./ordemBonuses";
@@ -111,4 +111,23 @@ it("Atributo simples preserva o conjunto de dados sem penalidade de perícia de 
   const active=conditionState(v.effects).penalty;
   expect(skillDice([active],3,"agi",false)).toBe(3);
   expect(skillDice([active],3,"agi",true,"Reflexos")).toBe(1);
+});
+
+it("zero PV implica inconsciência, e a cura deixa a estabilização para Medicina", () => {
+  const v = turn([]);
+  v.pv = 0;
+  v.danger.dying = true;
+  expect(fieldConditions(v).map(e=>e.name)).toContain("Inconsciente");
+  expect(conditionState(fieldConditions(v)).defense).toBe(-10);
+  v.pv = 1;
+  expect(fieldConditions(v)).toEqual([]);
+  expect(v.danger.dying).toBe(true);
+});
+
+it("Empuxo ataca por Pontaria e preserva Força no dano sem alterar a arma da ficha", () => {
+  const blade = arsenal.arquivo.find(w=>w.name==="Machete")!;
+  const thrown = thrownWeapon(blade);
+  expect(thrown.skill).toBe("Pontaria");
+  expect(damage(thrown,3,false).fixed).toBe(3);
+  expect(blade.skill).toBe("Luta");
 });

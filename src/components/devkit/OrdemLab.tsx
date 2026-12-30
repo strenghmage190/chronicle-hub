@@ -3,7 +3,7 @@
 import { bondGear, curseBonuses, wornCurses } from "@/lib/systems/ordemCurses";
 import { peMax } from "./ordemRest";
 import { FieldContext, useField } from "./OrdemField";
-import { newRound } from "./ordemField";
+import { fieldConditions, newRound } from "./ordemField";
 import { effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
 import type { SpecialistEffort } from "./OrdemRollModal";
 import { checkBonus } from "./ordemBonuses";
@@ -287,7 +287,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   const available = items?.flatMap(i => i.weapon ?? []) ?? arsenal[edition];
   const load = inventorySummary(edition, bag, skills.value("for"), values.load, items);
   const overloaded = load.limit !== null && load.used > load.limit;
-  const testPowers = items ? [...powers, conditionState(values.effects).penalty,
+  const testPowers = items ? [...powers, conditionState(fieldConditions(values)).penalty,
     ...equipmentChecks(items, bag, overloaded)] : values.activePowers;
   const initiative = skills.value("Iniciativa") + checkBonus(testPowers, "Iniciativa");
   const melee = study && equippedWeapons(available, bag, testPowers).find(w => w.skill === "Luta");

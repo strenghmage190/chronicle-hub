@@ -1,6 +1,7 @@
 import { bonus, checkBonus, skillDice } from "./ordemBonuses";
 import { receiveHit } from "./ordemCatalogEffects";
 import type { CastingStats } from "./ordemCasting";
+import type { Weapon } from "./ordemCombat";
 import type { Effect } from "./ordemEffects";
 import type { initialDanger } from "./ordemGuard";
 import { advancePowerTurn, type ActivePower } from "./ordemPowers";
@@ -10,6 +11,13 @@ import { addCondition, conditionState, tickConditions } from "./ordemStudyCondit
 export type TurnStats = CastingStats & {
   effects: Effect[]; danger: ReturnType<typeof initialDanger>; activePowers: ActivePower[];
 };
+// A inconsciência de 0 PV acaba com a cura. Morrendo ainda exige estabilização.
+export function fieldConditions(v: Pick<TurnStats,"pv"|"effects">) {
+  return v.pv > 0 ? v.effects : addCondition(v.effects, "Inconsciente", "Cena");
+}
+export function thrownWeapon(weapon: Weapon): Weapon {
+  return { ...weapon, skill:"Pontaria", addStrength:true };
+}
 type Roll = (sides: number) => number;
 type Value = (key: string) => number;
 export const rollDie: Roll = sides => 1 + Math.floor(Math.random() * sides);
@@ -47,6 +55,7 @@ export function poison(name: string, roll = rollDie): Effect {
 export function resolveHazards<T extends TurnStats>(v: T, hazards: Effect[], value: Value, active: ActivePower[], rd: Value, roll: Roll,
   price: Value = () => 0) {
   const log: string[] = [];
+  let confusion = 0;
   const patch = { ...v, effects: [...v.effects], danger: {...v.danger} };
   const test = (dt: number, skill?: string) => {
     const check = fieldCheck(value, active, "vig", skill, dt, roll);
@@ -99,18 +108,19 @@ export function resolveHazards<T extends TurnStats>(v: T, hazards: Effect[], val
       } else log.push("Fôlego · " + Math.max(0, air - ticks - 1) + " rodadas restantes");
     } else if (e.name === "Confuso") {
       const n = roll(6);
+      confusion = n;
       if (n === 6) remove(e);
       log.push("Confusão · " + n + " · " + (n === 1 ? "Ande para " + ["N","NE","L","SE","S","SO","O","NO"][roll(8)-1]
         : n <= 3 ? "Sem ações" : n <= 5 ? "Ataque o mais próximo ou a si mesmo" : "Recuperado"));
     }
     if (log.length > start + 1) log.push(log.splice(start).join(" · "));
   }
-  return { patch, log };
+  return { patch, log, confusion };
 }
 
 export function advanceField<T extends TurnStats>(v: T, value: Value, checks: ActivePower[], rd: Value, roll = rollDie, price?: Value) {
-  const active = checks.some(e=>e.name==="Condições") ? checks : [...checks, conditionState(v.effects).penalty];
-  const { patch, log } = resolveHazards(v, v.effects, value, active, rd, roll, price);
+  const active = checks.some(e=>e.name==="Condições") ? checks : [...checks, conditionState(fieldConditions(v)).penalty];
+  const { patch, log, confusion } = resolveHazards(v, v.effects, value, active, rd, roll, price);
   // Um efeito com uma rodada ainda resolve o último gatilho antes de sair.
   patch.effects = tickConditions(patch.effects);
   if (v.danger.dying) patch.danger.turns = Math.min(3, v.danger.turns + 1);
@@ -124,12 +134,12 @@ export function advanceField<T extends TurnStats>(v: T, value: Value, checks: Ac
     log.push("Recuperou " + Math.min(gain, v.pvMax - patch.pv) + " PV");
     patch.pv = Math.min(v.pvMax, patch.pv + gain);
   }
-  return { patch: { ...patch, ...advancePowerTurn(patch), reaction: "", blocked: false }, log };
+  return { patch: { ...patch, ...advancePowerTurn(patch), reaction: "", blocked: false }, log, confusion };
 }
 
 export const newRound = () => ({
   n: 1, taken: 0, sadistic: 0, log: [] as string[], once: [] as string[], scene: [] as string[],
-  bleed: 0, erosion: 0, slow: false, immobile: false, weak: false, confused: "",
+  bleed: 0, erosion: 0, slow: false, immobile: false, weak: false, confused: 0,
 });
 
 export function targetTurn(state: ReturnType<typeof newRound>, volts: boolean, vigor: number, roll = rollDie) {

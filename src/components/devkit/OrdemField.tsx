@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from "react";
+import { bonus } from "./ordemBonuses";
 import { bondGear, cursePrice, wornCurses } from "@/lib/systems/ordemCurses";
-import { advanceField, fieldCheck, newRound, poison, resolveHazards, rollDie, sumDice, targetTurn, toxins } from "./ordemField";
+import { advanceField, fieldCheck, fieldConditions, newRound, poison, resolveHazards, rollDie, sumDice, targetTurn, toxins } from "./ordemField";
 import type { Bag, Slot } from "./ordemInventory";
 import type { sampleMeters } from "./OrdemMeters";
 import type { ActivePower } from "./ordemPowers";
@@ -19,9 +20,10 @@ export function useField(v: Values, update: (p: Partial<Values>) => void, bag: B
   const [vigor, setVigor] = useState(1);
   const curses = wornCurses(bag);
   const has = (name: string) => curses.includes(name);
-  const is = (...names: string[]) => v.effects.some(e => e.kind === "condition" && names.includes(e.name));
+  const conditions = fieldConditions(v);
+  const is = (...names: string[]) => conditions.some(e => e.kind === "condition" && names.includes(e.name));
   const blocked = is("Atordoado","Pasmo","Inconsciente","Surpreendido","Fascinado","Petrificado","Paralisado") ||
-    v.danger.dying || v.danger.mad || (is("Confuso") && round.confused === "Sem ações");
+    v.danger.turns >= 3 || v.danger.mentalTurns >= Math.max(3,bonus(v.activePowers, ["mentalTurns"])) || (is("Confuso") && [1,2,3].includes(round.confused));
   const unit = v.determination ? "pd" : "pe";
   const price = (key: string) => cursePrice(bag, key);
   const surcharge = Number(is("Alquebrado"));
@@ -80,7 +82,7 @@ export function useField(v: Values, update: (p: Partial<Values>) => void, bag: B
       equip(changed);
     }
     update(result.patch);
-    set({...next, log, confused: log.find(l=>l.startsWith("Confusão"))?.split(" · ")[2] ?? ""});
+    set({...next, log, confused: result.confusion});
   }
   const concentrationBase = is("Agarrado") || bag["Proteção pesada"]?.equipped ? 20 :
     is("Caído","Surdo") || bag["Proteção leve"]?.equipped ? 15 : 0;
@@ -96,7 +98,7 @@ export function useField(v: Values, update: (p: Partial<Values>) => void, bag: B
     update({effects:v.effects.filter(e=>e.name!=="Em chamas")});
     report(["Chamas apagadas"]);
   }
-  return { bag, equip, changeSlot, trained:value("Medicina")>0, extinguish, has, is, v, checks, rdState, round, report, advance, aid, applyPoison, price, fail, spend,
+  return { bag, equip, changeSlot, conditions, trained:value("Medicina")>0, extinguish, has, is, v, checks, rdState, round, report, advance, aid, applyPoison, price, fail, spend,
     unit, balance:v[unit], surcharge, blocked, concentrationBase, concentrate, discounted, vigor, setVigor };
 }
 
@@ -117,6 +119,7 @@ export function FieldPanel() {
       r.slow && "Lento",r.immobile && "Imóvel", r.weak && "Fraco"].filter(Boolean).join(" · ")}
       {!!r.bleed && <label>VIG do alvo<input type="number" min="0" max="10" value={f.vigor} onChange={e=>f.setVigor(Math.min(10,Math.max(0,Math.trunc(+e.target.value))))}/></label>}
       <button onClick={()=>f.report(["Novo alvo"],{bleed:0,slow:false,weak:false,immobile:false,erosion:0})}>Trocar alvo</button></div>}
+    {v.pv===0 && <small>Inconsciente com 0 PV. Recuperar PV permite agir, mas Morrendo ainda exige estabilização.</small>}
     {f.is("Sangrando") && <button disabled={f.blocked || !f.trained} onClick={f.aid}>Estancar · Medicina DT 20{!f.trained?" · requer treino":""}</button>}
     {f.is("Em chamas") && <button onClick={()=>f.extinguish()}>Apagar chamas · ação padrão ou imersão</button>}
     {bonded && <details><summary>Vínculos · perda de SAN por falha</summary>
@@ -141,7 +144,7 @@ export function FieldPanel() {
           }}>{c} · {used ? key === "once" ? "neste turno" : "nesta cena" : pay+" "+unit.toUpperCase()}</button>;
       })}</details>}
     <details data-poison=""><summary>Aplicar veneno · Livro Básico 1.3</summary>
-      <label>Veneno<select value={name} onChange={e=>choose(e.target.value)}>{Object.keys(toxins).map(n=><option key={n}>{n}</option>)}</select></label>
+      <label>Veneno<select aria-label="Veneno" value={name} onChange={e=>choose(e.target.value)}>{Object.keys(toxins).map(n=><option key={n}>{n}</option>)}</select></label>
       <button onClick={()=>f.applyPoison(name)}>Expor · Fortitude DT {toxins[name].dt}</button>
     </details>
   </div>;

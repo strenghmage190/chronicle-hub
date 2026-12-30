@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {useStudyField,firstCircle} from "./OrdemField";
-import {rollDie,sumDice} from "./ordemField";
+import {rollDie,sumDice,thrownWeapon} from "./ordemField";
 import type {ActivePower} from "./ordemPowers";
 import type {Weapon} from "./ordemCombat";
 
@@ -18,7 +18,8 @@ export function useFieldAttack(weapon:Weapon, attr:string) {
   const has=(name:string)=>s?.equipped && s.curses?.includes(name);
   const mod=(name:string)=>s?.mods?.includes(name);
   const use=(name:string)=>picks.includes(name);
-  const melee=weapon.skill==="Luta";
+  const thrown=!!has("Empuxo") && use("Empuxo");
+  const melee=weapon.skill==="Luta" && !thrown;
   const auto=mod("Automática") || ["Metralhadora","Fuzil de Assalto","Submetralhadora"].includes(weapon.name);
   const floating="Senciente · "+weapon.name;
   const blocked=f.blocked ? "Sem ação de ataque neste turno." :
@@ -29,9 +30,9 @@ export function useFieldAttack(weapon:Weapon, attr:string) {
     flags.push([name,note,pay ? pay+surcharge : 0]);
     if (use(name)) effects.push({name, note, affinity:"",duration:"Ataque",bonuses:{skillDice:dice,attack},damageDice});
   }
-  if (melee && !use("Empuxo")) option("Flanqueando","+1d20",0,1);
+  if (melee) option("Flanqueando","+1d20",0,1);
   else option("Alvo em corpo a corpo","−1d20",0,-1);
-  if (!melee || use("Empuxo")) option("Alvo agarrado","50% de atingir o outro envolvido");
+  if (!melee) option("Alvo agarrado","50% de atingir o outro envolvido");
   if (!has("Predadora")) option("Cobertura leve","−5 no ataque",0,0,-5);
   if (auto) option("Rajada",(mod("Compensador")?"":"−1d20 e ")+"+1d"+weapon.sides,0,mod("Compensador")?0:-1,0,"1d"+weapon.sides);
   if (has("Empuxo")) option("Empuxo","Arremesso "+(["Faca","Lança","Machadinha"].includes(weapon.name)?"médio":"curto")+" · +1d"+weapon.sides,0,0,0,"1d"+weapon.sides);
@@ -47,7 +48,7 @@ export function useFieldAttack(weapon:Weapon, attr:string) {
   function apply(success:boolean,critical:boolean) {
     if (!f) return;
     const log:string[]=[];
-    const loss=success?0:f.price(attr);
+    const loss=success?0:f.price(thrown?"agi":attr);
     if (loss) log.push("Preço da maldição · −"+loss+" SAN");
     const once=[...r.once,"Ataque"];
     if (s?.floating) once.push(floating);
@@ -55,7 +56,7 @@ export function useFieldAttack(weapon:Weapon, attr:string) {
     const change={...r,once};
     const patch:Partial<typeof v>={san:Math.max(0,v.san-loss)};
     const check=chance && success ? rollDie(100) : 0;
-    const wrong = (!melee || use("Empuxo")) && use("Alvo agarrado") && success && (!check || check>chance) && rollDie(2)===1;
+    const wrong = (!melee) && use("Alvo agarrado") && success && (!check || check>chance) && rollDie(2)===1;
     if (wrong) log.push("Agarrado · ataque desviado ao outro envolvido. Resolva o dano nele.");
     const missed=!!check && check<=chance;
     setMiss(missed);
@@ -100,5 +101,5 @@ export function useFieldAttack(weapon:Weapon, attr:string) {
         <option value={20}>Leve · {has("Predadora")?"ignorada":"20%"}</option><option value={50}>Total · 50%</option></select></label>}
     <small>Saldo · {f.balance} {unit.toUpperCase()}</small>
   </details></div>;
-  return {reset, effects, apply, cost, blocked, miss, options, note:notes.join(" · "), balance:f.balance};
+  return {reset, thrown:thrown?thrownWeapon(weapon):undefined, effects, apply, cost, blocked, miss, options, note:notes.join(" · "), balance:f.balance};
 }

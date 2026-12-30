@@ -189,7 +189,7 @@ function SpecialAttack({ options, selected, balance, unit, disabled, choose }: {
   </section>;
 }
 
-export function AttackModal({ studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+export function AttackModal({ studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon: heldWeapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
   onAttack?: () => void;
   inspect?: boolean;
   weapon: Weapon;
@@ -202,6 +202,8 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
   const beta = edition === "vigilia";
   const fixedFollowUp = followUp?.kind === "extra" && edition === "arquivo" ? undefined : followUp;
   const [opponent, setOpponent] = useState(target?.name ?? followUp?.name ?? "");
+  const situation = useFieldAttack(heldWeapon,attribute(edition,heldWeapon));
+  const weapon = situation.thrown ?? heldWeapon;
   const attr = attribute(edition, weapon);
   const n = value(attr);
   const [defense, setDefense] = useState(beta ? "7" : String(savedShot?.defense ?? followUp?.defense ?? order?.defense ?? target?.defense ?? 15));
@@ -231,7 +233,6 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
   const [hurt, setHurt] = useState(false);
   const flow = activePowers.find(e => e.bonuses?.hurtTarget);
   const applied = activePowers.map(e => hurt && e === flow ? { ...e, bonuses: { attack: e.bonuses!.hurtTarget, damage: e.bonuses!.hurtTarget } } : e);
-  const situation = useFieldAttack(weapon,attr);
   applied.push(...situation.effects);
   const [specialIndex, setSpecialIndex] = useState(-1);
   const specials = beta ? [] : specialAttacks(activePowers, weapon.skill === "Luta", traits);

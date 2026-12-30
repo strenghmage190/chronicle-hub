@@ -81,7 +81,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
   const extra = guardBonus(stats.activePowers, stats.protection, damageGroup);
   const gear = protection && protectionBonus(protection.worn, active, stats.protection, protection.overloaded);
   const modifier = gear?.total ?? stats.protection + extra.defense;
-  const condition = protection && conditionState(effects);
+  const condition = protection && conditionState(field?.conditions ?? effects);
   const guard = defenses(edition, value, modifier + prone + repel + (condition?.defense ?? (vulnerable ? -2 : 0)));
   if (protection?.overloaded) guard.movement -= 3;
   if (bonus(stats.activePowers, ["blockVig"])) guard.block += value("vig");
