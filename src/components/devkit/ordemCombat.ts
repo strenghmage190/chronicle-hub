@@ -87,7 +87,7 @@ export function attackPool(edition: Edition, weapon: Weapon, attr: number, skill
       bonus: weapon.accuracy, formula: pair.formula + (weapon.accuracy ? " +1" : "") + suffix };
   }
   const commanderWeakness = edition === "legado" && active.some(power => power.name === "Indicar Fraquezas");
-  return { ...pool(edition, skillDice(active, attr), skill + checkBonus(active, skillName, weapon, false, sources) +
+  return { ...pool(edition, skillDice(active, attr, weapon.skill === "Luta" ? "for" : "agi", true, skillName, true), skill + checkBonus(active, skillName, weapon, false, sources) +
     (edition === "legado" ? 20 - weapon.threat : 0), trade), fear: undefined, ...(commanderWeakness && {commanderWeakness:true}) };
 }
 

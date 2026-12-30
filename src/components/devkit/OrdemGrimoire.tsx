@@ -31,6 +31,7 @@ type Props = {
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
   startScene: () => void;
+  testPowers?: CastingStats["activePowers"];
   stats: CastingStats;
   update: (patch: Partial<CastingStats>) => void;
   value: (key: string) => number;
@@ -86,7 +87,7 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
+export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const theme = studyElement && active ? artTheme(active, studyElement) : undefined;
@@ -151,8 +152,9 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
   const passive = stats.activePowers?.find(e => e.passive && passiveName === e.name);
   const consult = passive && active?.reference ? "Passivo aplicado · " + bonusSummary(passive) : active && selected && consultationReason(active, selected, stats);
   const sources: BonusSource[] = [["Ocultismo", value("Ocultismo")]];
-  const check = pool(edition, skillDice(stats.activePowers ?? [], value("int")), value("Ocultismo") +
-    checkBonus(stats.activePowers ?? [], "Ocultismo", undefined, false, theme ? sources : undefined));
+  const checks = testPowers ?? stats.activePowers ?? [];
+  const check = pool(edition, skillDice(checks, value("int"), "int", true, "Ocultismo"), value("Ocultismo") +
+    checkBonus(checks, "Ocultismo", undefined, false, theme ? sources : undefined));
   const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
   const action = active?.kind === "Ritual" ? beta ? "Invocar" : "Conjurar" : active?.kind === "Relação" ? "Invocar" : "Ativar";
   const activation = active ? powerActivation(active, form, stats) : undefined;

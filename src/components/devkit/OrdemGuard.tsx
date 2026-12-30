@@ -16,6 +16,7 @@ import { defenses } from "./ordemGuard";
 import type { Edition } from "./ordemRoll";
 import type { sampleMeters } from "./OrdemMeters";
 import "./ordem-guard.css";
+import { conditionState } from "./ordemStudyConditions";
 
 type Stats = ReturnType<typeof sampleMeters>;
 export type ScarReaction = {
@@ -66,9 +67,11 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
   const extra = guardBonus(stats.activePowers, stats.protection, damageGroup);
   const gear = protection && protectionBonus(protection.worn, stats.activePowers, stats.protection, protection.overloaded);
   const modifier = gear?.total ?? stats.protection + extra.defense;
-  const guard = defenses(edition, value, modifier - (vulnerable ? 2 : 0));
+  const condition = protection && conditionState(effects);
+  const guard = defenses(edition, value, modifier + (condition?.defense ?? (vulnerable ? -2 : 0)));
   if (protection?.overloaded) guard.movement -= 3;
   if (bonus(stats.activePowers, ["blockVig"])) guard.block += value("vig");
+  const speed = guard.movement + bonus(stats.activePowers, ["speed"]);
   const trained = (key: string) => value(key) > (key === "Reflexos" ? fieldReflexes(stats.activePowers) : 0);
   const dodge = guard.dodge + (stats.activePowers.some(item => item.protectiveField) ? 5 : 0);
   const mentalLimit = Math.max(legacy && stats.identity.origin === "Cultista" && stats.nex >= 95 ? 5 : 3, bonus(stats.activePowers, ["mentalTurns"]));
@@ -188,7 +191,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
           </div>}
           <div className="od-banner">{protection ? <OrdemCombatSeal action={section === "Reações" ? "dodge" : "defense"} /> : <Shield />}
             {beta ? cover === -1 ? "Cobertura total" : "DT " + dt : "Defesa " + guard.defense}
-            <span>{beta ? armor + " de armadura" : (guard.movement + bonus(stats.activePowers, ["speed"])).toLocaleString("pt-BR") + " m"}</span>
+            <span>{beta ? armor + " de armadura" : (condition?.movement(speed) ?? speed).toLocaleString("pt-BR") + " m"}</span>
           </div>
           {beta ? <div className="od-row">
             <label>Alcance<select value={range} onChange={e => setRange(+e.target.value)}>
@@ -198,7 +201,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
           </div> : <>
             {protection && gear ? <>
               {section === "Defesa" && <ProtectionPanel gear={protection} agi={value("agi")} effects={gear.effects}
-                vulnerable={vulnerable} adjustment={stats.protection} adjust={n => update({ protection: n })} />}
+                penalty={condition?.defense ?? 0} adjustment={stats.protection} adjust={n => update({ protection: n })} />}
               {section === "Resistências" && <ResistancePanel gear={protection} active={stats.activePowers}
                 type={damageType} choose={chooseType} manual={manual} change={n => setManual({ ...manual, [damageType]: n })} />}
             </> : <div className="od-row">

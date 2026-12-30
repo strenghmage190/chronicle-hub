@@ -172,7 +172,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired) - Number(scarPenalty)), skillBonus + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting, sources), trade), Number(modifier) + (withEmpenho ? 2 : 0));
+  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired, paired) - Number(scarPenalty)), skillBonus + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting, sources), trade), Number(modifier) + (withEmpenho ? 2 : 0));
   const valid = (!(withEmpenho || withEntendido) || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const rolledDice = adjustPool(dice, attempt.extra);
   const result = attempt.rolls.length ? resolve(rolledDice, attempt.rolls, Number(dt)) : null;
@@ -271,7 +271,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
           {items.map(s => <button key={s.name} type="button" aria-pressed={paired === s.name}
             onClick={() => choose(s.name)}>
             {paired === s.name && <Check size={15} />}{s.name}
-            <small>{pool(edition, skillDice(activePowers, (skill || table) ? value(a.key) : n, (skill || table) ? a.key : attribute.key), value(s.name) + checkBonus(activePowers, s.name), paired === s.name ? trade : 0).formula}</small>
+            <small>{pool(edition, skillDice(activePowers, (skill || table) ? value(a.key) : n, (skill || table) ? a.key : attribute.key, true, s.name), value(s.name) + checkBonus(activePowers, s.name), paired === s.name ? trade : 0).formula}</small>
           </button>)}
         </section>;
       })}

@@ -3,8 +3,8 @@ import type { ActivePower } from "./ordemPowers";
 
 const signed = (n: number) => (n >= 0 ? "+" : "−") + Math.abs(n);
 
-export function ProtectionPanel({ gear, agi, effects, vulnerable, adjustment, adjust }: {
-  gear: StudyProtection; agi: number; effects: number; vulnerable: boolean;
+export function ProtectionPanel({ gear, agi, effects, penalty, adjustment, adjust }: {
+  gear: StudyProtection; agi: number; effects: number; penalty: number;
   adjustment: number; adjust: (value: number) => void;
 }) {
   const warnings = [...new Set(protections.map(gear.reason).filter(Boolean))];
@@ -13,7 +13,7 @@ export function ProtectionPanel({ gear, agi, effects, vulnerable, adjustment, ad
       <span>Base <b>10</b></span><span>AGI <b>{signed(agi)}</b></span>
       {gear.worn.map(item => <span key={item.name}>{item.name} <b>+{item.defense}</b></span>)}
       {!!effects && <span>Efeitos <b>{signed(effects)}</b></span>}
-      {vulnerable && <span>Vulnerável <b>−2</b></span>}
+      {!!penalty && <span>{penalty === -10 ? "Indefeso" : penalty === -5 ? "Desprevenido" : "Vulnerável"} <b>{signed(penalty)}</b></span>}
       {gear.overloaded && <span>Sobrecarga <b>−5</b></span>}
       {!!adjustment && <span>Ajuste <b>{signed(adjustment)}</b></span>}
     </div>

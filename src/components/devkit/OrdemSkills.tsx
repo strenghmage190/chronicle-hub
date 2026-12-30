@@ -292,7 +292,7 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
         {visible.map(({ name, attr }, index) => {
           const chosen = selectedAttrs[name] || attr;
           const short = attrs.find(a => a.key === chosen)?.short;
-          const { formula, faces, bonus, low } = pool(edition, skillDice(activePowers, value(chosen), chosen), skillValue(name));
+          const { formula, faces, bonus, low } = pool(edition, skillDice(activePowers, value(chosen), chosen, true, name), skillValue(name));
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;

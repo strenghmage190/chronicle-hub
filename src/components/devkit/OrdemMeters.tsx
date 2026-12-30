@@ -25,6 +25,7 @@ import type { Effect } from "./ordemEffects";
 import { advancePowerTurn, type ActivePower } from "./ordemPowers";
 import { renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
 import "./ordem-meters.css";
+import { tickConditions, vitalConditions } from "./ordemStudyConditions";
 
 type Edition = "arquivo" | "vigilia" | "legado";
 
@@ -224,6 +225,14 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
         { id: "load", name: "Carga", display: load.used + "/" + load.limit },
       ] as const;
 
+  const study = edition === "arquivo" && vitalElement;
+  function advance() {
+    if (nextTurn) return nextTurn();
+    const regen = values.activePowers.find(e => e.bonuses?.regen)?.bonuses?.regen;
+    const fast = values.activePowers.find(e => e.bonuses?.fastHealing)?.bonuses?.fastHealing;
+    const gain = (fast ?? 0) + Math.min(regen ?? 0, Math.max(0, Math.floor(values.pvMax / 2) - values.pv));
+    update({ ...advancePowerTurn(values), ...(study && { effects: tickConditions(values.effects) }), ...(gain && { pv: Math.min(values.pvMax, values.pv + gain) }) });
+  }
   const credential = <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />;
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
   return (
@@ -283,13 +292,7 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
         <section className="om-active" aria-label="Efeitos ativos">
           <div><strong>Efeitos ativos</strong>
             {(nextTurn || values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen || item.bonuses?.fastHealing)) &&
-              <button type="button" onClick={() => {
-                if (nextTurn) return nextTurn();
-                const regen = values.activePowers.find(e => e.bonuses?.regen)?.bonuses?.regen;
-                const fast = values.activePowers.find(e => e.bonuses?.fastHealing)?.bonuses?.fastHealing;
-                const gain = (fast ?? 0) + Math.min(regen ?? 0, Math.max(0, Math.floor(values.pvMax / 2) - values.pv));
-                update({ ...advancePowerTurn(values), ...(gain && { pv: Math.min(values.pvMax, values.pv + gain) }) });
-              }}>Próximo turno</button>}
+              <button type="button" onClick={advance}>Próximo turno</button>}
           </div>
           {values.activePowers.map(effect => <details key={JSON.stringify([effect.name, effect.weapon, !!effect.passive, !!effect.ritual, !!effect.singleHit])}>
             <summary>{effect.name} <small>{bonusSummary(effect) && bonusSummary(effect) + " · "}{effect.affinity && "Afinidade · " + effect.affinity + " · "}
@@ -318,7 +321,7 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
             {name} <b className="font-mono-num">{display}</b><ChevronDown size={13} aria-hidden />
           </button>
         ))}
-        <OrdemAfflictions startScene={startScene} edition={edition} stats={values} update={update} host={host} skin={skin} value={value} />
+        <OrdemAfflictions study={study ? { element: study, vitals: vitalConditions(values), advance } : undefined} startScene={startScene} edition={edition} stats={values} update={update} host={host} skin={skin} value={value} />
       </div>
       <div id={editorId} hidden={!expanded} className="om-editor" onKeyDown={event => {
         if (event.key === "Escape") {

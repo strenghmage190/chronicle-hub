@@ -8,12 +8,14 @@ import { Modal } from "@/components/ui/Modal";
 import { checkEffect, drawEffect, type Effect, type TestKind } from "./ordemEffects";
 import type { Edition } from "./ordemRoll";
 import "./ordem-afflictions.css";
+import { OrdemConditions, type StudyStatus } from "./OrdemConditions";
 
 type Stats = {
   pv: number; pvMax: number; pd: number; injuries: number; traumas: number;
   rank: number; effects: Effect[];
 };
 type Props = {
+  study?: StudyStatus;
   startScene: () => void;
   edition: Edition;
   host: HTMLElement | null;
@@ -45,6 +47,7 @@ export function OrdemAfflictions(props: Props) {
   const [temporary, setTemporary] = useState(false);
   const [phobia, setPhobia] = useState("");
   const { effects } = stats;
+  const records = props.study ? [...effects, ...props.study.vitals] : effects;
   const beta = edition === "vigilia";
   const close = () => setPage(null);
   function remove(index: number) {
@@ -67,14 +70,15 @@ export function OrdemAfflictions(props: Props) {
     </button>
     <div className="oe-strip">
       <button type="button" aria-haspopup="dialog" onClick={() => setPage("condition")}>
-        <Stethoscope size={16} /> Condições <b>{effects.length}</b>{gamma && <span aria-hidden>＋</span>}
+        <Stethoscope size={16} /> Condições <b>{records.length}</b>{gamma && <span aria-hidden>＋</span>}
       </button>
-      {effects.slice(-2).reverse().map((e, i) => <button key={i} data-kind={e.kind} type="button"
+      {records.slice(-2).reverse().map((e, i) => <button key={i} data-kind={e.kind} type="button"
         aria-haspopup="dialog" onClick={() => setPage("condition")}>{e.name}</button>)}
-      {!effects.length && <small>Nenhum registro</small>}
+      {!records.length && <small>Nenhum registro</small>}
     </div>
     {page && host && createPortal(<div {...skin}>
-      {page === "condition" ? <Modal open onClose={close} title="Condições e efeitos"
+      {page === "condition" && props.study ? <OrdemConditions study={props.study} close={close} effects={effects}
+        change={effects => update({ effects })} startScene={props.startScene} /> : page === "condition" ? <Modal open onClose={close} title="Condições e efeitos"
         eyebrow="Registro de campo" frameClassName="ol-sheet oe-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
           <button type="button" disabled={!!gamma && (gamma.busy || !!gamma.g.pending)}

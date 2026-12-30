@@ -29,6 +29,7 @@ import "./ordem-pericias.css";
 import "./ordem-criticos.css";
 import "./ordem-modais-agente.css";
 import "./ordem-inventario-elemental.css";
+import { conditionState } from "./ordemStudyConditions";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
 import { OrdemShield } from "./OrdemShield";
@@ -230,6 +231,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   }
   const study = !!onScenario && edition === "arquivo";
   const skills = useSkillSample(edition, values.effects, values.activePowers, study);
+  const testPowers = study ? [...values.activePowers, conditionState(values.effects).penalty] : values.activePowers;
   const initiative = skills.value("Iniciativa") + checkBonus(values.activePowers, "Iniciativa");
   const effort = values.determination ? "pd" : "pe";
   const specialist: SpecialistEffort | undefined = onScenario && values.identity.role === "Especialista" ? {
@@ -406,7 +408,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills key={edition + "-skills"} {...skills} specialist={specialist}
+        <OrdemSkills key={edition + "-skills"} {...skills} activePowers={testPowers} specialist={specialist}
           quickAttack={quickAttack} clearAttack={() => setQuickAttack(undefined)}
           quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill(undefined)}
           combatActions={study && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
@@ -426,7 +428,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
-        <OrdemGrimoire studyElement={study ? element : undefined} favorites={onScenario ? favorites : undefined}
+        <OrdemGrimoire testPowers={testPowers} studyElement={study ? element : undefined} favorites={onScenario ? favorites : undefined}
           favorite={onScenario ? name => setFavorites(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]) : undefined}
           weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />

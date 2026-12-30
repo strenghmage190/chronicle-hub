@@ -334,7 +334,13 @@ export function bonusSummary(effect: ActivePower) {
   return parts.join(" · ");
 }
 
-export function skillDice(active: ActivePower[], attribute: number, key?: string, paired = true) {
+export function skillDice(active: ActivePower[], attribute: number, key?: string, paired = true, skill?: string, attack = false) {
   const count = attribute + (paired ? bonus(active, ["skillDice"]) : 0) + (key === "pre" ? bonus(active, ["presenceDice"]) : 0);
-  return Math.max(0, count);
+  const penalties = ["testDice"];
+  if (paired) penalties.push("pairedDice");
+  if (key) penalties.push(key + "Dice");
+  if (skill) penalties.push(skill + "Dice");
+  if (attack) penalties.push("attackDice", ...(key === "for" ? ["meleeDice"] : []));
+  const penalty = active.reduce((worst, power) => Math.min(worst, ...penalties.map(k => power.bonuses?.[k] ?? 0)), 0);
+  return Math.max(0, count + penalty);
 }

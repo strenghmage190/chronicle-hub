@@ -7,6 +7,7 @@ export type Effect = {
   note: string;
   kind: TestKind | "condition";
   scene?: boolean;
+  rounds?: number;
   instant?: boolean;
   pv?: number;
   pd?: number;
