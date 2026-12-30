@@ -8,7 +8,8 @@ Escolha até dois complementos por etapa, além das regras obrigatórias do proj
 
 | Pedido | Comece por | Valide com |
 |---|---|---|
-| Correção visual | `impeccable` para acabamento ou `break-ui` para conteúdo extremo | `playwright-cli` nas larguras afetadas |
+| Revisão de interface | `$impeccable critique` para UX ou `$impeccable audit` para acessibilidade, desempenho e responsividade | `playwright-cli` nas larguras afetadas |
+| Correção visual | `$impeccable polish` para acabamento ou `break-ui` para conteúdo extremo | `playwright-cli` nas larguras afetadas |
 | Tela ou componente novo | `frontend-design` para composição e `emil-design-eng` para interação | `vercel-react-best-practices` para desempenho |
 | Regras de jogo | `chronicle-rules` e exemplos da edição | `superpowers:test-driven-development` |
 | Dados e permissões | `chronicle-data` e `chronicle-security` | Skill Firebase pertinente e testes no emulador |
@@ -26,6 +27,8 @@ Escolha até dois complementos por etapa, além das regras obrigatórias do proj
 - Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).
 
 ### Apoio às skills do projeto
+- Ao usar [Impeccable](.agents/skills/impeccable/SKILL.md), execute `.agents/skills/impeccable/scripts/impeccable context` uma vez por sessão na raiz. Se vier só o índice, consulte no [DESIGN.md](DESIGN.md) as seções 2 (tipografia), 3 (paletas) e 5 (componentes).
+- Sem `PRODUCT.md`, ajustes pontuais podem seguir o código existente. Para planejar, criar ou redesenhar uma tela com Impeccable, faça `$impeccable init` com o usuário primeiro.
 - Para mudanças visuais nos componentes cobertos pela [Operação Névoa](tests/visual/README.md), rode `npm run test:visual` além do QA comum. Confira as diferenças antes de atualizar referências.
 - Consulte `ui-ux-pro-max` sob demanda para padrões do design system e `modern-web-guidance` para dúvidas de implementação web.
 - Em interfaces temáticas, aplique Ponytail à complexidade do código. Preserve a identidade, a densidade visual e o movimento previstos no DESIGN.md e nas regras do RPG.
