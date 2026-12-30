@@ -35,18 +35,21 @@
     transform: rotate(-2deg);
   }
   &[data-omen="disaster"] path { stroke-dasharray: .18 .027 .04 .018; }
-  &[data-mark="Sangue"] { --surge: op1-heart; --break: op1-bleed; }
-  &[data-mark="Morte"] { --surge: op1-coil; --break: op1-unwind; }
-  &[data-mark="Conhecimento"] { --surge: op1-decode; --break: op1-erase; }
-  &[data-mark="Energia"] { --surge: op1-spark; --break: op1-outage; }
-  &[data-mark="Medo"] { --surge: op1-open-eye; --break: op1-blind; }
 }
-.op1 .og-result .or-stage:has(.op1-omen) { flex: 1 0 100%; }
+.op1 .ordem-lab {
+  &[data-element="Sangue"] { --surge: op1-heart; --break: op1-bleed; }
+  &[data-element="Morte"] { --surge: op1-coil; --break: op1-unwind; }
+  &[data-element="Conhecimento"] { --surge: op1-decode; --break: op1-erase; }
+  &[data-element="Energia"] { --surge: op1-spark; --break: op1-outage; }
+  &[data-element="Medo"] { --surge: op1-open-eye; --break: op1-blind; }
+}
+.op1 .og-result .or-stage:has(.op1-omen) { display: contents; }
 @media (prefers-reduced-motion: no-preference) {
   .op1 [data-fx="on"] .op1-omen {
     & strong { animation: var(--impact); }
     & path { transform-origin: center; animation: var(--surge) .84s .12s ease-out backwards; }
     &[data-omen="disaster"] path { animation-name: var(--break); }
+    &[data-omen="disaster"] ~ .or-seal .op1-traces { animation: var(--break) .84s ease-out; }
     &[data-omen="disaster"] strong { animation: op1-fracture .48s .14s ease-out backwards; }
   }
 }

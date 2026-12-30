@@ -402,7 +402,7 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
       : ones && result.outcome === "Falha" ? "disaster" : undefined
     : undefined;
   return <div className="or-stage" data-gamma={gamma ? true : undefined} data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
-    {omen && studyElement && <div className="op1-omen" data-omen={omen} data-mark={studyElement} role="status">
+    {omen && studyElement && <div className="op1-omen" data-omen={omen} role="status">
       <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
       <strong>{omen === "disaster" ? "Falha crítica" : omen === "natural" ? "20 natural" : "Crítico"}</strong>
       <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
