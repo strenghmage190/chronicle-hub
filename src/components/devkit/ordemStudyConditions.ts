@@ -3,32 +3,7 @@ import type { Effect } from "./ordemEffects";
 import type { ActivePower } from "./ordemPowers";
 
 // Livro Básico 1.3, pp. 310–312. Mantém as correções desta edição na bancada.
-const book = new Map(ORDEM_CONDITIONS.map(c => [c.name, c.summary]));
-for (const [name, note] of Object.entries({
-  Asfixiado: "Prenda o ar por VIG rodadas. Depois, Fortitude DT 5 (+5 por teste anterior). Falha causa inconsciência e perda de 1d6 PV por rodada.",
-  Caído: "1,5 m de movimento e −2d20 em ataques corpo a corpo. Defesa −5 contra corpo a corpo e +5 contra disparos.",
-  Confuso: "No turno, role 1d6. 1 anda em direção aleatória, 2–3 balbucia, 4–5 ataca o mais próximo ou a si mesmo, 6 se recupera.",
-  Doente: "Aplique os efeitos da doença contraída.",
-  "Em chamas": "1d6 de fogo no início do turno. Apague com ação padrão ou imersão em água.",
-  Enlouquecendo: "Três inícios de turno na cena levam à insanidade. Use Socorro ou recupere SAN.",
-  Enredado: "Lento, vulnerável e −1d20 em ataques.",
-  Envenenado: "Consulte o veneno para efeito e duração. Os danos recorrentes se acumulam.",
-  Esmorecido: "−2d20 em testes de INT e PRE.",
-  Fascinado: "−2d20 em Percepção. Só pode observar o foco até ser sacudido ou sofrer uma ação hostil.",
-  Fatigado: "Fraco e vulnerável. Uma nova aplicação causa exaustão.",
-  Imóvel: "Todo deslocamento cai a zero.",
-  Inconsciente: "Indefeso e sem ações ou reações. Sacudir para acordar exige uma ação padrão.",
-  Morrendo: "Três inícios de turno na cena levam à morte. Use Medicina em Socorro.",
-  Ofuscado: "−1d20 em ataques e em Percepção.",
-  Pasmo: "Não pode realizar ações.",
-  Perturbado: "Abaixo da metade da SAN. Sofre um efeito de insanidade na primeira ocorrência da cena.",
-  Petrificado: "Inconsciente e com resistência a dano 10.",
-  Sangrando: "No início do turno, Vigor DT 20. Sucesso estabiliza. Falha custa 1d6 PV. Medicina DT 20 também estabiliza.",
-  Surdo: "Sem percepção auditiva, −2d20 em Iniciativa e condição ruim para conjurar.",
-  Surpreendido: "Desprevenido e sem ações.",
-})) book.set(name, note);
-
-export const conditions = [...book].map(([name, note]) => ({ name, note, kind: "condition" as const }))
+export const conditions = ORDEM_CONDITIONS.map(({name,summary:note}) => ({ name, note, kind: "condition" as const }))
   .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 export const aggravation: Record<string, string> = {
   Abalado: "Apavorado", Fraco: "Debilitado", Debilitado: "Inconsciente", Frustrado: "Esmorecido",

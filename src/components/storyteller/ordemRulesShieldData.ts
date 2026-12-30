@@ -26,7 +26,7 @@ const CONDITION_IDS = new Set([
 
 export function getOrdemShieldRulesTable(edition: Edition): OrdemShieldRulesTable {
   const difficulties = ORDEM_DIFFICULTY_TABLE.map(({ label, dt }) => ({ label, dt }));
-  const conditions = ORDEM_CONDITIONS.filter((c) => CONDITION_IDS.has(c.id)).map(
+  const conditions = ORDEM_CONDITIONS.filter((c) => edition === "arquivo" || CONDITION_IDS.has(c.id)).map(
     ({ name, summary }) => ({ name, summary }),
   );
   const exposureRows = EXPOSURE_MILESTONES.map((nex) => ({

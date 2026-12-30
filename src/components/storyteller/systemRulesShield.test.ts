@@ -15,7 +15,7 @@ describe("SystemRulesShield Ordem", () => {
     const table = getOrdemShieldRulesTable("arquivo");
     const sangrandoBook = ORDEM_CONDITIONS.find((c) => c.id === "sangrando");
     const vulneravelBook = ORDEM_CONDITIONS.find((c) => c.id === "vulneravel");
-    expect(table.conditions).toHaveLength(5);
+    expect(table.conditions).toHaveLength(38);
     expect(table.conditions.find((c) => c.name === "Sangrando")?.summary).toBe(sangrandoBook?.summary);
     expect(table.conditions.find((c) => c.name === "Vulnerável")?.summary).toBe(vulneravelBook?.summary);
     expect(table.difficulties.map((d) => d.dt)).toEqual(

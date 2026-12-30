@@ -1,3 +1,5 @@
+import { conditions as basicConditions } from "./ordemStudyConditions";
+import { fearRows, woundRows } from "@/lib/systems/ordemHorror";
 import { getOrdemExposureSteps } from "@/lib/systems/ordem";
 import { normalizeSkill, type Edition } from "./ordemRoll";
 import { milestones } from "./ordemIdentity";
@@ -98,7 +100,14 @@ export function fieldManual(edition: Edition): ManualPage[] {
     rows: [["Origem", "5%, 25%, 45%, 75% e 95%"], ["Trilha", milestones("legado", "").map(n => n + "%").join(", ")],
       ["Treinamento geral", "15%, 35%, 55%, 65% e 85%"], ["Afinidade", "50%"]],
   };
-  return [difficulty(variant), tests, conditions, ranges, variant ? progression : resources, {
+  const extra: ManualPage[] = variant ? [conditions] : [
+    {...conditions, rows:basicConditions.map(c=>[c.name,c.note])},
+    {id:"fear",title:"Efeitos de Medo",seal:"credencial",source:"Sobrevivendo ao Horror · 88–89",
+      note:"Regra opcional. Ao zerar SAN por dano mental ou sofrer mais dano mental com SAN zero, role 2d10. Some 1 por ocorrência anterior na cena e avance se repetir um efeito ativo. Use PD quando aplicável.",rows:fearRows},
+    {id:"wounds",title:"Ferimentos debilitantes",seal:"credencial",source:"Sobrevivendo ao Horror · 105",
+      note:"Regra opcional. Na falha de Fortitude por dano massivo, role 1d6 em vez de zerar PV. Os ferimentos se acumulam.",rows:woundRows},
+  ];
+  return [difficulty(variant), tests, ...extra, ranges, variant ? progression : resources, {
     ...scene, source: "Urgência · " + basic + "91", rows: [["Muito baixo", "6 rodadas"], ["Baixo", "5 rodadas"], ["Médio", "4 rodadas"], ["Alto", "3 rodadas"], ["Muito alto", "2 rodadas"]],
   }];
 }

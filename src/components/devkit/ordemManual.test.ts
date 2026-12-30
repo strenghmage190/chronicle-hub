@@ -28,3 +28,11 @@ it("busca títulos e conteúdo sem depender de acentos", () => {
   expect(searchManual(base, "xyz")).toEqual([]);
   expect(searchManual(base, "")).toEqual(base);
 });
+
+it("confronta o apêndice inteiro e separa a tabela 2.2 e ferimentos opcionais do suplemento", () => {
+  const names = "Abalado|Agarrado|Alquebrado|Apavorado|Asfixiado|Atordoado|Caído|Cego|Confuso|Debilitado|Desprevenido|Doente|Em chamas|Enjoado|Enlouquecendo|Enredado|Envenenado|Esmorecido|Exausto|Fascinado|Fatigado|Fraco|Frustrado|Imóvel|Inconsciente|Indefeso|Lento|Machucado|Morrendo|Ofuscado|Paralisado|Pasmo|Perturbado|Petrificado|Sangrando|Surdo|Surpreendido|Vulnerável";
+  expect(base.find(p=>p.id==="conditions")!.rows.map(r=>r[0])).toEqual(names.split("|"));
+  expect(base.find(p=>p.id==="fear")!.rows).toHaveLength(19);
+  expect(base.find(p=>p.id==="wounds")!.rows).toHaveLength(6);
+  expect(legacy.some(p=>p.id==="fear")).toBe(false);
+});
