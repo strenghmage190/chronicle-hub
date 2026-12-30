@@ -41,6 +41,7 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  available?: Parameters<typeof OrdemCombat>[0]["available"];
   studyElement?: string;
   entendido?: string[];
   specialist?: SpecialistEffort;
@@ -110,7 +111,7 @@ export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, 
       <SkillIndex {...options} showEmblem={!("--ritual" in style)} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    {!part && <OrdemCombat studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
+    {!part && <OrdemCombat available={options.available} studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
   </>;
 }
 

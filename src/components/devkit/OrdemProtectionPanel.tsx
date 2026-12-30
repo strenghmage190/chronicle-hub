@@ -7,7 +7,8 @@ export function ProtectionPanel({ gear, agi, effects, penalty, adjustment, adjus
   gear: StudyProtection; agi: number; effects: number; penalty: number;
   adjustment: number; adjust: (value: number) => void;
 }) {
-  const warnings = [...new Set(protections.map(gear.reason).filter(Boolean))];
+  const options = gear.options ?? protections;
+  const warnings = [...new Set(options.map(gear.reason).filter(Boolean))];
   return <>
     <div className="od-formula" role="status">
       <span>Base <b>10</b></span><span>AGI <b>{signed(agi)}</b></span>
@@ -18,8 +19,8 @@ export function ProtectionPanel({ gear, agi, effects, penalty, adjustment, adjus
       {!!adjustment && <span>Ajuste <b>{signed(adjustment)}</b></span>}
     </div>
     <div className="od-gear" role="group" aria-label="Proteções">
-      {protections.map(item => {
-        const on = gear.worn.includes(item);
+      {options.map(item => {
+        const on = gear.worn.some(w => w.name === item.name);
         const reason = gear.reason(item);
         return <button key={item.name} type="button" aria-pressed={on} disabled={!!reason}
           title={reason || item.description} onClick={() => gear.toggle(item)}>

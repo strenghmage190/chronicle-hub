@@ -4,7 +4,8 @@ import { effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
 import type { SpecialistEffort } from "./OrdemRollModal";
 import { checkBonus } from "./ordemBonuses";
 import { OrdemCombatSeal } from "./OrdemCombatSeal";
-import { studyCatalog, toggleProtection, wornProtection, type StudyProtection } from "./ordemProtection";
+import { improvedCatalog, equipmentChecks } from "./ordemStudyGear";
+import { fittedProtection, studyCatalog, toggleProtection, wornProtection, type StudyProtection } from "./ordemProtection";
 import { arsenal, equippedWeapons } from "./ordemCombat";
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -231,8 +232,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   }
   const study = !!onScenario && edition === "arquivo";
   const skills = useSkillSample(edition, values.effects, values.activePowers, study);
-  const testPowers = study ? [...values.activePowers, conditionState(values.effects).penalty] : values.activePowers;
-  const initiative = skills.value("Iniciativa") + checkBonus(values.activePowers, "Iniciativa");
+
   const effort = values.determination ? "pd" : "pe";
   const specialist: SpecialistEffort | undefined = onScenario && values.identity.role === "Especialista" ? {
     nex: values.nex, training: skills.base, unit: effort.toUpperCase(), balance: values[effort],
@@ -260,12 +260,19 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   }));
   const bag = bags[edition];
   const updateBag = (next: Bag) => setBags(prev => ({ ...prev, [edition]: next }));
-  const load = inventorySummary(edition, bag, skills.value("for"), values.load, study ? studyCatalog : undefined);
-  const melee = study && equippedWeapons(arsenal.arquivo, bag, values.activePowers).find(w => w.skill === "Luta");
+  const [library, setLibrary] = useState(studyCatalog);
+  const items = study ? improvedCatalog(library, bag) : undefined;
+  const available = items?.flatMap(i => i.weapon ?? []) ?? arsenal[edition];
+  const load = inventorySummary(edition, bag, skills.value("for"), values.load, items);
+  const overloaded = load.limit !== null && load.used > load.limit;
+  const testPowers = items ? [...values.activePowers, conditionState(values.effects).penalty,
+    ...equipmentChecks(items, bag, overloaded)] : values.activePowers;
+  const initiative = skills.value("Iniciativa") + checkBonus(testPowers, "Iniciativa");
+  const melee = study && equippedWeapons(available, bag, testPowers).find(w => w.skill === "Luta");
   const protection: StudyProtection | undefined = study ? {
-    worn: wornProtection(bag),
+    options: fittedProtection(bag), worn: wornProtection(bag),
     counter: melee ? { name: melee.name, attack: () => setQuickAttack(melee.key ?? melee.name) } : undefined,
-    overloaded: load.limit !== null && load.used > load.limit,
+    overloaded,
     toggle: item => updateBag(toggleProtection(bag, item)),
     reason(item) {
       if (bag[item.name]?.equipped) return "";
@@ -408,7 +415,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills key={edition + "-skills"} {...skills} activePowers={testPowers} specialist={specialist}
+        <OrdemSkills key={edition + "-skills"} {...skills} available={available} activePowers={testPowers} specialist={specialist}
           quickAttack={quickAttack} clearAttack={() => setQuickAttack(undefined)}
           quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill(undefined)}
           combatActions={study && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
@@ -430,9 +437,14 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
         <OrdemGrimoire testPowers={testPowers} studyElement={study ? element : undefined} favorites={onScenario ? favorites : undefined}
           favorite={onScenario ? name => setFavorites(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]) : undefined}
-          weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
+          weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />
-        <OrdemInventory studyElement={study ? element : undefined} protection={protection} key={`bag-${edition}`} edition={edition} host={host} skin={study ? { ...skin, className: "ordem-lab op1-state" } : skin} bag={bag} update={updateBag}
+        <OrdemInventory studyItems={items} loadBook={study && library === studyCatalog ? async () => {
+          const { bookItems } = await import("./ordemStudyCatalog");
+          setLibrary(bookItems);
+        } : undefined} attack={study ? key => { setPage("oc"); setQuickAttack(key); } : undefined}
+          attackKeys={study ? available.filter(w => bag[w.name]?.equipped).map(w => w.name) : undefined}
+          studyElement={study ? element : undefined} protection={protection} key={`bag-${edition}`} edition={edition} host={host} skin={study ? { ...skin, className: "ordem-lab op1-state" } : skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}
           heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],
             pv: Math.min(prev[edition].pvMax, prev[edition].pv + amount) } }))} />

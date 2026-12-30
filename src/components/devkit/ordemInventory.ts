@@ -1,9 +1,17 @@
-import { arsenal } from "./ordemCombat";
+import { arsenal, type Weapon } from "./ordemCombat";
 import type { Edition } from "./ordemRoll";
 
-export type Bag = Record<string, { quantity: number; equipped: boolean; spent?: number }>;
+export type Slot = {
+  quantity: number; equipped: boolean; spent?: number;
+  mods?: string[]; capacity?: number; spaces?: number;
+  skill?: string; secondSkill?: string; kit?: string;
+};
+export type Bag = Record<string, Slot>;
 export type Item = {
   key?: string;
+  hands?: number;
+  weapon?: Weapon;
+  family?: string;
   spaces?: number;
   name: string;
   kind: "Arma" | "Proteção" | "Ferramenta" | "Suprimento" | "Relíquia";
@@ -71,9 +79,9 @@ export function inventorySummary(edition: Edition, bag: Bag, strength: number, e
     const slot = bag[item.key ?? item.name];
     if (!slot?.quantity) continue;
     count += slot.quantity;
-    if (!item.extra) used += slot.quantity * (item.spaces ?? 1);
+    used += slot.quantity * (item.spaces ?? (item.extra != null ? 0 : 1));
     if (!slot.equipped) continue;
-    if (item.action === "Empunhar") hands++;
+    if (item.action === "Empunhar") hands += item.hands ?? 1;
     armor += Math.max(0, (item.armor ?? 0) - (slot.spent ?? 0));
     bonus += item.extra ?? 0;
   }

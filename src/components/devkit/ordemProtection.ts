@@ -1,3 +1,5 @@
+import { arsenal } from "./ordemCombat";
+import { improve } from "./ordemStudyGear";
 import { bonus, guardBonus } from "./ordemBonuses";
 import { elements } from "./ordemCatalogEffects";
 import { catalog, type Bag, type Item } from "./ordemInventory";
@@ -7,23 +9,37 @@ import type { ActivePower } from "./ordemPowers";
 type Protection = Item & { defense: number; spaces: number; rd?: number };
 export const protections: Protection[] = [
   { name: "Proteção leve", kind: "Proteção", action: "Vestir", defense: 5, category: "I", spaces: 2,
-    icon: "protections/protecao-leve", description: "Defesa +5. Substitui a proteção que você estiver vestindo." },
+    icon: "protections/protecao-leve", description: "Substitui a proteção que você estiver vestindo." },
   { name: "Proteção pesada", kind: "Proteção", action: "Vestir", defense: 10, category: "II", spaces: 5, rd: 2,
-    icon: "protections/protecao-pesada", description: "Defesa +10. RD 2 contra balístico, corte, impacto e perfuração. −5 em testes afetados por carga. Substitui a proteção vestida." },
+    icon: "protections/protecao-pesada", description: "Resiste a balístico, corte, impacto e perfuração. Impõe −5 nos testes afetados por carga e substitui a proteção vestida." },
   { name: "Escudo", kind: "Proteção", action: "Empunhar", defense: 2, category: "I", spaces: 2,
-    icon: "protections/escudo", description: "Defesa +2. Ocupa uma mão e acumula com a proteção vestida." },
+    icon: "protections/escudo", description: "Ocupa uma mão e acumula com a proteção vestida." },
 ];
-export const studyCatalog = [...protections, ...catalog.arquivo];
+export const studyCatalog: Item[] = [...protections, ...catalog.arquivo.map(item => {
+  const weapon = arsenal.arquivo.find(w => w.name === item.name);
+  if (weapon) return { ...item, weapon: { ...weapon, ammoType: weapon.capacity ? "Balas Curtas" : undefined }, family: weapon.capacity ? "Fogo" : "Corpo a corpo", category: weapon.capacity ? "I" : "0" };
+  return item.name === "Kit de Medicina" ? { ...item, family: "Acessórios" } : item;
+})];
 export const physicalTypes = ["Balístico", "Corte", "Impacto", "Perfuração"];
 export const damageTypes = ["Físico", ...physicalTypes, "Mental", "Paranormal", ...elements, "Medo", "Outro"];
 
+export function fittedProtection(bag: Bag) {
+  return protections.map(p => {
+    const slot = bag[p.name];
+    if (!slot?.quantity) return p;
+    const mods = slot.mods ?? [];
+    return { ...p, ...improve(p, slot), defense: p.defense + (mods.includes("Reforçada") ? 2 : 0),
+      rd: mods.includes("Blindada") ? 5 : p.rd };
+  });
+}
+
 export function wornProtection(bag: Bag) {
-  return protections.filter(({ name }) => bag[name]?.quantity && bag[name].equipped);
+  return fittedProtection(bag).filter(({ name }) => bag[name]?.quantity && bag[name].equipped);
 }
 
 export function toggleProtection(bag: Bag, item: Protection): Bag {
   const slot = bag[item.name];
-  const next = { ...bag, [item.name]: { quantity: slot?.quantity || 1, equipped: !slot?.equipped } };
+  const next = { ...bag, [item.name]: { ...slot, quantity: slot?.quantity || 1, equipped: !slot?.equipped } };
   if (item.action === "Vestir" && !slot?.equipped) {
     for (const other of wornProtection(bag)) {
       if (other.action === "Vestir") next[other.name] = { ...bag[other.name], equipped: false };
@@ -51,6 +67,7 @@ export function resistance(type: string, worn: Protection[], active: ActivePower
 }
 
 export type StudyProtection = {
+  options?: Protection[];
   worn: Protection[];
   overloaded: boolean;
   counter?: { name: string; attack: () => void };

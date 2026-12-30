@@ -231,7 +231,7 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
     const regen = values.activePowers.find(e => e.bonuses?.regen)?.bonuses?.regen;
     const fast = values.activePowers.find(e => e.bonuses?.fastHealing)?.bonuses?.fastHealing;
     const gain = (fast ?? 0) + Math.min(regen ?? 0, Math.max(0, Math.floor(values.pvMax / 2) - values.pv));
-    update({ ...advancePowerTurn(values), ...(study && { effects: tickConditions(values.effects) }), ...(gain && { pv: Math.min(values.pvMax, values.pv + gain) }) });
+    update({ ...advancePowerTurn(values), ...(study && { effects: tickConditions(values.effects), reaction: "", blocked: false }), ...(gain && { pv: Math.min(values.pvMax, values.pv + gain) }) });
   }
   const credential = <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />;
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
@@ -286,7 +286,7 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
         <Meter key={row.id} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
-      <OrdemGuard protection={protection} affinityHost={credentialHost} nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      <OrdemGuard protection={protection} affinityHost={credentialHost} nextTurn={study ? advance : nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
       {(nextTurn || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">

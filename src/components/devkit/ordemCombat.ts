@@ -10,6 +10,7 @@ export type Weapon = {
   skill: "Luta" | "Pontaria";
   detail: string;
   capacity?: number;
+  ammoType?: string;
   key?: string;
   addStrength?: boolean;
 } & (
