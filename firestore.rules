@@ -3278,6 +3278,64 @@ service cloud.firestore {
           && d.processedRollIds is list && d.processedRollIds.size() <= 512
           && d.history is list && d.history.size() <= 60 && d.updatedAt == request.time;
       }
+      // Ordem 1. O abrigo é comum. Cada plano e recibo pertence à ficha.
+      match /ordemRest/current {
+        function validDesk() {
+          let c = get(/databases/$(database)/documents/campaigns/$(campaignId)).data;
+          return c.system == 'ordem_paranormal' && c.get('ordemEdition','arquivo') == 'arquivo' && canWriteCampaign();
+        }
+        function validOpening() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['round','phase','condition','ids','names','byRank']) &&
+            d.phase == 'open' && d.round is string && d.round.matches('^[A-Za-z0-9_-]{1,100}$') &&
+            d.condition in ['precaria','normal','confortavel','luxuosa'] && d.byRank is bool &&
+            d.ids is list && d.ids.size() > 0 && d.ids.size() <= 100 &&
+            d.ids.toSet().size() == d.ids.size() && d.names is list && d.names.size() == d.ids.size();
+        }
+        allow get: if isCampaignMember(campaignId) || isStoryteller(campaignId);
+        allow create: if isStoryteller(campaignId) && validDesk() && validOpening();
+        allow update: if isStoryteller(campaignId) && canWriteCampaign() && (
+          (resource.data.phase == 'open' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase']) &&
+            (request.resource.data.phase == 'cancelled' || (validDesk() && request.resource.data.phase == 'closed'))) ||
+          (resource.data.phase != 'open' && validDesk() && validOpening() && resource.data.round != request.resource.data.round));
+
+        match /choices/{actorId} {
+          function validChoice() {
+            let d = request.resource.data;
+            let p = d.choice;
+            let a = get(/databases/$(database)/documents/campaigns/$(campaignId)/characters/$(actorId)).data;
+            let r = getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/ordemRest/current).data;
+            let actions = ['dormir','relaxar','alimentar','cuidados','tratar','ler','exercitar','revisar','manutencao'];
+            let meals = ['nutritivo','energetico','favorito','rapido'];
+            return r.phase == 'open' && actorId in r.ids && d.round == r.round && d.owner == a.userId &&
+              a.system == 'ordem_paranormal' && a.get('isPrivate',false) == false &&
+              a.systemData.get('ordemEdition','arquivo') == 'arquivo' &&
+              d.keys().hasOnly(['round','owner','choice']) && p is map &&
+              p.keys().hasOnly(['first','second','meal','extra','targets','patient','wound']) &&
+              p.first in actions && (p.second == '' || p.second in actions) &&
+              (p.first != p.second || !(p.first in ['dormir','relaxar','alimentar'])) &&
+              p.meal in meals && (p.extra == '' || (p.extra in meals && a.systemData.get('origem','') == 'Chef')) &&
+              p.targets is list && p.targets.size() <= r.ids.size() && p.targets.hasOnly(r.ids) &&
+              p.targets.toSet().size() == p.targets.size() && (p.patient == '' || p.patient in r.ids) &&
+              (p.wound == null || (p.wound is int && p.wound >= 0 && p.wound < 1000));
+          }
+          function closing() {
+            let r = getAfter(/databases/$(database)/documents/campaigns/$(campaignId)/ordemRest/current).data;
+            let receipt = request.resource.data.receipt;
+            return r.phase == 'closed' && resource.data.round == r.round && actorId in r.ids &&
+              !('receipt' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt']) &&
+              receipt.keys().hasOnly(['rows','record','tests']) && receipt.record is string && receipt.record.size() <= 4096 &&
+              receipt.rows is list && receipt.rows.size() <= 3 && receipt.tests is list && receipt.tests.size() <= 2;
+          }
+          allow list: if isStoryteller(campaignId);
+          allow get: if isStoryteller(campaignId) || (isCampaignMember(campaignId) && ownsCharacter(campaignId,actorId) &&
+            (resource == null || resource.data.owner == request.auth.uid));
+          allow create, update: if validDesk() &&
+            ((isStoryteller(campaignId) || (isCampaignMember(campaignId) && ownsCharacter(campaignId,actorId))) && validChoice()
+              || (isStoryteller(campaignId) && closing()));
+        }
+      }
+
       match /liveState/chaosPool/rollReceipts/{rollId} {
         allow get: if isStoryteller(campaignId) && beyArenaCampaign();
         allow create: if canWriteCampaign() && (isStoryteller(campaignId) && beyArenaCampaign()

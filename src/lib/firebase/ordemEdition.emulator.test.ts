@@ -1,3 +1,4 @@
+import { openRefuge, sendChoice, finishRefuge } from "./ordemRest";
 import { advanceInitiativeCharacter } from "./ordemCommands";
 import {saveCombat,applyCombatImpact} from "./ordemCombat";
 import {emptyImpact,targetOf} from "../systems/ordemImpact";
@@ -613,4 +614,61 @@ it.skipIf(!host)("interlúdio preserva a ficha entre jogador e Mestre e recusa o
   }finally{
     await Promise.all(clients.map(client=>deleteApp(client.app)));
   }
+},30000);
+
+it.skipIf(!host)("interlúdio coletivo isola planos, sincroniza participantes e resiste ao encerramento concorrente",async()=>{
+  const {clients,id,seed,members}=await fixture();
+  const [gm,owner,reader,co,outside]=clients;
+  try{
+    async function agent(userId:string,client:Firestore) {
+      db=client;
+      const key=await createCharacter({system:"ordem_paranormal",campaignId:id,userId,name:userId,playerName:userId});
+      await updateCharacter(id,key,{systemDataPatch:{nex:35,pvCurrent:1,pvMax:40,sanCurrent:0,sanMax:30,peCurrent:0,peMax:30}});
+      return key;
+    }
+    const a=await agent("owner",owner),b=await agent("reader",reader);
+    const current=(client:Firestore)=>doc(client,"campaigns",id,"ordemRest","current");
+    const entry=(client:Firestore,k:string)=>doc(current(client),"choices",k);
+    const denied={code:"permission-denied"};
+    const read=async(k:string)=>(await getDocFromServer(doc(gm,"campaigns",id,"characters",k))).get("systemData");
+    const plan={first:"dormir",second:"relaxar",meal:"nutritivo",extra:"",targets:[],patient:"",wound:null} as const;
+    db=owner;
+    await expect(openRefuge(id,[a,b],"normal",false)).rejects.toMatchObject(denied);
+    db=gm;
+    const scene=await openRefuge(id,[a,b],"normal",false);
+    await expect(getDocFromServer(current(outside))).rejects.toMatchObject(denied);
+    db=owner;
+    await sendChoice(id,scene.round,a,{...plan,targets:[]});
+    const response=(await getDocFromServer(entry(owner,a))).data()!;
+    await expect(getDocFromServer(entry(reader,a))).rejects.toMatchObject(denied);
+    await expect(setDoc(entry(reader,a),response)).rejects.toMatchObject(denied);
+    await expect(setDoc(entry(owner,a),{...response,choice:{...plan,assisted:true}})).rejects.toMatchObject(denied);
+    await expect(updateDoc(current(owner),{phase:"closed"})).rejects.toMatchObject(denied);
+    db=gm;
+    await expect(finishRefuge(id,scene.round)).rejects.toThrow(/ações/);
+    expect((await read(a)).pvCurrent).toBe(1);
+    db=reader;
+    await sendChoice(id,scene.round,b,{...plan,targets:[]});
+    db=owner;
+    await expect(finishRefuge(id,scene.round)).rejects.toThrow();
+    db=co;
+    const first=finishRefuge(id,scene.round);
+    db=gm;
+    const results=await Promise.allSettled([first,finishRefuge(id,scene.round)]);
+    expect(results.filter(x=>x.status==="fulfilled")).toHaveLength(1);
+    for(const key of [a,b]) expect(await read(key)).toMatchObject({pvCurrent:8,peCurrent:7,sanCurrent:8});
+    expect((await getDocFromServer(entry(owner,a))).get("receipt.record")).toContain("Companhia");
+    const again=await openRefuge(id,[a],"luxuosa",false);
+    db=owner;
+    await expect(sendChoice(id,scene.round,a,{...plan,targets:[]})).rejects.toThrow();
+    await expect(setDoc(entry(owner,a),response)).rejects.toMatchObject(denied);
+    await sendChoice(id,again.round,a,{...plan,targets:[]});
+    db=gm;
+    await finishRefuge(id,again.round,true);
+    expect((await read(a)).pvCurrent).toBe(8);
+    await seed("",{archived:{booleanValue:true},system:{stringValue:"ordem_paranormal"},storytellerId:{stringValue:"gm"},
+      memberIds:{arrayValue:{values:members.filter(u=>u!=="owner").map(stringValue=>({stringValue}))}}});
+    await expect(getDocFromServer(entry(owner,a))).rejects.toMatchObject(denied);
+    await expect(openRefuge(id,[b],"normal",false)).rejects.toThrow();
+  }finally{await Promise.all(clients.map(client=>deleteApp(client.app)))}
 },30000);
