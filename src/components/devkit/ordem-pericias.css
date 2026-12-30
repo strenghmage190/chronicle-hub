@@ -1,3 +1,132 @@
+/* Primeira seção fora do arquivo de papel. As demais continuam seguindo o suporte da ficha. */
+.op1 .ordem-lab[data-element="Medo"] {
+  --op1-field: #0d1216;
+  --op1-veil: url("/images/ordem/papers/lab-mata.webp");
+  --op1-rim: url("/images/ordem/papers/lab-medo.webp");
+  --op1-cut: polygon(0 4%, 33% 0, 58% 4%, 97% 0, 100% 87%, 80% 98%, 40% 94%, 2% 100%);
+}
+.op1 .ordem-lab[data-element="Sangue"] {
+  --op1-field: #20090a;
+  --op1-veil: url("/images/ordem/papers/lab-pulso.webp");
+  --op1-rim: url("/images/ordem/scenes/affinity-sangue.webp");
+  --op1-veil-filter: brightness(1.65);
+  --op1-cut: polygon(4% 0, 95% 0, 91% 15%, 100% 6%, 94% 100%, 7% 98%, 10% 86%, 0 100%);
+}
+.op1 .ordem-lab[data-element="Morte"] {
+  --op1-field: #1f1e1b;
+  --op1-veil: url("/images/ordem/papers/lab-morte.webp");
+  --op1-rim: url("/images/ordem/scenes/affinity-morte.webp");
+  --op1-veil-filter: invert(1);
+}
+.op1 .ordem-lab[data-element="Conhecimento"] {
+  --op1-field: #191208;
+  --op1-veil: url("/images/ordem/papers/lab-conhecimento.webp");
+  --op1-rim: url("/images/ordem/scenes/affinity-conhecimento.webp");
+  --op1-cut: polygon(0 50%, 6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%);
+}
+.op1 .ordem-lab[data-element="Energia"] {
+  --op1-field: #160e23;
+  --op1-veil: url("/images/ordem/papers/lab-energia.webp");
+  --op1-rim: url("/images/ordem/scenes/affinity-energia.webp");
+  --op1-signal: linear-gradient(105deg,#74f5ff,transparent 21%);
+  --op1-cut: polygon(5% 0, 100% 0, 96% 40%, 100% 40%, 94% 100%, 0 100%, 4% 58%, 0 58%);
+}
+.op1 .ordem-lab[data-edition-study] .ol-desk[data-page="os"] .op-nav button[aria-pressed="true"] {
+  color: var(--trace);
+  background: color-mix(in srgb,var(--trace) 11%,var(--op1-field));
+  box-shadow: inset 0 3px var(--trace);
+}
+.dk.op1 .ordem-lab[data-edition-study][data-element] :is(.ol-sheet.os-panel, .ol-sheet.or-check-modal) {
+  --stock: var(--op1-field);
+  --ink: #f3f0eb;
+  --ink-soft: #d3ced1;
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-soft);
+  --stock-raised: color-mix(in srgb,var(--trace) 6%,var(--op1-field));
+  --line: color-mix(in srgb,var(--trace) 28%,transparent);
+  --line-strong: color-mix(in srgb,var(--trace) 52%,transparent);
+  --arq-el: var(--trace);
+  --arq-el-ink: #110d10;
+  --arq-el-soft: color-mix(in srgb,var(--trace) 12%,transparent);
+  --arq-input-bg: var(--op1-field);
+  --arq-input-border: var(--line-strong);
+  --stamp: var(--trace);
+  --stamp-ink: var(--arq-el-ink);
+  color-scheme: dark;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  outline: none;
+  background: var(--op1-field);
+  box-shadow: 0 9px 30px #0007;
+  border-radius: 0;
+  &::before, &::after { content: none; }
+}
+.dk.op1 .ordem-lab[data-fx="on"][data-element] :is(.ol-sheet.os-panel, .ol-sheet.or-check-modal)::before {
+  content: "";
+  background: var(--op1-veil) right top / cover;
+  filter: var(--op1-veil-filter, none);
+  mask: linear-gradient(210deg, #000, #0002 50%, #0006);
+  opacity: .22;
+}
+.op1 [data-fx="on"] .os-list {
+  position: relative;
+  isolation: isolate;
+  box-shadow: inset 1px 0 var(--line);
+}
+.op1 [data-fx="on"] .os-list::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--trace);
+  mask: var(--seal) right -24px bottom -36px / min(52%,255px) auto no-repeat;
+  opacity: .075;
+  pointer-events: none;
+}
+.op1 .os-list header label { padding-inline: 10px; }
+.op1 .os-list header label:focus-within { outline: 2px solid var(--trace); }
+.op1 .os-list .op1-rank, .op1 .os-list .os-more { color: var(--trace); }
+.op1 .os-list .os-skill span { color: var(--ink-soft); }
+.op1 .os-list .op1-pin[aria-pressed="false"] { color: var(--ink-soft); }
+.op1 .os-list [data-trained="true"] .os-skill small,
+.op1 .op1-scope button[aria-pressed="true"]::before {
+  clip-path: var(--op1-cut, none);
+}
+.op1 [data-element="Morte"] .os-list [data-trained="true"] .os-skill small {
+  border: 3px double var(--op1-field);
+  border-radius: 50%;
+}
+.op1 [data-element="Energia"] .os-list [data-trained="true"] .os-skill small {
+  box-shadow: inset -3px 0 #65ffff;
+}
+.op1 .ordem-lab[data-element] .or-check-modal.ol-sheet .rpg-modal-head {
+  background: var(--stock-raised);
+  border-bottom: 1px solid var(--line-strong);
+}
+.op1 .ordem-lab[data-fx="on"][data-element] .or-check-modal.ol-sheet .rpg-modal-head {
+  background: linear-gradient(90deg, var(--op1-field) 4%, color-mix(in srgb,var(--op1-field) 46%,transparent)), var(--op1-rim) top right / cover;
+}
+.op1 .ordem-lab[data-fx="on"][data-element] .or-check-modal.ol-sheet .rpg-modal-head::after {
+  mask: var(--seal) center / contain no-repeat;
+  transform: none;
+  top: 10px;
+  opacity: .38;
+}
+.op1 .ordem-lab .or-check-modal .rpg-modal-head :is(p, small) { color: var(--trace); }
+.op1 .ordem-lab[data-edition-study] .ol-sheet.or-check-modal .ol-actions .ol-primary {
+  background: var(--trace);
+  background-image: var(--op1-signal, none);
+  color: var(--arq-el-ink);
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--op1-cut, none);
+  font: 22px/1 var(--file-title);
+  letter-spacing: .03em;
+  &:hover:enabled { background: color-mix(in srgb,var(--trace) 74%,white); }
+  &:focus-visible { outline: 2px solid var(--op1-field); outline-offset: -6px; }
+}
+.op1 [data-element="Morte"] .or-check-modal .ol-actions .ol-primary { outline: 3px double var(--op1-field); outline-offset: -5px; }
+
 /* Índice da ficha de teste. Cada linha tem três alvos independentes. */
 .op1 .os-list { container-type: inline-size; }
 .op1 .os-list header strong small {
@@ -121,7 +250,6 @@
 }
 
 /* Teste de campo. A mesma marca dos atributos acompanha a leitura dos dados. */
-.op1 .ordem-lab .or-check-modal { --stamp: var(--arq-el); --stamp-ink: var(--arq-el-ink); }
 .op1 .ordem-lab .or-check-modal h2 { font: 38px/1.08 var(--file-title); letter-spacing: .025em; }
 .op1 .op1-check { container-type: inline-size; }
 .op1 .op1-test-base, .op1 .op1-check .or-options {
@@ -140,7 +268,7 @@
 .dk.op1 .ordem-lab .or-check-modal .op1-check select {
   font: 600 15px var(--heading);
   color: var(--ink);
-  background: var(--stock);
+  background: var(--stock-raised);
   border: 1px solid var(--line);
   padding-inline: 8px;
   width: 100%;
@@ -213,9 +341,9 @@
   border-radius: 50%;
   font: 30px/1 var(--file-title);
 }
-.op1 .op1-check .or-dice { gap: 6px; }
+.op1 .op1-check .or-dice { gap: 6px; padding-inline: 6px; }
 .op1 .op1-check .or-stage[data-faceted="true"] .or-dice .or-facet {
-  width: 65px;
+  width: 66px;
   --facet-edge: #ded2bc;
   --facet-base: #222023;
   color: #eee4d4;
@@ -237,7 +365,6 @@
   .op1 .op1-check .or-options { gap: 5px; }
   .op1 .op1-check .or-options .or-choose { font-size: 13px; gap: 1px; }
   .op1 .ordem-lab .op1-check .or-options input[type="number"] { width: 45px; }
-  .op1 .op1-check .or-stage[data-faceted="true"] .or-dice .or-facet { width: 61px; }
   .op1 .op1-check .or-dice { gap: 2px; }
 }
 @media (prefers-reduced-motion: no-preference) {
