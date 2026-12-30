@@ -1,6 +1,8 @@
 import type { User } from "firebase/auth";
 import { initializeApp } from "firebase/app";
 import {
+  writeBatch,
+  updateDoc,
   connectFirestoreEmulator,
   deleteDoc,
   doc,
@@ -74,12 +76,11 @@ it.skipIf(!host)("valida regras VVD (Fases 0-6): calendário, capa, quadros, tin
       subtitle: "Diário da Mesa",
       clasp: "wax",
     },
-    publicShareSlug: "cronica-vvd-teste",
   });
 
   db = player.connection;
   await expect(
-    updateCampaignSettings(campaignId, { publicShareSlug: "hack-slug" })
+    updateDoc(doc(db, "campaigns", campaignId), { publicShareSlug: "hack-slug" })
   ).rejects.toMatchObject({ code: "permission-denied" });
 
   // 2. canvasBoards: Mestre cria visível e oculto; jogador lê apenas visível e não escreve
@@ -190,7 +191,9 @@ it.skipIf(!host)("valida regras VVD (Fases 0-6): calendário, capa, quadros, tin
 
   // 5. publicChronicles/{shareSlug}: Mestre publica; anônimo lê; jogador não escreve/deleta; Mestre deleta
   const slug = "cronica-vvd-teste";
-  await setDoc(doc(db, "publicChronicles", slug), {
+  const publish = writeBatch(db);
+  publish.update(doc(db, "campaigns", campaignId), { publicShareSlug: slug, updatedAt: serverTimestamp() });
+  publish.set(doc(db, "publicChronicles", slug), {
     shareSlug: slug,
     campaignId,
     publishedBy: gm.user!.uid,
@@ -224,6 +227,7 @@ it.skipIf(!host)("valida regras VVD (Fases 0-6): calendário, capa, quadros, tin
     },
   });
 
+  await publish.commit();
   db = anon.connection;
   const publicPortalSnap = await getDocFromServer(doc(db, "publicChronicles", slug));
   expect(publicPortalSnap.exists()).toBe(true);

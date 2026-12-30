@@ -693,16 +693,7 @@ service cloud.firestore {
           (resource != null && !data.diff(resource.data).affectedKeys().hasAny(['worldCalendar'])) || (
           validWorldCalendar(data.worldCalendar)
         )) &&
-        (!('journalCover' in data) || data.journalCover == null || (
-          data.journalCover is map &&
-          data.journalCover.keys().hasOnly(['material', 'color', 'trimColor', 'title', 'subtitle', 'clasp']) &&
-          data.journalCover.material in ['leather', 'linen', 'manila', 'parchment', 'zine'] &&
-          data.journalCover.clasp in ['none', 'brass', 'wax', 'tape'] &&
-          isValidString(data.journalCover.color, 0, 32) &&
-          isValidString(data.journalCover.trimColor, 0, 32) &&
-          isValidString(data.journalCover.title, 0, 120) &&
-          isValidString(data.journalCover.subtitle, 0, 180)
-        )) &&
+        validJournalCover(data.get('journalCover', null)) &&
         (!('publicShareSlug' in data) || data.publicShareSlug == null || (data.publicShareSlug is string && data.publicShareSlug.matches('^[a-z0-9-]{4,64}$'))) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -1265,6 +1256,19 @@ service cloud.firestore {
         data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function validJournalCover(cover) {
+      return cover == null || (
+          cover is map &&
+          cover.keys().hasOnly(['material', 'color', 'trimColor', 'title', 'subtitle', 'clasp']) &&
+          cover.material in ['leather', 'linen', 'manila', 'parchment', 'zine'] &&
+          cover.clasp in ['none', 'brass', 'wax', 'tape'] &&
+          isValidString(cover.color, 0, 32) &&
+          isValidString(cover.trimColor, 0, 32) &&
+          isValidString(cover.title, 0, 120) &&
+          isValidString(cover.subtitle, 0, 180)
+      );
     }
 
     function validWorldCalendar(c) {
@@ -2311,10 +2315,13 @@ service cloud.firestore {
            getAfter(/databases/$(database)/documents/publicChronicles/$(request.resource.data.publicShareSlug)).data.campaignId == campaignId &&
            getAfter(/databases/$(database)/documents/publicChronicles/$(request.resource.data.publicShareSlug)).data.publishedAt == request.time));
 
-      // Calendar-only saves avoid evaluating unrelated campaign settings.
+      // Calendar and journal saves avoid evaluating unrelated campaign settings.
       allow update: if isStoryteller(campaignId) && resource.data.get('archived', false) == false &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['worldCalendar', 'updatedAt']) &&
-        request.resource.data.updatedAt == request.time && validWorldCalendar(request.resource.data.worldCalendar);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['worldCalendar', 'journalCover', 'updatedAt']) &&
+        request.resource.data.updatedAt == request.time &&
+        validJournalCover(request.resource.data.get('journalCover', null)) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['worldCalendar']) ||
+          request.resource.data.worldCalendar == null || validWorldCalendar(request.resource.data.worldCalendar));
 
       allow update: if isAuthenticated() &&
         isValidCampaign(request.resource.data) &&
