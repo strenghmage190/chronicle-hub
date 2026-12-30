@@ -466,6 +466,8 @@ export function ChronicleDevKit({
       setNotice(lines);
     }
   }
+  const [sampleId, setSampleId] = useState(0);
+  const [agentSheet, setAgentSheet] = useState(false);
   const [assetFolder, setAssetFolder] = useState("");
   const showPreviewControls = Boolean(query) || (section !== 6 && section !== 7);
   function selectSection(index: number) {
@@ -476,16 +478,25 @@ export function ChronicleDevKit({
     window.history.replaceState(window.history.state, "", url);
   }
   useEffect(() => {
-    function openButtons() {
+    function openStudy() {
+      const agent = window.location.hash === "#ordem-1";
+      setAgentSheet(agent);
+      if (agent) {
+        setSystem("ordem_paranormal");
+        setTheme("terminal-ecdise");
+        setSection(0);
+        setQuery("");
+        window.scrollTo(0, 0);
+      }
       if (window.location.hash === "#botoes") {
         setQuery("");
         setSection(4);
         document.getElementById("botoes")?.scrollIntoView();
       }
     }
-    openButtons();
-    window.addEventListener("hashchange", openButtons);
-    return () => window.removeEventListener("hashchange", openButtons);
+    openStudy();
+    window.addEventListener("hashchange", openStudy);
+    return () => window.removeEventListener("hashchange", openStudy);
   }, []);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -498,6 +509,16 @@ export function ChronicleDevKit({
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
+  if (agentSheet) return (
+    <StressContext.Provider value={stress}>
+      <main className="dk op1" data-system="ordem_paranormal" data-theme="terminal-ecdise" aria-label="Ficha de Ordem 1">
+        <OrdemLab key={sampleId} onScenario={mode => {
+          setStress(mode);
+          setSampleId(id => id + 1);
+        }} />
+      </main>
+    </StressContext.Provider>
+  );
   const [title, subtitle, art] = books[system],
     labels = titles[system];
   const names = [
@@ -537,7 +558,7 @@ export function ChronicleDevKit({
           : spec.group === section),
     );
   const labTitle = "Arquivo Ordo Realitas · Estudos de interface";
-  const labRefs = "Condições, efeitos, lesões, traumas, insanidade, rituais, poderes, habilidades, conjuração, runas, inventário, mochila, equipamentos, itens, combate, armas, ataques, dano, munição, rolagem, dados, atributos, perícias, treinamento, medidores, barras, vida, sanidade, esforço, determinação, NEX, carga, cards, credencial, fotografia, relatório, ritual, botões, campos, modais, deterioração, Ordem II, Renascimento Legado";
+  const labRefs = "Ficha de Ordem 1, Agente de teste, Condições, efeitos, lesões, traumas, insanidade, rituais, poderes, habilidades, conjuração, runas, inventário, mochila, equipamentos, itens, combate, armas, ataques, dano, munição, rolagem, dados, atributos, perícias, treinamento, medidores, barras, vida, sanidade, esforço, determinação, NEX, carga, cards, credencial, fotografia, relatório, ritual, botões, campos, modais, deterioração, Ordem II, Renascimento Legado";
   if (system === "ordem_paranormal" && (query.trim()
     ? norm(labTitle + " " + labRefs).includes(norm(query.trim()))
     : section === 0 || section === 2 || section === 4)) {

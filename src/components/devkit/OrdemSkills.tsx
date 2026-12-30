@@ -40,6 +40,7 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  separateTraining?: boolean;
   entendido?: string[];
   specialist?: SpecialistEffort;
   scarDanger?: string;
@@ -109,7 +110,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   </>;
 }
 
-function SkillIndex({ specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
+function SkillIndex({ separateTraining, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
@@ -254,7 +255,7 @@ function SkillIndex({ specialist, entendido, scarDanger, empenho, activePowers =
         {visible.map(({ name, attr }, index) => {
           const chosen = selectedAttrs[name] || attr;
           const short = attrs.find(a => a.key === chosen)?.short;
-          const formula = pool(edition, skillDice(activePowers, value(chosen), chosen), skillValue(name)).formula;
+          const { formula, faces, bonus, low } = pool(edition, skillDice(activePowers, value(chosen), chosen), skillValue(name));
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;
@@ -300,7 +301,7 @@ function SkillIndex({ specialist, entendido, scarDanger, empenho, activePowers =
             <button type="button" className="os-skill" aria-label={`Rolar ${name}`} aria-haspopup="dialog"
               onClick={() => setTarget({ name, attr })}>
               <Dices size={15} />{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
-              <span>{formula}</span>
+              <span>{separateTraining && bonus === base(name) ? faces.length + "d20" + (low ? " ↓" : "") : formula}</span>
             </button>
             {picker(name, name)}
           </li>;

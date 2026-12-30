@@ -17,9 +17,18 @@ const elements = {
 type Element = keyof typeof elements;
 type Attunement = { manifestation: string; affinity: string; connection: string; pact: string };
 
-export function OrdemAffinity({ edition, stats, update, skin, host }: {
-  edition: Edition; stats: Attunement & { nex: number };
-  update: (patch: Partial<Attunement>) => void;
+const choices = Object.keys(elements) as Element[];
+type Exposure = Attunement & { nex: number };
+
+// Sem transcendência, a ficha de teste mantém a identidade de Medo.
+export function studyElement(stats: Pick<Exposure, "nex" | "affinity">) {
+  return stats.nex >= 50 && choices.some(name => stats.affinity === name) ? stats.affinity : "Medo";
+}
+
+export function OrdemAffinity({ edition, stats, update, skin, host, studyHost }: {
+  studyHost?: HTMLElement | null;
+  edition: Edition; stats: Exposure;
+  update: (patch: Partial<Exposure>) => void;
   host: HTMLElement | null; skin: React.HTMLAttributes<HTMLDivElement>;
 }) {
   const [open, setOpen] = useState(false);
@@ -30,21 +39,33 @@ export function OrdemAffinity({ edition, stats, update, skin, host }: {
   const legacy = edition === "legado";
   const linked = eligible && !!stats.affinity;
   const current = elements[choice];
-  function show() {
+  function show(requested?: Element) {
     const candidate = stats.connection || stats.manifestation;
-    setChoice(candidate in elements ? candidate as Element : "Conhecimento");
+    setChoice(requested ?? (candidate in elements ? candidate as Element : "Conhecimento"));
     setPact(stats.pact);
-    setTranscend(!!stats.affinity);
+    setTranscend(!!requested || !!stats.affinity);
     setOpen(true);
   }
   function save() {
-    const active = eligible && (legacy || transcend);
-    update({ manifestation: choice, connection: eligible ? choice : "",
+    const simulate = !!studyHost && !eligible;
+    const active = simulate || (eligible && (legacy || transcend));
+    update({ ...(simulate && { nex: 50 }), manifestation: choice, connection: eligible || simulate ? choice : "",
       affinity: active ? choice : "", pact: active && legacy ? pact : "" });
     setOpen(false);
   }
   return <>
-    <button aria-haspopup="dialog" onClick={show} title="Afinidade e transcendência" aria-label="Afinidade e transcendência">
+    {studyHost && createPortal(<div className="op1-elements" role="group" aria-label="Simular afinidade">
+      <span aria-live="polite">{linked ? "Afinidade · " + stats.affinity : "Sem afinidade"} · NEX {stats.nex}%</span>
+      {(["Medo", ...choices] as const).map(name => <button key={name} type="button" data-mark={name}
+        aria-pressed={studyElement(stats) === name} aria-haspopup={name === "Medo" ? undefined : "dialog"}
+        title={name === "Medo" ? "Retirar afinidade da ficha de teste" : "Simular afinidade com " + name}
+        onClick={() => name === "Medo"
+          ? update({ manifestation: "Medo", affinity: "", connection: "", pact: "" })
+          : show(name)}>
+        <i aria-hidden style={{ maskImage: 'url("' + getOrdemElementCutoutSrc(name, "light") + '")' }} />{name}
+      </button>)}
+    </div>, studyHost)}
+    <button aria-haspopup="dialog" onClick={() => show()} title="Afinidade e transcendência" aria-label="Afinidade e transcendência">
       <ScanEye size={16} />{linked ? <><span className="oa-link" aria-hidden />{stats.affinity}</> : "Afinidade"}
     </button>
     {open && host && createPortal(<div {...skin}>
@@ -52,18 +73,20 @@ export function OrdemAffinity({ edition, stats, update, skin, host }: {
         title={legacy ? "Afinidade e pacto" : "Transcendência"} frameClassName="ol-sheet oa-modal" maxWidthClass="max-w-md"
         footer={<div className="ol-actions">
           <button onClick={() => setOpen(false)}>Cancelar</button>
-          <button className="ol-primary" onClick={save}>{eligible ? "Registrar" : "Prévia visual"}</button>
+          <button className="ol-primary" onClick={save}>{eligible ? "Registrar" : studyHost ? "Simular afinidade · NEX 50%" : "Prévia visual"}</button>
         </div>}>
         <div className="oa-image" style={{ backgroundImage: `url("${current.art}")` }}>
           <span key={choice} style={{ backgroundImage: `url("${getOrdemElementCutoutSrc(choice, "light")}")` }} />
           <strong>{choice}</strong>
         </div>
-        <div className="oa-choices">{(Object.keys(elements) as Element[]).map(name =>
+        <div className="oa-choices">{choices.map(name =>
           <button key={name} aria-pressed={name === choice} onClick={() => {
             setChoice(name);
             setPact(name === stats.connection ? stats.pact : "");
           }}>{name}</button>)}</div>
-        {!eligible ? <p>A conexão exige NEX 50%. A prévia muda apenas a manifestação visual.</p> : legacy ?
+        {!eligible ? <p>A conexão exige NEX 50%. {studyHost
+          ? "A simulação leva o agente de teste a 50% e registra a transcendência após a conexão."
+          : "A prévia muda apenas a manifestação visual."}</p> : legacy ?
           <label>Subafinidade<select value={pact} onChange={e => setPact(e.target.value)}>
             <option value="">Sem pacto</option>
             {current.pacts.map(name => <option key={name}>{name}</option>)}

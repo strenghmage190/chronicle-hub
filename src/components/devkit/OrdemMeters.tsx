@@ -163,7 +163,7 @@ export function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   nextTurn?: () => void;
   turnEffort?: { spent: number; limit: number; unit: string };
@@ -187,6 +187,7 @@ export function OrdemMeters({ nextTurn, turnEffort, scar, preview, combatBar, ra
   pdLimit?: number;
   learned?: string[];
   finishScene?: (patch: Partial<Values>) => void;
+  credentialHost?: HTMLElement | null;
   combatBar?: HTMLElement | null;
   scar?: ScarReaction;
   applyDamage?: (patch: Partial<Values>, spendArmor: boolean,hit:number) => void;
@@ -206,6 +207,7 @@ export function OrdemMeters({ nextTurn, turnEffort, scar, preview, combatBar, ra
         { id: "load", name: "Carga", display: load.used + "/" + load.limit },
       ] as const;
 
+  const credential = <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />;
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
   return (
     <section className="ol-sheet om-panel" data-role={beta ? values.identity.role : undefined} aria-label="Medidores do agente">
@@ -227,7 +229,13 @@ export function OrdemMeters({ nextTurn, turnEffort, scar, preview, combatBar, ra
               <span><Camera size={15} aria-hidden /> Foto</span>
             </button>
           </div>
-        ) : <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />}
+        ) : credentialHost ? <>
+          {createPortal(<div className="op1-credential">
+            <h1>Ordo Realitas <span>/</span> Dossiê de agente</h1>
+            {credential}
+          </div>, credentialHost)}
+          <strong>Estado do agente</strong>
+        </> : credential}
         {dialog && host && createPortal(<div {...skin}>
           {dialog === "portrait" ? (
             <Modal open title="Trocar foto" eyebrow={values.identity.name} frameClassName="ol-sheet oi-modal gx-photo-editor"
@@ -250,7 +258,7 @@ export function OrdemMeters({ nextTurn, turnEffort, scar, preview, combatBar, ra
         <Meter key={row.id} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
-      <OrdemGuard nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      <OrdemGuard affinityHost={credentialHost} nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
       {(nextTurn || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">

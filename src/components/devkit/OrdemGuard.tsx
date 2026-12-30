@@ -23,6 +23,7 @@ export type ScarReaction = {
 };
 
 type Props = {
+  affinityHost?: HTMLElement | null;
   nextTurn?: () => void;
   scar?: ScarReaction;
   edition: Edition;
@@ -36,7 +37,7 @@ type Props = {
   spend: () => void;
   applyDamage?: (patch: Partial<Stats>, spendArmor: boolean, hit:number) => void;
 };
-export function OrdemGuard({ nextTurn, scar, combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
+export function OrdemGuard({ affinityHost, nextTurn, scar, combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
   const [mode, setMode] = useState<"defense" | "survival" | null>(null);
   const [amount, setAmount] = useState("");
   const [cover, setCover] = useState(0);
@@ -128,7 +129,7 @@ export function OrdemGuard({ nextTurn, scar, combatBar, stats, value, edition, u
         {beta ? "Armadura" : "Defesa"} <b>{beta ? armor : guard.defense}</b></button>
       <button aria-haspopup="dialog" data-alert={alert} onClick={() => setMode("survival")}><HeartPulse size={16} />
         {alert ? "Em risco" : beta ? "Socorro · estável" : "Socorro"}</button>
-      {!beta && <OrdemAffinity stats={stats} update={update} edition={edition} host={host} skin={skin} />}
+      {!beta && <OrdemAffinity studyHost={affinityHost} stats={stats} update={update} edition={edition} host={host} skin={skin} />}
     </div>
     {mode && host && createPortal(<div {...skin}>
       <Modal open onClose={close} maxWidthClass="max-w-md" frameClassName="ol-sheet od-modal"

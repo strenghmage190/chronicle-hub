@@ -3,15 +3,21 @@
 import { arsenal } from "./ordemCombat";
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Archive, FileSearch, Pencil, Stamp, Trash2, LockKeyhole, Users } from "lucide-react";
+import {
+  Archive, ArrowLeft, ArrowUpRight, Backpack, BookOpen, ChevronDown, Eye, FileSearch, LockKeyhole,
+  Pencil, ScanSearch, Stamp, Swords, Trash2, Users,
+} from "lucide-react";
+import { studyElement } from "./OrdemAffinity";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { Modal } from "@/components/ui/Modal";
 import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
-import { useStress } from "./stress";
+import { modes, useStress, type Stress } from "./stress";
+import { vitalRows } from "./ordemVitals";
 import "./ordem-lab.css";
 import "./ordem-preview.css";
 import "../character/ordem-arquivo-sheet.css";
 import "../character/ordem-legado-sheet.css";
+import "./ordem-agente.css";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
 import { OrdemShield } from "./OrdemShield";
@@ -177,10 +183,15 @@ function CaseCards({ identity, edition, element, tape, host, skin }: {
   );
 }
 
-export function OrdemLab() {
+const pageIcons = { os: ScanSearch, oc: Swords, og: BookOpen, oi: Backpack, case: FileSearch };
+
+export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => void } = {}) {
+  const [credentialHost, setCredentialHost] = useState<HTMLDivElement | null>(null);
+  const [monitor, setMonitor] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
   const stress = useStress();
   const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
-  const [view, setView] = useState("lab");
+  const [view, setView] = useState(onScenario ? "sheet" : "lab");
   const assembled = view === "sheet";
   const [page, setPage] = useState("os");
   const [paper, setPaper] = useState("manila");
@@ -218,7 +229,7 @@ export function OrdemLab() {
   const load = inventorySummary(edition, bag, skills.value("for"), values.load);
   const wear = meterWear(values);
   const damage = manual ?? wear.stage;
-  const element = values.manifestation;
+  const element = onScenario ? studyElement(values) : values.manifestation;
   const [focus, setFocus] = useState(false);
   const [scar, setScar] = useState(false);
   const [record, setRecord] = useState({
@@ -268,7 +279,25 @@ export function OrdemLab() {
   }
   return (
     <div {...skin}>
-      <div className="ol-controls">
+      {onScenario ? <>
+        <header className="op1-tools">
+          <a href="#ordem"><ArrowLeft size={17} />DevKit</a>
+          <span>Ordem Paranormal <b>1</b></span>
+          <label>Agente de teste
+            <select title="Trocar o cenário reinicia a ficha de teste" value={stress} onChange={e => onScenario(e.target.value as Stress)}>
+              {modes.map(mode => <option key={mode}>{mode}</option>)}
+            </select>
+          </label>
+          <button type="button" aria-pressed={paper === "slate"} onClick={() => setPaper(paper === "manila" ? "slate" : "manila")}>
+            <i aria-hidden />{paper === "manila" ? "Manila" : "Ardósia"}
+          </button>
+          <button type="button" aria-label="Modo foco" title="Modo foco" aria-pressed={focus} onClick={() => setFocus(!focus)}>
+            <Eye size={17} /><span>Modo foco</span>
+          </button>
+        </header>
+        <div className="op1-cover" ref={setCredentialHost} inert={stress === "Desabilitado"} />
+      </> : <div className="ol-controls">
+        {edition === "arquivo" && <a className="op-toggle" href="#ordem-1">Ficha de Ordem 1 <ArrowUpRight size={16} /></a>}
         <button className="op-toggle" aria-pressed={assembled} onClick={() => setView(assembled ? "lab" : "sheet")}>
           {assembled ? "Voltar à bancada" : "Prévia da ficha"}
         </button>
@@ -298,26 +327,39 @@ export function OrdemLab() {
         </label>
         <label><input type="checkbox" checked={scar} onChange={e => setScar(e.target.checked)} />Cicatriz</label>
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
-      </div>
-      <div hidden={view !== "shield"}>
+      </div>}
+      {!onScenario && <div hidden={view !== "shield"}>
         <OrdemShield edition={edition} stats={values} host={host} skin={skin} updateSample={updateSample} value={skills.value} armor={load.armor} tape={<Cassette />} />
-      </div>
-      <div className="ol-desk" hidden={view === "shield"} data-page={assembled ? page : undefined}>
+      </div>}
+      <div className="ol-desk" hidden={view === "shield"} data-page={assembled ? page : undefined}
+        data-monitor={onScenario && monitor} inert={!!onScenario && stress === "Desabilitado"}>
+        {onScenario && <button type="button" className="op1-vitals" aria-expanded={monitor} onClick={() => setMonitor(!monitor)}>
+          {vitalRows(values, edition).map(row => <span key={row.id} data-alert={!!row.status}>
+            {row.unit} <b className="font-mono-num">{row.value}/{row.max}</b>
+          </span>)}<ChevronDown size={17} aria-hidden />
+        </button>}
         {assembled && <div role="group" className="op-nav" aria-label="Seções da ficha">
-          {Object.entries(pages).map(([id, name]) =>
-            <button key={id} aria-pressed={page === id} onClick={() => setPage(id)}>{name}</button>)}
+          {Object.entries(pages).map(([id, name]) => {
+            const Icon = pageIcons[id as keyof typeof pages];
+            return <button type="button" key={id} aria-pressed={page === id} onClick={() => { setPage(id); setMonitor(false); }}>
+              {onScenario && <Icon size={17} aria-hidden />}{name}
+            </button>;
+          })}
         </div>}
-        <OrdemMeters spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
+        <OrdemMeters credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
           update={updateSample}
           restore={() => {
+            if (onScenario) return onScenario(stress);
             setManual(null);
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills key={edition + "-skills"} {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
+        <OrdemSkills separateTraining={!!onScenario} key={edition + "-skills"} {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
-        <OrdemGrimoire weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
+        <OrdemGrimoire favorites={onScenario ? favorites : undefined}
+          favorite={onScenario ? name => setFavorites(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]) : undefined}
+          weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />
         <OrdemInventory key={`bag-${edition}`} edition={edition} host={host} skin={skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}
