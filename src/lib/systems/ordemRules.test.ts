@@ -37,7 +37,7 @@ describe("ordemRules", () => {
         pePerTurn: 2,
         usePd: true,
       })
-    ).toMatchObject({ pvGain: 6, peGain: 0, sanGain: 0, pdGain: 6 });
+    ).toMatchObject({ pvGain: 6, peGain: 0, sanGain: 0, pdGain: 0 });
   });
 
   it("calcula Relaxar com companheiros e Alimentar-se favorito/nutritivo", () => {

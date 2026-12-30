@@ -61,7 +61,7 @@ export const ORDEM_INTERLUDE_ACTIONS: ReadonlyArray<{
     id: "dormir",
     label: "Dormir",
     category: "recuperacao",
-    summary: "Recupera PV e PE (ou PD) conforme a condição do descanso.",
+    summary: "Recupera PV e PE. Com Determinação, recupera apenas PV.",
   },
   {
     id: "relaxar",
@@ -130,9 +130,9 @@ export function calcOrdemInterludeRecovery(input: {
       pvGain: recovered,
       peGain: input.usePd ? 0 : recovered,
       sanGain: 0,
-      pdGain: input.usePd ? recovered : 0,
+      pdGain: 0,
       note: input.usePd
-        ? `Recupera ${recovered} PV e ${recovered} PD.`
+        ? `Recupera ${recovered} PV.`
         : `Recupera ${recovered} PV e ${recovered} PE.`,
     };
   }
