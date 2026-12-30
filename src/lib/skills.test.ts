@@ -1,10 +1,24 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { accessSync, constants, existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const names = (root: string) => readdirSync(root).filter(name => /^(chronicle|rpg)-/.test(name)).sort();
 const skills = names(".agents/skills");
+
+it("mantém os lançadores do Impeccable acessíveis aos hooks do Codex", () => {
+  const launcher = ".agents/skills/impeccable/scripts/impeccable";
+  const { hooks } = JSON.parse(read(".codex/hooks.json"));
+  for (const event of ["PostToolUse", "Stop"]) {
+    const entries = hooks[event].flatMap((group: { hooks: unknown[] }) => group.hooks);
+    expect(entries).toContainEqual(expect.objectContaining({
+      command: expect.stringContaining(`"${launcher}" hook`),
+      commandWindows: expect.stringContaining(`"${launcher.replaceAll("/", "\\")}.cmd" hook`),
+    }));
+  }
+  expect(existsSync(`${launcher}.cmd`)).toBe(true);
+  accessSync(launcher, constants.X_OK);
+});
 
 it("mantém o roteador e os dois catálogos de skills alinhados", () => {
   expect(skills.length).toBeGreaterThan(0);

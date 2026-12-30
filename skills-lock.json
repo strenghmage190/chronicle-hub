@@ -43,8 +43,8 @@
       "sourceType": "github"
     },
     "impeccable": {
-      "commit": "4216d6b1d942f86182a098b63badabaff4019138",
-      "computedHash": "15cf2d33fb76c6778f85707788206038de0a85d522e0469fd215100c5390c454",
+      "commit": "0e1a11e3f501388468b5d9949534f95a45dbb554",
+      "computedHash": "d62a3e1c2444b2a21e23bb47384fe38b615616cecafe6026aea2fb78f0b8ed1a",
       "skillPath": ".agents/skills/impeccable/SKILL.md",
       "source": "pbakaus/impeccable",
       "sourceType": "github"

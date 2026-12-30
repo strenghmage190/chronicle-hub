@@ -1,1 +1,3 @@
 graphify-out/graph.json merge=graphify
+.agents/skills/impeccable/scripts/impeccable text eol=lf
+.agents/skills/impeccable/scripts/impeccable.cmd -text whitespace=cr-at-eol
