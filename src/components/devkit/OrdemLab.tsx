@@ -24,6 +24,7 @@ import "../character/ordem-arquivo-sheet.css";
 import "../character/ordem-legado-sheet.css";
 import "./ordem-agente.css";
 import "./ordem-arsenal.css";
+import "./ordem-grimorio-elemental.css";
 import "./ordem-pericias.css";
 import "./ordem-modais-agente.css";
 import { Portrait } from "./OrdemCredential";
@@ -423,7 +424,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
-        <OrdemGrimoire favorites={onScenario ? favorites : undefined}
+        <OrdemGrimoire studyElement={study ? element : undefined} favorites={onScenario ? favorites : undefined}
           favorite={onScenario ? name => setFavorites(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]) : undefined}
           weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />

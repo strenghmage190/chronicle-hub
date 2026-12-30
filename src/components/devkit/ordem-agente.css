@@ -26,7 +26,7 @@
   margin: auto;
   font-family: var(--heading);
 }
-.op1 .ordem-lab[data-element="Medo"] {
+.op1 :is(.ordem-lab, .og-entry)[data-element="Medo"] {
   --lettering: url("/images/ordem/elements/medo-title.webp");
   --trace: #f7f9fe;
   --op1-field: #0d1216;
@@ -34,21 +34,22 @@
   --op1-veil-filter: brightness(.72);
   --op1-cut: polygon(0 4%, 33% 0, 58% 4%, 97% 0, 100% 87%, 80% 98%, 40% 94%, 2% 100%);
 }
-.op1 .ordem-lab[data-element="Sangue"] {
+.op1 :is(.ordem-lab, .og-entry)[data-element="Sangue"] {
+  --trace: #ff7663;
   --lettering: url("/images/ordem/elements/sangue-title.webp");
   --op1-field: #20090a;
   --op1-veil: url("/images/ordem/papers/lab-pulso.webp");
   --op1-veil-filter: brightness(1.65);
   --op1-cut: polygon(4% 0, 95% 0, 91% 15%, 100% 6%, 94% 100%, 7% 98%, 10% 86%, 0 100%);
 }
-.op1 .ordem-lab[data-element="Morte"] {
+.op1 :is(.ordem-lab, .og-entry)[data-element="Morte"] {
   --lettering: url("/images/ordem/elements/morte-title.webp");
   --trace: #dfd7c7;
   --op1-field: #1f1e1b;
   --op1-veil: url("/images/ordem/papers/lab-morte.webp");
   --op1-veil-filter: invert(1) brightness(.36);
 }
-.op1 .ordem-lab[data-element="Conhecimento"] {
+.op1 :is(.ordem-lab, .og-entry)[data-element="Conhecimento"] {
   --lettering: url("/images/ordem/elements/conhecimento-title.webp");
   --trace: #ffce54;
   --op1-field: #191208;
@@ -56,7 +57,7 @@
   --op1-veil-filter: brightness(.61);
   --op1-cut: polygon(0 50%, 6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%);
 }
-.op1 .ordem-lab[data-element="Energia"] {
+.op1 :is(.ordem-lab, .og-entry)[data-element="Energia"] {
   --lettering: url("/images/ordem/elements/energia-banner.webp");
   --trace: #fa88cd;
   --op1-field: #160e23;
@@ -682,11 +683,11 @@
 .op1 .ordem-lab .ol-sheet.og-modal:has([data-ritual="Energia"]) { --stamp-solid: #5a1863; --stamp: #5a1863; --stamp-ink: #fff4fa; }
 .op1 .ordem-lab .ol-sheet.og-modal:has([data-ritual="Morte"]) { --stamp-solid: #211f21; --stamp: #211f21; --stamp-ink: #f7f0e6; }
 .op1 .ordem-lab[data-paper="slate"] .ol-sheet.og-modal:has([data-ritual]) { --stamp: #f8dcfa; --stamp-ink: #2c172c; }
-.op1 .ordem-lab[data-element="Sangue"] { --impact: op1-pulse .78s ease-out; }
-.op1 .ordem-lab[data-element="Morte"] { --impact: op1-decay 1.05s cubic-bezier(.15,.65,.28,1); }
-.op1 .ordem-lab[data-element="Conhecimento"] { --impact: op1-read .6s ease-out; }
-.op1 .ordem-lab[data-element="Energia"] { --impact: op1-jump .48s steps(2); }
-.op1 .ordem-lab[data-element="Medo"] { --impact: op1-mist .85s ease-out; }
+.op1 :is(.ordem-lab, .og-entry)[data-element="Sangue"] { --impact: op1-pulse .78s ease-out; }
+.op1 :is(.ordem-lab, .og-entry)[data-element="Morte"] { --impact: op1-decay 1.05s cubic-bezier(.15,.65,.28,1); }
+.op1 :is(.ordem-lab, .og-entry)[data-element="Conhecimento"] { --impact: op1-read .6s ease-out; }
+.op1 :is(.ordem-lab, .og-entry)[data-element="Energia"] { --impact: op1-jump .48s steps(2); }
+.op1 :is(.ordem-lab, .og-entry)[data-element="Medo"] { --impact: op1-mist .85s ease-out; }
 @media (prefers-reduced-motion: no-preference) {
   .op1 [data-fx="on"] .op1-thread { animation: op1-write .23s ease-out; }
   .op1 [data-fx="on"] .os-attrs::after,

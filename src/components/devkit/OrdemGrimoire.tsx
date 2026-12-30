@@ -1,5 +1,5 @@
 import {GammaInline} from "../character/GammaInline";
-import { elementChoice, elements, powerElement } from "./ordemCatalogEffects";
+import { elementChoice, elements, powerElement, prepareArt } from "./ordemCatalogEffects";
 import { ritualRule, skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
 import type { Weapon } from "./ordemCombat";
 import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
@@ -10,6 +10,8 @@ import { OrdemPowerDetails } from "./OrdemPowerDetails";
 import { OrdemConjurationResult, OrdemCostBadge, OrdemRitualOverview, type ConjurationBalance } from "./OrdemGrimoireDetails";
 import { getOrdemElementTone } from "@/components/rpg/OrdemElementSymbol";
 import { Modal } from "@/components/ui/Modal";
+import { getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
+import { artTheme, studyGrimoire } from "./ordemStudyGrimoire";
 import { OrdemSigil } from "./OrdemSigil";
 import { conjurationDifficulty, consultationReason, conjure, rollEffects, grimoire, restriction, type Art, type CastingStats } from "./ordemCasting";
 import { ORDEM_ATTRIBUTES, calcOrdemRitualDt } from "@/lib/systems/ordem";
@@ -17,6 +19,7 @@ import { pool, normalizeSkill, type Edition } from "./ordemRoll";
 import "./ordem-grimoire.css";
 
 type Props = {
+  studyElement?: string;
   weapons?: Weapon[];
   readOnly?: boolean;
   ritualDt?: number;
@@ -41,7 +44,23 @@ function artElementStyle(art: Art) {
   return tone ? { "--ordem-element-color": tone.color } as CSSProperties : undefined;
 }
 
-function Seal({ art, spent }: { art: Art; spent: boolean }) {
+function Seal({ art, spent, element }: { art: Art; spent: boolean; element?: string }) {
+  if (element) return <div className="og-seal og-manifest" data-ritual={element} data-spent={spent}>
+    <svg className="og-marks" viewBox="0 0 400 184" aria-hidden fill="none" stroke="currentColor" strokeLinecap="round">
+      {[0, 1].map(side => <g key={side} transform={side ? "translate(400 0) scale(-1 1)" : undefined}>
+        {element === "Medo" && <path d="M0 92Q112 7 200 8 M0 92Q119 172 200 176 M13 95Q87 31 143 37 M18 85Q80 139 136 145 M34 75L18 51M68 56L47 27M93 43L82 17" />}
+        {element === "Sangue" && <path d="M127 86L83 74 64 53 18 44 0 20M108 82L70 100 46 97 0 143M83 74L76 28 58 10M65 52L35 74 22 71M70 100L77 139 59 180M76 139L107 149 114 169M40 102L19 99 8 67M96 56L89 39 100 22M105 110L92 125 97 147" strokeWidth="1.7" />}
+        {element === "Morte" && <path d="M129 69C71 -46 -57 91 40 142C131 190 145 30 64 53C2 71 51 155 88 111C117 73 68 59 64 89 M129 80C83 -24 -45 86 42 139" />}
+        {element === "Conhecimento" && <path d="M0 92H117 M16 92L74 34 132 92 74 150Z M42 92L74 60 106 92 74 124Z M74 15V169M26 72V49L39 55 59 30 M26 112V135L39 129 59 154 M10 87L5 92 10 97 M64 92L74 82 84 92 74 102Z" />}
+        {element === "Energia" && <path d="M0 32L44 77 37 51 76 109 76 79 130 100M8 161L64 116 46 119 71 93M46 63L72 30 66 60 99 23M78 85L103 125 90 112 100 156" strokeWidth="2" />}
+      </g>)}
+      <g className="og-orbit">
+        <circle cx="200" cy="92" r="85" strokeDasharray="4 5 1 4" />
+        <circle cx="200" cy="92" r="78" strokeDasharray="64 5 2 13" />
+      </g>
+    </svg>
+    <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />
+  </div>;
   return <div className="og-seal" data-ritual={art.kind === "Ritual" ? getOrdemElementTone(art.detail.split(" · ")[0])?.label : undefined}
     data-power={art.kind !== "Ritual" || undefined} data-spent={spent} data-erased={spent && art.kind === "Ritual" && !art.circle}>
     <svg className="og-rings os-rings" aria-hidden="true" viewBox="0 0 200 200" fill="none" stroke="currentColor">
@@ -64,9 +83,10 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
+export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
+  const theme = studyElement && active ? artTheme(active, studyElement) : undefined;
   const [formLabel, setForm] = useState<string>();
   const form = Math.max(0, active?.forms.findIndex(option => option.label === formLabel) ?? 0);
   const [latest, setLatest] = useState<GrimoireReceipt>();
@@ -78,18 +98,21 @@ export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, read
   const balance = stats.determination ? stats.pd : stats.pe;
   const [grid, setGrid] = useState(true);
   const [query, setQuery] = useState("");
+  const [elementFilter, setElementFilter] = useState("");
   const [filter, setFilter] = useState("");
-  const arts = [...(owned ?? grimoire[edition])];
+  const arts = studyElement && !owned ? studyGrimoire.map(art => prepareArt(art, stats)) : [...(owned ?? grimoire[edition])];
   const category = (art: Art) => art.group || (art.kind === "Poder" ? "Poder paranormal" : art.kind);
   const tags = (art: Art) => [category(art), art.branch, art.book, ...(favorites?.includes(art.name) ? ["Favoritos"] : []),
     getOrdemElementTone(art.detail.split(" · ")[0])?.label, ...(art.circle ? [art.circle + "º círculo"] : [])].filter((t): t is string => !!t);
   if (favorites) arts.sort((a,b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name)));
-  const filters = Array.from(new Set(arts.flatMap(tags)));
-  const visible = arts.filter(art => (!filters.includes(filter) || tags(art).includes(filter)) &&
+  const filters = studyElement ? ["Ritual", "Poder paranormal", "Habilidade", "Favoritos"]
+    : Array.from(new Set(arts.flatMap(tags)));
+  const visible = arts.filter(art => (!elementFilter || tags(art).includes(elementFilter)) && (!filters.includes(filter) || tags(art).includes(filter)) &&
     normalizeSkill([art.name, art.detail, art.group, art.book].join(" ")).includes(normalizeSkill(query)));
   const sections = new Map<string, Art[]>();
   for (const art of visible) {
-    const title = powers && !fieldGuide ? category(art) : "";
+    const title = studyElement ? art.kind === "Ritual" ? "Rituais" : "Poderes e habilidades"
+      : powers && !fieldGuide ? category(art) : "";
     if (!sections.has(title)) sections.set(title, []);
     sections.get(title)!.push(art);
   }
@@ -97,7 +120,7 @@ export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, read
   const cost = (art: Art, index = 0) => {
     if (art.reference) {
       const passive = stats.activePowers?.some(e => e.passive && e.name === art.name.replace(/^NEX \d+% [-–—] /, ""));
-      if (passive) return "Passivo";
+      if (passive || (studyElement && powerInfo(art.forms[index].text).fields.get("Execução") === "Passivo")) return "Passivo";
       if (elementChoice(art)) return powerElement(art, stats) ?? "Escolher";
       const described = art.kind === "Ritual" ? undefined : powerInfo(art.forms[index].text).cost;
       return described?.match(/^\d+ (PE|PV|SAN|PD)\b/i)?.[0] ?? "Consultar";
@@ -175,17 +198,26 @@ export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, read
     setShowReceipt(true);
   }
 
-  return <section className={owned ? "og-panel" : "ol-sheet og-panel"} aria-label="Rituais, poderes e habilidades">
+  return <section data-study={studyElement || undefined} className={owned ? "og-panel" : "ol-sheet og-panel"} aria-label="Rituais, poderes e habilidades">
     {!owned && <header><BookOpen size={18} />{powers ? "Poderes e habilidades" : beta ? "Livro da Vigília" : edition === "legado" ? "Códice legado" : "Grimório"}
       <b>{balance} {unit}</b>
     </header>}
+    {studyElement && <div className="og-tabs" role="group" aria-label="Tipo de registro">
+      {["", ...filters].map((tag, i) =>
+        <button key={tag} type="button" aria-pressed={filter === tag} onClick={() => setFilter(tag)}>
+          {["Todos", "Rituais", "Poderes", "Habilidades", "Favoritos"][i]}
+        </button>)}
+    </div>}
     {favorite && <input type="search" className="og-search" placeholder={powers ? "Buscar poderes" : "Buscar no grimório"} aria-label={powers ? "Buscar poderes" : "Buscar no grimório"} value={query} onChange={e => setQuery(e.target.value)} />}
     {!arts.length && <p>{powers ? "Nenhum poder registrado." : "Nenhum ritual registrado."} Abra o Compêndio para começar.</p>}
     {favorite && arts.length > 0 && <div className="ordem-art-filter">
-      <select aria-label={powers ? "Filtrar poderes" : "Filtrar grimório"} value={filter} onChange={event => setFilter(event.target.value)}>
+      {studyElement ? <select aria-label="Filtrar por elemento" value={elementFilter} onChange={e => setElementFilter(e.target.value)}>
+        <option value="">Todos os elementos</option>
+        {["Medo", ...elements].map(name => <option key={name}>{name}</option>)}
+      </select> : <select aria-label={powers ? "Filtrar poderes" : "Filtrar grimório"} value={filter} onChange={event => setFilter(event.target.value)}>
         <option value="">Todos os registros</option>
         {filters.map(tag => <option key={tag}>{tag}</option>)}
-      </select>
+      </select>}
       <button type="button" aria-label={grid ? "Ver lista" : "Ver grade"} onClick={() => setGrid(!grid)}>
         {grid ? <List size={18} /> : <LayoutGrid size={18} />}
       </button>
@@ -193,23 +225,29 @@ export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, read
     {Array.from(sections, ([title, entries]) => <div key={title}>
       {title && <h3 className="og-category">{title}<span>{entries.length}</span></h3>}
       <ul data-grid={grid && !!favorite}>
-      {entries.map(art => <li key={art.name + art.detail} style={artElementStyle(art)}>
+      {entries.map(art => <li key={art.name + art.detail} className={studyElement ? "og-entry" : undefined}
+        data-element={studyElement && artTheme(art, studyElement)} style={artElementStyle(art)}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
           onClick={() => { setChoice({}); setActive(art); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
           {!fieldGuide && <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />}
           {fieldGuide ? <span className="gamma-effect"><strong>{art.name}</strong> <GammaInline text={art.forms[0].text || art.detail}/></span> :
-          <span>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>}
+          <span className={studyElement ? "og-name" : undefined}>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{studyElement ? art.detail.split(" · ")[0] : powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>}
           {(powerActivation(art, 0, stats)?.cost ?? art.forms[0].cost) > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
+          {studyElement && <span aria-hidden className="og-verb">{art.reference || used.includes(art.name) ? "Consultar" : art.kind === "Ritual" ? "Conjurar" : "Ativar"} ↗</span>}
           <b>{used.includes(art.name) ? "Usado" : art.curse && stats.cursed ? "Pronto" : cost(art)}</b>
         </button>
       </li>)}
       </ul>
     </div>)}
-    {!!arts.length && !visible.length && <button className="og-reset" onClick={() => { setFilter(""); setQuery(""); }}>Nenhum registro · Limpar filtros</button>}
+    {!!arts.length && !visible.length && <button className="og-reset" onClick={() => { setFilter(""); setElementFilter(""); setQuery(""); }}>Nenhum registro · Limpar filtros</button>}
     {!fieldGuide && !readOnly && used.length > 0 && <button className="og-reset" type="button" onClick={beta ? () => update({ used: [] }) : startScene}>
       <RotateCcw size={15} />{beta ? "Renovar usos da missão" : "Nova cena"}
     </button>}
-    {active && selected && host && createPortal(<div {...skin} style={{ ...skin.style, ...artElementStyle(active) }}>
+    {active && selected && host && createPortal(<div {...skin} {...(theme && {
+      className: "ordem-lab op1-state op1-grimoire", "data-element": theme,
+    })} style={{ ...skin.style, ...artElementStyle(active),
+      ...(theme && { "--seal": 'url("' + getOrdemElementCutoutSrc(theme, "light") + '")' }),
+    }}>
       <Modal open title={active.name}
         eyebrow={[active.group || active.kind, active.circle && `${active.circle}º círculo`, getOrdemElementTone(active.detail.split(" · ")[0])?.label].filter(Boolean).join(" · ")}
         subtitle={receipt ? recent?.label : undefined}
@@ -227,7 +265,7 @@ export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, read
             : completedLabel : ""}
         </span>
         {receipt ? <>
-          <Seal art={active} spent />
+          <Seal art={active} spent element={theme} />
           {drain != null && !readOnly && receipt.patch.pv == null && <label className="od-check">
             Dano efetivo para cura
             <input type="number" min={0} max={9999} value={actualDamage} placeholder={String(receipt.effect?.total)}
@@ -252,7 +290,7 @@ export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, read
           <div className="og-meta">
             {power && active.reference ? <div className="og-cost-status">
               {!passive && power.cost && <span className="og-cost-badge"><small>Custo</small><b>{power.cost}</b></span>}
-              <span>{passive || power.fields.get("Execução") === "Passivo" ? "Passivo" : choiceKey ? "Escolha de elemento" : "Consulta"}</span>
+              <span>{studyElement && !passive ? "Somente consulta" : passive || power.fields.get("Execução") === "Passivo" ? "Passivo" : choiceKey ? "Escolha de elemento" : "Consulta"}</span>
             </div> : <OrdemCostBadge label="Custo" cost={visibleCost} balance={`${balance} ${unit}`} />}
             {favorite && <button className="og-favorite" type="button" aria-pressed={favorites?.includes(active.name)}
               onClick={() => favorite(active.name)}><Star size={16} fill={favorites?.includes(active.name) ? "currentColor" : "none"} />
@@ -264,7 +302,7 @@ export function OrdemGrimoire({ payCast, weapons = [], ritualDt, onConjure, read
               {(!active.reference || option.costLabel) && <small className="font-mono-num">{option.costLabel ?? cost(active, i)}</small>}
             </button>)}
           </div>}
-          <Seal art={active} spent={used.includes(active.name)} />
+          <Seal art={active} spent={used.includes(active.name)} element={theme} />
           {choiceKey && <div className="og-target"><label>Elemento do poder
             <select disabled={readOnly} value={stats.powerElements?.[choiceKey] ?? ""}
               onChange={e => update({ powerElements: { ...stats.powerElements, [choiceKey]: e.target.value } })}>
