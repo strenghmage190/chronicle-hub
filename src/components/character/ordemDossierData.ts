@@ -116,13 +116,16 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const status = standard ? conditionState(fieldConditions(rawMeters)) : undefined;
   if (status && (rawMeters.effects.length || !rawMeters.pv)) {
     const petrified = rawMeters.effects.some(e=>e.name==="Petrificado");
-    passives.push({...status.penalty,passive:true,bonuses:{...status.penalty.bonuses,...(petrified && {rd:10})}});
+    const loss = rawMeters.effects.filter(e=>e.wound==="vig").length * (experience ?? Math.floor(rawMeters.nex/5));
+    passives.push({...status.penalty,passive:true,bonuses:{...status.penalty.bonuses,
+      ...(loss && {maxPV:-loss}),...(petrified && {rd:10})}});
   }
   const peLimit = basePE + bonus(passives, ["maxPE"]);
   const gamma = { ...initial, ...state.gamma };
   const vocation = vocationEffect(gamma, rawMeters.level);
   const meters = { ...rawMeters, rank: vigilia && state.gamma ? tier(rawMeters.level) : rawMeters.rank, activePowers: [...rawMeters.activePowers, ...passives],
-    pvMax: rawMeters.pvMax + bonus(passives, ["maxPV"]) };
+    pvMax: Math.max(0,rawMeters.pvMax + bonus(passives, ["maxPV"])) };
+  if (standard && rawMeters.effects.some(e=>e.wound==="vig")) meters.pv=Math.min(meters.pv,meters.pvMax);
   const base = (key: string) => values[key] ?? (vigilia ? 4 : 0);
   const value = (key: string) => {
     const count = meters.effects.filter(effect => effect.attribute === key).length;

@@ -343,5 +343,5 @@ export function skillDice(active: ActivePower[], attribute: number, key?: string
   if (skill) penalties.push(skill + "Dice");
   if (attack) penalties.push("attackDice", ...(key === "for" ? ["meleeDice"] : []));
   const penalty = active.reduce((worst, power) => Math.min(worst, ...penalties.map(k => power.bonuses?.[k] ?? 0)), 0);
-  return Math.max(0, count + penalty);
+  return Math.max(0, count + penalty + (key ? bonus(active, [key + "Wound"]) : 0));
 }

@@ -321,7 +321,14 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
             {name} <b className="font-mono-num">{display}</b><ChevronDown size={13} aria-hidden />
           </button>
         ))}
-        <OrdemAfflictions study={study || (edition==="arquivo" && nextTurn) ? { element: study || values.affinity || "Medo", log:values.turnLog, vitals: vitalConditions(values), advance } : undefined} startScene={startScene} edition={edition} stats={values} update={update} host={host} skin={skin} value={value} />
+        <OrdemAfflictions study={study || (edition==="arquivo" && nextTurn) ? {
+          element: study || values.affinity || "Medo",
+          vitals: vitalConditions(values), advance,
+          ...(!study && {
+            log:values.turnLog,
+            crisis:(dying:boolean)=>update({danger:{...values.danger,[dying?"dying":"mad"]:true}}),
+          }),
+        } : undefined} startScene={startScene} edition={edition} stats={values} update={update} host={host} skin={skin} value={value} />
       </div>
       <div id={editorId} hidden={!expanded} className="om-editor" onKeyDown={event => {
         if (event.key === "Escape") {

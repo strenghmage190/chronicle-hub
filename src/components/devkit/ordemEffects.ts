@@ -13,6 +13,8 @@ export type Effect = {
   pv?: number;
   pd?: number;
   attribute?: string;
+  fear?: string;
+  wound?: string;
 };
 
 export const nextScene = (effects: Effect[]) => effects.filter(e => !e.scene);

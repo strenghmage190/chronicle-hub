@@ -346,6 +346,17 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       return;
     }
     const { identity, ...next } = patch;
+    if (standard) {
+      const mind=meters.determination ? "pd" : "san";
+      if ((next[mind]??meters[mind])>meters[mind] && meters.effects.some(e=>e.fear)) {
+        next.effects=(next.effects??meters.effects).filter(e=>!e.fear || e.scene || !!e.rounds);
+      }
+      if (next.effects) {
+        const count=(list:typeof meters.effects)=>list.filter(e=>e.wound==="vig").length;
+        const added=count(next.effects)-count(meters.effects);
+        if (added>0) next.pv=Math.min(next.pv??meters.pv,Math.max(0,meters.pvMax-added*(experience??Math.floor(meters.nex/5))));
+      }
+    }
     if (next.activePowers) next.activePowers = next.activePowers.filter(e => !e.passive);
     if (next.pv !== undefined && meters.pv * 2 <= meters.pvMax && next.pv * 2 > meters.pvMax &&
         passives.some(e => e.bonuses?.regen)) next.used = [...(next.used ?? meters.used), "Sangue Vivo"];
@@ -452,7 +463,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       return;
     }
     update({
-      activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), reaction: "", blocked: false,
+      activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), ...(standard && {turnLog:[]}), reaction: "", blocked: false,
       danger: { ...initialDanger(false), dying: meters.danger.dying, mad: meters.danger.mad },
       injuries: 0, traumas: 0, used: vigilia ? meters.used : [], ...patch,
     }, Object.fromEntries(Object.entries({
@@ -636,7 +647,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
+        <OrdemMeters key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
           spent: effortSpent, limit: effortLimit(meters.nex, meters.identity.role, meters.identity.origin, experience),
           unit: effortTrack.toUpperCase(),
         }} scar={talents.scarred && canEdit ? {
@@ -708,7 +719,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat aim={aim}
+            <OrdemCombat key={rollScope} aim={aim}
               savedShot={!vigilia && canEdit && !character.isPrivate ? readArsenalShot(character.systemData,edition) : undefined}
               inspiration={!vigilia && user && canEdit && user.uid === character.userId && !character.isPrivate ?
                 (roll, onResult) => <OrdemInspiration arsenal campaignId={campaign.id} character={character}

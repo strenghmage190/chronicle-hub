@@ -31,7 +31,12 @@ export function addCondition(effects: Effect[], name: string, duration: "Cena" |
 }
 
 export function tickConditions(effects: Effect[]): Effect[] {
-  return effects.flatMap(e => !e.rounds ? [e] : e.rounds > 1 ? [{ ...e, rounds: e.rounds - 1 }] : []);
+  return effects.flatMap(e => {
+    if (!e.rounds) return [e];
+    if (e.rounds > 1) return [{...e,rounds:e.rounds-1}];
+    if (e.fear==="Paralisia" || e.fear==="Trauma") return [{...e,rounds:0,name:"Abalado",note:"Abalado após a paralisia."}];
+    return [];
+  });
 }
 
 export function conditionState(effects: Effect[]) {
@@ -42,8 +47,14 @@ export function conditionState(effects: Effect[]) {
   const vulnerable = has("Vulnerável", "Enredado", "Fatigado", "Exausto");
   const physical = has("Debilitado", "Exausto") ? -2 : has("Fraco", "Fatigado") ? -1 : 0;
   const mental = has("Esmorecido") ? -2 : has("Frustrado") ? -1 : 0;
+  const wounds:Record<string,number>={};
+  for (const {wound} of effects) if (wound) {
+    const key=wound+"Wound";
+    wounds[key]=(wounds[key]??0)-1;
+  }
   const penalty: ActivePower = { name: "Condições", note: "", duration: "Cena", affinity: "", bonuses: {
-    testDice: has("Abalado") ? -1 : 0, pairedDice: has("Apavorado") ? -2 : 0,
+    ...wounds, ...(has("Medo · Surto de adrenalina") && {attack:5,damage:5}),
+    testDice: has("Abalado","Medo · Histeria") ? -1 : 0, pairedDice: has("Apavorado") ? -2 : 0,
     forDice: physical, agiDice: physical, vigDice: physical,
     forSkillDice: has("Cego") ? -2 : 0, agiSkillDice: has("Cego") ? -2 : 0,
     intDice: mental, preDice: mental, ReflexosDice: exposed ? -1 : 0, IniciativaDice: has("Surdo") ? -2 : 0,

@@ -1,4 +1,4 @@
-import { fearTable, fearRows, woundRows } from "@/lib/systems/ordemHorror";
+import { fearTable, fearEffect, woundEffect, fearRows, woundRows } from "@/lib/systems/ordemHorror";
 import { toxins, poison } from "./ordemField";
 import { FieldPanel } from "./OrdemField";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import type { Effect } from "./ordemEffects";
 import { normalizeSkill } from "./ordemRoll";
 import "./ordem-condicoes-elementais.css";
 
-export type StudyStatus = { log?:string[]; element: string; vitals: Effect[]; advance: () => void };
+export type StudyStatus = { log?:string[]; crisis?:(dying:boolean)=>void; element: string; vitals: Effect[]; advance: () => void };
 
 export function OrdemConditions({ study, close, effects, change, startScene }: {
   study: StudyStatus; close: () => void; effects: Effect[]; change: (effects: Effect[]) => void; startScene: () => void;
@@ -50,21 +50,32 @@ export function OrdemConditions({ study, close, effects, change, startScene }: {
       <details>
         <summary>Sobrevivendo ao Horror · regras opcionais</summary>
         <p>Medo · 2d10 ao zerar SAN por dano mental ou sofrer novo dano mental em zero. Some 1 por rolagem anterior na cena. Se repetir, avance para o próximo resultado.</p>
+        <p>Use PD se a mesa adotou Determinação. Registre o total final. Remova efeitos narrativos ao resolvê-los. Perdas permanentes são manuais.</p>
         {fearRows.map(([name,note],i)=>{
-          const condition=fearTable[i][2];
+          const total=i+2;
+          const present=total>=19 ? active.some(e=>e.name===(total===19?"Enlouquecendo":"Morrendo")) :
+            effects.some(e=>e.fear===fearTable[i][0]);
           return <div key={name} className="oe-entry"><div><strong>{name}</strong><p>{note}</p></div>
-            {condition && !vitalNames.includes(condition) &&
-              <button type="button" onClick={e=>{
-                search(condition);
+            {study.crisis && <button type="button" disabled={present} aria-label={"Registrar "+name}
+              onClick={e=>{
+                if (total>=19) study.crisis?.(total===20);
+                else change([...effects,fearEffect(total)]);
                 e.currentTarget.closest("details")!.open=false;
-              }}>Ver {condition}</button>}
+              }}>{present?"Ativo":"Registrar"}</button>}
           </div>;
         })}
         <p>Ferimento debilitante · 1d6 ao falhar contra dano massivo, em vez de cair a zero PV. Penalidades cumulativas.</p>
-        {woundRows.map(([name,note])=><p key={name}><b>{name}</b> · {note}</p>)}
+        <p>Para recuperar um ferimento, Medicina DT 20 no interlúdio e depois uma ação dormir.</p>
+        {woundRows.map(([name,note],i)=><div className="oe-entry" key={name}>
+          <div><strong>{name}</strong><p>{note}</p></div>
+          {study.crisis && <button type="button" aria-label={"Registrar ferimento "+name} onClick={e=>{
+            change([...effects,woundEffect(i+1)]);
+            e.currentTarget.closest("details")!.open=false;
+          }}>Registrar</button>}
+        </div>)}
       </details>
       {active.map((e, i) => <div className="oe-entry" key={e.name + i}>
-        <div><strong>{e.name}</strong> <small>{i >= effects.length ? "Ficha" : e.rounds ? e.rounds + (e.rounds === 1 ? " rodada" : " rodadas") : e.scene ? "Cena" : "Manual"}</small>
+        <div><strong>{e.name}</strong> {e.fear && !e.name.includes(e.fear) && <small>{e.fear}</small>} <small>{i >= effects.length ? "Ficha" : e.rounds ? e.rounds + (e.rounds === 1 ? " rodada" : " rodadas") : e.scene ? "Cena" : "Manual"}</small>
           <p>{e.note}</p>
           {e.name === "Sangrando" && <button onClick={()=>change(effects.map(a=>a===e?{...a,stacks:(a.stacks??1)+1}:a))}>Sanguinária · {e.stacks??1}d6 +</button>}</div>
         {i < effects.length && <button type="button" aria-label={"Remover " + e.name} onClick={() => change(effects.filter((_, j) => i !== j))}><Minus /></button>}

@@ -514,6 +514,14 @@ it.skipIf(!host)("impacto de Ordem exige Mestre e não duplica dano na confirma�
     const after=(await getDocFromServer(doc(owner,"campaigns",id,"characters",key))).data() as CharacterData;
     expect(readOrdemDossier(after,"arquivo").meters.effects).toMatchObject([{name:"Caído",rounds:1}]);
     await expect(applyCombatImpact(id,"co",scene,journal,p)).rejects.toThrow("combate mudou");
+    const threat={id:"ameaca",kind:"other" as const,name:"Sombra",initiative:1,conditions:[],notes:""};
+    await updateDoc(ref,{entries:[row,threat],updatedAt:serverTimestamp()});
+    const current=(await getDocFromServer(ref)).data() as CampaignInitiativeState;
+    await applyCombatImpact(id,"co",current,journal,{...p,target:targetOf(threat)});
+    const secret=(await getDocFromServer(doc(co,"campaigns",id,"secrets","ordem-combat"))).get("content");
+    expect(JSON.parse(secret).rows[1]).toMatchObject({hp:15,effects:[{name:"Caído",rounds:2}]});
+    const visible=await getDocFromServer(doc(reader,"campaigns",id,"liveState","initiative"));
+    expect(visible.get("entries")[1]).toEqual(threat);
     await expect(getDocFromServer(doc(reader,"campaigns",id,"secrets","ordem-combat"))).rejects.toMatchObject(denied);
   } finally {
     await Promise.all(clients.map(async client=>{await terminate(client); await deleteApp(client.app);}));
