@@ -1,5 +1,6 @@
 "use client";
 
+import { LegadoInvestigation } from "./LegadoInvestigation";
 import { arsenal } from "./ordemCombat";
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -299,6 +300,7 @@ export function OrdemLab() {
         <label><input type="checkbox" checked={scar} onChange={e => setScar(e.target.checked)} />Cicatriz</label>
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>
+      {edition === "legado" && view === "lab" && <LegadoInvestigation key={stress} />}
       <div hidden={view !== "shield"}>
         <OrdemShield edition={edition} stats={values} host={host} skin={skin} updateSample={updateSample} value={skills.value} armor={load.armor} tape={<Cassette />} />
       </div>

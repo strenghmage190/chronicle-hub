@@ -1,3 +1,4 @@
+import { LegadoInvestigation } from "./LegadoInvestigation";
 import { powerInfo } from "./ordemPowers";
 import { OrdemPath, OrdemPowerDetails } from "./OrdemPowerDetails";
 import { createElement } from "react";
@@ -102,4 +103,12 @@ it("ao vencer o Pavor, fragmenta só o dado de medo e preserva o resultado", () 
   expect(html).toContain('data-fate="won"');
   expect(html).not.toContain('data-fate="lost"');
   expect(html).toContain(">12</b>");
+});
+
+it("abre a investigação de Legado sem pacto e preserva um dado na troca (PDF 197)", () => {
+  const html = renderToStaticMarkup(createElement(LegadoInvestigation));
+  expect(html).toContain("3d20 +5");
+  expect(html.match(/Sacrificar dado/g)).toHaveLength(2);
+  expect(html).toContain('data-reveal=""');
+  expect(pool("legado", 3, 5, 2).formula).toBe("1d20 +11");
 });
