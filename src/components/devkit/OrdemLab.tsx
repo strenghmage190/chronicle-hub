@@ -360,7 +360,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             </button>;
           })}
         </div>}
-        <OrdemMeters studyElement={onScenario ? element : undefined} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
+        <OrdemMeters interactiveGauge={!!onScenario} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
           update={updateSample}
           restore={() => {
             if (onScenario) return onScenario(stress);

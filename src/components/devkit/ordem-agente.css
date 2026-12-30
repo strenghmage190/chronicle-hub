@@ -336,11 +336,6 @@
 .op1 .ol-desk .os-panel .os-list :is(select, input) { min-height: 44px; }
 .op1 .ol-desk .os-panel .os-list header { gap: 6px; }
 .op1 .ol-desk .os-panel .os-list header input { min-width: 0; }
-.op1 .ol-desk .om-main .om-label label { font: 21px/1 var(--file-title); letter-spacing: .035em; gap: 8px; }
-.op1 .ol-desk .om-main .om-value { width: auto; font: 600 14px var(--num); color: var(--ink-soft); letter-spacing: 0; }
-.op1 .ol-desk .om-panel .om-meter { padding-block: 3px; }
-.dk.op1 .ordem-lab .om-main .om-meter input[type="number"] { min-height: 44px; font-size: 27px; border-bottom: 1px dashed var(--line-strong); }
-.op1 .ol-desk .om-main button:is(:hover, :focus-visible) { color: var(--stamp-ink); background: var(--stamp); }
 .op1 .ol-desk .os-list li:focus-within, .op1 .ol-desk .os-list li:hover { background: color-mix(in srgb,var(--stamp) 8%,transparent); }
 .op1 .ol-desk .os-panel .os-diagram :focus-visible { outline-color: var(--chalk); }
 .op1 [inert] { opacity: .72; }
@@ -541,26 +536,61 @@
   background: linear-gradient(to right, var(--tint) var(--level), #ffffff21 var(--level)) bottom / 100% 3px no-repeat;
 }
 .op1 .op1-vitals b { color: var(--tint); }
-.op1 .ol-desk .om-main .om-meter { grid-template-columns: minmax(0,1fr); }
-.op1 .ol-desk .om-main .om-controls {
-  --step-width: 44px;
-  --step-gap: 8px;
-  grid-template-columns: var(--step-width) minmax(0,1fr) var(--step-width);
-  gap: var(--step-gap);
-  padding-block: 1px 6px;
+.op1 .ol-desk .om-main .om-meter {
+  grid-template-columns: minmax(0,1fr) 44px 88px 44px;
+  gap: 0;
+  padding: 8px 0 1px;
 }
-.op1 .ol-desk .om-main .om-controls button:first-child { grid-column: 1; }
-.op1 .ordem-lab .ol-desk .om-main .om-controls button {
+.op1 .om-main .om-meter + .om-meter { border-top: 0; }
+.op1 .ol-desk .om-main :is(.om-controls,.om-label,.om-label label) { display: contents; }
+.op1-resource {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 21px/1 var(--file-title);
+  letter-spacing: .035em;
+}
+.op1 .ol-desk .om-main .om-value {
+  grid-area: 1 / 3;
+  width: 100%;
+  margin: 0;
+  gap: 3px;
+  justify-content: center;
+  font: 500 14px var(--num);
+  color: var(--ink-soft);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.op1 .om-main .om-value small { display: none; }
+.dk.op1 .ordem-lab .om-main .om-meter input[type="number"] {
   min-height: 44px;
-  background: color-mix(in srgb, var(--tint) 9%, #08070a);
-  color: var(--tint);
-  border: 1px solid color-mix(in srgb,var(--tint) 54%,transparent);
-  border-radius: 0;
-  font: 500 24px/1 var(--num);
+  width: 44px;
+  font: 600 27px/1 var(--num);
+  text-align: center;
+  color: var(--ink);
 }
-.op1 .ordem-lab .ol-desk .om-main .om-controls button:enabled:is(:hover, :focus-visible) {
+.op1 .ol-desk .om-main .om-meter input[type="number"]:is(:hover,:focus-visible) { color: var(--tint); }
+.op1 .ordem-lab .ol-desk .om-main .om-controls button {
+  grid-area: 1 / 4;
+  min-height: 44px;
+  border: 0;
+  color: var(--ink);
+  background: #ffffff0f content-box;
+  padding: 6px 5px;
+  font: 500 21px/1 var(--num);
+}
+.op1 .ordem-lab .ol-desk .om-main .om-controls button:first-child { grid-column: 2; }
+.op1 .ordem-lab .ol-desk .om-main .om-controls button:enabled:is(:hover,:focus-visible) {
   color: #08070a;
-  background: var(--tint);
+  background-color: var(--tint);
+  outline-offset: -8px;
+}
+@container (max-width: 323px) {
+  .op1-resource { font-size: 17px; gap: 5px; }
+  .op1 .ol-desk .om-main .om-meter { grid-template-columns: minmax(0,1fr) 44px 80px 44px; }
+  .op1 .ol-desk .om-main .om-value { font-size: 13px; gap: 0; }
+  .op1 [data-track="pd"] .op1-resource svg { display: none; }
 }
 .op1 .ordem-lab .ol-desk .om-main .om-warning {
   justify-self: stretch;
@@ -574,68 +604,59 @@
   margin: 0 0 6px;
 }
 .op1-gauge {
-  --glow: color-mix(in srgb,var(--tint) 80%,var(--trace));
+  grid-area: 2 / 1 / 3 / -1;
   position: relative;
   height: 44px;
-  color: var(--glow);
+  color: var(--tint);
   min-width: 0;
 }
 .op1-channel {
   position: absolute;
-  inset: 7px 0;
-  background: color-mix(in srgb,var(--tint) 10%,#09070b);
-  border-block: 1px solid color-mix(in srgb,var(--glow) 47%,transparent);
+  inset: 10px 0 20px;
+  background: color-mix(in srgb,var(--tint) 10%, #19181d);
+  box-shadow: inset 0 1px 2px #0007;
 }
-.op1-channel i, .op1-channel svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
+.op1 [data-track="pv"] { --paint: #db3238; }
+.op1 [data-track="san"] { --paint: #9473e1; }
+.op1 [data-track="pe"] { --paint: #e49629; }
+.op1 [data-track="pd"] { --paint: #22b5b9; }
 .op1-channel i {
-  clip-path: inset(0 calc(100% - var(--level)) 0 0);
-  background: var(--grain) center/cover, color-mix(in srgb,var(--glow) 74%,#08060c);
+  display: block;
+  width: var(--level);
+  height: 100%;
+  background:
+    var(--op1-veil) center 37% / cover,
+    linear-gradient(to right, color-mix(in srgb, var(--paint) 67%, #080710), var(--paint) 70%, var(--tint));
   background-blend-mode: soft-light;
+  box-shadow: inset 0 1px #ffffff42;
 }
-.op1-channel svg {
-  color: #fff8ef;
-  filter: drop-shadow(0 1px 1px #130e18);
-  stroke-width: 1.4;
-  mask: linear-gradient(to right, black var(--level), #0004 var(--level));
+.op1 [data-track="pv"] .op1-channel { mask: var(--brush) center / 100% 100%; }
+.op1 [data-track="san"] .op1-channel { mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100%; }
+.op1 [data-track="pe"] .op1-channel {
+  mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--points) - 3px), transparent 0 calc(100% / var(--points)));
 }
-.op1 [data-track="pe"] .op1-channel i {
-  background-color: color-mix(in srgb,var(--tint) 85%, #472404);
-  mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--points) - 2px), transparent 0 calc(100% / var(--points)));
-}
-.op1 [data-track="pe"] .op1-channel svg { stroke-width: 1.1; }
-.op1 [data-element="Medo"] .op1-channel { border-radius: 50% / 24%; overflow: hidden; }
-.op1 [data-element="Sangue"] .op1-channel { clip-path: polygon(1% 0,99% 6%,97% 17%,100% 10%,98% 100%,0 95%,3% 83%,0 85%); }
-.op1 [data-element="Morte"] .op1-channel { border-block: 3px double currentColor; border-radius: 30px; overflow: hidden; }
-.op1 [data-element="Conhecimento"] .op1-channel { clip-path: polygon(0 50%,4% 0,96% 0,100% 50%,96% 100%,4% 100%); }
-.op1 [data-element="Energia"] .op1-channel { clip-path: var(--op1-cut); }
-.op1 [data-element="Energia"] .op1-channel svg { filter: drop-shadow(2px 1px #730353) drop-shadow(-2px 0 #0b758b); }
+.op1 [data-element="Sangue"] .op1-channel { transform: skewX(-14deg); }
+.op1 [data-element="Morte"] .op1-channel { border-radius: 9px; overflow: hidden; }
+.op1 [data-element="Conhecimento"] .op1-channel { clip-path: polygon(0 50%,2% 0,98% 0,100% 50%,98% 100%,2% 100%); }
+.op1 [data-element="Energia"] .op1-channel { transform: skewX(-22deg); }
 .op1-needle {
   position: absolute;
   left: var(--level);
-  top: 3px;
-  bottom: 3px;
+  top: 7px;
+  height: 20px;
   width: 2px;
   margin-left: -1px;
-  background: #fff;
-  box-shadow: 0 0 0 1px #0009, 0 0 7px currentColor;
+  background: #fff4e7;
+  box-shadow: 0 0 7px var(--tint);
 }
-.op1-needle::before, .op1-needle::after {
+.op1-gauge:is(:hover, :focus-within) .op1-needle::before {
   content: "";
   position: absolute;
-  top: -2px;
-  left: -3px;
-  width: 8px;
-  height: 8px;
-  background: currentColor;
-  transform: rotate(45deg);
-  border: 1px solid #100f13;
+  inset: -4px -12px;
+  background: var(--trace);
+  mask: var(--seal) center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px #000);
 }
-.op1-needle::after { top: auto; bottom: -2px; }
 .op1 .om-main .op1-gauge input[type="range"] {
   position: absolute;
   inset: 0;
@@ -650,7 +671,7 @@
 .op1-gauge:has(:focus-visible) { outline: 2px solid var(--tint); outline-offset: 2px; }
 .op1-gauge output {
   position: absolute;
-  inset-inline: calc(0px - var(--step-width) - var(--step-gap));
+  inset-inline: 0;
   bottom: 100%;
   height: 44px;
   display: grid;
@@ -661,11 +682,10 @@
   font: 700 13px var(--num);
   pointer-events: none;
 }
-.op1 [data-fx="off"] .op1-channel { clip-path: none; border-radius: 0; }
-.op1 [data-fx="off"] .op1-channel svg { display: none; }
+.op1 [data-fx="off"] .om-main .op1-channel { clip-path: none; mask: none; transform: none; border-radius: 0; }
 .op1 [data-fx="off"] .op1-channel i { background: var(--tint); }
+.op1 [data-fx="off"] .op1-needle::before { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .op1 [data-fx="on"] .op1-gauge:not(:has(output)) .op1-needle { transition: left .15s ease-out; }
-  .op1 [data-fx="on"] .op1-gauge:not(:has(output)) .op1-channel i { transition: clip-path .15s ease-out; }
-  .op1 [data-fx="on"] .op1-gauge:is(:hover, :focus-within) .op1-channel svg { animation: op1-write .42s ease-out; }
+  .op1 [data-fx="on"] .op1-gauge:not(:has(output)) .op1-channel i { transition: width .15s ease-out; }
 }
