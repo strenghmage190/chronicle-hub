@@ -36,7 +36,7 @@
   }
   &[data-omen="disaster"] path { stroke-dasharray: .18 .027 .04 .018; }
 }
-.op1 .ordem-lab {
+.op1 .ordem-lab, .omd-roll .op1-check {
   &[data-element="Sangue"] { --surge: op1-heart; --break: op1-bleed; }
   &[data-element="Morte"] { --surge: op1-coil; --break: op1-unwind; }
   &[data-element="Conhecimento"] { --surge: op1-decode; --break: op1-erase; }
@@ -45,7 +45,7 @@
 }
 .op1 .og-result .or-stage:has(.op1-omen) { display: contents; }
 @media (prefers-reduced-motion: no-preference) {
-  .op1 [data-fx="on"] .op1-omen {
+  :is(.op1 [data-fx="on"], [data-fx="on"] .omd-roll) .op1-omen {
     & strong { animation: var(--impact); }
     & path { transform-origin: center; animation: var(--surge) .84s .12s ease-out backwards; }
     &[data-omen="disaster"] path { animation-name: var(--break); }

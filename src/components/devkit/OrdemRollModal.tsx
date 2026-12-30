@@ -1,5 +1,6 @@
 import { forces } from "@/lib/systems/ordemCurses";
 import { useStudyField } from "./OrdemField";
+import { MasterDice, masterElement } from "./OrdemMasterDice";
 import { useOrdemThrow } from "./OrdemThrow";
 import { eclecticOptions, peritoOptions } from "@/lib/systems/ordemEffort";
 import { safeUuid } from "@/lib/utils";
@@ -95,6 +96,7 @@ type Props = {
   skills: { name: string; attr: string }[];
   value: (key: string) => number;
   table?: {
+    element?: string;
     actors: string[];
     privateActors?: boolean[];
     selected?: number;
@@ -129,12 +131,14 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const groups = [...attrs].sort((a, b) => Number(b.key === attribute.key) - Number(a.key === attribute.key));
   const [trade, setTrade] = useState(0);
   const [dt, setDt] = useState(beta ? "7" : "15");
-  const toss = useOrdemThrow(edition === "arquivo" ? studyElement : undefined);
+  const master = table ? masterElement(edition, table.element) : undefined;
+  const visual = master ?? studyElement;
+  const toss = useOrdemThrow(edition === "arquivo" ? visual : undefined);
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[], extra: 0 });
   // Posicione a conta antes de medir o pouso dos dados em telas pequenas.
   const showResult = useCallback((node: HTMLDivElement | null) => {
-    if (studyElement && attempt.id) node?.scrollIntoView({ block: "nearest", behavior: "instant" });
-  }, [studyElement, attempt.id]);
+    if (visual && attempt.id) node?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [visual, attempt.id]);
   const [talent, setTalent] = useState<"" | "empenho" | "entendido">("");
   const [expert, setExpert] = useState(0);
   const [eclectic, setEclectic] = useState(0);
@@ -270,7 +274,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
           {studyElement && specialistCost > 0 && <small aria-hidden> · {specialistCost} {specialist?.unit}</small>}
         </button>)}
     </div>}>
-    {toss.stage ?? (choosing ? <div className="or-picker" onKeyDown={e => {
+    {toss.stage ? <MasterDice element={master}>{toss.stage}</MasterDice> : (choosing ? <div className="or-picker" onKeyDown={e => {
       if (e.key === "Escape") { e.preventDefault(); back(); }
     }}>
       <label><Search size={17} /><input type="search" autoFocus value={query} aria-label="Buscar perícia"
@@ -332,7 +336,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
         <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
           aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
       </div>
-      {studyElement && !!Number(modifier) && <label className="od-check">
+      {visual && !!Number(modifier) && <label className="od-check">
         <input type="checkbox" checked={fromItem} onChange={e => { setFromItem(e.target.checked); reset(); }} />
         Veio de um item
       </label>}
@@ -396,10 +400,10 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
       {edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade} change={next => { setTrade(next); reset(); }} />}
       {noReflex ? <small role="alert">Indefeso · sem teste de Reflexos.</small> : !valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
       <div className="or-check-dice">
-        <RollStage key={attempt.id} studyElement={studyElement} edition={edition} attr={attribute.key} faces={dice.faces}
-          rolls={attempt.rolls} result={result} sources={toss.sources} onTotal={toss.onTotal} faceted />
-        {result && !studyElement && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
-        {result && !studyElement && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
+        <MasterDice element={master}><RollStage key={attempt.id} studyElement={visual} edition={edition} attr={attribute.key} faces={dice.faces}
+          rolls={attempt.rolls} result={result} sources={toss.sources} onTotal={toss.onTotal} faceted /></MasterDice>
+        {result && !visual && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
+        {result && !visual && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
       </div>
       <div ref={showResult} className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={result?.outcome.startsWith("Falha")}>
         <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>

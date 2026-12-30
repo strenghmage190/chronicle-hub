@@ -65,7 +65,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
   context: RollContext; state: Encounter; agents: {
     arsenal?: { traits: AttackTraits; edition: RollContext["edition"]; ammo: Record<string, number>; cursed: boolean;
       effort: { unit: string; balance: number }; persist: ArsenalCommit };
-    shortcuts?: React.ReactNode; pv: number; pvMax: number; defense?: number; activePowers?: ActivePower[]; equipped?: Weapon[]; score?: (key: string) => number }[]; guard: number;
+    element?: string; shortcuts?: React.ReactNode; pv: number; pvMax: number; defense?: number; activePowers?: ActivePower[]; equipped?: Weapon[]; score?: (key: string) => number }[]; guard: number;
   revision?: string; conditions?: (id: string) => string;
   save: (next: Encounter, effect?: { id: string; label: string }) => void | Promise<boolean>; health: (agent: number, hp: number) => void;
 }) {
@@ -110,6 +110,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
   const attacker = rows.find(r => r.id === source);
   const victim = rows.find(r => r.id === target);
   const agent = attacker?.agent == null ? undefined : agents[attacker.agent];
+  const attackElement = attacker?.kind === "Ameaça" ? attacker.element : agent?.element;
   const equipped = agent?.equipped ?? [];
   const liveArsenal = agent?.arsenal;
   const [secret, setSecret] = useState(false);
@@ -209,7 +210,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
   const update = (r: Fighter) => { set(r); touch(true); };
   const editor = view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (draft.name.trim()) apply(draft); }}>
     {full ? <>
-      <Editor row={draft} set={update} npc={draft.kind === "NPC" ?
+      <Editor edition={edition} row={draft} set={update} npc={draft.kind === "NPC" ?
         <RecordEditor row={draft} set={update} beta={beta}/> : undefined}/>
       {forge?.(draft,update)}
       {draft.kind === "Ameaça" && <label className="oth-flag"><input type="checkbox" checked={template} onChange={e => { keep(e.target.checked); touch(true); }}/>Salvar cópia no bestiário</label>}
@@ -286,7 +287,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
       {view === "roll" ? attacker && victim && current && <AttackModal edition={liveArsenal?.edition ?? edition} activePowers={agent?.activePowers}
         traits={liveArsenal?.traits} persist={liveArsenal?.persist} effort={liveArsenal?.effort} cursed={liveArsenal?.cursed} rounds={rounds} secret={secret}
         weapon={modifiedWeapon(current, agent?.activePowers ?? [])}
-        target={{ name: victim.name, defense: victim.defense, apply: n => { harm(victim.id,n); setFields({...emptyImpact,type:impactType(current.detail)}); } }}
+        target={{ element: attackElement, name: victim.name, defense: victim.defense, apply: n => { harm(victim.id,n); setFields({...emptyImpact,type:impactType(current.detail)}); } }}
         value={key => attacker.agent != null ? score(attacker.agent, key) :
           beta ? 8 : key === "agi" ? attacker.agility : key === "for" ? 2 : 5}
         close={close}/> :
@@ -349,7 +350,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
               <strong>{custom.range} · Defesa {victim.defense}</strong>
               <p>{[custom.test,custom.damage,custom.effect].filter(Boolean).join(" · ")}</p>
               {custom.count > 1 && <small>Role cada um dos {custom.count} ataques separadamente.</small>}
-              <ActionRoll edition={edition} defense={victim.defense} key={JSON.stringify([source,target,weapon,secret])} publish={publish} action={custom} apply={n => harm(victim.id,n,custom.effect)}/>
+              <ActionRoll element={attackElement} edition={edition} defense={victim.defense} key={JSON.stringify([source,target,weapon,secret])} publish={publish} action={custom} apply={n => harm(victim.id,n,custom.effect)}/>
             </div> : liveArsenal ? current ? <>
               <small className="oiq-wide">{rounds !== undefined && ("Munição " + rounds + "/" + current.capacity + " · ")}
                 {liveArsenal.effort.balance} {liveArsenal.effort.unit} · Gastos na ficha</small>

@@ -25,6 +25,11 @@ export function studyElement(stats: Pick<Exposure, "nex" | "affinity">) {
   return stats.nex >= 50 && choices.some(name => stats.affinity === name) ? stats.affinity : "Medo";
 }
 
+export function tableElement(edition: Edition, stats?: Exposure | null) {
+  if (edition === "arquivo") return stats ? studyElement(stats) : "Medo";
+  return stats?.manifestation || stats?.affinity || "Conhecimento";
+}
+
 export function OrdemAffinity({ edition, stats, update, skin, host, studyHost }: {
   studyHost?: HTMLElement | null;
   edition: Edition; stats: Exposure;

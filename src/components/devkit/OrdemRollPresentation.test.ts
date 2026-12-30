@@ -1,3 +1,4 @@
+import OrdemRecordedRoll from "./OrdemRecordedRoll";
 import { powerInfo } from "./ordemPowers";
 import { OrdemPath, OrdemPowerDetails } from "./OrdemPowerDetails";
 import { createElement } from "react";
@@ -266,4 +267,40 @@ it("mantém um bônus só no dado e discrimina as fontes logo abaixo da soma", (
   expect(stage(2, true)).toContain('class="op1-sources" data-pending="true"');
   expect(stage(-5)).toMatch(/<title>15<\/title>.*\+5.*Perícia.*−5.*Item/);
   expect(stage(-5)).not.toContain("15 + 0");
+});
+
+it("usa Medo nos testes da mesa do Arquivo sem ativar as regras da ficha", () => {
+  const attribute = { key: "int", label: "Intelecto", short: "INT" };
+  const render = (edition: "arquivo" | "legado" | "vigilia", element?: string) => renderToStaticMarkup(
+    createElement(OrdemRollModal, {
+      edition, attribute, attrs: [attribute], skills: [], value: () => 1, close() {},
+      table: { actors: ["Mestre"], element, secret: true, value: () => 5, log() {} },
+    })
+  );
+  const plain = render("arquivo");
+  expect(plain).toContain('data-master-dice="Medo"');
+  expect(plain.match(/class="op1-die"/g)).toHaveLength(5);
+  expect(plain).toContain("Somente o mestre");
+  expect(plain).not.toContain("Atributo do teste");
+  expect(render("arquivo","Morte")).toContain('data-master-dice="Morte"');
+  expect(render("arquivo","Realidade")).toContain('data-master-dice="Medo"');
+  expect(render("vigilia")).not.toContain("data-master-dice");
+  expect(render("legado")).not.toContain("data-master-dice");
+});
+
+it("anima os dados já sorteados da ameaça e preserva o recibo para fórmulas sem animação", () => {
+  const render = (faces: number[], rolls: number[], total: number) => renderToStaticMarkup(
+    createElement(OrdemRecordedRoll, {
+      roll: { faces, rolls, total, keptIndex: null, bonus: 6, sources: [["Dano fixo", 6]] },
+      element: "Energia", children: "Recibo",
+    })
+  );
+  const damage = render([8, 8], [2, 4], 12);
+  expect(damage).toContain('data-throw="Energia"');
+  expect(damage.match(/data-toss-die="8"/g)).toHaveLength(2);
+  expect(damage).toContain("Ver resultado");
+  expect(damage).not.toContain("Recibo");
+  expect(render([], [], 6)).toBe("Recibo");
+  expect(render([8, 8], [4, 2], 8)).toBe("Recibo");
+  expect(render([100], [42], 48)).toBe("Recibo");
 });

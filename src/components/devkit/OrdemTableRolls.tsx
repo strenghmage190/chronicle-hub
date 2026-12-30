@@ -72,7 +72,7 @@ export function TableTest({ context, secret, skill, close }: {
   } as CSSProperties}>
     <OrdemRollModal key={context.live?.key ?? edition} edition={edition} attribute={attrs.find(a => a.key === selected?.attr) ?? attrs[0]}
       activePowers={context.activePowers} skill={selected?.name} skills={list} attrs={attrs} value={value}
-      close={close} table={{ ...context.live, actors: names, secret, value: score, log }}/>
+      close={close} table={{ ...context.live, element, actors: names, secret, value: score, log }}/>
   </div>, host);
 }
 

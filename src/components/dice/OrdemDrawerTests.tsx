@@ -1,3 +1,4 @@
+import { tableElement } from "../devkit/OrdemAffinity";
 import { createPortal } from "react-dom";
 import { useState } from "react";
 import type { CharacterData } from "@/lib/v5/types";
@@ -24,7 +25,7 @@ export default function OrdemDrawerTests({ character, secret, actor, busy, send,
   const [key, select] = useState(initial?.attributeKey ?? "");
   const attribute = attrs.find(a => a.key === key);
   const value = sheet?.value ?? ((name: string) => edition === "vigilia" ? 4 : attrs.some(a => a.key === name) ? 1 : 0);
-  const element = sheet?.meters.manifestation || sheet?.meters.affinity || "Conhecimento";
+  const element = tableElement(edition, sheet?.meters);
   const surface = { ...skin, "data-edition-study": edition, style: { ...skin.style, ...ritualStyle(element) } };
   const restricted = isStoryteller && character?.isPrivate && !secret;
   return <div {...surface}>
@@ -42,7 +43,7 @@ export default function OrdemDrawerTests({ character, secret, actor, busy, send,
     </section>
     {attribute && !restricted && createPortal(<div {...surface}><OrdemRollModal edition={edition} attribute={attribute} skill={key === initial?.attributeKey ? list.find(s => s.name === initial.skillKey)?.name : undefined} attrs={attrs} skills={list}
       activePowers={sheet?.meters.activePowers} value={value} close={() => select("")}
-      table={{ actors: [actor], secret, busy, value: (_, name) => value(name),
+      table={{ element, actors: [actor], secret, busy, value: (_, name) => value(name),
         log: row => send(rollPayload(row, member.uid, member.displayName, character?.id)) }} /></div>, document.body)}
   </div>;
 }

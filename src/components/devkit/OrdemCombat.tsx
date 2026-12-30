@@ -1,6 +1,7 @@
 import { emptyImpact, impactType } from "@/lib/systems/ordemImpact";
 import { OrdemTarget } from "./OrdemTarget";
 import { useFieldAttack } from "./OrdemFieldAttack";
+import { MasterDice, masterElement } from "./OrdemMasterDice";
 import { useOrdemThrow } from "./OrdemThrow";
 import { weaknessBonuses } from "@/lib/systems/ordemCommands";
 import { rerollArsenalShot, type ArsenalShot } from "@/lib/systems/ordemArsenalShot";
@@ -195,7 +196,7 @@ export function AttackModal({ aim, studyElement, martial, followUp, savedShot, i
   onAttack?: () => void;
   inspect?: boolean;
   weapon: Weapon;
-  target?: { name: string; defense: number; apply: (amount: number) => void };
+  target?: { element?: string; name: string; defense: number; apply: (amount: number) => void };
   rounds?: number;
   change?: (count: number) => void;
   close: () => void;
@@ -216,7 +217,9 @@ export function AttackModal({ aim, studyElement, martial, followUp, savedShot, i
   const rolls = shot?.rolls ?? [];
   const [actualDamage, setActualDamage] = useState("");
   const [recovery, setRecovery] = useState<number[] | null>(null);
-  const toss = useOrdemThrow(edition === "arquivo" ? studyElement : undefined);
+  const master = target ? masterElement(edition, target.element) : undefined;
+  const visual = master ?? studyElement;
+  const toss = useOrdemThrow(edition === "arquivo" ? visual : undefined);
   const [wounds, setWounds] = useState<number[] | null>(savedShot?.wounds ?? null);
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
   const [usePancada, setPancada] = useState(false);
@@ -258,7 +261,7 @@ export function AttackModal({ aim, studyElement, martial, followUp, savedShot, i
   ).map(power => power.name);
   const attackSources: BonusSource[] = [["Perícia", value(skill)]];
   const damageSources = useRef<BonusSource[]>([]);
-  const base = attackPool(edition, weapon, n, value(skill), trade, applied, skill, fear, studyElement ? attackSources : undefined);
+  const base = attackPool(edition, weapon, n, value(skill), trade, applied, skill, fear, visual ? attackSources : undefined);
   const dice = shot?.dice ?? { ...base, ...adjustPool(base, attackMod) };
   const rolledHit = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
   const result = situation.miss && rolledHit ? {...rolledHit,success:false,critical:false,outcome:"Falha"} : rolledHit;
@@ -331,7 +334,7 @@ export function AttackModal({ aim, studyElement, martial, followUp, savedShot, i
       const parts: BonusSource[] = [];
       const nextShot = {
         ...(aim && !secret && aimed.target && {impact:aimed}),
-        id, weapon, defense:+defense, rolls:attack, dice, cost, skill, harm:damageFor(attack, undefined, studyElement ? parts : undefined), test,
+        id, weapon, defense:+defense, rolls:attack, dice, cost, skill, harm:damageFor(attack, undefined, visual ? parts : undefined), test,
         ...(test && {normal:damageFor(attack,false),critical:damageFor(attack,true)}),
       };
       if (persist) {
@@ -392,7 +395,7 @@ export function AttackModal({ aim, studyElement, martial, followUp, savedShot, i
       <button type="button" className="ol-primary" disabled={busy || (!!shot?.test && inspirationPending) || (!reload && (!valid || (!result && !!unavailable)))} onClick={advance}>{reload ? <RotateCcw /> : <Dices />}{busy ? "Salvando…" : action}</button>
       </>}
     </div>}>
-    {toss.stage ?? <>
+    {toss.stage ? <MasterDice element={master}>{toss.stage}</MasterDice> : <>
     {error && <small role="alert">{error}</small>}
     {!impact && shot?.test && inspiration?.(shot.test, rerolled => {
       lastPublished.current = performance.now();
@@ -467,9 +470,9 @@ export function AttackModal({ aim, studyElement, martial, followUp, savedShot, i
       {studyElement && impact && <svg className="oc-strike" aria-hidden viewBox="0 0 400 200" fill="none" stroke="currentColor">
         <path pathLength="1" d={impactLines[studyElement]} />
       </svg>}
-      <RollStage sources={toss.sources} onTotal={toss.onTotal} studyElement={studyElement} faceted={!!studyElement} key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
+      <MasterDice element={master}><RollStage sources={toss.sources} onTotal={toss.onTotal} studyElement={visual} faceted={!!visual} key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
         faces={impact && !beta ? harm.faces : dice.faces} rolls={beta ? rolls : wounds ?? rolls}
-        result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...result!.used)) : null } : result} />
+        result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...result!.used)) : null } : result} /></MasterDice>
     </div>
     <div className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={studyElement && result ? !result.success : undefined}>
       <strong>{impact ? "Dano" : outcome}</strong>

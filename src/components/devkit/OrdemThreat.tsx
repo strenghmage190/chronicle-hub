@@ -1,7 +1,8 @@
 "use client";
 
 import { useThreatRoll, type Publish } from "./useThreatRoll";
-import { useState } from "react";
+import OrdemRecordedRoll, { type RecordedRoll } from "./OrdemRecordedRoll";
+import { useRef, useState } from "react";
 import { Dices, Plus, Trash2, Zap } from "lucide-react";
 import { ORDEM_ELEMENT_SYMBOLS } from "@/lib/systems/ordemAssets";
 import type { Fighter } from "./ordemEncounter";
@@ -27,9 +28,10 @@ function remove(label: string, click: () => void) {
   return <button type="button" aria-label={"Excluir " + label} title={"Excluir " + label} onClick={click}><Trash2 size={16}/></button>;
 }
 
-export function ActionRoll({ action, apply, publish, defense, edition }: { publish?: Publish; defense?: number; edition?: Edition; action: ThreatAction; apply?: (value: number) => void }) {
+export function ActionRoll({ action, apply, publish, defense, edition, element }: { element?: string; publish?: Publish; defense?: number; edition?: Edition; action: ThreatAction; apply?: (value: number) => void }) {
   const { record, pending, failed } = useThreatRoll(publish);
-  const [result, set] = useState<{ message: string; damage?: number }>();
+  const attempt = useRef(0);
+  const [result, set] = useState<{ message: string; damage?: number; animation?: RecordedRoll; id?: number }>();
   function roll(test: boolean) {
     const value = rollAction(test ? action.test : action.damage,test);
     if (!value) return set({ message: test ? "Use um teste como 3d20+10." : "Use dano como 2d8+6 Energia." });
@@ -38,19 +40,25 @@ export function ActionRoll({ action, apply, publish, defense, edition }: { publi
     void record({ ...value, verdict: check?.outcome ?? (test ? "Teste" : "Dano"),
       difficulty: test ? defense : undefined, keptIndex: check?.keptIndex });
     set({ message: (test ? check?.outcome ?? "Teste" : "Dano") + " · " + (value.rolls.length ? "[" + value.rolls.join(", ") + "] → " : "") + value.total,
-      damage: test ? undefined : value.total });
+      damage: test ? undefined : value.total, id: ++attempt.current,
+      animation: edition === "arquivo" ? { ...value, outcome: check?.outcome,
+        keptIndex: test ? check?.keptIndex ?? value.rolls.indexOf(Math.max(...value.rolls)) : null,
+        sources: [[test ? "Teste da ameaça" : "Dano fixo", value.bonus]] } : undefined });
   }
+  const receipt = <>
+    {result && <output>{result.message}</output>}
+    {!failed && apply && result?.damage != null && result.damage > 0 && <button type="button" onClick={() => apply(result.damage!)}>Aplicar dano</button>}
+  </>;
   return <fieldset disabled={pending} className="oth-roll">
     <button type="button" disabled={!action.test.trim()} onClick={() => roll(true)}><Dices size={16}/>Rolar teste</button>
     <button type="button" disabled={!action.damage.trim()} onClick={() => roll(false)}><Dices size={16}/>Rolar dano</button>
-    {result && <output>{result.message}</output>}
+    {result?.animation ? <OrdemRecordedRoll key={result.id} element={element} roll={result.animation}>{receipt}</OrdemRecordedRoll> : receipt}
     {pending && <small role="status">Registrando…</small>}
     {failed && <span role="alert">Falha no histórico. <button type="button" onClick={() => record(failed)}>Reenviar resultado</button></span>}
-    {!failed && apply && result?.damage != null && result.damage > 0 && <button type="button" onClick={() => apply(result.damage!)}>Aplicar dano</button>}
   </fieldset>;
 }
 
-export function ThreatEditor({ row, set, npc }: { npc?: React.ReactNode; row: Fighter; set: (r: Fighter) => void }) {
+export function ThreatEditor({ row, set, npc, edition }: { edition?: Edition; npc?: React.ReactNode; row: Fighter; set: (r: Fighter) => void }) {
   const [tab, select] = useState(0);
   const [preview, show] = useState(false);
   const p = profile(row);
@@ -176,7 +184,7 @@ export function ThreatEditor({ row, set, npc }: { npc?: React.ReactNode; row: Fi
             <label>Dano<input placeholder="2d8+6 Energia" value={a.damage} onChange={e => edit({ damage: e.target.value })}/></label>
           </div>
           <label>Efeito e DT<textarea rows={2} value={a.effect} onChange={e => edit({ effect: e.target.value })}/></label>
-          <ActionRoll key={JSON.stringify(a)} action={a}/>
+          <ActionRoll key={JSON.stringify([row.element, a])} edition={edition} element={row.element} action={a}/>
         </article>;
       })}
     </>}

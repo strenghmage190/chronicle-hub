@@ -190,14 +190,14 @@ function Throw({ element, dice, finish }: { element: string; dice: ThrowDice; fi
 }
 
 // Só a apresentação espera. O sorteio e o custo continuam na ação original.
-export function useOrdemThrow(element?: string) {
-  const [dice, setDice] = useState<ThrowDice & { bonus: number }>();
-  const [sources, setSources] = useState<BonusSource[]>([]);
+export function useOrdemThrow(element?: string, initial?: ThrowDice & { bonus: number; sources: BonusSource[] }) {
+  const [dice, setDice] = useState<(ThrowDice & { bonus: number }) | undefined>(initial);
+  const [sources, setSources] = useState<BonusSource[]>(initial?.sources ?? []);
   const [adding, setAdding] = useState(false);
   const reveal = useCallback(() => setAdding(false), []);
   const landing = useRef<{ dialog: Element; from: DOMRect[] } | null>(null);
   const finish = useCallback((node?: HTMLElement) => {
-    const dialog = node?.closest('[role="dialog"]');
+    const dialog = node?.closest('.omd-record, [role="dialog"]');
     landing.current = dialog && node ? {
       dialog, from: Array.from(node.querySelectorAll("[data-landing]"), die => die.getBoundingClientRect()),
     } : null;

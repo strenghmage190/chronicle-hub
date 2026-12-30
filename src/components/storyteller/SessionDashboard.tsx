@@ -908,7 +908,7 @@ function SessionWorkspace() {
           onChange={characterId => {
             const character = characters.find(candidate => candidate.id === characterId);
             setRollerOpen(false);
-            requestDiceRoll({ label: "Teste de mesa", characterId: character?.id, characterName: character?.name });
+            requestDiceRoll({ label: "Teste de mesa", ordemTest: ordemDesk && edition === "arquivo", characterId: character?.id, characterName: character?.name });
           }}
         />
       </Modal>}

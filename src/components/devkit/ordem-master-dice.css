@@ -1,0 +1,50 @@
+.omd-roll {
+  --file-title: "Ordo Abrigo", var(--font-space-grotesk, sans-serif);
+  --heading: var(--font-space-grotesk, sans-serif);
+  --arq-el-soft: color-mix(in srgb, var(--trace) 14%, transparent);
+  --chalk: var(--trace);
+  --op1-cut: polygon(1% 5%, 33% 0, 58% 4%, 99% 0, 100% 92%, 80% 99%, 40% 95%, 0 100%);
+  --stock: #100f10;
+  --stamp: var(--trace);
+  min-width: 0;
+  width: 100%;
+  padding: 10px 4px;
+  color: var(--trace);
+  background: radial-gradient(ellipse at 50% 38%, var(--arq-el-soft), transparent 69%),
+    linear-gradient(#080b10da,#080b10ed), var(--medo-mist, none) center/cover, #0a1016;
+  border-block: 1px solid var(--arq-el-soft);
+}
+.op1.omd-roll .or-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 8px;
+  & .or-seal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 180px);
+    aspect-ratio: 1;
+    margin: 0;
+    color: var(--trace);
+    background: none;
+    &::before, &::after { content: none; }
+  }
+  & .or-dice .op1-die[data-kept="true"] { background: none; color: var(--trace); }
+  & .or-dice { display: flex; flex-wrap: wrap; justify-content: center; }
+}
+.omd-record { width: 100%; min-width: 0; text-align: center; }
+.omd-record > button { margin-top: 8px; }
+.ot-modal .or-verdict[data-pending="true"] { visibility: hidden; }
+.omd-record:has(.op1-toss, [data-pending="true"]) + [data-critical-damage] { display: none; }
+.omd-record > .ol-primary {
+  min-height: 44px;
+  padding-inline: 16px;
+  color: #101419;
+  background: #e6edf3;
+  font: 18px "Ordo Abrigo", sans-serif;
+}
+@media (max-width: 360px) {
+  .ot-modal:has(.omd-roll) .or-options .or-choose { flex-basis: 100%; }
+  .op1.omd-roll .or-stage .or-seal { width: min(100%, 165px); }
+}

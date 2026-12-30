@@ -1,5 +1,6 @@
 "use client";
 
+import { studyElement } from "../devkit/OrdemAffinity";
 import { useEffect, useMemo, useState } from "react";
 import type { CharacterData, EnemyAttack, NpcPublic } from "@/lib/v5/types";
 import { applyImpact, hitVictim, impactRequest, nextVictim, targetOf, validImpact } from "@/lib/systems/ordemImpact";
@@ -68,7 +69,7 @@ function combatant(char: CharacterData, cid: string, member: { uid: string; disp
     edition, ammo, traits, cursed: meters.cursed, effort: { unit, balance: meters.determination ? meters.pd : meters.pe },
     persist: arsenalCommit(cid, member, { id: char.id, edition, ammo, unit, cursed: meters.cursed, fromShield: true }),
   };
-  return { effects:[...meters.effects,...vitalConditions(meters)], shortcuts: <details className="oiq-tests" key={char.id}>
+  return { element: studyElement(meters), effects:[...meters.effects,...vitalConditions(meters)], shortcuts: <details className="oiq-tests" key={char.id}>
     <summary aria-label={"Testes e habilidades de " + char.name}>Testes e habilidades</summary>
     <OrdemInitiativeShortcuts character={char}/>
   </details>, arsenal, pv: meters.pv, pvMax: meters.pvMax, defense, score, activePowers: meters.activePowers, equipped };

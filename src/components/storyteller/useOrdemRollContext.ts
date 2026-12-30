@@ -1,5 +1,6 @@
 "use client";
 
+import { tableElement } from "../devkit/OrdemAffinity";
 import { useOrdemPanel } from "./useOrdemPanel";
 import { useState } from "react";
 import type { CharacterData } from "@/lib/v5/types";
@@ -36,7 +37,7 @@ export function useOrdemRollContext(characters: CharacterData[]) {
   const context: RollContext = {
     edition, host, skin, stage, value, log, activePowers: sheet?.meters.activePowers,
     actors: agents.map(c => c.name),
-    element: sheet?.meters.manifestation || sheet?.meters.affinity || (edition === "arquivo" ? "Medo" : "Conhecimento"),
+    element: tableElement(edition, sheet?.meters),
     live: { key: edition + ":" + (agent?.id ?? ""), privateActors: agents.map(c => !!c.isPrivate), selected: agent ? agents.indexOf(agent) : agents.length, busy,
       select: index => select(agents[index]?.id ?? "") },
   };

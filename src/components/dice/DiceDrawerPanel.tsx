@@ -18,6 +18,7 @@ import { exampleSettings, tableDestination, tableVerdict } from "@/lib/dice/v5Ta
 import { sheetRollOptions, type RollOption } from "@/lib/dice/sheetOptions";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { normalizeV20Data, V20_ABILITIES } from "@/lib/systems/v20";
+import { ordemEdition } from "@/lib/systems/ordemEdition";
 import { ORDEM_ATTRIBUTES, ORDEM_SKILL_ATTRIBUTE, type OrdemElement } from "@/lib/systems/ordem";
 import { OrdemElementSymbol } from "@/components/rpg/OrdemElementSymbol";
 import dynamic from "next/dynamic";
@@ -92,6 +93,7 @@ import { cn, safeUuid } from "@/lib/utils";
 import { getBloodPotencyInfo, getV5RemorsePool, getV5SkillPool } from "@/lib/v5/rules";
 import type { Campaign, CampaignMember, CharacterData, DiceLogEntry } from "@/lib/v5/types";
 
+const OrdemRecordedRoll = dynamic(() => import("../devkit/OrdemRecordedRoll"));
 const OrdemDrawerTests = dynamic(() => import("./OrdemDrawerTests"));
 const RollFeed = dynamic(() => import("@/components/storyteller/SessionRollFeed").then(m => m.RollFeed));
 const ResonanceOracle = dynamic(() => import("./ResonanceOracle").then(m => m.ResonanceOracle));
@@ -135,7 +137,7 @@ type TrayResult =
   | { kind: "v5"; free?: boolean; label: string; res: V5RollResult; rollId:string; mode:string; bloodSurge: boolean; rerolled: boolean; confirmed:boolean; secret:boolean; owner:string; sheetId?:string }
   | { kind: "rouse"; label: string; die: number; passed: boolean; summary: string; hungerApplied: boolean }
   | { kind: "v20"; label: string; res: V20RollResult }
-  | { kind: "ordem"; label: string; res: OrdemRollResult }
+  | { kind: "ordem"; label: string; extra: number; res: OrdemRollResult }
   | AssimilationTray
   | { kind: "generic"; label: string; res: GenericRollResult };
 
@@ -341,6 +343,8 @@ function StandardDiceDrawer({
   }, [activeCharacter, campaign.id, sheetId]);
 
   const system = rollRequest?.detail.npcRoll && rollRequest.detail.formulaMode ? "generic" : campaign.system ?? "vtm_v5";
+  const masterDice = isStoryteller && system === "ordem_paranormal" &&
+    ordemEdition(currentSheet ? currentSheet.systemData?.ordemEdition : campaign.ordemEdition) === "arquivo";
   const [attributeKey, setAttributeKey] = useState(rollRequest?.detail.attributeKey ?? "");
   const [skillKey, setSkillKey] = useState(rollRequest?.detail.skillKey ?? "");
   const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);
@@ -424,14 +428,14 @@ function StandardDiceDrawer({
   );
 
   const ordemWeapon = rollRequest?.detail.ordemWeapon;
-  const executeOrdemRoll = useCallback(async (attribute: number, bonus: number, requestedLabel: string, name: string, extraDice = 0, threatRange?: number) => {
+  const executeOrdemRoll = useCallback(async (attribute: number, bonus: number, requestedLabel: string, name: string, extraDice = 0, threatRange?: number, extra = 0) => {
     if (!user) return;
     setRolling(true);
     try {
       const res = rollOrdemCheck(attribute, bonus, Math.random, ordemWeapon?.criticalThreshold ?? threatRange ?? 20, extraDice);
       ordemWeapon?.onAttackResult(res.outcome === "critical");
       const label = requestedLabel.trim() || `${attribute}d20 + ${bonus}`;
-      setTrayResult({ kind: "ordem", label, res });
+      setTrayResult({ kind: "ordem", label, res, extra });
       setRollAnimKey((k) => k + 1);
       setMobileTab("tray");
       await saveRoll({
@@ -1679,7 +1683,8 @@ function StandardDiceDrawer({
                         `${ordemLabel || "Teste"}${critTag}`,
                         rollerName,
                         ordemExtraDice,
-                        ordemAttackMode ? ordemThreatRange : 20
+                        ordemAttackMode ? ordemThreatRange : 20,
+                        ordemExtraBonus
                       );
                     }}
                     className="btn-accent ordem-tactical-btn min-h-9 max-sm:min-h-11 flex-1 px-3 text-xs font-bold"
@@ -2081,7 +2086,15 @@ function StandardDiceDrawer({
                     const bonusText = bonusVal >= 0 ? `+ ${bonusVal}` : `− ${Math.abs(bonusVal)}`;
 
                     return (
-                      <div key={rollAnimKey} className={cn("space-y-3", isCrit && "ordem-crit-shake")}>
+                      <div key={rollAnimKey} className={cn("space-y-3", !masterDice && isCrit && "ordem-crit-shake")}>
+                        {masterDice ? <OrdemRecordedRoll element={ordemElement} roll={{
+                          faces: trayResult.res.dice.map(() => 20), rolls: trayResult.res.dice, keptIndex: keptIdx,
+                          total: trayResult.res.total, bonus: bonusVal, critical: isCrit && !isNat20,
+                          outcome: isNat20 ? "Sucesso automático" : isFumble ? "Falha" : undefined,
+                          sources: [["Bônus do teste", bonusVal - trayResult.extra], ["Ajuste extra", trayResult.extra]],
+                        }}>
+                          <p role="status">{trayResult.res.disadvantage ? "Menor" : "Maior"} mantido · {trayResult.res.summary}</p>
+                        </OrdemRecordedRoll> : <>
                         <div className="flex flex-wrap items-center justify-center gap-2">
                           <span className="font-mono-num rounded-[2px] border border-[var(--border)] bg-[var(--bg-base)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                             {trayResult.res.disadvantage ? "Menor mantido · Atrib. 0" : "Maior mantido"}
@@ -2139,8 +2152,9 @@ function StandardDiceDrawer({
                           </span>
                         </p>
 
+                        </>}
                         {isCrit && ordemAttackMode ? (
-                          <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-[2px] border border-[#d4af37]/45 bg-[#d4af37]/10 px-2.5 py-2">
+                          <div data-critical-damage className="flex flex-wrap items-center justify-center gap-1.5 rounded-[2px] border border-[#d4af37]/45 bg-[#d4af37]/10 px-2.5 py-2">
                             <span className="font-mono-num text-[10px] font-bold uppercase tracking-wider text-[#f3d478]">
                               Rolar Dano Crítico (×{ordemCritMult}):
                             </span>
@@ -2167,7 +2181,15 @@ function StandardDiceDrawer({
                       </div>
                     );
                   })()
-                ) : trayResult.kind === "assimilacao" ? null : (
+                ) : trayResult.kind === "assimilacao" ? null : masterDice ? (
+                  <OrdemRecordedRoll key={rollAnimKey} element={ordemElement} roll={{
+                    faces: trayResult.res.dice.map(() => trayResult.res.sides), rolls: trayResult.res.dice,
+                    total: trayResult.res.total, keptIndex: null, bonus: trayResult.res.modifier,
+                    sources: [["Modificador", trayResult.res.modifier]],
+                  }}>
+                    <p role="status">{trayResult.res.summary}</p>
+                  </OrdemRecordedRoll>
+                ) : (
                   <div className="space-y-3">
                     <p className="text-center text-xs font-semibold text-[var(--text-primary)]">
                       {trayResult.res.summary}
