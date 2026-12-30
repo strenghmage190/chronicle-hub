@@ -53,3 +53,17 @@ it("mantém a ordem manual ao aplicar dano e salva notas na reserva", () => {
   const edited = { ...hit.rows[0], notes: "Ferido" };
   expect(remove(hit, edited.id, edited).reserve.at(-1)).toEqual(edited);
 });
+
+it("mostra dados e desempate do grupo sem repetir o sorteio nem gravar a prévia", () => {
+  const state = encounter("arquivo", true);
+  const [enemy, npc] = state.reserve;
+  const values = [0, .1, .35, 0, .2, 0, .8, 0];
+  const result = rollOrder({ ...state, rows: [enemy, { ...enemy, id: "b" }, npc] }, "arquivo", () => values.shift()!);
+  expect(values).toEqual([]);
+  expect(result.rows.map(r => r.id)).toEqual([npc.id, enemy.id, "b"]);
+  expect(result.receiptsById.get(enemy.id)).toMatchObject({
+    initial: { rolls: [1,3], keptIndex: 1, bonus: 5, total: 8 }, tie: { total: 10 },
+  });
+  expect(result.receiptsById.get("b")?.initial).toBe(result.receiptsById.get(enemy.id)?.initial);
+  expect(result.rows[1]).toEqual({ ...enemy, init: 8 });
+});

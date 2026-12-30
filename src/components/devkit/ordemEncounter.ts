@@ -87,24 +87,31 @@ export function advance(state: Encounter, delta: 1 | -1): Encounter {
 }
 
 export function rollOrder(state: Encounter, edition: Edition, random = Math.random) {
-  if (edition === "vigilia") return state;
+  const receiptsById = new Map<string, { initial: ReturnType<typeof roll>; tie?: ReturnType<typeof roll> }>();
+  if (edition === "vigilia") return { ...state, receiptsById };
   function roll(r: Fighter) {
     const dice = pool(edition, r.agility, r.bonus);
-    return resolve(dice, dice.faces.map(() => Math.floor(random() * 20) + 1), 1).total;
+    const rolls = dice.faces.map(() => Math.floor(random() * 20) + 1);
+    const { total, keptIndex } = resolve(dice, rolls, 1);
+    return { rolls, keptIndex, total, bonus: dice.bonus };
   }
   const enemy = state.rows.filter(r => r.kind === "Ameaça").sort((a,b) => a.bonus - b.bonus || a.agility - b.agility)[0];
-  const shared = enemy ? roll(enemy) : 0;
-  const rows = state.rows.map(r => ({ ...r, init: r.kind === "Ameaça" ? shared : roll(r) }));
-  const ties = new Map<string, number>();
+  const shared = enemy && roll(enemy);
+  const rows = state.rows.map(r => {
+    const initial = r.kind === "Ameaça" && shared ? shared : roll(r);
+    receiptsById.set(r.id, { initial });
+    return { ...r, init: initial.total };
+  });
+  let groupTie: ReturnType<typeof roll> | undefined;
   for (const row of rows) {
-    if (rows.some(other => other !== row && other.init === row.init && (row.kind !== "Ameaça" || other.kind !== "Ameaça"))) {
-      const key = row.kind === "Ameaça" ? "group" : row.id;
-      if (!ties.has(key)) ties.set(key, roll(row.kind === "Ameaça" ? enemy : row));
+    const receipt = receiptsById.get(row.id)!;
+    if (rows.some(other => other.init === row.init && receiptsById.get(other.id)!.initial !== receipt.initial)) {
+      receipt.tie = row.kind === "Ameaça" ? (groupTie ??= roll(enemy)) : roll(row);
     }
   }
-  const tie = (r: Fighter) => ties.get(r.kind === "Ameaça" ? "group" : r.id) ?? 0;
+  const tie = (r: Fighter) => receiptsById.get(r.id)?.tie?.total ?? 0;
   rows.sort((a,b) => b.init - a.init || tie(b) - tie(a));
-  return restart({ ...state, rows });
+  return { ...restart({ ...state, rows }), receiptsById };
 }
 
 export const setHealth = (hp: number, max: number, delta: number) => Math.max(0, Math.min(max, hp + delta));

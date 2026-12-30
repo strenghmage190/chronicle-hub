@@ -232,7 +232,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
         diceSides: extra ? [...dice.faces, sides!] : dice.faces, dice: extra ? [...rolls, extra] : rolls,
         total: result.total, outcome: result.outcome, difficulty: Number(dt) });
     }
-    if (table) table.log(recordTest({ actor: table.actors[actor], secret: table.secret,
+    if (table) table.log(recordTest({ element: master, actor: table.actors[actor], secret: table.secret,
       attribute: attribute.label, skill: paired, dt: Number(dt), dice, rolls }));
   }
 

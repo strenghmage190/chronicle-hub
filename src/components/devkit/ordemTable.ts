@@ -1,7 +1,7 @@
 import { normalizeSkill, pool, resolve, type Edition } from "./ordemRoll";
 
 type Test = {
-  actor: string; secret: boolean; attribute: string; skill?: string; dt: number;
+  element?: string; actor: string; secret: boolean; attribute: string; skill?: string; dt: number;
   dice: ReturnType<typeof pool>; rolls: number[];
 };
 export type TableRoll = ReturnType<typeof recordTest>;
@@ -12,7 +12,7 @@ export function recordTest(test: Test) {
 }
 
 export type HistoryRow = Pick<TableRoll, "actor" | "secret" | "skill" | "attribute" | "rolls" | "keptIndex" | "outcome"> & {
-  id?: string; total?: number; dt?: number; dice: { formula: string };
+  element?: string; id?: string; total?: number; dt?: number; dice: { formula: string; faces?: number[]; edition?: Edition };
 };
 
 export function tableHistory<T extends HistoryRow>(rows: T[], audience: Audience, query: string) {
@@ -34,4 +34,14 @@ export function sampleHistory(edition: Edition) {
       skill: beta ? "Bruxaria" : "Ocultismo", dice: pool(edition, beta ? 8 : 2, 10),
       rolls: beta ? [5, 7] : [2, 1], dt: beta ? 8 : 15 }),
   ];
+}
+
+export function replayRoll(row: HistoryRow): import("./OrdemRecordedRoll").RecordedRoll | undefined {
+  const { dice: { faces, edition }, rolls, keptIndex, total, outcome } = row;
+  if (edition !== "arquivo" || total == null || !Number.isSafeInteger(total) || !faces?.length ||
+    faces.length > 20 || faces.length !== rolls.length || faces.some((n,i) =>
+      ![4,6,8,10,12,20].includes(n) || !Number.isInteger(rolls[i]) || rolls[i] < 1 || rolls[i] > n)) return;
+  if (keptIndex !== null && (!Number.isInteger(keptIndex) || keptIndex < 0 || keptIndex >= rolls.length)) return;
+  const bonus = total - (keptIndex === null ? rolls.reduce((sum,n) => sum + n, 0) : rolls[keptIndex]);
+  return { faces, rolls, keptIndex, total, outcome, bonus, sources: bonus ? [["Modificador", bonus]] : [] };
 }

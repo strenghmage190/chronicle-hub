@@ -37,7 +37,7 @@ export function ActionRoll({ action, apply, publish, defense, edition, element }
     if (!value) return set({ message: test ? "Use um teste como 3d20+10." : "Use dano como 2d8+6 Energia." });
     const check = test && edition && defense != null
       ? resolve(pool(edition,value.rolls.length,value.bonus),value.rolls,defense) : undefined;
-    void record({ ...value, verdict: check?.outcome ?? (test ? "Teste" : "Dano"),
+    void record({ ...value, element, verdict: check?.outcome ?? (test ? "Teste" : "Dano"),
       difficulty: test ? defense : undefined, keptIndex: check?.keptIndex });
     set({ message: (test ? check?.outcome ?? "Teste" : "Dano") + " · " + (value.rolls.length ? "[" + value.rolls.join(", ") + "] → " : "") + value.total,
       damage: test ? undefined : value.total, id: ++attempt.current,

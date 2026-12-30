@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { pool } from "../devkit/ordemRoll";
-import { recordTest, tableHistory } from "../devkit/ordemTable";
+import { recordTest, replayRoll, tableHistory } from "../devkit/ordemTable";
 import { actionPayload, rollPayload, rollRow } from "./ordemRollLog";
 
 it.each(["arquivo", "vigilia", "legado"] as const)("preserva faces, resultado e audiência de %s", edition => {
@@ -29,4 +29,15 @@ it("registra o dano da Vigília com o próprio par do ataque e sem campos privad
   expect(rollRow({ ...entry, id:"1", campaignId:"c", isSecret:true })).toMatchObject({
     actor:"Guia", secret:true, skill:"Corte → Ana", outcome:"Sucesso · Dano 9", rolls:[7,4]
   });
+});
+
+it("reproduz o menor dado salvo e preserva o elemento sem inventar faces antigas", () => {
+  const row = recordTest({ actor: "Lia", element: "Energia", attribute: "Agilidade", secret: true, dt: 7,
+    dice: pool("arquivo", 0, 5), rolls: [19, 2] });
+  const saved = rollRow({ ...rollPayload(row, "gm", "Mestre"), id: "id", campaignId: "c", isSecret: true });
+  expect(saved.element).toBe("Energia");
+  expect(replayRoll(saved)).toMatchObject({ rolls: [19,2], faces: [20,20], keptIndex: 1, total: 7, bonus: 5 });
+  expect(replayRoll({ ...saved, dice: { formula: "" } })).toBeUndefined();
+  expect(replayRoll({ ...saved, keptIndex: 2 })).toBeUndefined();
+  expect(replayRoll({ ...saved, rolls: [21,2] })).toBeUndefined();
 });

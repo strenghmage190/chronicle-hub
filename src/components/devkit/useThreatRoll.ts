@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 export type ThreatRoll = {
-  formula: string; rolls: number[]; faces: number[]; total: number;
+  element?: string; formula: string; rolls: number[]; faces: number[]; total: number;
   verdict: string; difficulty?: number; keptIndex?: number | null; damage?: number | null;
 };
 export type RecordAction = (actor: string, target: string, name: string, secret: boolean, roll: ThreatRoll) => Promise<void>;
