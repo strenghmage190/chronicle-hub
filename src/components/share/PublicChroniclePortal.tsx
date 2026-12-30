@@ -17,6 +17,8 @@ type PortalTab = "overview" | "sessions" | "timeline" | "cast" | "world" | "docs
 
 export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps) {
   const [record, setRecord] = useState<PublicChronicleRecord | null>(null);
+  const [attempt, retry] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<PortalTab>("overview");
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -24,9 +26,15 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setRecord(null);
+    setFailed(false);
+    setTab("overview");
     void fetchPublicChronicle(shareSlug)
       .then((res) => {
         if (active) setRecord(res);
+      })
+      .catch(error => {
+        if (active && error?.code !== "permission-denied") setFailed(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -34,7 +42,7 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
     return () => {
       active = false;
     };
-  }, [shareSlug]);
+  }, [shareSlug, attempt]);
 
   const handleDownloadPdf = async () => {
     if (!record) return;
@@ -66,12 +74,13 @@ export function PublicChroniclePortal({ shareSlug }: PublicChroniclePortalProps)
     return (
       <main className="mx-auto flex min-h-dvh max-w-2xl flex-col items-center justify-center gap-4 px-4 py-16 text-center">
         <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
-          Crônica pública não encontrada
+          {failed ? "Não foi possível abrir a crônica" : "Crônica pública não encontrada"}
         </h1>
         <p className="text-sm text-[var(--text-muted)]">
-          Este portal pode ter sido revogado pelo Mestre ou o link está incorreto.
+          {failed ? "Confira a conexão e tente novamente." : "Este portal pode ter sido revogado pelo Mestre ou o link está incorreto."}
         </p>
-        <Link href="/" className="btn-accent rounded-[var(--radius-control)] px-4 py-2 text-xs font-semibold">
+        {failed && <button className="btn-accent min-h-11 px-4" onClick={() => retry(n => n + 1)}>Tentar novamente</button>}
+        <Link href="/" className="btn-ghost-glass inline-flex min-h-11 items-center px-4 text-sm">
           Ir para Chronicle Hub
         </Link>
       </main>

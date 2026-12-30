@@ -358,7 +358,6 @@ export async function updateCampaignSettings(
       | "genericPresets"
       | "worldCalendar"
       | "journalCover"
-      | "publicShareSlug"
     >
   >
 ): Promise<void> {
@@ -454,14 +453,7 @@ export async function updateCampaignSettings(
       };
     }
   }
-  if (patch.publicShareSlug !== undefined) {
-    if (patch.publicShareSlug === null || patch.publicShareSlug === "") {
-      sanitized.publicShareSlug = null;
-    } else {
-      const slug = patch.publicShareSlug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
-      sanitized.publicShareSlug = /^[a-z0-9-]{4,64}$/.test(slug) ? slug : null;
-    }
-  }
+
   await updateDoc(doc(db, "campaigns", campaignId), {
     ...sanitized,
     updatedAt: serverTimestamp(),

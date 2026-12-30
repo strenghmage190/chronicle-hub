@@ -769,17 +769,17 @@ export function CampaignAppearanceModal({
                   <div className="flex-1 space-y-2">
                     <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                       <Globe className="h-3.5 w-3.5 text-[var(--accent)]" />
-                      Portal Público da Crônica (`/share/...`)
+                      Portal público da crônica
                     </p>
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      Publica uma vitrine somente-leitura estritamente sanitizada (sem segredos ou NPCs ocultos).
+                      A crônica é publicada para leitura, sem segredos ou NPCs ocultos. Trocar o endereço desativa o link anterior.
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="text"
                         value={shareSlugDraft}
                         onChange={(e) => setShareSlugDraft(e.target.value)}
-                        placeholder="slug-da-cronica"
+                        aria-label="Endereço do portal" placeholder="nome-da-cronica"
                         className="min-w-[180px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                       <button

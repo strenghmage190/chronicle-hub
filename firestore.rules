@@ -2302,6 +2302,15 @@ service cloud.firestore {
         request.resource.data.updatedAt == request.time &&
         request.resource.data.ordemEdition in ['arquivo', 'vigilia', 'legado'];
 
+      // Only a portal published for this campaign in the same commit can become active.
+      allow update: if isAuthenticated() && resource.data.storytellerId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['publicShareSlug', 'updatedAt']) &&
+        request.resource.data.updatedAt == request.time &&
+        (request.resource.data.publicShareSlug == null ||
+          (request.resource.data.publicShareSlug.matches('^[a-z0-9-]{4,64}$') &&
+           getAfter(/databases/$(database)/documents/publicChronicles/$(request.resource.data.publicShareSlug)).data.campaignId == campaignId &&
+           getAfter(/databases/$(database)/documents/publicChronicles/$(request.resource.data.publicShareSlug)).data.publishedAt == request.time));
+
       // Calendar-only saves avoid evaluating unrelated campaign settings.
       allow update: if isStoryteller(campaignId) && resource.data.get('archived', false) == false &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['worldCalendar', 'updatedAt']) &&
@@ -2334,7 +2343,6 @@ service cloud.firestore {
               'playerCartographyMode',
               'worldCalendar',
               'journalCover',
-              'publicShareSlug',
               'updatedAt'
             ])
           ) ||
@@ -2355,7 +2363,6 @@ service cloud.firestore {
               'playerCartographyMode',
               'worldCalendar',
               'journalCover',
-              'publicShareSlug',
               'updatedAt'
             ])
           ) ||
@@ -3917,24 +3924,27 @@ service cloud.firestore {
           data.publishedBy == request.auth.uid &&
           data.publishedAt == request.time &&
           data.chronicle is map &&
+          getAfter(/databases/$(database)/documents/campaigns/$(data.campaignId)).data.get('publicShareSlug', null) == shareSlug &&
           (!('cover' in data) || data.cover == null || data.cover is map);
       }
 
-      allow read: if true;
+      allow get: if resource == null ||
+        get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.get('publicShareSlug', null) == shareSlug;
+      allow list: if false;
 
       allow create: if isAuthenticated() &&
         isValidPublicChronicle(request.resource.data) &&
-        isStoryteller(request.resource.data.campaignId) &&
+        isPrimaryStoryteller(request.resource.data.campaignId) &&
         campaignIsWritable(request.resource.data.campaignId);
 
       allow update: if isAuthenticated() &&
         isValidPublicChronicle(request.resource.data) &&
         areImmutableFieldsUnchanged(['shareSlug', 'campaignId']) &&
-        isStoryteller(resource.data.campaignId) &&
+        isPrimaryStoryteller(resource.data.campaignId) &&
         campaignIsWritable(resource.data.campaignId);
 
       allow delete: if isAuthenticated() &&
-        isStoryteller(resource.data.campaignId);
+        isPrimaryStoryteller(resource.data.campaignId);
     }
 
     // 22. Default deny all other paths

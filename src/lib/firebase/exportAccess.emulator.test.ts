@@ -1,11 +1,12 @@
 import type { User } from "firebase/auth";
 import { deleteApp, initializeApp } from "firebase/app";
-import { connectFirestoreEmulator, doc, getFirestore, serverTimestamp, setDoc, terminate } from "firebase/firestore";
+import { connectFirestoreEmulator, doc, getFirestore, getDocFromServer, serverTimestamp, setDoc, terminate } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { createCampaign, exportCampaignSnapshot, joinCampaignByCode, removeCampaignMember } from "./campaigns";
 
 let current: ReturnType<typeof client>;
 vi.mock("./config", () => ({
+  getFirebaseDb: () => current.db,
   requireFirebaseDb: () => current.db,
   getFirebaseAuth: () => ({ currentUser: current.user }),
 }));
@@ -54,5 +55,35 @@ it.skipIf(!host)("separa a crônica compartilhada do arquivo privado e respeita 
       await terminate(db);
       await deleteApp(app);
     }
+  }
+}, 30000);
+
+it.skipIf(!host)("troca o endereço do portal, impede colisões e revoga a publicação ativa", async () => {
+  const { publishPublicChronicle, unpublishPublicChronicle } = await import("./publicChronicle");
+  const owner = client("portal-owner");
+  const reader = client("portal-reader");
+  try {
+    current = owner;
+    const { id } = await createCampaign(owner.user, "Estação");
+    const ref = doc(owner.db, "campaigns", id);
+    const campaign = { ...(await getDocFromServer(ref)).data(), id } as import("@/lib/v5/types").Campaign;
+    const read = (slug: string) => getDocFromServer(doc(reader.db, "publicChronicles", slug));
+    await publishPublicChronicle(campaign, owner.user.uid, "estacao-a");
+    expect((await read("estacao-a")).exists()).toBe(true);
+    const active = { ...campaign, publicShareSlug: "estacao-a" };
+    await publishPublicChronicle(active, owner.user.uid, "estacao-b");
+    expect((await read("estacao-a")).exists()).toBe(false);
+    await expect(unpublishPublicChronicle(id, "estacao-a")).rejects.toThrow();
+    const other = await createCampaign(owner.user, "Outra campanha");
+    await expect(publishPublicChronicle({...campaign, id:other.id}, owner.user.uid, "estacao-b")).rejects.toThrow();
+    expect((await read("estacao-b")).get("campaignId")).toBe(id);
+    expect((await getDocFromServer(ref)).get("publicShareSlug")).toBe("estacao-b");
+    await unpublishPublicChronicle(id, "estacao-b");
+    expect((await read("estacao-b")).exists()).toBe(false);
+    await expect(setDoc(doc(owner.db, "publicChronicles", "inativo"), {
+      shareSlug:"inativo", campaignId:id, publishedBy:owner.user.uid, publishedAt:serverTimestamp(), chronicle:{},
+    })).rejects.toMatchObject({code:"permission-denied"});
+  } finally {
+    for (const {db,app} of [owner, reader]) { await terminate(db); await deleteApp(app); }
   }
 }, 30000);

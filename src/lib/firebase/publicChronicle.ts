@@ -1,12 +1,11 @@
 import {
-  deleteDoc,
+  runTransaction,
   doc,
-  getDoc,
+  getDocFromServer,
   serverTimestamp,
-  setDoc,
 } from "firebase/firestore";
 import type { Campaign, PublicChronicleRecord } from "@/lib/v5/types";
-import { exportCampaignSnapshot, updateCampaignSettings } from "./campaigns";
+import { exportCampaignSnapshot } from "./campaigns";
 import { getFirebaseDb, requireFirebaseDb } from "./config";
 
 export function slugifyShareSlug(raw: string, fallbackId?: string): string {
@@ -35,19 +34,23 @@ export async function publishPublicChronicle(
   // Strict public export (never includeOwnerArchive)
   const { json } = await exportCampaignSnapshot(campaign, false);
 
-  await setDoc(doc(db, "publicChronicles", shareSlug), {
-    shareSlug,
-    campaignId: campaign.id,
-    publishedBy: uid.trim().slice(0, 128),
-    publishedAt: serverTimestamp(),
-    cover: campaign.journalCover ?? null,
-    chronicle: json,
+  const ref = doc(db, "campaigns", campaign.id);
+  await runTransaction(db, async tx => {
+    const current = await tx.get(ref);
+    const previous = current.get("publicShareSlug") ?? null;
+    if (previous !== (campaign.publicShareSlug ?? null))
+      throw new Error("O endereço mudou em outra janela. Reabra o portal.");
+    if (previous && previous !== shareSlug) {
+      const old = doc(db, "publicChronicles", previous);
+      if ((await tx.get(old)).get("campaignId") === campaign.id) tx.delete(old);
+    }
+    tx.set(doc(db, "publicChronicles", shareSlug), {
+      shareSlug, campaignId: campaign.id, publishedBy: uid,
+      publishedAt: serverTimestamp(), cover: current.get("journalCover") ?? null,
+      chronicle: json,
+    });
+    tx.update(ref, { publicShareSlug: shareSlug, updatedAt: serverTimestamp() });
   });
-
-  if (campaign.publicShareSlug !== shareSlug) {
-    await updateCampaignSettings(campaign.id, { publicShareSlug: shareSlug });
-  }
-
   return shareSlug;
 }
 
@@ -56,10 +59,14 @@ export async function unpublishPublicChronicle(
   shareSlug: string
 ): Promise<void> {
   const db = requireFirebaseDb();
-  if (shareSlug.trim()) {
-    await deleteDoc(doc(db, "publicChronicles", shareSlug.trim()));
-  }
-  await updateCampaignSettings(campaignId, { publicShareSlug: null });
+  const ref = doc(db, "campaigns", campaignId);
+  await runTransaction(db, async tx => {
+    if (!shareSlug || (await tx.get(ref)).get("publicShareSlug") !== shareSlug)
+      throw new Error("O endereço mudou em outra janela. Reabra o portal.");
+    const portal = doc(db, "publicChronicles", shareSlug);
+    if ((await tx.get(portal)).get("campaignId") === campaignId) tx.delete(portal);
+    tx.update(ref, { publicShareSlug: null, updatedAt: serverTimestamp() });
+  });
 }
 
 export async function fetchPublicChronicle(
@@ -69,7 +76,7 @@ export async function fetchPublicChronicle(
   if (!db) return null;
   const clean = shareSlug.trim().toLowerCase();
   if (!/^[a-z0-9-]{4,64}$/.test(clean)) return null;
-  const snap = await getDoc(doc(db, "publicChronicles", clean));
+  const snap = await getDocFromServer(doc(db, "publicChronicles", clean));
   if (!snap.exists()) return null;
   return snap.data() as PublicChronicleRecord;
 }
