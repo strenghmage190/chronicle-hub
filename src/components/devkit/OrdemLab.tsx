@@ -1,5 +1,6 @@
 "use client";
 
+import { LegadoInvestigation } from "./LegadoInvestigation";
 import { bondGear, curseBonuses, wornCurses } from "@/lib/systems/ordemCurses";
 import { restGear } from "./ordemArchiveRest";
 import { peMax } from "./ordemRest";
@@ -408,6 +409,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
         <label><input type="checkbox" checked={scar} onChange={e => setScar(e.target.checked)} />Cicatriz</label>
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>}
+      {edition === "legado" && view === "lab" && <LegadoInvestigation key={stress} />}
       {!onScenario && <div hidden={view !== "shield"}>
         <OrdemShield edition={edition} stats={values} host={host} skin={skin} updateSample={updateSample} value={skills.value} armor={load.armor} tape={<Cassette />} />
       </div>}
