@@ -1,5 +1,7 @@
 "use client";
 
+import { effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
+import type { SpecialistEffort } from "./OrdemRollModal";
 import { arsenal } from "./ordemCombat";
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -18,6 +20,7 @@ import "./ordem-preview.css";
 import "../character/ordem-arquivo-sheet.css";
 import "../character/ordem-legado-sheet.css";
 import "./ordem-agente.css";
+import "./ordem-pericias.css";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
 import { OrdemShield } from "./OrdemShield";
@@ -188,6 +191,8 @@ const pageIcons = { os: ScanSearch, oc: Swords, og: BookOpen, oi: Backpack, case
 export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => void } = {}) {
   const [credentialHost, setCredentialHost] = useState<HTMLDivElement | null>(null);
   const [monitor, setMonitor] = useState(false);
+  const [favoriteSkills, setFavoriteSkills] = useState<string[]>([]);
+  const [recentSkills, setRecentSkills] = useState<string[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const stress = useStress();
   const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
@@ -210,6 +215,17 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
     });
   }
   const skills = useSkillSample(edition, values.effects, values.activePowers);
+  const effort = values.determination ? "pd" : "pe";
+  const specialist: SpecialistEffort | undefined = onScenario && values.identity.role === "Especialista" ? {
+    nex: values.nex, training: skills.base, unit: effort.toUpperCase(), balance: values[effort],
+    skills: ["Investigação", "Ocultismo"].filter(name => skills.base(name) >= 5),
+    async spend(cost, minimum) {
+      const limit = effortLimit(values.nex, values.identity.role, values.identity.origin);
+      if (!permitsEffort(limit, 0, cost, minimum)) throw new Error("Custo acima do limite para este teste.");
+      if (values[effort] < cost) throw new Error("Saldo insuficiente de " + effort.toUpperCase() + ".");
+      updateSample({ [effort]: values[effort] - cost });
+    },
+  } : undefined;
   function startScene() {
     setSamples(prev => {
       const sample = prev[edition];
@@ -354,7 +370,16 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills studyElement={onScenario ? element : undefined} key={edition + "-skills"} {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
+        <OrdemSkills key={edition + "-skills"} {...skills} specialist={specialist}
+          studyElement={onScenario ? element : undefined}
+          favorites={onScenario ? favoriteSkills : undefined}
+          toggleFavorite={name => setFavoriteSkills(prev => prev.includes(name)
+            ? prev.filter(item => item !== name) : [...prev, name])}
+          recent={onScenario ? recentSkills : undefined}
+          onRoll={roll => {
+            if (onScenario && roll.skill) setRecentSkills(prev => [roll.label, ...prev.filter(name => name !== roll.label)]);
+          }}
+          consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
         <OrdemGrimoire favorites={onScenario ? favorites : undefined}

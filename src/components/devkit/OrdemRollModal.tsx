@@ -9,13 +9,12 @@ import { Check, ChevronDown, Dices, Minus, Plus, Search } from "lucide-react";
 import { ShieldSeal } from "./OrdemShieldSeal";
 import { recordTest, type TableRoll } from "./ordemTable";
 import { Modal } from "@/components/ui/Modal";
+import { needsTraining, trainingLevels } from "./ordemSkillCatalog";
+import { OrdemTraces, vertices } from "./OrdemTraces";
 import { adjustPool, normalizeSkill, pool, resolve, type Edition } from "./ordemRoll";
 import "./ordem-roll.css";
 
-export const vertices: Record<string, [number, number]> = {
-  agi: [120, 24], for: [211, 90], int: [176, 198], pre: [64, 198], vig: [29, 90],
-  fis: [120, 24], men: [203, 168], emo: [37, 168],
-};
+export { vertices } from "./OrdemTraces";
 
 export function Ritual({ edition, selected, showEmblem }: { edition: Edition; selected?: string; showEmblem?: boolean }) {
   const beta = edition === "vigilia";
@@ -71,11 +70,13 @@ export type OrdemRollRecord = { inspirationBonus?: number; inspirationPool?: Ins
 
 export type SkillEffort = { balance: number; unit: string; spend: () => void | Promise<void> };
 export type SpecialistEffort = {
+  balance?: number;
   nex: number; skills: string[]; training: (skill: string) => number;
   unit: string; spend: (cost: number, minimum: number) => Promise<void>;
 };
 
 type Props = {
+  studyElement?: string;
   empenho?: SkillEffort;
   specialist?: SpecialistEffort;
   entendido?: string[];
@@ -102,7 +103,7 @@ type Props = {
   onRoll?: (roll: OrdemRollRecord) => void;
 };
 
-export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
+export function OrdemRollModal({ studyElement, specialist, empenho, entendido = [], scarDanger, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
   const beta = edition === "vigilia";
   const [localActor, setActor] = useState(0);
   const actor = table?.selected ?? localActor;
@@ -113,7 +114,9 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
   const trigger = useRef<HTMLButtonElement>(null);
   const [paired, setPaired] = useState(skill ?? (beta ? skills.find(s => s.attr === initial.key)?.name : undefined));
   const current = skills.find(s => s.name === paired);
-  const attribute = table ? base : (skill && attrs.find(a => a.key === current?.attr)) || initial;
+  const [override, setOverride] = useState("");
+  const defaultAttribute = table ? base : (skill && attrs.find(a => a.key === current?.attr)) || initial;
+  const attribute = override ? attrs.find(a => a.key === override) ?? defaultAttribute : defaultAttribute;
   const n = value(attribute.key);
   const search = normalizeSkill(query);
   const matches = skills.filter(s => normalizeSkill(s.name).includes(search));
@@ -127,13 +130,15 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
   const [paying, setPaying] = useState(false);
   const [paymentError, showPaymentError] = useState("");
   const payment = useRef(false);
-  const training = specialist && paired ? specialist.training(paired) : 0;
+  const training = paired ? specialist?.training(paired) ?? value(paired) : 0;
   const expertChoices = specialist && paired && specialist.skills.length === 2 && specialist.skills.includes(paired)
     ? peritoOptions(specialist.nex) : [];
   const eclecticChoices = specialist && paired ? eclecticOptions(specialist.nex, training) : [];
   const expertChoice = expertChoices.find(option => option.cost === expert);
   const eclecticChoice = eclecticChoices.find(option => option.cost === eclectic);
   const specialistCost = (expertChoice?.cost ?? 0) + (eclecticChoice?.cost ?? 0);
+  const insufficient = specialist?.balance != null && specialistCost > specialist.balance;
+  const requiresTraining = !!studyElement && needsTraining(paired, eclecticChoice?.training ?? training);
   const minimumCost = expertChoice && eclecticChoice ? 0 : 2;
   const [againstScar, setAgainstScar] = useState(false);
   const understands = !!paired && entendido.includes(paired);
@@ -162,7 +167,7 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
     setAttempt({ id: 0, rolls: [], extra: 0 });
   }
   async function roll() {
-    if (!valid || payment.current) return;
+    if (!valid || insufficient || requiresTraining || payment.current) return;
     if (specialistCost || withEmpenho || withEntendido) {
       payment.current = true;
       setPaying(true);
@@ -204,6 +209,7 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
 
   function choose(name?: string) {
     if (paired !== name) {
+      setOverride("");
       setConditional([]); setResisting(false);
       setExpert(0); setEclectic(0); showPaymentError("");
       setPaired(name);
@@ -217,18 +223,20 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
     back();
   }
 
-  const title = table ? (table.secret ? "Teste secreto" : "Teste público") : attribute.label;
+  const title = table ? (table.secret ? "Teste secreto" : "Teste público") : studyElement && paired ? paired : attribute.label;
   const eyebrow = choosing ? (skill ? "Atributo-base" : "Atributo fixo · " + initial.label)
     : paired ? "Teste de perícia" : "Teste de atributo";
   const label = table ? (table.secret ? "Rolar em segredo" : "Rolar para a mesa") : result ? "Rolar de novo" : "Rolar dados";
   return <Modal open onClose={close} title={choosing ? "Escolher perícia" : title}
     emblem={table && <ShieldSeal name={table.secret ? "segredo" : "rolagem"}/>}
-    eyebrow={table ? (table.secret ? "Somente o mestre" : "Visível à mesa") : eyebrow}
+    eyebrow={table ? (table.secret ? "Somente o mestre" : "Visível à mesa") : studyElement && !choosing ? eyebrow + " · " + studyElement : eyebrow}
+    bodyClassName={studyElement && !choosing ? "op1-check" : undefined}
     frameClassName={table ? "ol-sheet or-modal ot-modal" + (table.secret ? " ot-secret" : "") : "ol-sheet or-modal or-check-modal"} maxWidthClass="max-w-md"
     footer={<div className="ol-actions">
       {choosing ? <button type="button" onClick={back}>Voltar ao teste</button> :
-        <button type="button" className="ol-primary" disabled={!valid || paying || table?.busy || (!!table && !table.secret && table.privateActors?.[actor])} onClick={roll}>
+        <button type="button" className="ol-primary" disabled={!valid || insufficient || requiresTraining || paying || table?.busy || (!!table && !table.secret && table.privateActors?.[actor])} onClick={roll}>
           <Dices />{label}
+          {studyElement && specialistCost > 0 && <small aria-hidden> · {specialistCost} {specialist?.unit}</small>}
         </button>}
     </div>}>
     {choosing ? <div className="or-picker" onKeyDown={e => {
@@ -251,7 +259,7 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
       })}
       {!matches.length && <p role="status">Nenhuma perícia encontrada.</p>}
     </div> : <>
-      {!result && lastRoll && (
+      {!studyElement && !result && lastRoll && (
         <div className="or-last-roll">
           <span>Última rolagem <strong>{lastRoll.label}</strong></span>
           <span><b className="font-mono-num">{lastRoll.total}</b> · {lastRoll.outcome}</span>
@@ -271,11 +279,24 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
           {attrs.map(a => <option key={a.key} value={a.key}>{a.label} · {beta && "d"}{value(a.key)}</option>)}
         </select></label>
       </div>}
+      {studyElement && <div className="op1-test-base">
+        <label>Atributo
+          <select aria-label="Atributo do teste" value={attribute.key} onChange={e => { setOverride(e.target.value); reset(); }}>
+            {attrs.map(a => <option key={a.key} value={a.key}>{a.label} · {value(a.key)}</option>)}
+          </select>
+        </label>
+        <div><span>{paired ? "Treino base" : "Teste"}</span>
+          <strong>{paired ? trainingLevels[training / 5] + " +" + training : "Só atributo"}</strong>
+        </div>
+      </div>}
+      {studyElement && attribute.key !== defaultAttribute.key && <small role="status">
+        Só neste teste. A base continua {defaultAttribute.label}.
+      </small>}
       <div className="or-options">
         <button type="button" ref={trigger} className="or-choose" aria-label={`Escolher perícia, ${paired ?? "só atributo"}`} onClick={() => setChoosing(true)}>
-          {paired ?? "Só atributo"}<ChevronDown size={16} />
+          {studyElement ? paired ? "Trocar perícia" : "Incluir perícia" : paired ?? "Só atributo"}<ChevronDown size={16} />
         </button>
-        <label title="Modificador temporário">±<input type="number" aria-label="Modificador temporário" step="1"
+        <label title="Modificador temporário">{studyElement ? "Mod." : "±"}<input type="number" aria-label="Modificador temporário" step="1"
           value={modifier} onFocus={e => e.currentTarget.select()} onChange={e => { setModifier(e.target.value); reset(); }} /></label>
         <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
           aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
@@ -297,6 +318,13 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
           </option>)}
         </select>
       </label>}
+      {specialist?.balance != null && (expertChoices.length > 0 || eclecticChoices.length > 0) &&
+        <div className="op1-balance" role="status">
+          <span>{insufficient ? "Saldo insuficiente" : "Saldo"} · {specialist.balance} {specialist.unit}</span>
+          {specialistCost > 0 && !insufficient && <strong>{result ? "Se repetir" : "Após o teste"} · {specialist.balance - specialistCost} {specialist.unit}</strong>}
+        </div>}
+      {requiresTraining && <p className="op1-warning" role="status">Esta perícia exige treino. {eclecticChoices.length
+        ? "Use Eclético ou ajuste o treino na ficha." : "Ajuste o treino na ficha."}</p>}
       {paymentError && <p role="alert">{paymentError}</p>}
       {!!paired && empenho && <label className="od-check">
         <input type="checkbox" checked={withEmpenho} disabled={!empenho.balance && !withEmpenho}
@@ -325,9 +353,9 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
       {edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade} change={next => { setTrade(next); reset(); }} />}
       {!valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
       <div className="or-check-dice">
-        <RollStage key={attempt.id} edition={edition} attr={attribute.key} faces={dice.faces}
+        <RollStage key={attempt.id} studyElement={studyElement} edition={edition} attr={attribute.key} faces={dice.faces}
           rolls={attempt.rolls} result={result} faceted />
-        {result && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
+        {result && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>{studyElement && expertChoice ? "Perito · d" + expertChoice.sides : "Entendido · d4"}</small></span>}
         {result && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
       </div>
       <div className="or-verdict" role="status" data-failure={result?.outcome.startsWith("Falha")}>
@@ -338,7 +366,7 @@ export function OrdemRollModal({ specialist, empenho, entendido = [], scarDanger
           <span className="sr-only">Dados {attempt.rolls.join(", ")}.
             {result.keptIndex === null ? " Ambos usados." : ` Dado usado: ${attempt.rolls[result.keptIndex]}.`}
           </span>
-        </> : <span>{dice.formula}{withEntendido && " + 1d4"}</span>}
+        </> : <span>{dice.formula}{studyElement && expertChoice && " + 1d" + expertChoice.sides}{withEntendido && " + 1d4"}</span>}
       </div>
     </>}
   </Modal>;
@@ -349,7 +377,8 @@ export function marginLabel(total: number, dt: number) {
   return delta === 0 ? "Na DT" : delta > 0 ? "+" + delta + " sobre a DT" : "−" + -delta + " abaixo da DT";
 }
 
-export function RollStage({ edition, attr, faces, rolls, result, compact, faceted, gamma }: {
+export function RollStage({ studyElement, edition, attr, faces, rolls, result, compact, faceted, gamma }: {
+  studyElement?: string;
   gamma?: { fear: number; die?: number; bonus?: number; discard: number };
   edition: Edition;
   attr: string;
@@ -360,8 +389,8 @@ export function RollStage({ edition, attr, faces, rolls, result, compact, facete
   result: { total: number; keptIndex: number | null } | null;
 }) {
   return <div className="or-stage" data-gamma={gamma ? true : undefined} data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
-    {(gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
-      <Ritual edition={edition} selected={attr} />
+    {(studyElement || gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
+      {studyElement ? <OrdemTraces element={studyElement} selected={result ? undefined : attr} /> : <Ritual edition={edition} selected={attr} />}
       {result && <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>}
     </div>}
     <div className="or-dice" aria-hidden="true">

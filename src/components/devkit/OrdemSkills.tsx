@@ -2,7 +2,7 @@ import {useGamma,GammaTest} from "../character/GammaPanel";
 import {aptitudeFields,skills,legacySkills,skillCap,tier,grades} from "../character/gamma";
 import { skillDice, bonus, checkBonus } from "./ordemBonuses";
 import { fieldReflexes, type ActivePower } from "./ordemPowers";
-import { skillCatalog } from "./ordemSkillCatalog";
+import { needsTraining, orderStudySkills, skillCatalog, trainingLevels } from "./ordemSkillCatalog";
 import { betaList, vigiliaAttributes } from "./ordemVigilia";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Effect } from "./ordemEffects";
@@ -150,17 +150,24 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
     setFilter(""); setQuery(""); setFavoriteOnly(false); setRecentOnly(false); setTrained(false);
   }
   const initial = beta ? betaExample : example;
-  const ordered = gamma ? matching.sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) : favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))) : matching;
+  const ordered = studyElement ? orderStudySkills(matching, base, recentOnly ? recent : undefined)
+    : gamma ? matching.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    : favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name)))
+    : matching;
   const grouped = !gamma && beta && part === "skills";
-  const visible = grouped ? attrs.flatMap(a => ordered.filter(skill => skill.attr === a.key)) : part || all || selected || q ? ordered :
-    [...matching].sort((a, b) => (initial[b.name] ?? 0) - (initial[a.name] ?? 0)).slice(0, 6);
+  const canCollapse = !part && !selected && !q && !trained && !recentOnly && !favoriteOnly;
+  const visible = grouped ? attrs.flatMap(a => ordered.filter(skill => skill.attr === a.key))
+    : !canCollapse || all ? ordered
+    : studyElement ? ordered.slice(0, 6)
+    : [...matching].sort((a, b) => (initial[b.name] ?? 0) - (initial[a.name] ?? 0)).slice(0, 6);
 
   function picker(key: string, label: string, attribute = false) {
     const choices = beta ? dice : attribute ? (edition==="legado" ? [0,1,2,3,4,5,6] : [0,1,2,3,4,5]) : [0, 5, 10, 15];
     if(gamma?.g.vocation==="Perito" && gamma.g.specialty===key) return <strong>Perito · d{value(key)}</strong>;
-    return <select aria-label={label} value={base(key)} disabled={readOnly || stress === "Vazio"}
+    const levels = studyElement && !attribute ? trainingLevels : null;
+    return <select aria-label={label} title={levels?.[base(key) / 5]} value={base(key)} disabled={readOnly || stress === "Vazio"}
       onChange={e => update(key, Number(e.target.value))}>
-      {choices.map(n => <option key={n} disabled={!!gamma && n>(attribute?(gamma.m.level<6?10:12):skillCap(tier(gamma.m.level),gamma.g.vocation==="Perito"&&gamma.g.specialty===key))} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}</option>)}
+      {choices.map(n => <option key={n} disabled={!!gamma && n>(attribute?(gamma.m.level<6?10:12):skillCap(tier(gamma.m.level),gamma.g.vocation==="Perito"&&gamma.g.specialty===key))} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}{levels && " · " + levels[n / 5]}</option>)}
     </select>;
   }
 
@@ -169,27 +176,28 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
   const index = useRef<HTMLUListElement>(null);
   const gammaList = !!gamma && part === "skills";
   useEffect(() => {
-    if (!gammaList) return;
+    if (!gammaList && !studyElement) return;
     const input = search.current!, ul = index.current!;
     const focus = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey ||
         (event.target as HTMLElement)?.closest?.("input,select,textarea,[contenteditable],dialog") ||
-        !input.getClientRects().length || document.querySelector("dialog[open]")) return;
+        !input.getClientRects().length || document.querySelector('dialog[open], [role="dialog"]')) return;
       event.preventDefault();
       input.focus();
     };
+    window.addEventListener("keydown", focus);
+    if (!gammaList) return () => window.removeEventListener("keydown", focus);
     const measure = () => ul.toggleAttribute("data-more", ul.scrollHeight - ul.clientHeight - ul.scrollTop > 2);
     const observer = new ResizeObserver(measure);
     observer.observe(ul);
     ul.querySelectorAll("li").forEach(li => observer.observe(li));
     ul.addEventListener("scroll", measure);
-    window.addEventListener("keydown", focus);
     return () => {
       observer.disconnect();
       ul.removeEventListener("scroll", measure);
       window.removeEventListener("keydown", focus);
     };
-  }, [gammaList, visible.length, expanded]);
+  }, [gammaList, studyElement, visible.length, expanded]);
   const requested = list.find(s => s.name === quickSkill);
   const attribute = attrs.find(a => a.key === (quickRoll || requested?.attr || target?.attr));
 
@@ -225,13 +233,36 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
         </button>)}
       </div>}
       {!selected && <p>Toque para filtrar{!readOnly && " · Toque de novo para rolar"}</p>}
+      {studyElement && localLastRoll && <div className="op1-slip" role="status">
+        <span>Último teste · DT {localLastRoll.difficulty}</span>
+        <strong>{localLastRoll.label}</strong><b>{localLastRoll.total}</b>
+        <span>{localLastRoll.outcome}</span>
+      </div>}
     </div>}
     {part !== "attributes" && <div className="os-list">
-      <header><strong>Perícias</strong>
+      <header><strong>Perícias{studyElement && <small aria-live="polite"> {matching.length}</small>}</strong>
         <label><Search size={16} aria-hidden /><input ref={search} type="search" aria-label="Buscar perícia"
-          placeholder={gammaList ? "Buscar  /" : "Buscar"} value={query} onChange={e => setQuery(e.target.value)} /></label>
+          placeholder={gammaList || studyElement ? "Buscar  /" : "Buscar"} value={query} onChange={e => setQuery(e.target.value)}
+          onKeyDown={studyElement ? e => {
+            if (e.key === "Enter" && visible.length === 1) {
+              e.preventDefault();
+              setTarget(visible[0]);
+            }
+          } : undefined} /></label>
         {gammaList && query && <button className="gx-clear" aria-label="Limpar busca" onClick={()=>{setQuery("");search.current?.focus();}}>×</button>}
       </header>
+      {studyElement && <>
+        <div className="op1-scope" role="group" aria-label="Filtrar perícias">
+          {Object.entries({ Todas: !trained && !favoriteOnly && !recentOnly, Treinadas: trained, Favoritas: favoriteOnly, Recentes: recentOnly })
+            .map(([label, active]) => <button type="button" key={label} aria-pressed={active} onClick={() => {
+              setTrained(label === "Treinadas");
+              setFavoriteOnly(label === "Favoritas");
+              setRecentOnly(label === "Recentes");
+            }}>{label}</button>)}
+        </div>
+        {selected && <button type="button" className="op1-selected" onClick={() => setFilter("")}
+          aria-label={"Remover filtro de " + selected.label}>{selected.label} ×</button>}
+      </>}
       {part && <div className="omob-filter" data-filtered={trained || favoriteOnly}>
         <select aria-label="Filtrar por atributo" value={filter} onChange={e => setFilter(e.target.value)}>
           <option value="">Todos</option>
@@ -262,6 +293,24 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
           const Icon = skillIcons[name] ?? BadgeCheck;
           const favorite = favorites?.includes(name);
           const open = expanded === name;
+          if (studyElement) return <li key={name} data-trained={base(name) > 0}>
+            <button className="op1-pin" type="button" aria-label={"Favoritar " + name} aria-pressed={!!favorite}
+              title={favorite ? "Remover das favoritas" : "Favoritar"} onClick={() => toggleFavorite?.(name)}>
+              <Star size={16} fill={favorite ? "currentColor" : "none"} aria-hidden />
+            </button>
+            <button type="button" className="os-skill" aria-label={"Rolar " + name} aria-haspopup="dialog"
+              title={name + " · " + formula} onClick={() => setTarget({ name, attr })}>
+              <small>{short}</small>
+              <strong>{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
+                {needsTraining(name, base(name)) && <em>Exige treino</em>}
+              </strong>
+              <span>{bonus === base(name) ? faces.length + "d20" + (low ? " ↓" : "") : formula}</span>
+              <i aria-hidden />
+            </button>
+            <div className="op1-rank">
+              <b aria-hidden>+{base(name)}</b><ChevronDown size={13} aria-hidden />{picker(name, name)}
+            </div>
+          </li>;
           if (part) return <li key={name} data-step={gamma?skillValue(name):undefined} data-open={open} data-trained={base(name) > (beta ? 4 : 0)}>
             {grouped && visible[index - 1]?.attr !== attr && <h3 className="gamma-group">
               {attrs.find(a => a.key === attr)?.label}<b data-step={value(attr)}>{value(attr)}</b>
@@ -304,20 +353,23 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
             <button type="button" className="os-skill" aria-label={`Rolar ${name}`} aria-haspopup="dialog"
               onClick={() => setTarget({ name, attr })}>
               <Dices size={15} />{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
-              <span>{studyElement && bonus === base(name) ? faces.length + "d20" + (low ? " ↓" : "") : formula}</span>
+              <span>{formula}</span>
             </button>
             {picker(name, name)}
           </li>;
         })}
       </ul>
-      {!visible.length && <p role="status">Nenhuma perícia encontrada.</p>}
-      {!part && !selected && !q && <button className="os-more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
+      {!visible.length && <p role="status">{studyElement && !q && !selected && (favoriteOnly || recentOnly)
+        ? favoriteOnly ? "Marque a estrela de uma perícia para encontrá-la aqui." : "As perícias testadas nesta sessão aparecem aqui."
+        : "Nenhuma perícia encontrada."}</p>}
+      {studyElement && !visible.length && <button className="os-more" type="button" onClick={clearFilters}>Limpar filtros</button>}
+      {canCollapse && <button className="os-more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
         {all ? "Recolher" : `Ver todas as ${list.length} perícias`} <ChevronDown size={14} aria-hidden />
       </button>}
     </div>}
     {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
-        {gamma?<GammaTest field={aptitude} attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal specialist={specialist} entendido={entendido} scarDanger={scarDanger} empenho={empenho} activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
+        {gamma?<GammaTest field={aptitude} attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal studyElement={studyElement} specialist={specialist} entendido={entendido} scarDanger={scarDanger} empenho={empenho} activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
           setLocalLastRoll(roll);
           onRoll?.(roll);
         }} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}

@@ -1,4 +1,7 @@
-import { vertices } from "./OrdemRollModal";
+export const vertices: Record<string, [number, number]> = {
+  agi: [120, 24], for: [211, 90], int: [176, 198], pre: [64, 198], vig: [29, 90],
+  fis: [120, 24], men: [203, 168], emo: [37, 168],
+};
 
 const points = ["agi", "for", "int", "pre", "vig"];
 
