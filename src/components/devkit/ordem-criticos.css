@@ -1,0 +1,94 @@
+/* A marca ocupa uma linha própria e conserva o resultado depois do impacto. */
+.op1 .op1-omen {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  color: var(--trace);
+  isolation: isolate;
+  background: radial-gradient(ellipse, var(--arq-el-soft), transparent 74%);
+  & svg {
+    width: 100%;
+    height: 44px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+  & svg:last-child { scale: -1 1; }
+  & strong {
+    text-align: center;
+    font: 26px/1.1 var(--file-title);
+    letter-spacing: .055em;
+    padding: 6px 13px;
+    color: #110d11;
+    background: var(--op1-signal, none), var(--trace);
+    clip-path: var(--op1-cut, inset(0 round 22px));
+  }
+  &[data-omen="disaster"] strong {
+    color: #ffb8ac;
+    background: #360910;
+    text-shadow: -2px 1px #8b1c2a;
+    transform: rotate(-2deg);
+  }
+  &[data-omen="disaster"] path { stroke-dasharray: .18 .027 .04 .018; }
+  &[data-mark="Sangue"] { --surge: op1-heart; --break: op1-bleed; }
+  &[data-mark="Morte"] { --surge: op1-coil; --break: op1-unwind; }
+  &[data-mark="Conhecimento"] { --surge: op1-decode; --break: op1-erase; }
+  &[data-mark="Energia"] { --surge: op1-spark; --break: op1-outage; }
+  &[data-mark="Medo"] { --surge: op1-open-eye; --break: op1-blind; }
+}
+.op1 .og-result .or-stage:has(.op1-omen) { flex: 1 0 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .op1 [data-fx="on"] .op1-omen {
+    & strong { animation: var(--impact); }
+    & path { transform-origin: center; animation: var(--surge) .84s .12s ease-out backwards; }
+    &[data-omen="disaster"] path { animation-name: var(--break); }
+    &[data-omen="disaster"] strong { animation: op1-fracture .48s .14s ease-out backwards; }
+  }
+}
+@keyframes op1-heart {
+  0%, 36% { transform: scaleY(.1); }
+  20%, 52% { transform: scaleY(1.26); }
+}
+@keyframes op1-bleed {
+  0% { transform: scaleY(1.2); }
+  42% { transform: scaleY(.06); }
+  78% { transform: translateY(7px); opacity: .4; }
+}
+@keyframes op1-coil { from { transform: rotate(-170deg) scale(.12); opacity: 0; } }
+@keyframes op1-unwind {
+  0% { transform: rotate(130deg); }
+  58% { transform: rotate(-40deg) scale(.15); opacity: .2; }
+}
+@keyframes op1-decode {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes op1-erase {
+  0% { stroke-dashoffset: 0; }
+  60% { stroke-dashoffset: .75; transform: skewX(-32deg) scaleX(.2); opacity: .2; }
+  100% { stroke-dashoffset: 1; }
+}
+@keyframes op1-spark {
+  0%, 36% { transform: translate(-12px, 3px) skewX(20deg); stroke: #67f7ff; }
+  20%, 55% { transform: translateX(6px) skewX(-15deg); }
+}
+@keyframes op1-outage {
+  0%, 44% { transform: translateX(9px); }
+  20%, 65% { transform: translateX(-9px) scaleY(.05); stroke: #74f5ff; }
+}
+@keyframes op1-open-eye {
+  0%, 18% { transform: scaleY(.04); }
+  60% { transform: scaleY(1.16); }
+}
+@keyframes op1-blind {
+  26%, 70% { transform: scaleY(.03); opacity: .25; }
+}
+@keyframes op1-fracture {
+  from { opacity: 0; transform: translateY(-8px) rotate(5deg); }
+  45% { transform: translateY(4px) rotate(-6deg); }
+}

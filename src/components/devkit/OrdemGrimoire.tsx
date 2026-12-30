@@ -271,7 +271,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
             <input type="number" min={0} max={9999} value={actualDamage} placeholder={String(receipt.effect?.total)}
               onChange={e => setActualDamage(e.target.value)} />
           </label>}
-          <OrdemConjurationResult edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
+          <OrdemConjurationResult studyElement={theme} edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
             ritualDt={ritualDt ?? (edition !== "vigilia" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) + bonus(stats.activePowers ?? [], ["ritualDt"]) : undefined)}
             applyHealing={!readOnly && Number.isSafeInteger(gain) && gain && Number(actualDamage) <= 9999 && receipt.patch.pv == null ? applyHealing : undefined}
             repeat={!readOnly && canRepeat ? repeatEffect : undefined} />

@@ -54,7 +54,8 @@ export function OrdemCostBadge({ label, cost, balance }: { label: string; cost: 
   );
 }
 
-export function OrdemConjurationResult({ edition, receipt, completedLabel, balance, ritualDt, repeat, applyHealing }: {
+export function OrdemConjurationResult({ studyElement, edition, receipt, completedLabel, balance, ritualDt, repeat, applyHealing }: {
+  studyElement?: string;
   repeat?: () => void;
   applyHealing?: () => void;
   ritualDt?: number;
@@ -76,7 +77,7 @@ export function OrdemConjurationResult({ edition, receipt, completedLabel, balan
         balance={`${balance.before} → ${balance.after} ${balance.resource}`} />}
       {test && <>
         <div className="or-check-dice">
-          <RollStage edition={edition} attr={edition === "vigilia" ? "men" : "int"} faces={test.faces}
+          <RollStage studyElement={studyElement} edition={edition} attr={edition === "vigilia" ? "men" : "int"} faces={test.faces}
             rolls={test.rolls} result={test.result} compact faceted />
           {!!test.bonus && <span className="or-bonus font-mono-num">{test.bonus > 0 ? "+" : "−"}{Math.abs(test.bonus)} <small>Bônus</small></span>}
         </div>

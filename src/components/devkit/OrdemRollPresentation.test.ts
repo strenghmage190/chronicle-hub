@@ -103,3 +103,22 @@ it("ao vencer o Pavor, fragmenta só o dado de medo e preserva o resultado", () 
   expect(html).not.toContain('data-fate="lost"');
   expect(html).toContain(">12</b>");
 });
+
+it("marca o crítico real da arma, o 20 mantido e o desastre apenas na bancada de Ordem 1", () => {
+  const render = (rolls: number[], dt: number, critical = false, studyElement?: string, attr = 2) => {
+    const dice = pool("arquivo", attr);
+    const result = { ...resolve(dice, rolls, dt), critical };
+    return renderToStaticMarkup(createElement(RollStage, {
+      studyElement, edition: "arquivo", attr: "agi", faces: dice.faces, rolls, result, faceted: true,
+    }));
+  };
+  for (const element of ["Sangue", "Medo", "Conhecimento", "Energia", "Morte"]) {
+    expect(render([19, 2], 15, true, element)).toContain('data-omen="critical"');
+    expect(render([1, 1], 15, false, element)).toContain('data-omen="disaster"');
+    expect(render([1, 20], 30, false, element)).toContain('data-omen="natural"');
+  }
+  expect(render([19, 4], 21, false, "Medo")).not.toContain("data-omen");
+  expect(render([1, 1], 1, false, "Medo")).not.toMatch(/data-omen|DESASTRE/);
+  expect(render([20, 1], 15, false, "Medo", 0)).not.toContain("data-omen");
+  expect(render([1, 1], 15)).not.toContain("data-omen");
+});

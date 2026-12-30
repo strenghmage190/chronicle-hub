@@ -26,6 +26,7 @@ import "./ordem-agente.css";
 import "./ordem-arsenal.css";
 import "./ordem-grimorio-elemental.css";
 import "./ordem-pericias.css";
+import "./ordem-criticos.css";
 import "./ordem-modais-agente.css";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";

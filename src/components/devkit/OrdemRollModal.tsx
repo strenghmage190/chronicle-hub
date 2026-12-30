@@ -377,6 +377,14 @@ export function marginLabel(total: number, dt: number) {
   return delta === 0 ? "Na DT" : delta > 0 ? "+" + delta + " sobre a DT" : "−" + -delta + " abaixo da DT";
 }
 
+const omenLines: Record<string, string> = {
+  Sangue: "M1 23H22L32 19 39 27 53 3 59 42 70 16 77 26 88 19 98 22H124 M37 24L25 12 18 13 10 5 M61 36L79 34 85 40 M87 20L98 7 114 5 M105 21L116 14",
+  Morte: "M0 23C17 23 33 2 56 2C90 2 90 41 59 41C32 41 39 9 59 10C80 11 75 35 59 34C44 33 50 16 60 17Q70 19 62 25 M5 36C33 33 43 9 74 8S98 32 124 22 M84 38Q106 14 121 14",
+  Conhecimento: "M0 22H125 M9 22 23 12 37 22 23 32Z M26 22 60 2 94 22 60 42Z M43 22 60 8 77 22 60 36Z M60 0V44 M85 22 102 7 119 22 102 37Z M102 13V31 M52 14V30 M68 14V30",
+  Energia: "M0 21H24L37 9 34 20 63 2 45 29 71 15 66 25 100 9 89 22H125 M18 33L42 26 39 34 55 29 M57 42L84 23 79 33 115 27 M5 12H22M100 35H120",
+  Medo: "M0 22Q60 -16 120 22Q60 60 0 22ZM3 26Q51 -7 119 23 M39 7L33 1 M78 6L83 1M22 13L13 7 M96 10L102 4 M44 22a16 16 0 1 0 32 0a16 16 0 1 0 -32 0 M60 11L64 22 60 33 56 22Z",
+};
+
 export function RollStage({ studyElement, edition, attr, faces, rolls, result, compact, faceted, gamma }: {
   studyElement?: string;
   gamma?: { fear: number; die?: number; bonus?: number; discard: number };
@@ -386,10 +394,20 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
   rolls: number[];
   compact?: boolean;
   faceted?: boolean;
-  result: { total: number; keptIndex: number | null } | null;
+  result: { total: number; keptIndex: number | null; critical?: boolean; outcome?: string } | null;
 }) {
+  const ones = rolls.length > 0 && rolls.every(n => n === 1);
+  const omen = studyElement && edition === "arquivo" && result?.keptIndex != null
+    ? result.critical ? "critical" : result.outcome === "Sucesso automático" ? "natural"
+      : ones && result.outcome === "Falha" ? "disaster" : undefined
+    : undefined;
   return <div className="or-stage" data-gamma={gamma ? true : undefined} data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
-    {(studyElement || gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
+    {omen && studyElement && <div className="op1-omen" data-omen={omen} data-mark={studyElement} role="status">
+      <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
+      <strong>{omen === "disaster" ? "Falha crítica" : omen === "natural" ? "20 natural" : "Crítico"}</strong>
+      <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
+    </div>}
+    {((studyElement && !compact) || gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
       {studyElement ? <OrdemTraces element={studyElement} selected={result ? undefined : attr} /> : <Ritual edition={edition} selected={attr} />}
       {result && <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>}
     </div>}
@@ -441,7 +459,7 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
         const kept = result ? result.keptIndex === null || result.keptIndex === i : undefined;
         const label = faceted && kept != null && !(studyElement && result?.keptIndex === null) ? kept ? "Usado" : "Descartado" : `d${face}`;
         const natural = faceted && kept && face === 20 && result?.keptIndex != null
-          ? rolls[i] === 20 ? "20 NATURAL" : rolls.every(n => n === 1) ? "DESASTRE" : undefined
+          ? rolls[i] === 20 ? "20 NATURAL" : ones && (!studyElement || omen === "disaster") ? "DESASTRE" : undefined
           : undefined;
         return <span key={i} data-natural={natural} data-kept={kept} className={faceted ? "or-facet" : undefined}>
           <b data-step={edition === "vigilia" ? face : undefined}>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>
