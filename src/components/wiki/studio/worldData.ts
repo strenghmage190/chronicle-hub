@@ -23,6 +23,7 @@ export function createArticle(campaign: string, kind: Kind, name: string, fields
 }
 
 export function useWorldData(campaign: string, gm: boolean, uid: string, onError: (e: Error) => void) {
+  const [attempt, retry] = useState(0);
   const [status, setStatus] = useState<Record<Kind, "loading" | "ready" | "error">>({
     npc: "loading", location: "loading", faction: "loading",
   });
@@ -62,7 +63,7 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
       watch("faction", subscribeCampaignFactions, setFactions),
     ];
     return () => stops.forEach(stop => stop());
-  }, [campaign, gm, uid, onError]);
+  }, [campaign, gm, uid, onError, attempt]);
 
   // Only the article and tools need maps and family trees. Cards count textual sources.
   useEffect(() => {
@@ -94,11 +95,11 @@ export function useWorldData(campaign: string, gm: boolean, uid: string, onError
   }),[allNpcs,allLocations,allFactions]);
   const targets = useMemo(() => buildCampaignMentionTargets(campaign, npcs, factions, locations), [campaign, npcs, factions, locations]);
   const articles = useMemo(() => ({ npc: npcs.map(n => ({ ...n.details, ...n })), location: locations, faction: factions }), [npcs, locations, factions]);
-  return { layout, archived, status, setReferencesActive, setCountReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
+  return { layout, archived, status, retry: () => retry(n => n + 1), setReferencesActive, setCountReferencesActive, moreEvents: events.length === eventLimit, loadMoreEvents: () => setEventLimit(n => n + 40), npcs, locations, factions, pins, zones, trees, sessions, docs, events, targets, articles };
 }
 
 export const WorldContext = createContext<ReturnType<typeof useWorldData> | null>(null);
-export type WorldData = Omit<ReturnType<typeof useWorldData>, "layout" | "status" | "setReferencesActive" | "setCountReferencesActive" | "moreEvents" | "loadMoreEvents">;
+export type WorldData = Omit<ReturnType<typeof useWorldData>, "retry" | "layout" | "status" | "setReferencesActive" | "setCountReferencesActive" | "moreEvents" | "loadMoreEvents">;
 
 export function referenceSources(world: WorldData) {
   return [

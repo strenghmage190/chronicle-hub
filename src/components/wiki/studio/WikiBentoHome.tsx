@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, BookOpen, Circle, Clock3, Eye, EyeOff, Link2, LockKeyhole, Pin, Tv, Users, ChevronLeft, ChevronRight, Map as MapIcon, Pencil, Plus, Search } from "lucide-react";
+import { LoadFailure } from "@/components/layout/SectionLoading";
 import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
 import { FullscreenButton } from "@/components/shared/StudioFullscreen";
 import { defaultWikiLayout, defaultShortcuts, wikiDestinations, type wikiSections, type WikiLayout, type WikiCard } from "@/lib/wiki/homeLayout";
@@ -192,7 +193,7 @@ export function WikiBentoHome({
     ),
     catalog: (
       <>
-        {failed && <p role="alert">Parte do acervo não pôde ser carregada.</p>}
+        {failed && <LoadFailure message="Parte do acervo não pôde ser carregada." retry={world.retry}/>}
         {cards.length === 0 ? (
           <p role="status" className="text-sm text-[var(--text-secondary)]">
             {pending ? "Carregando acervo…" : query.trim() ? "Nenhum verbete encontrado." : "Nenhum verbete disponível."}

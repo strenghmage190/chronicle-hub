@@ -30,14 +30,17 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { isValidEcdiseUrl } from "@/lib/bridge/ecdise";
 import { formatFirebaseError, logoutUser } from "@/lib/firebase/auth";
-import { createCampaign, joinCampaignByCode, subscribeUserCampaigns } from "@/lib/firebase/campaigns";
+import { createCampaign, joinCampaignByCode, subscribeCampaignMembership, subscribeUserCampaigns } from "@/lib/firebase/campaigns";
 import { CAMPAIGN_SYSTEMS, campaignThemeChoices, getSystemMeta } from "@/lib/systems/catalog";
 import { getCampaignCharacterCount } from "@/lib/firebase/characterCounts";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
 import { OrdemEditionPicker } from "./OrdemEditionPicker";
 import { ordemEditions, ordemEdition, type Edition } from "@/lib/systems/ordemEdition";
-import type { Campaign } from "@/lib/v5/types";
+import { LoadFailure } from "@/components/layout/SectionLoading";
+import { isCampaignStoryteller } from "@/lib/systems/permissions";
+import { wikiSearchKey } from "@/lib/wiki/mentions";
+import type { Campaign, CampaignMember } from "@/lib/v5/types";
 
 const UserProfileModal = dynamic(
   () => import("@/components/ui/UserProfileModal").then((m) => m.UserProfileModal),
@@ -177,6 +180,9 @@ function CampaignsLobbyContent() {
 
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [memberships, setMemberships] = useState<Record<string, CampaignMember | null>>({});
   const [fetching, setFetching] = useState(true);
 
   const [picking, setPicking] = useState(true);
@@ -198,7 +204,7 @@ function CampaignsLobbyContent() {
   const [inviteCode, setInviteCode] = useState("");
   const [joining, setJoining] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
-  const [tab, setTab] = useState<"all" | "gm" | "player">("all");
+  const [tab, setTab] = useState<"all" | "gm" | "player" | "archived">("all");
   const [query, setQuery] = useState("");
   const [lastCampaignId, setLastCampaignId] = useState<string | null>(null);
 
@@ -252,23 +258,30 @@ function CampaignsLobbyContent() {
   useEffect(() => {
     if (!user) return;
     setFetching(true);
-    const unsub = subscribeUserCampaigns(
-      user.uid,
-      (list) => {
-        setCampaigns(list);
-        setFetching(false);
-      },
-      (err) => {
-        setFetching(false);
-        pushToast({
-          title: "Erro ao carregar campanhas",
-          description: formatFirebaseError(err),
-          variant: "error",
-        });
-      },
-    );
-    return () => unsub();
-  }, [user, pushToast]);
+    setFailed(false);
+    function fail() {
+      setCampaigns([]);
+      setFailed(true);
+      setFetching(false);
+    }
+    const unsub = subscribeUserCampaigns(user.uid, list => {
+      setCampaigns(list);
+      setFetching(false);
+    }, fail);
+    return unsub;
+  }, [user, attempt]);
+
+  // Only the member record knows about delegation. Reuse open campaign subscriptions.
+  const guestIds = JSON.stringify(campaigns.filter(c => c.storytellerId !== user?.uid).map(c => c.id).sort());
+  useEffect(() => {
+    if (!user) return;
+    setMemberships({});
+    const ids: string[] = JSON.parse(guestIds);
+    const stops = ids.map(id => subscribeCampaignMembership(id, user.uid,
+      member => setMemberships(prev => ({ ...prev, [id]: member })),
+      () => setFailed(true)));
+    return () => stops.forEach(stop => stop());
+  }, [guestIds, user, attempt]);
 
   const themeChoices = campaignThemeChoices(campaignSystem);
   const handleSystemChange = (nextSystem: CampaignSystem) => {
@@ -402,25 +415,23 @@ function CampaignsLobbyContent() {
   const hour = new Date().getHours();
   const greeting = hour < 5 ? "Boa madrugada" : hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
 
-  const asStoryteller = campaigns.filter((c) => c.storytellerId === user.uid);
-  const asPlayer = campaigns.filter((c) => c.storytellerId !== user.uid);
-
-  const ordered = [...campaigns].sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt));
-  const spotlight = campaigns.find((c) => c.id === lastCampaignId) ?? ordered[0] ?? null;
-
-  const isHost = spotlight?.storytellerId === user.uid;
-  const q = query.trim().toLowerCase();
-  const visible = ordered.filter((c) => {
-    if (tab === "gm" && c.storytellerId !== user.uid) return false;
-    if (tab === "player" && c.storytellerId === user.uid) return false;
+  const master = (c: Campaign) => isCampaignStoryteller(c, memberships[c.id], user.uid);
+  const active = campaigns.filter(c => !c.archived);
+  const asStoryteller = active.filter(master);
+  const ordered = [...active].sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt));
+  const spotlight = failed ? null : ordered.find(c => c.id === lastCampaignId) ?? ordered[0] ?? null;
+  const isHost = !!spotlight && master(spotlight);
+  const q = wikiSearchKey(query.trim());
+  const shelf = tab === "archived"
+    ? campaigns.filter(c => c.archived).sort((a, b) => tsMs(b.updatedAt) - tsMs(a.updatedAt))
+    : ordered;
+  const visible = shelf.filter(c => {
+    if (tab === "gm" && !master(c)) return false;
+    if (tab === "player" && master(c)) return false;
     if (systemFilter && getSystemMeta(c.system).id !== systemFilter) return false;
-    if (!q) return true;
-    return (
-      c.name.toLowerCase().includes(q) ||
-      (c.description ?? "").toLowerCase().includes(q) ||
-      getSystemMeta(c.system).shortName.toLowerCase().includes(q) ||
-      (c.system === "ordem_paranormal" && ordemEditions[ordemEdition(c.ordemEdition)].toLowerCase().includes(q))
-    );
+    return !q || [c.name, c.description, getSystemMeta(c.system).shortName,
+      c.system === "ordem_paranormal" ? ordemEditions[ordemEdition(c.ordemEdition)] : ""]
+      .some(text => wikiSearchKey(text ?? "").includes(q));
   });
 
   const scene = visible.find((c) => c.id === previewId) ?? spotlight;
@@ -433,12 +444,13 @@ function CampaignsLobbyContent() {
     }
   };
 
-  const TABS: { id: "all" | "gm" | "player"; label: string; count: number }[] = [
-    { id: "all", label: "Todas", count: campaigns.length },
+  const TABS: { id: "all" | "gm" | "player" | "archived"; label: string; count: number }[] = [
+    { id: "all", label: "Ativas", count: active.length },
     { id: "gm", label: "Mestrando", count: asStoryteller.length },
-    { id: "player", label: "Jogando", count: asPlayer.length },
+    { id: "player", label: "Jogando", count: active.length - asStoryteller.length },
+    { id: "archived", label: "Arquivadas", count: campaigns.length - active.length },
   ];
-  const roleBadge = (isGm: boolean) => (
+  const roleBadge = (isGm: boolean, owner: boolean) => (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm",
@@ -448,7 +460,7 @@ function CampaignsLobbyContent() {
       )}
     >
       {isGm ? <Crown className="h-3 w-3" strokeWidth={2} /> : <Dices className="h-3 w-3" strokeWidth={2} />}
-      {isGm ? "Mestre" : "Jogador"}
+      {owner ? "Mestre" : isGm ? "Co-Mestre" : "Jogador"}
     </span>
   );
 
@@ -539,7 +551,7 @@ function CampaignsLobbyContent() {
             <div className={lobby.meta}>
               <span>Continuar sessão</span>
               <SystemBadge campaign={spotlight} />
-              {roleBadge(isHost)}
+              {roleBadge(isHost, spotlight.storytellerId === user.uid)}
             </div>
             <h2 className="font-display">{spotlight.name}</h2>
             <p>{spotlight.description || getSystemMeta(spotlight.system).tagline}</p>
@@ -564,7 +576,7 @@ function CampaignsLobbyContent() {
                 Wiki
                 <Flourish />
               </Link>
-              {isHost && (
+              {spotlight.storytellerId === user.uid && (
                 <CopyCode key={spotlight.id} code={spotlight.inviteCode} label="Código de convite">
                   <Flourish />
                 </CopyCode>
@@ -616,7 +628,8 @@ function CampaignsLobbyContent() {
             </div>
           </div>
 
-          {fetching ? (
+          {failed ? <LoadFailure message="Não foi possível carregar suas campanhas." retry={() => retry(n => n + 1)} /> :
+          fetching || campaigns.some(c => c.storytellerId !== user.uid && !Object.hasOwn(memberships, c.id)) ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((i) => (
                 <div
@@ -625,10 +638,12 @@ function CampaignsLobbyContent() {
                 />
               ))}
             </div>
-          ) : campaigns.length === 0 ? (
+          ) : tab === "archived" && !shelf.length ? (
+            <p className="py-8 text-center text-sm">Você não tem campanhas arquivadas.</p>
+          ) : campaigns.length === 0 || (!active.length && tab === "all") ? (
             <div className="rounded-[var(--radius-card)] border border-white/10 bg-[#101016] flex flex-col items-center px-6 py-14 text-center">
               <ChronicleCrestSvg variant="codex" size={60} className="mb-3 text-[var(--accent)]" />
-              <p className="landing-heading text-2xl font-semibold text-white">Sua estante está vazia</p>
+              <p className="landing-heading text-2xl font-semibold text-white">{campaigns.length ? "Suas campanhas estão arquivadas" : "Sua estante está vazia"}</p>
               <p className="mt-1 max-w-md text-sm text-zinc-400">
                 Comece uma crônica como Mestre ou entre na mesa de um amigo com o código de convite.
               </p>
@@ -657,7 +672,7 @@ function CampaignsLobbyContent() {
               }}
             >
               {visible.map((camp) => {
-                const isGm = camp.storytellerId === user.uid;
+                const isGm = master(camp);
                 const id = getSystemMeta(camp.system).id;
                 const base = `/c/${camp.id}`;
                 return (
@@ -672,7 +687,7 @@ function CampaignsLobbyContent() {
                       </div>
                       <div className={lobby.meta}>
                         <SystemBadge campaign={camp} />
-                        {roleBadge(isGm)}
+                        {roleBadge(isGm, camp.storytellerId === user.uid)}
                       </div>
                       <h3 className="font-display">
                         {camp.name}
@@ -683,7 +698,7 @@ function CampaignsLobbyContent() {
                           <Users size={15} />
                           {camp.memberIds?.length ?? 1}
                         </span>
-                        <CharCount campaignId={camp.id} uid={user.uid} master={camp.storytellerId === user.uid} />
+                        <CharCount key={String(isGm)} campaignId={camp.id} uid={user.uid} master={isGm} />
                       </div>
                       <div className={lobby.actions}>
                         <Link
@@ -705,7 +720,7 @@ function CampaignsLobbyContent() {
                             >
                               <ScrollText size={16} />
                             </Link>
-                            <CopyCode compact code={camp.inviteCode} label="Código de convite" />
+                            {camp.storytellerId === user.uid && <CopyCode compact code={camp.inviteCode} label="Código de convite" />}
                           </>
                         )}
                       </div>

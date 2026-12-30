@@ -44,3 +44,14 @@ export function SectionLoading({ title, split = false, creation = false }: {
     </div>
   );
 }
+
+export function LoadFailure({ message, retry }: { message: string; retry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-center gap-3 px-4 py-6 text-sm text-[var(--text-primary)]">
+      <span>{message}</span>
+      <button type="button" className="btn-ghost-glass min-h-11 px-4" onClick={retry}>
+        Tentar novamente
+      </button>
+    </div>
+  );
+}

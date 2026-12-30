@@ -7,29 +7,33 @@ export function clearCharacterCounts() {
   counts.clear();
 }
 
-export function rememberCharacterCount(campaignId: string, count: number) {
-  counts.set(campaignId, { count, at: Date.now() });
+export function countKey(campaignId: string, uid: string, master: boolean) {
+  return JSON.stringify([campaignId, uid, master]);
 }
 
-export async function cachedCharacterCount(campaignId: string, load: () => Promise<number | null>): Promise<number | null> {
-  const cached = counts.get(campaignId);
+export function rememberCharacterCount(key: string, count: number) {
+  counts.set(key, { count, at: Date.now() });
+}
+
+export async function cachedCharacterCount(key: string, load: () => Promise<number | null>): Promise<number | null> {
+  const cached = counts.get(key);
   if (cached && Date.now() - cached.at < ttl) return cached.count;
-  const running = pending.get(campaignId);
+  const running = pending.get(key);
   if (running) return running;
   const request = load()
     .then(count => {
       if (count === null) return null;
       // A session change or a newer live list supersedes the pending aggregate.
-      if (pending.get(campaignId) !== request) return null;
-      const latest = counts.get(campaignId);
+      if (pending.get(key) !== request) return null;
+      const latest = counts.get(key);
       if (latest && latest !== cached) return latest.count;
-      rememberCharacterCount(campaignId, count);
+      rememberCharacterCount(key, count);
       return count;
     })
     .catch(() => null)
     .finally(() => {
-      if (pending.get(campaignId) === request) pending.delete(campaignId);
+      if (pending.get(key) === request) pending.delete(key);
     });
-  pending.set(campaignId, request);
+  pending.set(key, request);
   return request;
 }

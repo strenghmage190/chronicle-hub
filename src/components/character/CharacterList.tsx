@@ -9,6 +9,7 @@ import { ArrowRight, Brain, Droplet, Heart, Plus, Shield, Sparkles, User, Users,
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LoadFailure } from "@/components/layout/SectionLoading";
 import { memo, useEffect, useMemo, useState } from "react";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -52,6 +53,8 @@ function Roster() {
   const campaignSystem = campaign.system ?? "vtm_v5";
   const sysMeta = getSystemMeta(campaignSystem);
 
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [characters, setCharacters] = useState<CharacterData[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -85,6 +88,7 @@ function Roster() {
   const creation = useCreationButton(campaign);
 
   useEffect(() => {
+    setFailed(false);
     setLoading(true);
     const unsub = subscribeCampaignCharacters(
       campaign.id,
@@ -92,18 +96,15 @@ function Roster() {
         setCharacters(list);
         setLoading(false);
       },
-      (err) => {
+      () => {
+        setCharacters([]);
         setLoading(false);
-        pushToast({
-          title: "Erro ao carregar fichas",
-          description: formatFirebaseError(err),
-          variant: "error",
-        });
+        setFailed(true);
       },
       true,
     );
     return () => unsub();
-  }, [campaign.id, pushToast]);
+  }, [campaign.id, attempt]);
 
   const { active, memorials, stats } = useMemo(() => {
     const active: CharacterData[] = [];
@@ -123,6 +124,7 @@ function Roster() {
     return { active, memorials, stats };
   }, [characters, user?.uid]);
 
+  if (failed) return <LoadFailure message="Não foi possível carregar as fichas." retry={() => retry(n => n + 1)} />;
   return <>
     {campaignSystem==="vtm_v5"?<NightArchive rows={active} loading={loading} download={downloadMySheets} exporting={exporting}/>: campaignSystem === "assimilacao" ? <Infectados campaignId={campaign.id} uid={user?.uid} master={isStoryteller}
       characters={characters} loading={loading} create={creation.button.onClick} pending={creation.pending}

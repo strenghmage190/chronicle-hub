@@ -1,5 +1,8 @@
 "use client";
 
+import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
+import { createFogQueue } from "@/lib/map/fogQueue";
+import { LoadFailure, SectionLoading } from "@/components/layout/SectionLoading";
 import { normalizeHexOverlay } from "@/lib/map/hexOverlay";
 import { MapHexSettings } from "./MapHexSettings";
 import { BEYONDERS_MAPS } from "@/lib/systems/beyondersAssets";
@@ -588,8 +591,16 @@ export function TerritoryMapHub() {
   const [fogPanelOpen, setFogPanelOpen] = useState(false);
   const [brushRadius, setBrushRadius] = useState(400);
   const [partyRadius, setPartyRadius] = useState(500);
-  const fogSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingFogRef = useRef<CampaignMapFog | null>(null);
+  const [attempt, retry] = useState(0);
+  const [failedMap, failMap] = useState<string | null>(null);
+  const [layerError, failLayers] = useState(false);
+  const [fogQueue] = useState(() => createFogQueue(
+    (id, draft) => saveMapFog(campaign.id, draft, id),
+    id => {
+      failMap(id);
+      pushToast({ title: "Não foi possível salvar a névoa.", variant: "error" });
+    },
+  ));
 
   const [listOpen, setListOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -657,6 +668,9 @@ export function TerritoryMapHub() {
   useEffect(() => {
     const effectiveMapId = !isStoryteller && isPlayerCartographyOnly ? "player_map" : activeMapId;
     let current = true;
+    const fail = () => { if (current) failMap(effectiveMapId); };
+    const flush = () => fogQueue.flush(effectiveMapId);
+    const detach = attachTabHideFlush(flush);
     setLoadedMap(null);
     setLoadedFogMap(null);
     setHexSettings(null);
@@ -669,7 +683,7 @@ export function TerritoryMapHub() {
         setConfig(next);
         setLoadedMap(effectiveMapId);
       },
-      undefined,
+      fail,
       effectiveMapId,
       effectiveMapId === "player_map" ? false : isStoryteller
     );
@@ -677,28 +691,31 @@ export function TerritoryMapHub() {
       campaign.id,
       (nextFog) => {
         if (!current) return;
-        setFog(nextFog);
+        setFog(fogQueue.pending(effectiveMapId) ?? nextFog);
         setLoadedFogMap(effectiveMapId);
         if (nextFog.partyToken?.radius) {
           setPartyRadius(nextFog.partyToken.radius);
         }
       },
-      undefined,
+      fail,
       effectiveMapId
     );
     return () => {
       current = false;
+      detach();
+      flush();
       u1();
       u2();
     };
-  }, [campaign.id, activeMapId, isStoryteller, isPlayerCartographyOnly]);
+  }, [campaign.id, activeMapId, isStoryteller, isPlayerCartographyOnly, fogQueue, attempt]);
 
   useEffect(() => {
+    const fail = () => failLayers(true);
     const onlyMapId = !isStoryteller && isPlayerCartographyOnly ? "player_map" : undefined;
-    const u3 = subscribeMapPins(campaign.id, isStoryteller, setAllPins, undefined, onlyMapId);
-    const u4 = subscribeMapZones(campaign.id, isStoryteller, setAllZones, undefined, onlyMapId);
-    const u5 = subscribeMapRoutes(campaign.id, isStoryteller, setAllRoutes, undefined, onlyMapId);
-    const u5b = subscribeMapLabels(campaign.id, isStoryteller, setAllLabels, undefined, onlyMapId);
+    const u3 = subscribeMapPins(campaign.id, isStoryteller, setAllPins, fail, onlyMapId);
+    const u4 = subscribeMapZones(campaign.id, isStoryteller, setAllZones, fail, onlyMapId);
+    const u5 = subscribeMapRoutes(campaign.id, isStoryteller, setAllRoutes, fail, onlyMapId);
+    const u5b = subscribeMapLabels(campaign.id, isStoryteller, setAllLabels, fail, onlyMapId);
     const u5c =
       isStoryteller || isPlayerCartographyOnly
         ? subscribeMapSketches(campaign.id, setSketches)
@@ -761,7 +778,7 @@ export function TerritoryMapHub() {
       u9();
       u10();
     };
-  }, [campaign.id, isStoryteller, isPlayerCartographyOnly, user?.uid, pushToast]);
+  }, [campaign.id, isStoryteller, isPlayerCartographyOnly, user?.uid, pushToast, attempt]);
 
   useEffect(() => {
     if (campaign.system !== "assimilacao") {
@@ -826,6 +843,9 @@ export function TerritoryMapHub() {
     return locations.filter((l) => !pinnedLocationIds.has(l.id));
   }, [locations, pins]);
 
+  const ready = loadedMap === activeMapId && loadedFogMap === activeMapId &&
+    !layerError && failedMap !== activeMapId &&
+    (isStoryteller || !isPlayerCartographyOnly || isPlayerMapView);
   const paramPin = searchParams?.get("pin");
   const paramLocation = searchParams?.get("location");
   const paramPlaceLocation = searchParams?.get("placeLocation");
@@ -890,7 +910,7 @@ export function TerritoryMapHub() {
     configOpen || (hexSettings === activeMapId && placingMode !== "hex-origin");
 
   useEffect(() => {
-    if (isMasterMapView) return;
+    if (isMasterMapView || !ready) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (document.querySelector("dialog.ns-presentation[open]")) return;
@@ -1019,6 +1039,7 @@ export function TerritoryMapHub() {
   }, [
     isFullscreen,
     isMasterMapView,
+    ready,
     isStoryteller,
     canEditCurrentMap,
     activeMapId,
@@ -1336,29 +1357,9 @@ export function TerritoryMapHub() {
           : { lat: config.centerLat, lng: config.centerLng };
 
   const scheduleFogSave = (nextFog: CampaignMapFog, immediate = false) => {
+    if (!ready) return;
     setFog(nextFog);
-    pendingFogRef.current = nextFog;
-    if (fogSaveTimerRef.current) {
-      clearTimeout(fogSaveTimerRef.current);
-      fogSaveTimerRef.current = null;
-    }
-    if (immediate) {
-      pendingFogRef.current = null;
-      void saveMapFog(campaign.id, nextFog, activeMapId).catch((err) => {
-        reportWriteError("Erro ao salvar névoa", err);
-      });
-      return;
-    }
-    fogSaveTimerRef.current = setTimeout(() => {
-      const toSave = pendingFogRef.current;
-      pendingFogRef.current = null;
-      fogSaveTimerRef.current = null;
-      if (toSave) {
-        void saveMapFog(campaign.id, toSave, activeMapId).catch((err) => {
-          reportWriteError("Erro ao sincronizar névoa", err);
-        });
-      }
-    }, 350);
+    fogQueue.schedule(activeMapId, nextFog, immediate);
   };
 
   const handleToggleFogEnabled = () => {
@@ -1392,7 +1393,7 @@ export function TerritoryMapHub() {
     const nextFog: CampaignMapFog = {
       ...fog,
       enabled: true,
-      strokes: [...fog.strokes.slice(-799), stroke],
+      strokes: [...(fogQueue.pending(activeMapId) ?? fog).strokes.slice(-799), stroke],
     };
     scheduleFogSave(nextFog, false);
   };
@@ -1410,10 +1411,7 @@ export function TerritoryMapHub() {
         },
         strokes: [],
       };
-      setFog(nextFog);
-      void saveMapFog(campaign.id, nextFog, "player_map").catch((err) =>
-        reportWriteError("Erro ao mover token do grupo", err)
-      );
+      scheduleFogSave(nextFog, true);
       return;
     }
     const stroke: CampaignMapFogStroke = {
@@ -1432,7 +1430,7 @@ export function TerritoryMapHub() {
         lng,
         radius: partyRadius,
       },
-      strokes: [...fog.strokes.slice(-799), stroke],
+      strokes: [...(fogQueue.pending(activeMapId) ?? fog).strokes.slice(-799), stroke],
     };
     scheduleFogSave(nextFog, true);
     pushToast({
@@ -2258,6 +2256,17 @@ export function TerritoryMapHub() {
       />
     );
   }
+
+  if (failedMap === activeMapId || layerError) {
+    return <LoadFailure message="Não foi possível sincronizar o mapa." retry={() => {
+      failMap(null);
+      failLayers(false);
+      setLoadedMap(null);
+      fogQueue.flush(activeMapId);
+      retry(n => n + 1);
+    }} />;
+  }
+  if (!ready) return <SectionLoading title="Abrindo mapa…" />;
 
   return (
     <div

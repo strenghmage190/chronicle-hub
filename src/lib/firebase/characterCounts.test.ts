@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { clearCharacterCounts, rememberCharacterCount } from "./characterCountCache";
+import { countKey, clearCharacterCounts, rememberCharacterCount } from "./characterCountCache";
 import { getCampaignCharacterCount } from "./characterCounts";
 
 const count = vi.hoisted(() => vi.fn());
@@ -26,7 +26,7 @@ it("compartilha consultas concorrentes, preserva zero e expira em 60 segundos", 
 it("prioriza lista em tempo real e isola a campanha vizinha", async () => {
   count.mockResolvedValue(snapshot(1));
   const pending = getCampaignCharacterCount("A", "player", false);
-  rememberCharacterCount("A", 3);
+  rememberCharacterCount(countKey("A", "player", false), 3);
   expect(await pending).toBe(3);
   expect(await getCampaignCharacterCount("B", "player", false)).toBe(1);
   expect(await getCampaignCharacterCount("A", "player", false)).toBe(3);
@@ -38,4 +38,11 @@ it("descarta resultado da conta anterior e tenta de novo após erro", async () =
   expect(await pending).toBeNull();
   expect(await getCampaignCharacterCount("A", "player", false)).toBeNull();
   expect(await getCampaignCharacterCount("A", "player", false)).toBe(2);
+});
+
+it("separa a contagem de cada conta e perspectiva na mesma mesa", async () => {
+  count.mockResolvedValueOnce(snapshot(6)).mockResolvedValueOnce(snapshot(2)).mockResolvedValueOnce(snapshot(0));
+  expect(await getCampaignCharacterCount("A", "ana", true)).toBe(6);
+  expect(await getCampaignCharacterCount("A", "ana", false)).toBe(2);
+  expect(await getCampaignCharacterCount("A", "bia", false)).toBe(0);
 });

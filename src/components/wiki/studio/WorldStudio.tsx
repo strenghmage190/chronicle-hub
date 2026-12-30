@@ -7,7 +7,7 @@ import { mentionDraft, publicLines, type WikiMentionTarget } from "@/lib/wiki/me
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { getSystemMeta } from "@/lib/systems/catalog";
-import { LoadingRows } from "@/components/layout/SectionLoading";
+import { LoadFailure, LoadingRows } from "@/components/layout/SectionLoading";
 import { useRef,useContext, useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, Lock, Plus, Terminal } from "lucide-react";
 import type { EntityGalleryImage, NpcEnemyStatblock } from "@/lib/v5/types";
@@ -247,7 +247,7 @@ function Studio({kind, world}: {kind:Kind; world: NonNullable<React.ContextType<
   const spotlight=gm && user && a ? (url:string|null, caption:string,body="")=>
     project({id:a.id,type:kind,name:a.name},url,caption,body) : undefined;
   const renderIndex = (prepare: boolean) => status === "loading" ? <LoadingRows label="Carregando registros…"/> :
-    status === "error" ? <p role="alert">Não foi possível carregar os registros.</p> :
+    status === "error" ? <LoadFailure message="Não foi possível carregar os registros." retry={world.retry}/> :
     <WorldIndex uid={member.uid} kind={kind} world={world} gm={gm && prepare} campaignId={campaign.id} screenShareMode={screenShareMode} selected={selected} select={select} create={start} statusLabels={statusLabels}/>;
   const gallerySpotlight=spotlight && ((url:string,caption:string)=>void spotlight(url,caption));
   const fog=a?.visibilityState ?? (a?.isVisible ? "revealed" : "hidden");

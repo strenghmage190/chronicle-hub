@@ -72,7 +72,7 @@ import { visibleCharacters } from "./visibleCharacters";
 import { createCharacterRosterReader } from "./characterRoster";
 import { subscribeCached } from "./liveStore";
 
-import { rememberCharacterCount } from "./characterCountCache";
+import { countKey, rememberCharacterCount } from "./characterCountCache";
 
 export async function createCharacter(params: {
   isPrivate?: boolean;
@@ -403,6 +403,7 @@ export function subscribeCampaignCharacters(
       function refresh() {
         if (!db || !uid || primary === undefined || delegated === undefined || master === (primary || delegated)) return;
         master = primary || delegated;
+        const key = countKey(campaignId, uid, master);
         const current = ++generation;
         if (stop) { stop(); emit([]); }
         const readRoster = createCharacterRosterReader();
@@ -412,7 +413,7 @@ export function subscribeCampaignCharacters(
             if (generation !== current) return;
             const items = readRoster(snap);
             if (!items) return;
-            rememberCharacterCount(campaignId, items.length);
+            rememberCharacterCount(key, items.length);
             emit(items);
           },
           err => { if (generation === current) error(err); });

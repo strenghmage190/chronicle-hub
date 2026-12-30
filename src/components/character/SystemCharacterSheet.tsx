@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadFailure } from "@/components/layout/SectionLoading";
 import { SheetScope } from "./shared/SheetTabs";
 import { WorkspaceTitle } from "../layout/WorkspaceTabsBar";
 import { useContext, useEffect, useState } from "react";
@@ -51,6 +52,8 @@ export function SystemCharacterSheet({ characterId }: { characterId: string }) {
 function ScopedSheet({characterId}:{characterId:string}) {
   const { campaign, member, isStoryteller } = useCampaign();
   const { pushToast } = useToast();
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [sheet, setSheet] = useState<CharacterData | null>();
   const [saving, setSaving] = useState(false);
   const system = campaign.system ?? "vtm_v5";
@@ -58,13 +61,18 @@ function ScopedSheet({characterId}:{characterId:string}) {
     // Start downloading the sheet code while Firestore confirms access.
     const load = Object.hasOwn(loadSheet, system) ? loadSheet[system] : loadSheet.vtm_v5;
     void load().catch(() => {});
-    return subscribeCharacter(campaign.id, characterId, setSheet);
-  }, [campaign.id, characterId, system]);
+    setFailed(false);
+    setSheet(undefined);
+    return subscribeCharacter(campaign.id, characterId, setSheet, err => {
+      if ((err as {code?: string}).code !== "permission-denied") setFailed(true);
+    });
+  }, [campaign.id, characterId, system, attempt]);
 
   const reportName = useContext(WorkspaceTitle);
   const name = sheet?.name;
   useEffect(() => reportName(characterId, name ?? ""), [characterId, name, reportName]);
 
+  if (failed) return <LoadFailure message="Não foi possível abrir a ficha." retry={() => retry(n => n + 1)} />;
   if (sheet === undefined) return <SheetLoadingSkeleton />;
   if (!sheet) return <p role="status" className="p-6">Ficha indisponível ou sem permissão de acesso.</p>;
   const beyonders = campaign.system === "beyonders";
