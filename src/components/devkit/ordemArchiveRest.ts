@@ -63,7 +63,7 @@ export function archiveRest(m:Stats, plan:ArchivePlan, context:RestContext, roll
     return [{action,rolls,...resolve(test,rolls,20)}];
   });
   const passed=self && tests[0]?.outcome.startsWith("Sucesso");
-  const doubled=assisted || (passed && care);
+  const prolonged=assisted || !!(passed && care);
   const healed=(treated || (passed && treat)) && wound?.wound ? wound : undefined;
   const effects=nextScene(m.effects.filter((_,i)=>!healed || i!==plan.wound));
   const pvMax=m.pvMax+(healed?.wound==="vig" ? context.experience ?? Math.floor(m.nex/5) : 0);
@@ -78,11 +78,12 @@ export function archiveRest(m:Stats, plan:ArchivePlan, context:RestContext, roll
   const patch:RestPatch & {effects:Effect[];tempPD:number}={effects,tempPD};
   if(sleep){
     const {pvGain,peGain}=calcOrdemInterludeRecovery({...base,action:"dormir"});
-    patch.pv=Math.min(pvMax,m.pv+(pvGain+limit*dishes("nutritivo"))*(doubled?2:1));
+    // Básico p. 312. Cuidados (×2) somam uma base ao multiplicador do abrigo.
+    patch.pv=Math.min(pvMax,m.pv+pvGain+limit*(dishes("nutritivo")+Number(prolonged)));
     if(!usePd) patch.pe=Math.min(context.peLimit,m.pe+peGain+limit*dishes("energetico"));
   }
   const {pdGain,sanGain}=calcOrdemInterludeRecovery({...base,action:"relaxar",companions});
   if(usePd || m.tempPD) patch.pd=Math.min(context.pdLimit,m.pd-m.tempPD+(relax?pdGain:0))+tempPD;
   if(relax && !usePd && !context.crown) patch.san=Math.min(m.sanMax,m.san+sanGain+2*dishes("favorito")+Number(!!context.notebook));
-  return {patch,blocked,tests,test,limit,adapted,pvMax,healed,rank,doubled,review:actions.includes("revisar")?5*dishes("rapido"):0};
+  return {patch,blocked,tests,test,limit,adapted,pvMax,healed,rank,prolonged,review:actions.includes("revisar")?5*dishes("rapido"):0};
 }

@@ -11,7 +11,7 @@ const context = { int:2, training:10, peLimit:12, pdLimit:10 };
 
 it("calcula pela ficha, com condições, teto, companhia e limite de Universitário",()=>{
   expect(archiveRest(stats,plan,context).patch).toMatchObject({pv:13,pe:9,san:12});
-  expect(archiveRest(stats,{...plan,condition:"confortavel",assisted:true},context).patch).toMatchObject({pv:32,pe:12,san:20});
+  expect(archiveRest(stats,{...plan,condition:"luxuosa",assisted:true},context).patch).toMatchObject({pv:32,pe:12,san:20});
   expect(archiveRest({...stats,identity:{...stats.identity,origin:"Mateiro"}},{...plan,condition:"precaria"},context).patch.pv).toBe(12);
   expect(archiveRest(stats,{...plan,second:"alimentar",extra:"energetico"},context).patch).toMatchObject({pv:21,pe:12});
 });
@@ -59,4 +59,12 @@ it("considera o que está na mochila e limita o sono de quem porta a Coletora",(
   expect(gear.hasKit).toBe(false);
   expect(archiveRest(stats,{...plan,condition:"luxuosa"},{...context,...gear}).patch.pv).toBe(9);
   expect(archiveRest(stats,plan,{...context,crown:true}).patch.san).toBeUndefined();
+});
+
+it("combina multiplicadores de abrigo, cuidados e refeição pela p. 312, antes do teto",()=>{
+  const agent={...stats,pvMax:80};
+  const rest={...plan,assisted:true,condition:"confortavel"} as const;
+  expect(archiveRest(agent,rest,context).patch.pv).toBe(5+3*8);
+  expect(archiveRest(agent,{...rest,second:"alimentar"},context).patch.pv).toBe(5+4*8);
+  expect(archiveRest(agent,{...rest,condition:"precaria"},context).patch.pv).toBe(5+4+8);
 });

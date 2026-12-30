@@ -85,7 +85,7 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
       actions.map(a=>a==="alimentar"?[plan.meal,plan.extra].map(k=>k && meals[k]).filter(Boolean).join(" / "):a&&options[a][0]).filter(Boolean).join(" + "),
       (sleep||relax) && (context.collector?"Precária · Coletora":result.adapted?"Normal":shelter.label),
       ...result.tests.map(t=>options[t.action as Action][0]+(plan.self?" em si":" em aliados")+" · "+t.rolls.join(", ")+" "+signed(result.test.bonus)+" = "+t.total+" · "+t.outcome+" (DT 20)"),
-      result.doubled && "PV do sono em dobro",result.healed && result.healed.name+" curado",
+      result.prolonged && "Cuidados · +"+result.limit+" PV de base",result.healed && result.healed.name+" curado",
       ...rows.filter(r=>r.gain).map(r=>labels[r.key]+" "+r.before+" → "+r.after),
       result.patch.tempPD>0 && result.patch.tempPD+" PD temporários",
       result.review>0 && "+"+result.review+" ao revisar o caso",
@@ -158,7 +158,7 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
           </>}
           {medical && <div className="oa-aid">
             <h3>Medicina · DT 20</h3>
-            {care && <small>Cuidados prolongados · Veterano. Dobra os PV do sono de até {context.int} {context.int===1?"paciente":"pacientes"}.</small>}
+            {care && <small>Cuidados prolongados · Veterano. Soma uma recuperação base de PV ao sono de até {context.int} {context.int===1?"paciente":"pacientes"}.</small>}
             {treat && <small>Tratar ferimento · Treinado. Cura um ferimento ao dormir após o tratamento.</small>}
             <div className="oa-choice">
               <button aria-pressed={!plan.self} onClick={()=>set({...plan,self:false})}>Atender aliados</button>
@@ -198,7 +198,7 @@ export function OrdemArchiveRest({stats,element,context,complete,close}:{
           <small>Recuperação base · {preview.limit} {plan.byRank?"pela patente":pd?"PD por turno":"PE por turno"}</small>
           {relax && context.crown && !pd && <small>Coroa de Espinhos impede recuperar SAN.</small>}
           {relax && context.notebook && !pd && !context.crown && <small>Notebook · +1 SAN</small>}
-          {medical && plan.self && !preview.blocked && <small>Se passar, {care?"os PV do sono dobram.":"o ferimento escolhido será curado."}</small>}
+          {medical && plan.self && !preview.blocked && <small>Se passar, {care?"o sono rende mais "+preview.limit+" PV, até o máximo.":"o ferimento escolhido será curado."}</small>}
           {!!stats.tempPD && <small>Expiram {stats.tempPD} PD temporários.</small>}
           {!!preview.patch.tempPD && <small>+{preview.patch.tempPD} PD temporários até o fim da próxima cena.</small>}
           <p>Concluir inicia uma nova cena. Confirme o abrigo com o Mestre.</p>
