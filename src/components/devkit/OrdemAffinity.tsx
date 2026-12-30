@@ -60,7 +60,7 @@ export function OrdemAffinity({ edition, stats, update, skin, host, studyHost }:
         aria-pressed={studyElement(stats) === name} aria-haspopup={name === "Medo" ? undefined : "dialog"}
         title={name === "Medo" ? "Retirar afinidade da ficha de teste" : "Simular afinidade com " + name}
         onClick={() => name === "Medo"
-          ? update({ manifestation: "Medo", affinity: "", connection: "", pact: "" })
+          ? update({ manifestation: "Medo", affinity: "", pact: "" })
           : show(name)}>
         <i aria-hidden style={{ maskImage: 'url("' + getOrdemElementCutoutSrc(name, "light") + '")' }} />{name}
       </button>)}

@@ -14,18 +14,19 @@
 .dk.op1 {
   background: linear-gradient(#0b0a0a96, #0d0c0cf7 65%), url("/images/ordem/papers/lab-bosque.webp") center top/cover;
   min-height: 100dvh;
+  --trace: #ff7663;
   --file-title: "Ordo Título", var(--font-space-grotesk), sans-serif;
 }
 .op1 > .ordem-lab:first-child {
   --mist: url("/images/ordem/papers/lab-mata.webp");
   --brush: url("/images/ordem/papers/lab-marker.webp");
   --chalk: #f4eee2;
-  --trace: #ff7663;
   --dye: #9e171e;
-  --agent-print: var(--mist);
+  --lettering: url("/images/ordem/elements/sangue-title.webp");
   --arq-paper-shade: linear-gradient(110deg, #fff9e68a, #e6d3b9a6);
   --stock: #efe4ce;
-  --stamp: #88201c;
+  --stamp: var(--arq-el);
+  --stamp-ink: var(--arq-el-ink);
   --ink: #241e1b;
   --arq-shadow: 1px 3px 0 #907450, 0 8px 19px #07040280;
   padding: 0 clamp(15px, 3.3vw, 58px) 36px;
@@ -36,14 +37,13 @@
 .op1 > .ordem-lab:first-child[data-paper="slate"] {
   --stock: #201f20;
   --ink: #faf3e7;
-  --stamp: #ff9b83;
   --arq-paper-shade: linear-gradient(120deg, #1b1a1a50, #272628ca);
   --arq-shadow: 1px 3px 0 #383530, 0 6px 12px #05040490;
 }
-.op1 .ordem-lab[data-element="Morte"] { --trace: #dfd7c7; --dye: #655d54; }
-.op1 .ordem-lab[data-element="Conhecimento"] { --trace: #ffce54; --dye: #a25e09; }
-.op1 .ordem-lab[data-element="Energia"] { --trace: #fa88cd; --dye: #ab1f88; }
-.op1 .ordem-lab[data-element="Medo"] { --trace: #f7f9fe; --dye: #7c8e92; }
+.op1 .ordem-lab[data-element="Morte"] { --lettering: url("/images/ordem/elements/morte-title.webp"); --trace: #dfd7c7; --dye: #655d54; }
+.op1 .ordem-lab[data-element="Conhecimento"] { --lettering: url("/images/ordem/elements/conhecimento-title.webp"); --trace: #ffce54; --dye: #a25e09; }
+.op1 .ordem-lab[data-element="Energia"] { --lettering: url("/images/ordem/elements/energia-banner.webp"); --trace: #fa88cd; --dye: #ab1f88; }
+.op1 .ordem-lab[data-element="Medo"] { --lettering: url("/images/ordem/elements/medo-title.webp"); --trace: #f7f9fe; --dye: #7c8e92; }
 .op1-tools,
 .op1-tools :is(a, button, label) {
   display: flex;
@@ -100,7 +100,7 @@
   pointer-events: none;
 }
 .op1-cover::before {
-  inset: 0 -2%;
+  inset: 0 -1%;
   background:
     linear-gradient(90deg, #0b0909b0, #100e0dbf 28%, transparent 54%, #080708b3 77%),
     linear-gradient(0deg, #0e0c0c, transparent 33%, #09070725),
@@ -158,7 +158,7 @@
 .op1 .op1-credential small { font: 600 16px/1.4 var(--heading); color: #f1e6d6; }
 .op1-elements {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.32fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr 1.32fr 1fr;
   gap: 4px;
   width: clamp(406px, 37vw, 520px);
 }
@@ -264,7 +264,6 @@
 .op1 .os-panel .os-diagram .os-edit button { min-width: 44px; }
 .op1 .os-list .os-skill span { font-family: var(--num); }
 .op1 .os-list .os-more { border-top: 1px solid var(--line); }
-.op1 .ol-desk .oc-panel .ol-primary { mask: url("/images/ordem/papers/lab-stamp.webp") center/100% 100% no-repeat; }
 @container (min-width: 810px) {
   .op1 .ordem-lab .ol-desk[data-page] { grid-template-columns: minmax(320px, 30%) minmax(0, 1fr); }
   .op1 .ol-desk[data-page] .op-nav { align-self: end; }
@@ -292,7 +291,7 @@
 .op1 .ol-desk .os-list li:focus-within, .op1 .ol-desk .os-list li:hover { background: color-mix(in srgb,var(--stamp) 8%,transparent); }
 .op1 .ol-desk .os-panel .os-diagram :focus-visible { outline-color: var(--chalk); }
 .op1 [inert] { opacity: .72; }
-.op1 .ol-desk .os-panel .os-diagram .os-attrs:has([aria-pressed="true"])::after { background: var(--chalk); }
+.op1 .ol-desk .os-panel .os-diagram .os-attrs:has([aria-pressed="true"])::after { background: var(--trace); }
 @container (max-width: 1050px) {
   .op1-tools { gap: 13px; }
   .op1-credential { --photo: 74px; --indent: 92px; }
@@ -330,14 +329,14 @@
   .op1 .ordem-lab[data-edition-study] .ol-desk .op-nav button { flex: 1; min-width: 0; }
   .op1 .op1-tools > span, .op1-tools button:last-child span { display: none; }
   .op1 .op1-tools { gap: 11px; }
-  .op1-cover { grid-template-columns: minmax(0,1fr); gap: 16px; padding: 20px 4px 7px; }
+  .op1-cover { overflow: clip; grid-template-columns: minmax(0,1fr); gap: 16px; padding: 20px 4px 7px; }
   .op1-credential { --photo: 80px; --indent: 100px; }
   .op1 .op1-credential .oi-copy strong { font-size: 46px; }
   .op1 .op1-credential small { font-size: 14px; }
   .op1-cover::after { width: 50%; right: 0; height: 63%; }
   .op1-elements { width: 100%; max-width: 510px; justify-self: center; }
   .op1-elements i { width: 33px; height: 33px; }
-  .op1-elements > span { display: none; }
+  .op1-elements > span { font-size: 10px; margin-bottom: 1px; }
   .op1-elements button { font-size: 15px; padding: 6px 0; gap: 4px; }
   .op1 .ordem-lab[data-edition-study] .ol-desk > .ol-sheet:not(.os-panel) { padding: 14px; }
   .op1 .ol-desk .os-diagram { padding: 7px 18px 16px; }
@@ -350,6 +349,7 @@
   .op1 .op1-tools { gap: 5px; justify-content: space-between; font-size: 13px; padding-block: 2px; }
   .op1 .op1-tools label { font-size: 0; gap: 0; }
   .op1 .op1-tools select { font-size: 13px; max-width: 121px; min-width: 0; }
+  .op1 .op1-tools label { min-width: 0; }
   .op1-tools :is(a,button) { gap: 4px; white-space: nowrap; }
   .op1 .op1-credential h1 { letter-spacing: .07em; }
   .op1 .op1-credential small { font-size: 13px; }
@@ -379,11 +379,6 @@
   .op1 [data-fx="on"] .op1-elements button:hover i { transform: translateY(-3px); }
   .op1 [data-fx="on"] .op1-elements button:active i { transform: scale(.94); }
   .op1 [data-fx="on"] .ol-desk > .ol-sheet:not(.om-panel) { animation: op1-take .2s ease-out; }
-  .op1 [data-fx="on"][data-element="Sangue"] .os-attrs::after { animation: op1-pulse .78s ease-out; }
-  .op1 [data-fx="on"][data-element="Morte"] .os-attrs::after { animation: op1-decay 1.05s cubic-bezier(.15,.65,.28,1); }
-  .op1 [data-fx="on"][data-element="Energia"] .os-attrs::after { animation: op1-jump .48s steps(2); }
-  .op1 [data-fx="on"][data-element="Conhecimento"] .os-attrs::after { animation: op1-read .6s ease-out; }
-  .op1 [data-fx="on"][data-element="Medo"] .os-attrs::after { animation: op1-mist 1.1s ease-out; }
 }
 @keyframes op1-take { from { transform: translateY(4px); opacity: .7; } }
 @keyframes op1-pulse { 18%, 52% { transform: scale(1.2); } 36% { transform: scale(.94); } }
@@ -391,3 +386,103 @@
 @keyframes op1-jump { 20%, 60% { transform: translate(6px,-4px) skew(-12deg); } 40%, 80% { transform: translate(-5px,4px); } }
 @keyframes op1-read { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 @keyframes op1-mist { from { opacity: .1; filter: blur(9px); } }
+
+/* O vínculo muda o traçado, os vértices e a resposta dos testes. */
+.op1 .op1-title {
+  flex: 1;
+  height: 41px;
+  margin-inline: 5px;
+  background: var(--lettering) center / contain no-repeat;
+}
+.op1 .ordem-lab[data-element="Morte"] .op1-title { filter: brightness(2.35); }
+.op1 .ordem-lab[data-element="Sangue"] .op1-title { filter: brightness(1.65); }
+.op1 .ol-desk .os-panel .os-attrs .op1-traces { opacity: 1; }
+.op1 .ol-desk [data-layout="ritual"] .os-attrs::before { display: none; }
+.op1 .ol-desk [data-layout="ritual"] .os-attrs::after { inset: 39%; }
+.op1 .os-diagram .os-edit { gap: 5px; }
+.op1 .os-diagram .os-edit :is(select,button) { min-height: 44px; }
+.op1 .os-diagram .os-attrs button span { font-size: 14px; }
+.op1 [data-element="Medo"] .os-diagram .os-attrs b::before { border-radius: 65% 45% 71% 49%; transform: rotate(-36deg); }
+.op1 [data-element="Medo"] .os-diagram .os-attrs b::after { border-style: dashed; }
+.op1 [data-element="Morte"] .os-diagram .os-attrs b::before { border-radius: 50%; border: 4px double; }
+.op1 [data-element="Morte"] .os-diagram .os-attrs b::after { inset: -3px; border-right-color: transparent; }
+.op1 [data-element="Sangue"] .os-diagram .os-attrs b::before { border-radius: 5% 55% 42% 55%; transform: rotate(45deg); }
+.op1 [data-element="Sangue"] .os-diagram .os-attrs b::after { border-radius: 50% 6% 58% 15%; border-width: 2px; }
+.op1 [data-element="Conhecimento"] .os-diagram .os-attrs b::before {
+  inset: 3px;
+  border-radius: 0;
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 2px #251808, 0 0 0 3px var(--trace);
+}
+.op1 [data-element="Conhecimento"] .os-diagram .os-attrs b::after { border-radius: 0; inset: 6px; transform: none; }
+.op1 [data-element="Energia"] .os-diagram .os-attrs b::before {
+  border-radius: 0;
+  transform: skew(-9deg);
+  box-shadow: -3px 2px #64eff8, 2px -3px #ee2397;
+}
+.op1 [data-element="Energia"] .os-diagram .os-attrs b::after { border-radius: 0; transform: skew(12deg); }
+.op1 [data-element="Energia"] .op1-traces { filter: drop-shadow(-1px 2px 3px #f8218a88); }
+.op1 .op1-thread { stroke: var(--chalk); }
+.op1 .ol-desk .os-attrs .op1-spiral { transform-origin: center; }
+.op1 .ordem-lab .oa-modal .ol-primary { flex: 1.8; }
+.op1 .ordem-lab .oa-modal .ol-actions button { white-space: normal; }
+.op1 .ordem-lab .oa-modal .oa-image strong { font: 26px/1 var(--file-title); }
+.op1 .ordem-lab .oa-modal .od-check { padding-block: 9px; }
+.op1 .ordem-lab .oa-modal input { accent-color: var(--arq-el); }
+.op1 .ordem-lab .or-stage:not([data-compact]) .or-seal {
+  --stamp: var(--trace);
+  --stamp-ink: #100f10;
+  --stock: #100f10;
+  color: var(--trace);
+  background: #141414 url("/images/ordem/papers/lab-grafite.webp") center/cover;
+  border-radius: 50%;
+}
+.op1 .ordem-lab .og-seal[data-ritual] {
+  color: #f6eee2;
+  background: #181618 url("/images/ordem/papers/lab-grafite.webp") center/cover;
+  border-radius: 50%;
+}
+.op1 .ordem-lab .og-seal[data-ritual="Energia"] { color: #ff8fde; }
+.op1 .og-seal[data-ritual="Energia"] .og-rings { stroke: #81ecee; filter: drop-shadow(2px 0 1px #ee16a0); }
+.op1 .og-seal[data-ritual="Morte"] .og-rings circle { stroke-dasharray: 81 6 2 6; }
+.op1 .ordem-lab .ol-sheet.og-modal:has([data-ritual="Energia"]) { --stamp-solid: #5a1863; --stamp: #5a1863; --stamp-ink: #fff4fa; }
+.op1 .ordem-lab .ol-sheet.og-modal:has([data-ritual="Morte"]) { --stamp-solid: #211f21; --stamp: #211f21; --stamp-ink: #f7f0e6; }
+.op1 .ordem-lab[data-paper="slate"] .ol-sheet.og-modal:has([data-ritual]) { --stamp: #f8dcfa; --stamp-ink: #2c172c; }
+.op1 .ordem-lab[data-element="Sangue"] { --impact: op1-pulse .78s ease-out; }
+.op1 .ordem-lab[data-element="Morte"] { --impact: op1-decay 1.05s cubic-bezier(.15,.65,.28,1); }
+.op1 .ordem-lab[data-element="Conhecimento"] { --impact: op1-read .6s ease-out; }
+.op1 .ordem-lab[data-element="Energia"] { --impact: op1-jump .48s steps(2); }
+.op1 .ordem-lab[data-element="Medo"] { --impact: op1-mist .85s ease-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .op1 [data-fx="on"] .op1-thread { animation: op1-write .23s ease-out; }
+  .op1 [data-fx="on"] .os-attrs::after,
+  .op1 [data-fx="on"] .or-stage[data-rolled="true"] .or-seal .os-rings { animation: var(--impact); transform-origin: center; }
+  .op1 [data-fx="on"] .op1-spiral { animation: op1-turn 2s ease-out; }
+  .op1 [data-fx="on"] .og-seal[data-ritual="Energia"][data-spent="true"] .og-glyph { animation: op1-jump .59s steps(2); }
+  .op1 [data-fx="on"] .og-seal[data-ritual="Morte"][data-spent="true"] .og-rings { animation: op1-turn 1.4s ease-out; }
+  .op1 [data-fx="on"] .om-main .om-controls:active .om-track { animation: op1-ink .32s ease-out; }
+}
+@keyframes op1-turn { from { transform: rotate(145deg); } }
+@keyframes op1-write { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
+@keyframes op1-ink { 40% { box-shadow: 0 0 0 2px var(--arq-el); } }
+.op1 .og-modal .og-seal[data-ritual] .og-glyph { color: inherit; }
+.op1 .ordem-lab[data-element="Medo"] { --stamp-solid: #262225; }
+.op1 .ordem-lab[data-element="Morte"] { --stamp-solid: #302c27; }
+.op1 .ordem-lab[data-element="Energia"] { --stamp-solid: #522357; }
+.op1 .ordem-lab[data-element="Conhecimento"] { --stamp-solid: #64400d; }
+.op1 .ordem-lab[data-edition-study] .ol-sheet .ol-actions .ol-primary:hover:enabled,
+.op1 .ordem-lab[data-edition-study] .oc-panel article .oc-fire:hover:enabled {
+  background: color-mix(in srgb, var(--stamp-solid) 75%, black);
+}
+.op1 [data-fx="on"][data-element="Sangue"] .om-main [data-track="pv"] .om-track { background-color: #65130c66; }
+.op1 [data-fx="on"][data-element="Conhecimento"] .om-main [data-track="pe"] .om-fill { background: #92620f; }
+.op1 [data-fx="on"][data-element="Conhecimento"] .om-main [data-track="pe"] .om-track {
+  clip-path: polygon(0 50%, 5% 0, 95% 0, 100% 50%, 95% 100%, 5% 100%);
+}
+.op1 [data-fx="on"][data-element="Morte"] .om-main [data-track="san"] .om-fill {
+  background: repeating-radial-gradient(circle at 60% 30%, #201e21 0 3px, #4b424e 4px 5px);
+}
+.op1 [data-fx="on"][data-element="Energia"] .om-main [data-track="pe"] .om-fill {
+  background: repeating-linear-gradient(124deg, #62296c 0 7px, #ad296d 7px 14px, #13738e 14px 18px);
+}
+.op1 [data-fx="on"][data-element="Energia"] .om-main [data-track="pe"] .om-track { transform: skew(-8deg); }

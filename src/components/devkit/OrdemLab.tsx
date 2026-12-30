@@ -354,7 +354,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills separateTraining={!!onScenario} key={edition + "-skills"} {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
+        <OrdemSkills studyElement={onScenario ? element : undefined} key={edition + "-skills"} {...skills} consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
         <OrdemGrimoire favorites={onScenario ? favorites : undefined}

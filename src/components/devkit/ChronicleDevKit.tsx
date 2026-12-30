@@ -273,7 +273,7 @@ const tokens = [
 import { PaletteSample } from "./PaletteSample";
 type Spec = (typeof specs)[number];
 const previews: Record<string, ComponentType<{ system: CampaignSystem; theme: CampaignTheme }>> = {
-  OrdemLab,
+  OrdemLab: () => <OrdemLab />,
   Signature,
   PaletteSample,
   Trackers,

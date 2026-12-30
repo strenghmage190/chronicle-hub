@@ -7,6 +7,7 @@ import { betaList, vigiliaAttributes } from "./ordemVigilia";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Effect } from "./ordemEffects";
 import type { Bag } from "./ordemInventory";
+import { OrdemTraces } from "./OrdemTraces";
 import { OrdemCombat } from "./OrdemCombat";
 import { createPortal } from "react-dom";
 import { OrdemRollModal, Ritual, vertices, type OrdemRollRecord, type SpecialistEffort } from "./OrdemRollModal";
@@ -40,7 +41,7 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
-  separateTraining?: boolean;
+  studyElement?: string;
   entendido?: string[];
   specialist?: SpecialistEffort;
   scarDanger?: string;
@@ -98,7 +99,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   }) {
   const { part } = options;
   const [compact, setCompact] = useState(false);
-  const style = ritualStyle(element);
+  const style = options.studyElement ? { "--ritual": "var(--seal)" } as CSSProperties : ritualStyle(element);
   const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
   return <>
     <section className="ol-sheet os-panel" aria-label={part === "skills" ? "Perícias" : part === "attributes" ? "Atributos" : "Atributos e perícias"}
@@ -110,7 +111,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
   </>;
 }
 
-function SkillIndex({ separateTraining, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
+function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
@@ -195,12 +196,14 @@ function SkillIndex({ separateTraining, specialist, entendido, scarDanger, empen
   return <div className="os-grid" data-part={part}>
     {part !== "skills" && <div className="os-diagram">
       <header><strong>Atributos</strong>
+        {studyElement && <i className="op1-title" aria-hidden />}
         <button type="button" aria-label={layoutLabel} title={layoutLabel} onClick={toggle}>
           <LayoutIcon size={18} aria-hidden />
         </button>
       </header>
       <div className="os-attrs">
-        {!compact && <Ritual edition={edition} selected={selected?.key} showEmblem={showEmblem} />}
+        {!compact && (studyElement ? <OrdemTraces element={studyElement} selected={selected?.key} />
+          : <Ritual edition={edition} selected={selected?.key} showEmblem={showEmblem} />)}
         {attrs.map(a => <button type="button" key={a.key}
           style={compact ? undefined : { left: vertices[a.key][0] / 2.4 + "%", top: vertices[a.key][1] / 2.4 + "%" }} aria-pressed={selected === a}
           aria-label={a.label + " " + (beta ? "d" : "") + value(a.key)}
@@ -301,7 +304,7 @@ function SkillIndex({ separateTraining, specialist, entendido, scarDanger, empen
             <button type="button" className="os-skill" aria-label={`Rolar ${name}`} aria-haspopup="dialog"
               onClick={() => setTarget({ name, attr })}>
               <Dices size={15} />{name}{name === "Profissão" && stress === "Texto Longo" && " · Perita em documentoscopia forense"}
-              <span>{separateTraining && bonus === base(name) ? faces.length + "d20" + (low ? " ↓" : "") : formula}</span>
+              <span>{studyElement && bonus === base(name) ? faces.length + "d20" + (low ? " ↓" : "") : formula}</span>
             </button>
             {picker(name, name)}
           </li>;

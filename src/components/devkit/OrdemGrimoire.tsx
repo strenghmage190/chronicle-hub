@@ -42,7 +42,8 @@ function artElementStyle(art: Art) {
 }
 
 function Seal({ art, spent }: { art: Art; spent: boolean }) {
-  return <div className="og-seal" data-power={art.kind !== "Ritual" || undefined} data-spent={spent} data-erased={spent && art.kind === "Ritual" && !art.circle}>
+  return <div className="og-seal" data-ritual={art.kind === "Ritual" ? getOrdemElementTone(art.detail.split(" · ")[0])?.label : undefined}
+    data-power={art.kind !== "Ritual" || undefined} data-spent={spent} data-erased={spent && art.kind === "Ritual" && !art.circle}>
     <svg className="og-rings os-rings" aria-hidden="true" viewBox="0 0 200 200" fill="none" stroke="currentColor">
       <circle cx="100" cy="100" r="95" strokeWidth="5" strokeDasharray="1 5" />
       <circle cx="100" cy="100" r="89" strokeWidth="2" />
