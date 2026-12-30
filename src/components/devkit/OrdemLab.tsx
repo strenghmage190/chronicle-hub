@@ -199,7 +199,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   const [view, setView] = useState(onScenario ? "sheet" : "lab");
   const assembled = view === "sheet";
   const [page, setPage] = useState("os");
-  const [paper, setPaper] = useState("manila");
+  const [paper, setPaper] = useState(onScenario ? "slate" : "manila");
   const [samples, setSamples] = useState(() => ({
     arquivo: sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
     vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
@@ -304,9 +304,6 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
               {modes.map(mode => <option key={mode}>{mode}</option>)}
             </select>
           </label>
-          <button type="button" aria-pressed={paper === "slate"} onClick={() => setPaper(paper === "manila" ? "slate" : "manila")}>
-            <i aria-hidden />{paper === "manila" ? "Manila" : "Ardósia"}
-          </button>
           <button type="button" aria-label="Modo foco" title="Modo foco" aria-pressed={focus} onClick={() => setFocus(!focus)}>
             <Eye size={17} /><span>Modo foco</span>
           </button>

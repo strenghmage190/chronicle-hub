@@ -12,38 +12,117 @@
   color: var(--stamp-ink);
 }
 .dk.op1 {
-  background: linear-gradient(#0b0a0a96, #0d0c0cf7 65%), url("/images/ordem/papers/lab-bosque.webp") center top/cover;
+  isolation: isolate;
+  background: #0d1216;
   min-height: 100dvh;
   --trace: #ff7663;
   --file-title: "Ordo Título", var(--font-space-grotesk), sans-serif;
 }
 .op1 > .ordem-lab:first-child {
-  --mist: url("/images/ordem/papers/lab-mata.webp");
   --brush: url("/images/ordem/papers/lab-marker.webp");
   --chalk: #f4eee2;
-  --dye: #9e171e;
   --lettering: url("/images/ordem/elements/sangue-title.webp");
-  --arq-paper-shade: linear-gradient(110deg, #fff9e68a, #e6d3b9a6);
-  --stock: #efe4ce;
-  --stamp: var(--arq-el);
-  --stamp-ink: var(--arq-el-ink);
-  --ink: #241e1b;
-  --arq-shadow: 1px 3px 0 #907450, 0 8px 19px #07040280;
   padding: 0 clamp(15px, 3.3vw, 58px) 36px;
   max-width: 1536px;
   margin: auto;
   font-family: var(--heading);
 }
-.op1 > .ordem-lab:first-child[data-paper="slate"] {
-  --stock: #201f20;
-  --ink: #faf3e7;
-  --arq-paper-shade: linear-gradient(120deg, #1b1a1a50, #272628ca);
-  --arq-shadow: 1px 3px 0 #383530, 0 6px 12px #05040490;
+.op1 .ordem-lab[data-element="Medo"] {
+  --lettering: url("/images/ordem/elements/medo-title.webp");
+  --trace: #f7f9fe;
+  --op1-field: #0d1216;
+  --op1-veil: url("/images/ordem/papers/lab-mata.webp");
+  --op1-veil-filter: brightness(.72);
+  --op1-cut: polygon(0 4%, 33% 0, 58% 4%, 97% 0, 100% 87%, 80% 98%, 40% 94%, 2% 100%);
 }
-.op1 .ordem-lab[data-element="Morte"] { --lettering: url("/images/ordem/elements/morte-title.webp"); --trace: #dfd7c7; --dye: #655d54; }
-.op1 .ordem-lab[data-element="Conhecimento"] { --lettering: url("/images/ordem/elements/conhecimento-title.webp"); --trace: #ffce54; --dye: #a25e09; }
-.op1 .ordem-lab[data-element="Energia"] { --lettering: url("/images/ordem/elements/energia-banner.webp"); --trace: #fa88cd; --dye: #ab1f88; }
-.op1 .ordem-lab[data-element="Medo"] { --lettering: url("/images/ordem/elements/medo-title.webp"); --trace: #f7f9fe; --dye: #7c8e92; }
+.op1 .ordem-lab[data-element="Sangue"] {
+  --op1-field: #20090a;
+  --op1-veil: url("/images/ordem/papers/lab-pulso.webp");
+  --op1-veil-filter: brightness(1.65);
+  --op1-cut: polygon(4% 0, 95% 0, 91% 15%, 100% 6%, 94% 100%, 7% 98%, 10% 86%, 0 100%);
+}
+.op1 .ordem-lab[data-element="Morte"] {
+  --lettering: url("/images/ordem/elements/morte-title.webp");
+  --trace: #dfd7c7;
+  --op1-field: #1f1e1b;
+  --op1-veil: url("/images/ordem/papers/lab-morte.webp");
+  --op1-veil-filter: invert(1) brightness(.36);
+}
+.op1 .ordem-lab[data-element="Conhecimento"] {
+  --lettering: url("/images/ordem/elements/conhecimento-title.webp");
+  --trace: #ffce54;
+  --op1-field: #191208;
+  --op1-veil: url("/images/ordem/papers/lab-conhecimento.webp");
+  --op1-veil-filter: brightness(.61);
+  --op1-cut: polygon(0 50%, 6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%);
+}
+.op1 .ordem-lab[data-element="Energia"] {
+  --lettering: url("/images/ordem/elements/energia-banner.webp");
+  --trace: #fa88cd;
+  --op1-field: #160e23;
+  --op1-veil: url("/images/ordem/papers/lab-energia.webp");
+  --op1-signal: linear-gradient(105deg,#74f5ff,transparent 21%);
+  --op1-cut: polygon(5% 0, 100% 0, 96% 40%, 100% 40%, 94% 100%, 0 100%, 4% 58%, 0 58%);
+}
+
+/* A textura ocupa a janela uma única vez. Os painéis deixam a cena aparecer por baixo. */
+.dk.op1 .ordem-lab[data-edition-study][data-element] {
+  --stock: var(--op1-field);
+  --ink: #f3f0eb;
+  --ink-soft: #d3ced1;
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-soft);
+  --stock-raised: color-mix(in srgb,var(--trace) 6%,var(--op1-field));
+  --line: color-mix(in srgb,var(--trace) 28%,transparent);
+  --line-strong: color-mix(in srgb,var(--trace) 52%,transparent);
+  --arq-el: var(--trace);
+  --arq-el-ink: #110d10;
+  --arq-el-soft: color-mix(in srgb,var(--trace) 12%,transparent);
+  --arq-input-bg: var(--op1-field);
+  --arq-input-border: var(--line-strong);
+  --stamp: var(--trace);
+  --stamp-ink: var(--arq-el-ink);
+  --stock-deep: var(--op1-field);
+  --arq-shadow: none;
+  color-scheme: dark;
+}
+.op1 > .ordem-lab:first-child::before,
+.op1 > .ordem-lab:first-child[data-fx="on"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.op1 > .ordem-lab:first-child::before { background: var(--op1-field); }
+.op1 > .ordem-lab:first-child[data-fx="on"]::after {
+  background: var(--op1-veil) center 33% / cover;
+  filter: var(--op1-veil-filter, none);
+  mask: linear-gradient(180deg, #0006, #000 16%, #0007 48%, #0005 84%, #0009);
+  opacity: .4;
+}
+.dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .ol-sheet {
+  color: var(--ink);
+  background: #05050738;
+  box-shadow: none;
+  border: 1px solid var(--line);
+  outline: none;
+  border-radius: 0;
+  &::before, &::after { content: none; }
+}
+.dk.op1 .ordem-lab[data-edition-study][data-element] .rpg-modal-frame.ol-sheet {
+  background: var(--op1-field);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  &::before, &::after { content: none; }
+  & .rpg-modal-head { background: transparent; border-bottom: 1px solid var(--line); }
+}
+.dk.op1 .ordem-lab[data-edition-study][data-fx="on"] .rpg-modal-frame.ol-sheet::before {
+  content: "";
+  background: var(--op1-veil) center 33% / cover;
+  filter: var(--op1-veil-filter, none);
+  opacity: .2;
+}
 .op1-tools,
 .op1-tools :is(a, button, label) {
   display: flex;
@@ -76,7 +155,6 @@
 }
 .op1-tools option { color: #f8f3eb; background: #1b1818; }
 .op1-tools :is(a,button):hover, .op1-tools button[aria-pressed="true"] { color: var(--trace); }
-.op1-tools i { width: 15px; height: 18px; background: var(--stock); border: 1px solid #d3bfa4; transform: rotate(6deg); }
 .op1-tools button:last-child { justify-content: center; min-width: 44px; }
 .op1 :is(.op1-tools, .op1-cover, .op-nav, .op1-vitals) :focus-visible {
   outline: 2px solid var(--chalk);
@@ -93,20 +171,11 @@
   padding: 26px 2% 30px;
   margin-bottom: 8px;
 }
-.op1-cover::before, .op1-cover::after, .op1-elements button::before {
+.op1-cover::after, .op1-elements button::before {
   content: "";
   position: absolute;
   z-index: -1;
   pointer-events: none;
-}
-.op1-cover::before {
-  inset: 0 -1%;
-  background:
-    linear-gradient(90deg, #0b0909b0, #100e0dbf 28%, transparent 54%, #080708b3 77%),
-    linear-gradient(0deg, #0e0c0c, transparent 33%, #09070725),
-    var(--mist) center 40%/cover, var(--dye);
-  background-blend-mode: normal, normal, multiply;
-  mask: linear-gradient(90deg, transparent, black 7% 93%, transparent);
 }
 .op1-cover::after {
   inset: 0 23% 0 auto;
@@ -117,7 +186,6 @@
   opacity: .23;
 }
 .op1 [data-fx="off"] .op1-cover::after { display: none; }
-.op1 [data-fx="off"] .op1-cover::before { background: #131212; }
 .op1-credential {
   --photo: clamp(84px, 7.2vw, 114px);
   --indent: calc(var(--photo) + 26px);
@@ -210,14 +278,14 @@
   margin: 0;
   gap: 8px;
   border: 0;
-  background: #262322 url("/images/ordem/papers/lab-grafite.webp") center/cover;
+  background: #05050738;
   color: var(--chalk);
   box-shadow: inset 0 2px 0 #faeed955;
 }
 .op1 .ordem-lab[data-edition-study] .ol-desk .op-nav button[aria-pressed="true"] {
-  color: var(--ink);
-  background: var(--stock);
-  box-shadow: inset 0 4px 0 var(--dye);
+  color: var(--trace);
+  background: var(--arq-el-soft);
+  box-shadow: inset 0 3px var(--trace);
 }
 .op1 .ol-desk .op-nav button:focus-visible { outline-color: currentColor; }
 .op1 .ordem-lab .om-head > strong,
@@ -234,25 +302,7 @@
 .op1 .os-grid { gap: 0; }
 .op1 .os-list { padding: 14px 22px; min-width: 0; }
 .op1 .os-diagram {
-  --stamp: var(--trace);
-  --ink: #f6edda;
-  --stock: #1b1716;
-  --stamp-ink: #151010;
-  --line: #dfd8c549;
-  color: var(--ink);
-  position: relative;
-  isolation: isolate;
-  background: var(--stock) url("/images/ordem/papers/lab-grafite.webp") center/cover;
   padding: 14px 18px 20px;
-}
-.op1 .os-diagram::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--manifestation) center/cover;
-  opacity: .32;
-  mask: linear-gradient(0deg, black 5%, #0004 70%, transparent);
 }
 .op1 .os-diagram header { min-height: 46px; }
 .op1 .os-diagram header button { min-width: 44px; display: grid; place-items: center; }
@@ -315,7 +365,7 @@
     justify-content: space-evenly;
     padding: 6px 3px;
     min-height: 46px;
-    background: #171616 url("/images/ordem/papers/lab-grafite.webp") center/cover;
+    background: var(--stock-raised);
     border-block: 1px solid #ddd0bb52;
     color: var(--chalk);
     font: 500 16px/1 var(--file-title);
@@ -434,13 +484,16 @@
   --stamp-ink: #100f10;
   --stock: #100f10;
   color: var(--trace);
-  background: #141414 url("/images/ordem/papers/lab-grafite.webp") center/cover;
+  background: none;
   border-radius: 50%;
 }
 .op1 .ordem-lab .og-seal[data-ritual] {
   color: #f6eee2;
-  background: #181618 url("/images/ordem/papers/lab-grafite.webp") center/cover;
+  background: #09070a6b;
   border-radius: 50%;
+}
+.op1 .og-panel li :is(.og-glyph, b) {
+  color: color-mix(in srgb, var(--ordem-element-color, var(--stamp)) 62%, white);
 }
 .op1 .ordem-lab .og-seal[data-ritual="Energia"] { color: #ff8fde; }
 .op1 .og-seal[data-ritual="Energia"] .og-rings { stroke: #81ecee; filter: drop-shadow(2px 0 1px #ee16a0); }
@@ -475,14 +528,14 @@
   background: color-mix(in srgb, var(--stamp-solid) 75%, black);
 }
 .op1 [data-fx="on"][data-element="Sangue"] .om-main [data-track="pv"] .om-track { background-color: #65130c66; }
-.op1 [data-fx="on"][data-element="Conhecimento"] .om-main [data-track="pe"] .om-fill { background: #92620f; }
+.op1 [data-fx="on"][data-element="Conhecimento"] .om-main [data-track="pe"] .om-fill { background: #e5b74e; }
 .op1 [data-fx="on"][data-element="Conhecimento"] .om-main [data-track="pe"] .om-track {
   clip-path: polygon(0 50%, 5% 0, 95% 0, 100% 50%, 95% 100%, 5% 100%);
 }
 .op1 [data-fx="on"][data-element="Morte"] .om-main [data-track="san"] .om-fill {
-  background: repeating-radial-gradient(circle at 60% 30%, #201e21 0 3px, #4b424e 4px 5px);
+  background: repeating-radial-gradient(circle at 60% 30%, #706679 0 3px, #d6c6db 4px 5px);
 }
 .op1 [data-fx="on"][data-element="Energia"] .om-main [data-track="pe"] .om-fill {
-  background: repeating-linear-gradient(124deg, #62296c 0 7px, #ad296d 7px 14px, #13738e 14px 18px);
+  background: repeating-linear-gradient(124deg, #91329d 0 7px, #f55ca8 7px 14px, #43c3da 14px 18px);
 }
 .op1 [data-fx="on"][data-element="Energia"] .om-main [data-track="pe"] .om-track { transform: skew(-8deg); }
