@@ -41,3 +41,13 @@ it("reproduz o menor dado salvo e preserva o elemento sem inventar faces antigas
   expect(replayRoll({ ...saved, keptIndex: 2 })).toBeUndefined();
   expect(replayRoll({ ...saved, rolls: [21,2] })).toBeUndefined();
 });
+
+it("usa o valor escolhido na bandeja e não trata dados subtraídos como bônus", () => {
+  const entry = { id:"r", campaignId:"c", system:"ordem_paranormal" as const, rollerUid:"gm",
+    rollerName:"Mestre", label:"Teste", outcome:"normal", summary:"Teste", rollType:"ordem_check",
+    details:{ dice:[19,3], chosen:3, bonus:5, total:8 } };
+  expect(replayRoll(rollRow(entry, undefined, "arquivo"))).toMatchObject({ keptIndex:1, bonus:5, total:8 });
+  expect(replayRoll(rollRow(entry, undefined, "legado"))).toBeUndefined();
+  expect(replayRoll(rollRow({ ...entry, rollType:"ordem_damage",
+    details:{ edition:"arquivo", dice:[6,2], diceSides:[6,4], formula:"1d6-1d4", total:4 } }))).toBeUndefined();
+});

@@ -7,7 +7,11 @@ import { ORDEM_PAPERS } from "@/lib/systems/ordemAssets";
 import { OrdemRollModal } from "./OrdemRollModal";
 import { ritualStyle, skillCatalog } from "./OrdemSkills";
 import { ShieldSeal } from "./OrdemShieldSeal";
-import { tableHistory, type Audience, type HistoryRow, type TableRoll } from "./ordemTable";
+import { Modal } from "@/components/ui/Modal";
+import OrdemRecordedRoll from "./OrdemRecordedRoll";
+import { inks } from "./OrdemElementDie";
+import { masterElement } from "./OrdemMasterDice";
+import { replayRoll, tableHistory, type Audience, type HistoryRow, type TableRoll } from "./ordemTable";
 import type { Edition } from "./ordemRoll";
 import "./ordem-table.css";
 
@@ -18,10 +22,13 @@ const profiles: Record<string, number>[] = [
     fis: 6, men: 8, emo: 10, Bruxaria: 10, Disciplina: 8 },
 ];
 
-function Entry({ row, expanded, toggle }: { row: HistoryRow; expanded: boolean; toggle: () => void }) {
+function Entry({ row, expanded, toggle, context }: { context: RollContext; row: HistoryRow; expanded: boolean; toggle: () => void }) {
+  const [playing, play] = useState(false);
+  const replay = expanded && replayRoll(row);
+  const element = masterElement("arquivo", row.element)!;
   const hidden = row.secret && !expanded;
   return <article className="ot-entry" data-secret={row.secret}>
-    <button aria-expanded={expanded} onClick={toggle}>
+    <button aria-expanded={expanded} onClick={() => { play(false); toggle(); }}>
       {row.secret ? <LockKeyhole size={17}/> : expanded ? <ShieldSeal name="rolagem"/> : <Eye size={16}/>}
       {hidden ? <span>Teste secreto<small>Só o mestre · Abrir</small></span> : <>
         <span>{row.actor}<small>{row.skill || row.attribute}{row.dt !== undefined && " · DT " + row.dt}</small></span>
@@ -30,6 +37,18 @@ function Entry({ row, expanded, toggle }: { row: HistoryRow; expanded: boolean; 
       <ChevronDown size={15}/>
     </button>
     {expanded && <div className="ot-record">
+      {replay && <button type="button" className="ot-replay" aria-haspopup="dialog"
+        style={{ "--tone": inks[element] } as CSSProperties} onClick={() => play(true)}>
+        Reproduzir · {element}
+      </button>}
+      {playing && replay && context.host && createPortal(<div {...context.skin}>
+        <Modal open onClose={() => play(false)} title={row.actor}
+          eyebrow={row.secret ? "Reprodução secreta" : "Reprodução do histórico"}
+          frameClassName="ol-sheet or-modal ot-modal" maxWidthClass="max-w-md">
+          <p>{row.skill || row.attribute}{row.dice.formula && " · " + row.dice.formula}</p>
+          <OrdemRecordedRoll element={element} roll={replay}><p>{row.outcome}</p></OrdemRecordedRoll>
+        </Modal>
+      </div>, context.host)}
       <small>{row.secret ? "Secreto" : "Público"} · {row.attribute}</small>
       <div className="ot-faces">
         {row.rolls.map((n, i) => <span key={i} data-kept={row.keptIndex === null || row.keptIndex === i}>{n}</span>)}
@@ -97,7 +116,7 @@ export function TableRolls({ rows, context }: { rows: HistoryRow[]; context: Rol
     </div>
     <div className="ot-log" key={rows.length}>
       {visible.length === 0 && <p>{rows.length ? "Nenhum teste encontrado." : "Nenhuma rolagem."}</p>}
-      {visible.map((row, i) => <Entry key={row.id ?? i} row={row} expanded={row === current || (!!row.id && row.id === current?.id)} toggle={() => expand(row === current || (!!row.id && row.id === current?.id) ? null : row)}/>)}
+      {visible.map((row, i) => <Entry context={context} key={row.id ?? i} row={row} expanded={row === current || (!!row.id && row.id === current?.id)} toggle={() => expand(row === current || (!!row.id && row.id === current?.id) ? null : row)}/>)}
     </div>
     {mode && <TableTest secret={mode === "secret"} close={() => setMode(null)}
       context={{ ...context, log: row => { context.log(row); expand(undefined); } }}/>}

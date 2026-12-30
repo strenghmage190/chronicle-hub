@@ -1,5 +1,5 @@
 import type { DiceLogEntry } from "@/lib/v5/types";
-import type { TableRoll } from "../devkit/ordemTable";
+import type { HistoryRow, TableRoll } from "../devkit/ordemTable";
 
 export function rollPayload(row: TableRoll, uid: string, name: string, characterId?: string) {
   const { actor, attribute, skill, dice, rolls, dt, total, outcome, keptIndex } = row;
@@ -13,16 +13,21 @@ export function rollPayload(row: TableRoll, uid: string, name: string, character
   };
 }
 
-export function rollRow(entry: DiceLogEntry, characterName?: string): import("../devkit/ordemTable").HistoryRow {
+export function rollRow(entry: DiceLogEntry, characterName?: string, fallbackEdition?: TableRoll["dice"]["edition"]): HistoryRow {
   const d = entry.details ?? {};
   const actor = typeof d.actor === "string" ? d.actor : characterName || entry.rollerName;
   const rolls = Array.isArray(d.dice) ? d.dice.filter(Number.isFinite) as number[] : [];
-  const faces = Array.isArray(d.diceSides) && d.diceSides.every(Number.isInteger) ? d.diceSides as number[] : undefined;
+  const check = ["ordem_check", "ordem_attack", "ordem_ritual"].includes(entry.rollType);
+  const tray = check && typeof d.chosen === "number" && typeof d.bonus === "number" && d.chosen + d.bonus === d.total;
+  const faces = Array.isArray(d.diceSides) && d.diceSides.every(Number.isInteger) ? d.diceSides as number[]
+    : tray ? rolls.map(() => 20) : undefined;
   const formula = typeof d.formula === "string" ? d.formula : "";
-  const check = entry.rollType === "ordem_check" || entry.rollType === "ordem_attack";
-  const simplePool = check && faces?.every(n => n === 20) && /^\d+d20/i.test(formula);
-  const keptIndex = typeof d.keptIndex === "number" ? d.keptIndex : simplePool && rolls.length
-    ? rolls.indexOf(formula.includes("↓") ? Math.min(...rolls) : Math.max(...rolls)) : null;
+  const simplePool = check && faces?.every(n => n === 20) && /^\d*d20/i.test(formula) && rolls.length <= 20;
+  const keptIndex = typeof d.keptIndex === "number" ? d.keptIndex : tray ? rolls.indexOf(Number(d.chosen))
+    : simplePool && rolls.length ? rolls.indexOf(formula.includes("↓") ? Math.min(...rolls) : Math.max(...rolls)) : null;
+  const additive = entry.rollType === "ordem_damage" && !/[-−]\s*\d*d/i.test(formula)
+    || entry.rollType === "generic" && typeof d.modifier === "number" && rolls.reduce((sum,n) => sum + n, d.modifier) === d.total;
+  const replayable = (d.edition ?? fallbackEdition) === "arquivo" && (check ? keptIndex != null : additive);
   return {
     element: typeof d.element === "string" ? d.element : undefined,
     id: (entry.isSecret ? "s" : "p") + entry.id,
@@ -31,7 +36,7 @@ export function rollRow(entry: DiceLogEntry, characterName?: string): import("..
     rolls, total: typeof d.total === "number" ? d.total : undefined,
     keptIndex,
     dt: typeof d.difficulty === "number" ? d.difficulty : undefined,
-    dice: { formula, faces, edition: d.edition === "arquivo" && (check ? keptIndex != null : entry.rollType === "ordem_damage") ? "arquivo" : undefined },
+    dice: { formula, faces, edition: replayable ? "arquivo" : undefined },
     outcome: typeof d.verdict === "string" ? d.verdict : entry.summary,
   };
 }

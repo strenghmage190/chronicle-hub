@@ -52,7 +52,8 @@
 @media (max-width: 480px) {
   .oth-four, .oth-stats, .oth-three { gap: 4px; }
   .ordem-lab .oth label:not(.oth-flag), .oth-tabs button { font-size: 12px; }
-  .oth-identity { grid-template-columns: 1.46fr 1fr 1.1fr; }
+  .oth-identity { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .oth-identity > :first-child { grid-column: 1 / -1; }
   .ordem-lab .oth .oth-identity select { font-size: 14px; padding-inline: 1px; }
   .oth input[type="number"] { appearance: textfield; }
   .oth input::-webkit-inner-spin-button { appearance: none; }

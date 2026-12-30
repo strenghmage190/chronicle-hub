@@ -14,7 +14,7 @@ export default function OrdemLiveRolls({ characters, entries, children, error }:
   const [full, setFull] = useState(false);
   const rows = entries.filter(e => e.system === "ordem_paranormal")
     .sort((a,b) => rollMillis(b) - rollMillis(a))
-    .map(e => rollRow(e, characters.find(c => c.id === e.details?.characterId)?.name));
+    .map(e => rollRow(e, characters.find(c => c.id === e.details?.characterId)?.name, context.edition));
   return <>
     <div ref={setHost}/>
     <div {...context.skin}>

@@ -86,8 +86,10 @@ export function advance(state: Encounter, delta: 1 | -1): Encounter {
   return result;
 }
 
+export type InitiativeRoll = { rolls: number[]; keptIndex: number | null; total: number; bonus: number };
+
 export function rollOrder(state: Encounter, edition: Edition, random = Math.random) {
-  const receiptsById = new Map<string, { initial: ReturnType<typeof roll>; tie?: ReturnType<typeof roll> }>();
+  const receiptsById = new Map<string, { initial: InitiativeRoll; tie?: InitiativeRoll }>();
   if (edition === "vigilia") return { ...state, receiptsById };
   function roll(r: Fighter) {
     const dice = pool(edition, r.agility, r.bonus);
@@ -102,7 +104,7 @@ export function rollOrder(state: Encounter, edition: Edition, random = Math.rand
     receiptsById.set(r.id, { initial });
     return { ...r, init: initial.total };
   });
-  let groupTie: ReturnType<typeof roll> | undefined;
+  let groupTie: InitiativeRoll | undefined;
   for (const row of rows) {
     const receipt = receiptsById.get(row.id)!;
     if (rows.some(other => other.init === row.init && receiptsById.get(other.id)!.initial !== receipt.initial)) {

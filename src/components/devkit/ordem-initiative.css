@@ -70,3 +70,48 @@
   .osh .oiq-hp { font-size: 12px; }
   .oiq .osh-actor { gap: 1px; }
 }
+
+.oiq-position > span, .oiq-mark > span { min-width: 0; overflow-wrap: anywhere; }
+.oiq-position small { display: block; }
+.oiq-position .oiq-dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.oiq-dice i {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 31px;
+  font-style: normal;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+}
+.oiq-dice i[data-kept="true"] { background: var(--stamp); color: var(--stamp-ink); font-weight: 800; }
+.oiq-modal .oiq-mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  background: linear-gradient(100deg,color-mix(in srgb,var(--mark) 19%,transparent),transparent);
+  border-left: 3px solid var(--mark);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.oiq-mark i {
+  flex: 0 0 48px;
+  height: 54px;
+  background: var(--mark);
+  mask: var(--glyph) center / contain no-repeat;
+}
+.oiq-mark small { display: block; font: 600 13px/1.5 var(--label); }
+.oiq-mark small:first-child { color: color-mix(in srgb,var(--mark) 65%,var(--ink)); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-fx="on"] .oiq-position:has(.oiq-dice) { animation: oiq-arrive 320ms ease-out var(--delay) backwards; }
+  [data-fx="on"] .oiq-dice i { animation: oiq-spin 540ms ease-out var(--delay) backwards; }
+}
+@keyframes oiq-arrive { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes oiq-spin { from { transform: rotate(-240deg) scale(.45); } }

@@ -448,6 +448,7 @@ function StandardDiceDrawer({
         details: {
           characterId: sheetId,
           dice: res.dice,
+          ...(masterDice && { edition: "arquivo", element: ordemElement ?? "Medo" }),
           chosen: res.chosen,
           bonus: res.bonus,
           total: res.total,
@@ -463,7 +464,7 @@ function StandardDiceDrawer({
     } finally {
       setRolling(false);
     }
-  }, [user, saveRoll, sheetId, pushToast, ordemWeapon, rollRequest?.detail.ordemElement]);
+  }, [user, saveRoll, sheetId, pushToast, ordemWeapon, masterDice, ordemElement, rollRequest?.detail.ordemElement]);
 
   const resonanceData=currentSheet?.systemData?.activeResonance as {bonus?:string}|undefined;
   const resonanceBonus=!!resonanceData?.bonus?.startsWith("+1") && sticker;
@@ -973,7 +974,9 @@ function StandardDiceDrawer({
         rollType: "generic",
         label,
         summary: res.summary,
-        details: { characterId: sheetId, dice: res.dice, sides: res.sides, modifier: res.modifier, total: res.total },
+        details: { characterId: sheetId, dice: res.dice, sides: res.sides, modifier: res.modifier, total: res.total,
+          ...(masterDice && { edition: "arquivo", element: ordemElement ?? "Medo",
+            diceSides: rolled ? rolled.diceTerms.flatMap(term => term.rolls.map(() => term.sides)) : res.dice.map(() => res.sides) }) },
         outcome: "normal",
       });
     } catch (err) {

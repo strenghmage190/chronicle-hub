@@ -16,13 +16,14 @@ import type { RecordAction, Publish } from "./useThreatRoll";
 import { ThreatEditor, ActionRoll } from "./OrdemThreat";
 import { VigiliaEditor, VigiliaRoll, VigiliaSheet } from "./OrdemVigilia";
 import { creatures } from "./ordemVigilia";
+import { inks } from "./OrdemElementDie";
 import { wound } from "./ordemThreat";
 import { AttackModal } from "./OrdemCombat";
 import { checkBonus } from "./ordemBonuses";
 import type { ActivePower } from "./ordemPowers";
 import type { ArsenalCommit } from "@/lib/firebase/ordemArsenal";
 import { arsenal, remainingAmmo, modifiedWeapon, type AttackTraits, type Weapon } from "./ordemCombat";
-import { advance, arrange, fighter, phases, remove, restart, rollOrder, setHealth, toggleUsed, type Encounter, type Fighter } from "./ordemEncounter";
+import { advance, arrange, fighter, phases, remove, restart, rollOrder, setHealth, toggleUsed, type Encounter, type Fighter, type InitiativeRoll } from "./ordemEncounter";
 import "./ordem-initiative.css";
 
 type View = "add" | "edit" | "order" | "reset" | "attack" | "roll" | "damage";
@@ -54,6 +55,28 @@ function RecordEditor({ row, set, beta }: { row: Fighter; set: (next: Fighter) =
   </div>;
 }
 
+type Receipts = ReturnType<typeof rollOrder>["receiptsById"];
+
+function InitiativeDice({ roll, tie }: { roll: InitiativeRoll; tie?: boolean }) {
+  return <small className="oiq-dice font-mono-num">
+    {tie && "Desempate "}
+    {roll.rolls.map((n,i) => <i key={i} aria-label={n + (i === roll.keptIndex ? " usado" : " descartado")}
+      data-kept={i === roll.keptIndex}>{n}</i>)}
+    {roll.bonus >= 0 ? "+" : "−"}{Math.abs(roll.bonus)}{tie && " = " + roll.total}
+  </small>;
+}
+
+function ThreatMark({ row, compact }: { row: Fighter; compact?: boolean }) {
+  const symbol = getOrdemElementCutoutSrc(row.element, "light");
+  return <span className="oiq-mark" style={{ "--mark": inks[row.element] ?? "var(--ink)",
+    "--glyph": symbol ? 'url("' + symbol + '")' : "none" } as CSSProperties}>
+    {symbol && <i aria-hidden="true"/>}
+    <span>{!compact && row.name}<small>{[row.element, ...(row.profile?.secondary ?? [])].filter(Boolean).join(" · ") || "Ameaça"}</small>
+      <small>{row.profile && "VD " + row.profile.vd + " · "}{row.max} PV · Defesa {row.defense}</small>
+    </span>
+  </span>;
+}
+
 export function Initiative({ impact, context, state, agents, guard, save, health, revision, conditions, recordAction, forge }: {
   impact?: {
     pending:{id:string;label:string;value:Impact}[];
@@ -83,6 +106,13 @@ export function Initiative({ impact, context, state, agents, guard, save, health
   const stale = view && openedAt.current !== revision;
   const [draft, set] = useState<Fighter | null>(null);
   const [template, keep] = useState(false);
+  const [preview, reveal] = useState<{ id: number; receipts: Receipts }>();
+  function rollInitiative() {
+    const { rows, receiptsById } = rollOrder({ ...state, rows: queue }, edition);
+    order(rows);
+    reveal({ id: (preview?.id ?? 0) + 1, receipts: receiptsById });
+    touch(true);
+  }
   const [queue, order] = useState(state.rows);
   const [source, from] = useState("");
   const [target, to] = useState("");
@@ -199,7 +229,8 @@ export function Initiative({ impact, context, state, agents, guard, save, health
     </>}
     {!!state.templates?.length && <small>Bestiário · incluir cópia</small>}
     {state.templates?.map(r => <button key={r.id} onClick={() => edit({ ...r, id: safeUuid() })}>
-      <ShieldSeal name="ameaca"/><span>{r.name}<small>{r.element || "Ameaça"} · {r.max} PV</small></span><Plus size={17}/>
+      {beta ? <><ShieldSeal name="ameaca"/><span>{r.name}<small>{r.element || "Ameaça"} · {r.max} PV</small></span></>
+        : <ThreatMark row={r}/>}<Plus size={17}/>
     </button>)}
     {state.reserve.length > 0 && <small>Reserva · selecione para incluir</small>}
     {state.reserve.map(live).map(r => <button key={r.id} onClick={() => edit(r)}>
@@ -210,6 +241,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
   const update = (r: Fighter) => { set(r); touch(true); };
   const editor = view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (draft.name.trim()) apply(draft); }}>
     {full ? <>
+      {!beta && draft.kind === "Ameaça" && <ThreatMark row={draft} compact/>}
       <Editor edition={edition} row={draft} set={update} npc={draft.kind === "NPC" ?
         <RecordEditor row={draft} set={update} beta={beta}/> : undefined}/>
       {forge?.(draft,update)}
@@ -254,7 +286,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
     {beta && <div className="oiq-phases">{sequence.map((p,i) => <b key={p} aria-current={i === state.phase}>{p}</b>)}</div>}
     <div className="oiq-bar">
       <button onClick={() => open("add")}><Plus size={16}/>Participante</button>
-      <button disabled={!rows.length} onClick={() => { includeFinal(!!state.finalPhase); order(rows); open("order"); }}><Dices size={16}/>{beta ? "Ordem" : "Iniciativa"}</button>
+      <button disabled={!rows.length} onClick={() => { includeFinal(!!state.finalPhase); reveal(undefined); order(rows); open("order"); }}><Dices size={16}/>{beta ? "Ordem" : "Iniciativa"}</button>
       <button disabled={!rows.length} aria-label="Reiniciar combate" title="Reiniciar combate" onClick={() => open("reset")}><RotateCcw size={15}/></button>
     </div>
     {!rows.length && <p>Sem participantes. Inclua uma ameaça ou NPC.</p>}
@@ -315,12 +347,23 @@ export function Initiative({ impact, context, state, agents, guard, save, health
             <small>{beta ? "Organize os lugares em sentido horário. Ações na mesma fase são simultâneas. Iniciar volta à rodada 1." :
               "As ameaças compartilham uma rolagem. Ajuste a ordem pelas setas. Iniciar volta à rodada 1."}</small>
             {beta && <label className="oth-flag"><input type="checkbox" checked={finalPhase} onChange={e => { includeFinal(e.target.checked); touch(true); }}/>Fase final das missões · movimento</label>}
-            {!beta && <div className="ol-actions"><button onClick={() => { order(rollOrder({ ...state, rows: queue }, edition).rows); touch(true); }}><Dices/>Rolar iniciativa</button></div>}
-            {queue.map((r,i) => <div key={r.id} className="oiq-position">
-              <b>{beta ? i+1 : r.init}</b><span>{r.name}</span>
-              <button disabled={!i} aria-label={"Subir " + r.name} onClick={() => shift(i,-1)}><ArrowUp size={17}/></button>
-              <button disabled={i === queue.length-1} aria-label={"Descer " + r.name} onClick={() => shift(i,1)}><ArrowDown size={17}/></button>
-            </div>)}
+            {!beta && <div className="ol-actions"><button onClick={rollInitiative}><Dices/>Rolar iniciativa</button></div>}
+            <div key={preview?.id} aria-live="polite">
+              {queue.map((r,i) => {
+                const receipt = preview?.receipts.get(r.id);
+                return <div key={r.id} className="oiq-position" style={receipt ? { "--delay": Math.min(i, 8) * 85 + "ms" } as CSSProperties : undefined}>
+                  <b>{beta ? i+1 : r.init}</b><span>{r.name}
+                    {receipt && <>
+                      {r.kind === "Ameaça" && <small>Grupo de ameaças</small>}
+                      <InitiativeDice roll={receipt.initial}/>
+                      {receipt.tie && <InitiativeDice roll={receipt.tie} tie/>}
+                    </>}
+                  </span>
+                  <button disabled={!i} aria-label={"Subir " + r.name} onClick={() => shift(i,-1)}><ArrowUp size={17}/></button>
+                  <button disabled={i === queue.length-1} aria-label={"Descer " + r.name} onClick={() => shift(i,1)}><ArrowDown size={17}/></button>
+                </div>;
+              })}
+            </div>
           </>}
           {view === "reset" && <p>Voltar à primeira rodada e limpar as marcações de {used.toLowerCase()}? Os PV e os participantes serão mantidos.</p>}
           {view === "attack" && attacker && <div className="oiq-fields">

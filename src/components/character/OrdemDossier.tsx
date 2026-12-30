@@ -74,6 +74,7 @@ import "@/components/devkit/ordem-lab.css";
 import "./ordem-live-dossier.css";
 import "./ordem-mobile.css";
 import "./ordem-gamma-sheet.css";
+import { studyElement } from "../devkit/OrdemAffinity";
 import "./ordem-arquivo-sheet.css";
 import "./ordem-legado-sheet.css";
 
@@ -507,7 +508,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       rollType: "ordem_check",
       label: roll.label,
       summary: `${roll.formula} = ${roll.total}${difficulty === undefined ? "" : " · DT " + difficulty} · ${roll.outcome}`,
-      details: { characterId: character.id, edition, dice: roll.dice, diceSides: roll.diceSides, total: roll.total, difficulty, formula: roll.formula },
+      details: { characterId: character.id, edition, ...(standard && { element: studyElement(meters), verdict: roll.outcome }), dice: roll.dice, diceSides: roll.diceSides, total: roll.total, difficulty, formula: roll.formula },
       outcome,
     }).catch(() => pushToast({ title: "A rolagem não chegou ao histórico", variant: "error" }));
   }
