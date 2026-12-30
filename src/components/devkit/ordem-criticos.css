@@ -106,17 +106,16 @@
   36% { opacity: .48; transform: scale(.88); }
 }
 .op1 .op1-apparition { width: 100%; display: block; aspect-ratio: 1; pointer-events: none; }
-.dk.op1 .ordem-lab[data-edition-study] .op1-check .or-stage .or-seal:has(.op1-apparition) {
-  container-type: inline-size;
-  background: radial-gradient(circle, #07070b 28%, transparent 68%);
-  & b {
-    animation: none;
-    background: none;
-    border: none;
-    color: var(--ink);
-    font: 20cqi/1 var(--file-title);
-    text-shadow: 0 0 10px var(--arq-el-soft);
-  }
+.op1 .or-seal .op1-numeral {
+  position: absolute;
+  inset: 31.25%;
+  width: 37.5%;
+  height: 37.5%;
+  filter: drop-shadow(0 1px 2px #09050a);
+  pointer-events: none;
+}
+.op1 .or-seal:has(.op1-numeral) .op1-traces {
+  mask-image: radial-gradient(circle closest-side, transparent 32%, black 45%);
 }
 .op1 .or-stage .or-seal .op1-spiral { transform-origin: 120px 120px; }
 .dk.op1 .ordem-lab.op1-grimoire[data-edition-study] .og-modal .og-manifest:has(.op1-apparition) {

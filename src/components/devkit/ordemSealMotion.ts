@@ -51,7 +51,8 @@ export function paintSeal(c: CanvasRenderingContext2D, element: string, time: nu
     c.fill();
   }
   const halo = c.createRadialGradient(0, 0, 58, 0, 0, 158);
-  halo.addColorStop(0, ink);
+  halo.addColorStop(0, ink + "00");
+  halo.addColorStop(.17, ink);
   halo.addColorStop(.35, ink + "55");
   halo.addColorStop(1, ink + "00");
   c.fillStyle = halo;
@@ -207,5 +208,13 @@ export function paintSeal(c: CanvasRenderingContext2D, element: string, time: nu
       stroke(dark, 10 + 8 * hit); stroke(element === "Morte" ? "#867d70" : ink, .85, .88);
     }
   }
+  // Dissolve a borda interna dos traços, deixando a textura da ficha entre os algarismos.
+  const fade = c.createRadialGradient(0, 0, 60, 0, 0, 73);
+  fade.addColorStop(0, "#000");
+  fade.addColorStop(1, "#0000");
+  c.globalCompositeOperation = "destination-out";
+  c.globalAlpha = 1;
+  c.fillStyle = fade;
+  c.fillRect(-74, -74, 148, 148);
   c.restore();
 }

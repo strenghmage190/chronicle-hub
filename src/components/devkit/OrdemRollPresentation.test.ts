@@ -128,9 +128,19 @@ it("mantém o total fora da animação e evita um segundo selo sobre o ritual", 
     result: { total: 35, keptIndex: 0, critical: true }, faceted: true };
   for (const studyElement of ["Medo", "Sangue", "Morte", "Conhecimento", "Energia"]) {
     const html = renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement }));
-    expect(html).toMatch(/<canvas[^>]*class="op1-apparition".*?<\/canvas><b>35<\/b>/);
+    expect(html).toMatch(/<canvas[^>]*class="op1-apparition".*?<\/canvas><svg[^>]*class="op1-numeral"[^>]*>.*?<title>35<\/title>/);
     expect(html).not.toContain("op1-traces");
   }
   expect(renderToStaticMarkup(createElement(RollStage, stage))).not.toContain("op1-apparition");
   expect(renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement: "Morte", compact: true }))).not.toContain("op1-apparition");
+});
+
+it("desenha o total da rolagem, inclusive zero, bônus e penalidades, sem mudar outras fichas", () => {
+  for (const total of [0, 1, 20, 127, -5]) {
+    const stage = { edition: "arquivo" as const, attr: "agi", faces: [20], rolls: [10],
+      result: { total, keptIndex: 0 }, faceted: true };
+    const html = renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement: "Medo" }));
+    expect(html).toContain(`<title>${total}</title>`);
+    expect(renderToStaticMarkup(createElement(RollStage, stage))).not.toContain("op1-numeral");
+  }
 });
