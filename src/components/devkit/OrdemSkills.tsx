@@ -110,7 +110,7 @@ export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, 
       <SkillIndex {...options} showEmblem={!("--ritual" in style)} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    {!part && <OrdemCombat actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
+    {!part && <OrdemCombat studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
   </>;
 }
 

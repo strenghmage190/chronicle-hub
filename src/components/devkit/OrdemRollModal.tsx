@@ -439,7 +439,7 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
           </span>;
         }
         const kept = result ? result.keptIndex === null || result.keptIndex === i : undefined;
-        const label = faceted && kept != null ? kept ? "Usado" : "Descartado" : `d${face}`;
+        const label = faceted && kept != null && !(studyElement && result?.keptIndex === null) ? kept ? "Usado" : "Descartado" : `d${face}`;
         const natural = faceted && kept && face === 20 && result?.keptIndex != null
           ? rolls[i] === 20 ? "20 NATURAL" : rolls.every(n => n === 1) ? "DESASTRE" : undefined
           : undefined;

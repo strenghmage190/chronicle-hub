@@ -23,6 +23,7 @@ import "./ordem-preview.css";
 import "../character/ordem-arquivo-sheet.css";
 import "../character/ordem-legado-sheet.css";
 import "./ordem-agente.css";
+import "./ordem-arsenal.css";
 import "./ordem-pericias.css";
 import "./ordem-modais-agente.css";
 import { Portrait } from "./OrdemCredential";

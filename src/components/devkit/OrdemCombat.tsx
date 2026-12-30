@@ -11,6 +11,7 @@ import { luckyRoll } from "./ordemCatalogEffects";
 import { equippedWeapons, specialAttacks, arsenal, ammoChanges, remainingAmmo, modifiedWeapon, attackPool, damage, hit, attackRecord, damageRecord, type Weapon, type CombatRecord } from "./ordemCombat";
 import { lethalRecoveryDice } from "./ordemCombat";
 import { safeUuid } from "@/lib/utils";
+import { OrdemTraces } from "./OrdemTraces";
 import { DiceTrade, RollStage, type OrdemRollRecord } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import { adjustPool, type Edition } from "./ordemRoll";
@@ -22,7 +23,7 @@ import "./ordem-combat.css";
 type ArsenalInspiration = (test: OrdemRollRecord, receive: (result: OrdemRollRecord) => void) => ReactNode;
 import type { MartialFollowUp } from "@/lib/systems/ordemMartial";
 
-type Sample = { martial?: boolean; followUp?: MartialFollowUp; savedShot?: ArsenalShot; inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number; weakness?:boolean }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
+type Sample = { studyElement?: string; martial?: boolean; followUp?: MartialFollowUp; savedShot?: ArsenalShot; inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number; weakness?:boolean }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const curseCost = grimoire.legado.find(a => a.curse)!.forms[0].cost;
 const fearCosts = {
   normal: 0,
@@ -33,26 +34,35 @@ const roll = (sides: number) => 1 + Math.floor(Math.random() * sides);
 const attribute = (edition: Edition, weapon: Weapon) =>
   edition === "vigilia" ? "fis" : weapon.skill === "Luta" ? "for" : "agi";
 
-function WeaponMark({ weapon, edition, recoil }: { weapon: Weapon; edition: Edition; recoil?: boolean }) {
+function WeaponMark({ weapon, edition, recoil, element }: { element?: string; weapon: Weapon; edition: Edition; recoil?: boolean }) {
   const motif = {
     arquivo: "M40 0V13M40 67V80M0 40H13M67 40H80",
     vigilia: "M40 2L7 59H73ZM40 78L7 21H73Z",
     legado: "M40 1L79 40L40 79L1 40Z",
   };
   return <span className="oc-print" data-recoil={recoil} aria-hidden>
-    <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.6">
+    {element ? <OrdemTraces element={element} /> : <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" strokeWidth="1.6">
       <circle cx="40" cy="40" r="36" strokeDasharray="24 3 2 3" />
       <path d={motif[edition]} />
-    </svg>
+    </svg>}
     <span style={{ backgroundImage: `url("/images/ordem/icons/armament/${weapon.icon}.svg")` }} />
   </span>;
 }
+
+// O traço atravessa o selo só quando o dano já foi rolado.
+const impactLines: Record<string, string> = {
+  Medo: "M-8 101 Q87 50 132 73 M-10 104 Q79 145 126 124 M272 73 Q315 51 410 102 M265 125 Q318 148 410 101 M8 100 H116 M284 100 H392",
+  Sangue: "M-12 139 L85 112 68 107 133 94 M32 134 L102 117 67 145 55 144 33 168 M90 115 L58 89 39 91 19 78 M264 90 L333 63 312 77 408 44 M306 74 L337 90 347 82 388 96 M283 83 L299 47 316 48 344 17",
+  Morte: "M107 67 C41 -31 -26 105 45 134 C117 162 134 33 65 58 C12 76 65 147 88 98 C98 79 70 70 67 96 M293 133 C359 231 426 95 355 66 C283 38 266 167 335 142 C388 124 335 53 312 102 C302 121 330 130 333 104",
+  Conhecimento: "M0 100 H128 M272 100 H400 M18 100 l40 -40 40 40 -40 40Z M302 100 l40 -40 40 40 -40 40Z M58 37 V163 M342 37 V163 M43 100 l15 -15 15 15 -15 15Z M327 100 l15 -15 15 15 -15 15Z",
+  Energia: "M-5 69 L43 102 34 81 68 110 65 93 137 103 M34 81 L42 54 68 84 M273 102 L324 77 316 99 349 67 346 81 405 37 M293 96 L325 121 312 102 349 123 337 109 394 151",
+};
 
 function criticalLabel(w: Weapon, edition: Edition) {
   return "threat" in w ? `${edition === "legado" ? "Defesa +10" : w.threat} / ×${w.multiplier}` : null;
 }
 
-export function OrdemCombat({ martial, followUp, savedShot, inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
   available?: Weapon[];
   bag: Bag;
@@ -109,16 +119,21 @@ export function OrdemCombat({ martial, followUp, savedShot, inspiration, inspira
       const attack = attackPool(edition, w, n, value(skill), 0, activePowers, skill);
       const key = original.key ?? original.name;
       const critical = criticalLabel(w, edition);
+      const rounds = remaining(w);
       return <article key={key}>
-        <WeaponMark weapon={w} edition={edition} />
+        <WeaponMark element={studyElement} weapon={w} edition={edition} />
         <div className="oc-name">
           <button type="button" className="oc-inspect" aria-haspopup="dialog"
             onClick={() => setActive({ key, inspect: true })}>
             <span><span className="sr-only">Detalhes de </span>{w.name} <span aria-hidden>↗</span></span>
           </button>
-          {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}, ${remaining(w)} de ${w.capacity}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar arma"}
-            disabled={reloading || remaining(w) === w.capacity} onClick={() => reload(w)}>
-            <RotateCcw size={14} /> {remaining(w)}/{w.capacity}
+          {w.capacity && <button className="oc-reload" type="button" aria-label={`Recarregar ${w.name}, ${rounds} de ${w.capacity}`} title={edition === "vigilia" ? "Confirmar recarga após Atletismo (DT 7)" : "Recarregar arma"}
+            disabled={reloading || rounds === w.capacity} onClick={() => reload(w)}>
+            <RotateCcw size={14} />
+            {studyElement && <span className="oc-cartridges" aria-hidden>
+              {Array.from({ length: w.capacity }, (_, i) => <i key={i} data-loaded={i < (rounds ?? 0)} />)}
+            </span>}
+            {rounds}/{w.capacity}
           </button>}
           <div className="oc-spec">
             <span>{skill} · {attack.formula}</span>
@@ -127,13 +142,15 @@ export function OrdemCombat({ martial, followUp, savedShot, inspiration, inspira
           </div>
         </div>
         <button type="button" className="oc-fire" aria-haspopup="dialog" aria-label={`Atacar com ${w.name}`}
-          onClick={() => setActive({ key, inspect: false })}><Crosshair size={16} />Atacar</button>
+          onClick={() => setActive({ key, inspect: false })}>
+          {studyElement && w.skill === "Luta" ? <Swords size={20} /> : <Crosshair size={16} />}Atacar
+        </button>
       </article>;
     })}
-    {active && host && createPortal(<div {...skin}>
+    {active && host && createPortal(<div {...skin} className={studyElement ? skin.className + " op1-state" : skin.className}>
       {gamma && "highBonus" in active && remaining(active) !== 0 && (quickAttack || !selected?.inspect)
         ? <GammaTest weapon={active} rounds={remaining(active)} skill={active.skill} close={() => { setActive(null); clearAttack?.(); }} />
-        : <AttackModal savedShot={resumed || undefined} inspiration={inspiration} inspirationPending={inspirationPending} order={quickAttack ? order : undefined} onAttack={gamma && remaining(active) !== 0 ? () => setActive({ key: active.key ?? active.name, inspect: false }) : undefined}
+        : <AttackModal studyElement={studyElement} savedShot={resumed || undefined} inspiration={inspiration} inspirationPending={inspirationPending} order={quickAttack ? order : undefined} onAttack={gamma && remaining(active) !== 0 ? () => setActive({ key: active.key ?? active.name, inspect: false }) : undefined}
          key={edition + ":" + (resumed ? resumed.id : active.key ?? active.name)} inspect={!resumed && !quickAttack && selected?.inspect}
         martial={martial} followUp={!resumed && quickAttack ? followUp : undefined}
         traits={traits} persist={persist} secret={secret} cursed={cursed} effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={resumed ? active : modifiedWeapon(active, activePowers)} edition={edition} value={value}
@@ -170,7 +187,7 @@ function SpecialAttack({ options, selected, balance, unit, disabled, choose }: {
   </section>;
 }
 
-export function AttackModal({ martial, followUp, savedShot, inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+export function AttackModal({ studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
   onAttack?: () => void;
   inspect?: boolean;
   weapon: Weapon;
@@ -322,14 +339,19 @@ export function AttackModal({ martial, followUp, savedShot, inspiration, inspira
   const action = impact || (result && !result.success) ? (order || followUp ? "Concluir ataque" : "Novo ataque") :
     result ? (beta ? "Calcular dano" : "Rolar dano") : reload ? (beta ? "Confirmar recarga" : "Recarregar") : "Rolar ataque";
 
-  const emblem = <WeaponMark recoil={!!result} key={impact ? "damage" : result ? "hit" : "ready"} weapon={weapon} edition={edition} />;
+  const emblem = studyElement ? undefined : <WeaponMark recoil={!!result} key={impact ? "damage" : result ? "hit" : "ready"} weapon={weapon} edition={edition} />;
   const critical = criticalLabel(weapon, edition);
   if (details) return <Modal open title={weapon.name} eyebrow="Arsenal · Detalhes" emblem={emblem}
     frameClassName="ol-sheet or-modal oc-modal" maxWidthClass="max-w-md" onClose={close}
     footer={<div className="ol-actions">
-      <button type="button" className="ol-primary" onClick={onAttack ?? (() => setDetails(false))}><Crosshair />Atacar</button>
+      <button type="button" className="ol-primary" onClick={onAttack ?? (() => setDetails(false))}>
+        {studyElement && weapon.skill === "Luta" ? <Swords /> : <Crosshair />}Atacar
+      </button>
     </div>}>
-    <p>{weapon.detail}</p>
+    {studyElement ? <div className="oc-plate">
+      <WeaponMark element={studyElement} weapon={weapon} edition={edition} />
+      <p>{weapon.detail}</p>
+    </div> : <p>{weapon.detail}</p>}
     <dl className="oc-profile">
       <div><dt>{skill}</dt><dd>{dice.formula}</dd></div>
       <div><dt>Dano</dt><dd>{harm.formula}</dd></div>
@@ -356,10 +378,20 @@ export function AttackModal({ martial, followUp, savedShot, inspiration, inspira
     {persist && <small className="oc-rule">{secret ? "Somente o mestre" : "Visível à mesa"}{effort && " · Saldo " + effort.balance + " " + effort.unit}
       {!reload && cost > 0 && effort && (" · " + (result ? "Gasto" : "Custo total") + " " + cost + " " + effort.unit)}</small>}
     <div className="or-options" inert={busy}>
+      {studyElement && <WeaponMark element={studyElement} weapon={weapon} edition={edition} />}
       <span>{fixedFollowUp ? "Alvo · " + fixedFollowUp.name : order ? "Brecha na Guarda · " + order.target : target ? "Alvo · " + target.name : weapon.detail}</span>
+      {studyElement && !result && !reload ? <div className="oc-target">
+        <span>Defesa do alvo</span>
+        <button type="button" aria-label="Diminuir defesa" disabled={!valid || +defense <= 1}
+          onClick={() => setDefense(String(+defense - 1))}><Minus size={16} /></button>
+        <input type="number" min="1" max="999" inputMode="numeric" aria-label="Defesa do alvo" aria-invalid={!valid}
+          value={defense} onFocus={e => e.target.select()} onChange={e => setDefense(e.target.value)} />
+        <button type="button" aria-label="Aumentar defesa" disabled={!valid || +defense >= 999}
+          onClick={() => setDefense(String(+defense + 1))}><Plus size={16} /></button>
+      </div> : studyElement && reload ? <strong>Sem munição</strong> :
       <label>{beta ? "DT" : "Defesa"}{result || order || fixedFollowUp ? <b>{defense}</b> :
         <input type="number" min="1" max="999" aria-invalid={!valid}
-          value={defense} onChange={e => setDefense(e.target.value)} />}</label>
+          value={defense} onChange={e => setDefense(e.target.value)} />}</label>}
     </div>
     {martial && !shot && !reload && !fixedFollowUp && !target && !order && <label className="od-check">Alvo do ataque
       <input aria-label="Alvo do ataque" maxLength={80} value={opponent}
@@ -403,19 +435,22 @@ export function AttackModal({ martial, followUp, savedShot, inspiration, inspira
     </details>}
     {!valid && <small role="alert">Use um valor inteiro de 1 a 999.</small>}
     {edition === "legado" && n > 1 && !result && !busy && <DiceTrade count={n} trade={trade} change={setTrade} />}
-    <div data-impact={impact} data-critical={result?.critical}>
-      <RollStage key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
+    <div className={studyElement ? "op1-check oc-ritual" : undefined} data-impact={impact} data-critical={result?.critical}>
+      {studyElement && impact && <svg className="oc-strike" aria-hidden viewBox="0 0 400 200" fill="none" stroke="currentColor">
+        <path pathLength="1" d={impactLines[studyElement]} />
+      </svg>}
+      <RollStage studyElement={studyElement} faceted={!!studyElement} key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
         faces={impact && !beta ? harm.faces : dice.faces} rolls={beta ? rolls : wounds ?? rolls}
         result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...result!.used)) : null } : result} />
     </div>
-    <div className="or-verdict" role="status">
+    <div className="or-verdict" role="status" data-failure={studyElement && result ? !result.success : undefined}>
       <strong>{impact ? "Dano" : outcome}</strong>
       <span>{impact ? harm.formula : dice.formula}{result && ` = ${total ?? result.total}`}</span>
       {result && <span className="sr-only">Dados {(beta ? rolls : wounds ?? rolls).join(", ")}</span>}
     </div>
     <div className="oc-notes">
       <span>{impact ? `${outcome} · ${result?.total}` : `Dano · ${harm.formula}`}</span>
-      {!result && critical && <span>{critical}</span>}
+      {!result && critical && <span>{studyElement && "Crítico · "}{critical}</span>}
       {rounds !== undefined && <span>Munição {rounds}/{weapon.capacity}</span>}
     </div>
     {dice.fear && <small className="oc-rule">{dice.fear.mode === "embrace" ? "Pavor convertido em bônus" :

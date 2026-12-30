@@ -1,0 +1,234 @@
+/* O selo envolve a gravura da arma e se abre na rolagem. */
+.dk.op1 .ordem-lab[data-edition-study][data-element] {
+  & :is(.oc-panel, .oc-modal) .oc-print {
+    display: grid;
+    place-items: center;
+    color: var(--trace);
+    width: clamp(84px, 15cqi, 116px);
+    transform: none;
+    pointer-events: none;
+  }
+  & .oc-print .op1-traces {
+    position: static;
+    width: 100%;
+    height: 100%;
+    stroke-width: 2;
+  }
+  & :is(.oc-panel, .oc-modal) .op1-spiral { transform-origin: center; }
+  & .oc-print > span {
+    inset: 25%;
+    transform: rotate(-12deg);
+    box-shadow: 0 0 0 1px var(--line-strong), 0 3px 7px #0009;
+  }
+  & .oc-panel article {
+    gap: clamp(12px, 3cqi, 30px);
+    padding: 10px 2.2cqi 12px 0;
+    isolation: isolate;
+    background: linear-gradient(97deg, var(--arq-el-soft), transparent 56%);
+    border-top: 0;
+  }
+  & .oc-panel article + article { margin-top: 6px; }
+  & .oc-panel article::before {
+    content: "";
+    z-index: -1;
+    position: absolute;
+    inset: 0;
+    background: var(--op1-veil) 15% 45% / cover;
+    mask: linear-gradient(95deg, black, transparent 68%);
+    opacity: .18;
+    filter: var(--op1-veil-filter);
+  }
+  & .oc-panel .oc-name { column-gap: 18px; }
+  & .oc-panel .oc-inspect {
+    font: 400 clamp(25px, 4cqi, 32px)/1 var(--file-title);
+    letter-spacing: .03em;
+    color: var(--ink);
+  }
+  & .oc-inspect [aria-hidden] { font: 18px var(--heading); color: var(--trace); }
+  & .oc-panel .oc-spec {
+    column-gap: 16px;
+    row-gap: 3px;
+    color: var(--ink-soft);
+    font: 500 14px/1.45 var(--heading);
+    margin: 3px 0 5px;
+  }
+  & .oc-panel .oc-spec strong { font: 600 15px/1.4 var(--num); color: var(--trace); }
+  & .oc-panel article .oc-reload {
+    color: var(--trace);
+    font: 600 14px/1 var(--num);
+    gap: 8px;
+    opacity: 1;
+  }
+  & .oc-panel .oc-reload:disabled svg { visibility: hidden; }
+  & .oc-cartridges { display: flex; gap: 3px; }
+  & .oc-cartridges i {
+    width: 5px;
+    height: 16px;
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 20%, 100% 77%, 0 77%, 0 86%, 100% 86%, 100% 100%, 0 100%, 0 20%);
+  }
+  & .oc-cartridges i[data-loaded="false"] { opacity: .26; }
+  & .oc-panel article .oc-fire {
+    gap: 11px;
+    background: var(--op1-signal, none), var(--trace);
+    color: #0b080c;
+    border: none;
+    clip-path: var(--op1-cut, inset(0 round 50px));
+    padding: 0 25px;
+    min-height: 55px;
+    font: 25px/1 var(--file-title);
+    letter-spacing: .04em;
+  }
+  & .oc-panel article .oc-fire::before {
+    display: block;
+    background: var(--op1-veil) center / cover;
+    mix-blend-mode: multiply;
+    opacity: .14;
+  }
+  & .oc-fire svg { width: 23px; height: 23px; }
+  & .oc-panel article .oc-fire:is(:hover, :focus-visible) {
+    background: var(--ink);
+    box-shadow: inset 0 0 0 4px #171119, inset 0 0 0 6px var(--trace);
+  }
+  & .oc-panel article .oc-fire:active { filter: brightness(.84); }
+  & .oc-panel .oc-reload:focus-visible, & .oc-inspect:focus-visible { outline: 2px solid var(--trace); }
+  @container (max-width: 565px) {
+    & .oc-panel article { grid-template-columns: 74px minmax(0,1fr); padding: 9px; gap: 8px; }
+    & .oc-panel article .oc-print { width: 74px; }
+    & .oc-panel .oc-name { column-gap: 8px; }
+    & .oc-panel article .oc-fire { grid-column: 1 / -1; min-height: 48px; font-size: 22px; }
+    & .oc-panel article .oc-fire svg { display: block; }
+    & .oc-panel .oc-spec { column-gap: 10px; font-size: 13px; margin: 0; }
+    & .oc-panel .oc-spec strong { font-size: 13px; }
+    & .oc-panel article .oc-reload:disabled svg { display: none; }
+  }
+}
+
+.dk.op1 .ordem-lab.op1-state[data-edition-study][data-element] .rpg-modal-frame.ol-sheet.oc-modal {
+  & .oc-plate {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-soft);
+  }
+  & .oc-plate .oc-print { width: 142px; }
+  & .oc-profile { margin: 0; }
+  & .oc-profile > div { padding: 12px 0; }
+  & .oc-profile dt { font: 20px/1 var(--file-title); }
+  & .oc-profile dd { font: 600 17px/1.2 var(--num); color: var(--trace); }
+  & .or-options {
+    color: var(--ink);
+    font: 500 15px/1.25 var(--heading);
+    gap: 10px;
+  }
+  & .or-options .oc-print { width: 64px; }
+  & .or-options > span:nth-child(2) { flex: 1; }
+  & .or-options label { font: 20px/1 var(--file-title); gap: 8px; }
+  & .or-options label b, & .or-options strong { color: var(--trace); }
+  & .oc-target {
+    display: grid;
+    grid-template-columns: 44px 58px 44px;
+    justify-items: stretch;
+    align-items: center;
+    gap: 3px;
+  }
+  & .oc-target span {
+    grid-column: 1 / -1;
+    text-align: center;
+    font: 600 13px/1.25 var(--heading);
+    color: var(--ink-soft);
+  }
+  & .oc-target button {
+    display: grid;
+    place-items: center;
+    background: var(--face);
+    min-height: 44px;
+    color: var(--trace);
+    clip-path: var(--cut);
+  }
+  & .oc-target button:is(:hover:enabled,:focus-visible) { color: var(--shadow); background: var(--trace); }
+  & .oc-target input[type="number"] { padding: 0; width: 100%; text-align: center; }
+  & .oc-target input:focus-visible { outline: 2px solid var(--trace); }
+  & .oc-ritual {
+    isolation: isolate;
+    position: relative;
+    margin-block: 14px;
+    background: radial-gradient(ellipse at 50% 40%, var(--arq-el-soft), transparent 72%), #030306c9;
+    border-block: 1px solid var(--line);
+    overflow: hidden;
+  }
+  & .oc-ritual::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--grain) center / cover;
+    opacity: .24;
+    filter: var(--op1-veil-filter);
+  }
+  & .oc-ritual .or-stage {
+    display: grid;
+    place-items: center;
+    padding: 4px 4px 15px;
+    gap: 2px;
+  }
+  & .oc-ritual .or-stage .or-seal { width: min(53cqi, 24dvh, 204px); }
+  & .oc-ritual .or-seal b { font-size: clamp(24px, 8cqi, 34px); }
+  & .oc-ritual .or-seal .op1-traces { color: var(--trace); stroke-width: 1.6; }
+  & .oc-ritual .or-dice { justify-content: center; margin: 0; padding: 0; }
+  & .oc-ritual[data-impact="true"] .or-seal::after { display: none; }
+  & .oc-strike {
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 4px;
+    width: 100%;
+    height: min(53cqi, 24dvh, 204px);
+    color: var(--trace);
+    opacity: .75;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+  & .oc-ritual[data-critical="true"] .oc-strike { opacity: 1; stroke-width: 3; }
+  & .oc-ritual[data-critical="true"] { border-color: var(--trace); }
+  & .or-verdict {
+    border: 0;
+    color: var(--ink);
+    font: 600 17px/1.25 var(--num);
+    padding: 10px 14px;
+    background: var(--face);
+    box-shadow: inset 3px 0 var(--trace);
+  }
+  & .or-verdict strong { color: var(--trace); font: 25px/1.1 var(--file-title); }
+  & .or-verdict[data-failure="true"] strong { color: #ff9484; }
+  & .oc-notes { font: 500 14px/1.5 var(--heading); color: var(--ink-soft); margin: 10px 0 0; }
+  & .ol-actions button { gap: 8px; }
+  & .ol-actions button svg { width: 19px; height: 19px; }
+  @media (max-width: 398px) {
+    & .oc-target { flex-basis: 100%; grid-template-columns: 1fr 44px 54px 44px; }
+    & .oc-target span { grid-column: auto; text-align: left; }
+    & .or-options .oc-print { width: 49px; }
+    & .oc-notes { font-size: 13px; }
+    & .ol-actions .ol-primary svg { display: none; }
+    & .or-verdict { padding-inline: 8px; font-size: 15px; }
+    & .or-verdict strong { font-size: 21px; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dk.op1 .ordem-lab[data-fx="on"] {
+    & .oc-panel article:has(button:is(:hover,:focus-visible)) .op1-traces {
+      transform-origin: center;
+      animation: var(--impact);
+    }
+    & .oc-fire svg { transition: transform .18s ease-out; }
+    & .oc-fire:is(:hover, :focus-visible) svg { transform: rotate(-16deg) scale(1.14); }
+    & .oc-strike path { stroke-dasharray: 1; animation: op1-strike .42s ease-out; }
+  }
+}
+@keyframes op1-strike {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
