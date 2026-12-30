@@ -200,8 +200,11 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   const assembled = view === "sheet";
   const [page, setPage] = useState("os");
   const [paper, setPaper] = useState(onScenario ? "slate" : "manila");
+  const highEffort = onScenario && stress === "Texto Longo";
+  const peLimit = highEffort ? 100 : undefined;
   const [samples, setSamples] = useState(() => ({
-    arquivo: sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
+    arquivo: { ...sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
+      ...(highEffort && { pe: 100 }) },
     vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
     legado: sampleMeters("legado", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
   }));
@@ -243,7 +246,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   const bag = bags[edition];
   const updateBag = (next: Bag) => setBags(prev => ({ ...prev, [edition]: next }));
   const load = inventorySummary(edition, bag, skills.value("for"), values.load);
-  const wear = meterWear(values);
+  const wear = meterWear(values, peLimit);
   const damage = manual ?? wear.stage;
   const element = onScenario ? studyElement(values) : values.manifestation;
   const [focus, setFocus] = useState(false);
@@ -301,7 +304,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           <span>Ordem Paranormal <b>1</b></span>
           <label>Agente de teste
             <select title="Trocar o cenário reinicia a ficha de teste" value={stress} onChange={e => onScenario(e.target.value as Stress)}>
-              {modes.map(mode => <option key={mode}>{mode}</option>)}
+              {modes.map(mode => <option key={mode} value={mode}>{mode === "Texto Longo" ? "Texto Longo · 100 PE" : mode}</option>)}
             </select>
           </label>
           <button type="button" aria-label="Modo foco" title="Modo foco" aria-pressed={focus} onClick={() => setFocus(!focus)}>
@@ -347,7 +350,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
       <div className="ol-desk" hidden={view === "shield"} data-page={assembled ? page : undefined}
         data-monitor={onScenario && monitor} inert={!!onScenario && stress === "Desabilitado"}>
         {onScenario && <button type="button" className="op1-vitals" aria-expanded={monitor} onClick={() => setMonitor(!monitor)}>
-          {vitalRows(values, edition).map(row => <span key={row.id} data-track={row.id} data-alert={!!row.status}
+          {vitalRows(values, edition, peLimit).map(row => <span key={row.id} data-track={row.id} data-alert={!!row.status}
             style={{ "--level": row.value / Math.max(1, row.max) * 100 + "%" } as CSSProperties}>
             {row.unit} <b className="font-mono-num">{row.value}/{row.max}</b>
           </span>)}<ChevronDown size={17} aria-hidden />
@@ -360,7 +363,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             </button>;
           })}
         </div>}
-        <OrdemMeters interactiveGauge={!!onScenario} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
+        <OrdemMeters vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
           update={updateSample}
           restore={() => {
             if (onScenario) return onScenario(stress);

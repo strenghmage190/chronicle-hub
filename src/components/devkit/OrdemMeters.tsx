@@ -14,9 +14,9 @@ import { Notebook, NotebookStrip } from "./OrdemNotebook";
 import { sampleJournal } from "./ordemJournal";
 import { sampleIdentity } from "./ordemIdentity";
 import { useState, useId, type CSSProperties, type ReactNode } from "react";
-import { Camera, Pencil, MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
+import { Camera, Pencil, MoonStar, HeartPulse, Eye, Zap, TriangleAlert, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
-import { OrdemVitalGauge } from "./OrdemVitalGauge";
+import { OrdemVitalGauge, VitalFrame } from "./OrdemVitalGauge";
 import { vitalRows } from "./ordemVitals";
 export { vitalRows } from "./ordemVitals";
 import { OrdemAfflictions } from "./OrdemAfflictions";
@@ -81,8 +81,8 @@ export function meterWear(values: Values, peLimit = tracks.pe.max, pdLimit = tra
   return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
 }
 
-export function Meter({ id, value, max, status, change, interactiveGauge }: {
-  interactiveGauge?: boolean;
+export function Meter({ id, value, max, status, change, vitalElement }: {
+  vitalElement?: string;
   id: Track;
   value: number;
   max: number;
@@ -91,7 +91,8 @@ export function Meter({ id, value, max, status, change, interactiveGauge }: {
 }) {
   const context=useGamma();const gamma=id==="pv"||id==="pd"?context:null;
   const temp=gamma?(id==="pv"?gamma.g.tempPV:gamma.g.tempPD):0;
-  const { label, unit, icon: Icon } = tracks[id];
+  const { label, unit, icon } = tracks[id];
+  const Icon = vitalElement ? ({ pv: HeartPulse, san: Eye, pe: Zap, pd: Flame, load: Backpack })[id] : icon;
   const [input, setInput] = useState<string | null>(null);
   const clamp = (number: number) => Math.max(0, Math.min(max, Math.round(number)));
   const deltas = [-1, 1];
@@ -100,7 +101,12 @@ export function Meter({ id, value, max, status, change, interactiveGauge }: {
       style={{ "--points": max, "--depletion": 1 - value / max } as CSSProperties}>
       <div className="om-label">
         <label>
-          {interactiveGauge ? <span className="op1-resource"><Icon size={18} aria-hidden />{label}</span>
+          {vitalElement ? <>
+            <span className="op1-badge" aria-hidden><VitalFrame element={vitalElement} />
+              <Icon key={value} size={24} />
+            </span>
+            <span className="op1-resource">{label}</span>
+          </>
             : <><Icon size={19} aria-hidden />{label}</>}
           <span className="font-mono-num om-value">
             <input type="number" aria-label={label} min={0} max={max} step="any" inputMode="numeric"
@@ -129,10 +135,15 @@ export function Meter({ id, value, max, status, change, interactiveGauge }: {
           return <button key={delta} type="button" className="font-mono-num"
             aria-label={`${delta < 0 ? "Diminuir" : "Aumentar"} ${label}`}
             disabled={next === value} onClick={() => change(next)}>
-            {delta < 0 ? "−" : "+"}
+            {vitalElement ? <>
+              <VitalFrame element={vitalElement} />
+              <svg aria-hidden width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2.2">
+                <path d={delta < 0 ? "M3 10H17" : "M3 10H17M10 3V17"} />
+              </svg>
+            </> : delta < 0 ? "−" : "+"}
           </button>;
         })}
-        {interactiveGauge ? <OrdemVitalGauge label={label} unit={unit} value={value} max={max} change={change} />
+        {vitalElement ? <OrdemVitalGauge label={label} unit={unit} value={value} max={max} change={change} />
           : gamma?<div className="gx-tally" role="group" aria-label={label+" · "+value+" de "+max}
           style={{gridTemplateColumns:"repeat("+balancedColumns(max)+",minmax(0,1fr))"}}>
           {Array.from({length:Math.min(max,200)},(_,i)=>{
@@ -161,12 +172,12 @@ export function Meter({ id, value, max, status, change, interactiveGauge }: {
           </svg>}
         </div>}
       </div>
-      {status && <strong className="om-warning" role="status">{status}</strong>}
+      {status && <strong className="om-warning" role="status">{vitalElement && <TriangleAlert size={16} aria-hidden />}{status}</strong>}
     </div>
   );
 }
 
-export function OrdemMeters({ interactiveGauge, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   nextTurn?: () => void;
   turnEffort?: { spent: number; limit: number; unit: string };
@@ -190,7 +201,7 @@ export function OrdemMeters({ interactiveGauge, credentialHost, nextTurn, turnEf
   pdLimit?: number;
   learned?: string[];
   finishScene?: (patch: Partial<Values>) => void;
-  interactiveGauge?: boolean;
+  vitalElement?: string;
   credentialHost?: HTMLElement | null;
   combatBar?: HTMLElement | null;
   scar?: ScarReaction;
@@ -239,6 +250,7 @@ export function OrdemMeters({ interactiveGauge, credentialHost, nextTurn, turnEf
             {credential}
           </div>, credentialHost)}
           <strong>Estado do agente</strong>
+          {vitalElement && <span className="op1-mark" aria-hidden />}
         </> : credential}
         {dialog && host && createPortal(<div {...skin}>
           {dialog === "portrait" ? (
@@ -254,12 +266,13 @@ export function OrdemMeters({ interactiveGauge, credentialHost, nextTurn, turnEf
             close={() => setDialog(null)} update={update} />}
         </div>, host)}
         {restore && <button type="button" className="om-restore" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">
+          {vitalElement && <VitalFrame element={vitalElement} />}
           <RotateCcw size={17} /><span>Restaurar</span>
         </button>}
       </header>
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
-        <Meter key={row.id} interactiveGauge={interactiveGauge} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
+        <Meter key={row.id} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
       <OrdemGuard affinityHost={credentialHost} nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
@@ -321,7 +334,7 @@ export function OrdemMeters({ interactiveGauge, credentialHost, nextTurn, turnEf
         {edition === "arquivo" && <label className="om-option" title="Sobrevivendo ao Horror">
           <input type="checkbox" checked={values.determination} aria-label="Usar Determinação · Sobrevivendo ao Horror"
             onChange={e => update({ determination: e.target.checked })} />
-          <span>Usar Determinação</span><b aria-hidden>PD</b>
+          <span>{vitalElement ? "Determinação" : "Usar Determinação"}</span><b aria-hidden>PD</b>
         </label>}
       </div>
     </section>
