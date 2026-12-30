@@ -1,6 +1,7 @@
 import { renderCompendiumRuleText } from "@/components/compendium/CompendiumMechanics";
 import { OrdemRitualDescription } from "@/components/character/OrdemRitualDescription";
 import type { Art, RitualFacts, conjure } from "./ordemCasting";
+import type { BonusSource } from "./ordemBonuses";
 import { marginLabel, RollStage } from "./OrdemRollModal";
 import type { Edition } from "./ordemRoll";
 
@@ -54,7 +55,8 @@ export function OrdemCostBadge({ label, cost, balance }: { label: string; cost: 
   );
 }
 
-export function OrdemConjurationResult({ onTotal, studyElement, edition, receipt, completedLabel, balance, ritualDt, repeat, applyHealing }: {
+export function OrdemConjurationResult({ sources, onTotal, studyElement, edition, receipt, completedLabel, balance, ritualDt, repeat, applyHealing }: {
+  sources?: BonusSource[];
   onTotal?: () => void;
   studyElement?: string;
   repeat?: () => void;
@@ -78,7 +80,7 @@ export function OrdemConjurationResult({ onTotal, studyElement, edition, receipt
         balance={`${balance.before} → ${balance.after} ${balance.resource}`} />}
       {test && <>
         <div className="or-check-dice">
-          <RollStage onTotal={onTotal} studyElement={studyElement} edition={edition} attr={edition === "vigilia" ? "men" : "int"} faces={test.faces}
+          <RollStage sources={sources} onTotal={onTotal} studyElement={studyElement} edition={edition} attr={edition === "vigilia" ? "men" : "int"} faces={test.faces}
             rolls={test.rolls} result={test.result} compact faceted />
           {!studyElement && !!test.bonus && <span className="or-bonus font-mono-num">{test.bonus > 0 ? "+" : "−"}{Math.abs(test.bonus)} <small>Bônus</small></span>}
         </div>

@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { BonusSource } from "./ordemBonuses";
 import { OrdemNumeral } from "./OrdemNumeral";
 import { inks, OrdemElementDie } from "./OrdemElementDie";
 
@@ -191,6 +192,7 @@ function Throw({ element, dice, finish }: { element: string; dice: ThrowDice; fi
 // Só a apresentação espera. O sorteio e o custo continuam na ação original.
 export function useOrdemThrow(element?: string) {
   const [dice, setDice] = useState<ThrowDice & { bonus: number }>();
+  const [sources, setSources] = useState<BonusSource[]>([]);
   const [adding, setAdding] = useState(false);
   const reveal = useCallback(() => setAdding(false), []);
   const landing = useRef<{ dialog: Element; from: DOMRect[] } | null>(null);
@@ -223,9 +225,12 @@ export function useOrdemThrow(element?: string) {
   }, [dice]);
   const rolling = !!element && !!dice;
   return {
-    start: (faces: number[], rolls: number[], bonus: number) => {
-      if (element && faces.length) setDice({ faces, rolls, bonus });
+    start: (faces: number[], rolls: number[], bonus: number, parts: BonusSource[]) => {
+      if (!element || !faces.length) return;
+      setSources(parts.filter(([, amount]) => amount !== 0));
+      setDice({ faces, rolls, bonus });
     },
+    sources,
     onTotal: adding ? reveal : undefined,
     finish,
     stage: rolling ? <Throw element={element} dice={dice} finish={finish} /> : null,

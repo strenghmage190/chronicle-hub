@@ -16,7 +16,7 @@ import { OrdemTraces } from "./OrdemTraces";
 import { DiceTrade, RollStage, type OrdemRollRecord } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import { adjustPool, type Edition } from "./ordemRoll";
-import { bonus, bonusDamage, checkBonus } from "./ordemBonuses";
+import { bonus, bonusDamage, checkBonus, type BonusSource } from "./ordemBonuses";
 import { grimoire } from "./ordemCasting";
 import type { AttackTraits, Fear, FearMode } from "./ordemCombat";
 import "./ordem-combat.css";
@@ -249,12 +249,14 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
     checkBonus([power], skill, weapon) || bonusDamage([power], weapon).terms.length ||
     bonus([power], ["threat", "multiplier", "skillDice", ...(weapon.skill === "Luta" ? ["meleeThreat"] : [])], weapon.key ?? weapon.name)
   ).map(power => power.name);
-  const base = attackPool(edition, weapon, n, value(skill), trade, applied, skill, fear);
+  const attackSources: BonusSource[] = [["Perícia", value(skill)]];
+  const damageSources = useRef<BonusSource[]>([]);
+  const base = attackPool(edition, weapon, n, value(skill), trade, applied, skill, fear, studyElement ? attackSources : undefined);
   const dice = shot?.dice ?? { ...base, ...adjustPool(base, attackMod) };
   const result = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
-  function damageFor(values: number[], critical?: boolean) {
+  function damageFor(values: number[], critical?: boolean, sources?: BonusSource[]) {
     const check = values.length ? hit(dice, weapon, values, +defense) : null;
-    const raw = damage(weapon, value("for"), critical ?? !!check?.critical, check?.used ?? [], applied);
+    const raw = damage(weapon, value("for"), critical ?? !!check?.critical, check?.used ?? [], applied, sources);
     return !damageMod ? raw : { ...raw, fixed: raw.fixed + damageMod,
       formula: raw.formula + (damageMod < 0 ? " − " : " + ") + Math.abs(damageMod) };
   }
@@ -298,7 +300,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
           shot && inspiration ? {finish:shot.id,rerolled:!!shot.rerolled} : undefined, 0,
           martial && shot ? {id: shot.id} : undefined);
       }
-      toss.start(harm.faces, wounds, harm.fixed);
+      toss.start(harm.faces, wounds, harm.fixed, damageSources.current);
       setWounds(wounds);
       onRoll?.(record);
     } else if (reload && weapon.capacity) {
@@ -317,8 +319,9 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
         low:dice.low, extraD4:false, lucky:lucky && activePowers.some(power=>power.bonuses?.lucky && power.affinity), attack:true,
         ...("threat" in weapon && {threat:weapon.threat}),
       }} : undefined;
+      const parts: BonusSource[] = [];
       const nextShot = {
-        id, weapon, defense:+defense, rolls:attack, dice, cost, skill, harm:damageFor(attack), test,
+        id, weapon, defense:+defense, rolls:attack, dice, cost, skill, harm:damageFor(attack, undefined, studyElement ? parts : undefined), test,
         ...(test && {normal:damageFor(attack,false),critical:damageFor(attack,true)}),
       };
       if (persist) {
@@ -335,7 +338,10 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
         consumeCurse?.();
         if (rounds !== undefined) change?.(rounds - 1);
       }
-      toss.start(dice.faces, attack, dice.bonus);
+      if (attackMod) attackSources.push(["Ajuste manual", attackMod]);
+      if (damageMod) parts.push(["Ajuste manual", damageMod]);
+      damageSources.current = parts;
+      toss.start(dice.faces, attack, dice.bonus, attackSources);
       setShot(nextShot);
       onRoll?.(record);
     }
@@ -446,7 +452,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
       {studyElement && impact && <svg className="oc-strike" aria-hidden viewBox="0 0 400 200" fill="none" stroke="currentColor">
         <path pathLength="1" d={impactLines[studyElement]} />
       </svg>}
-      <RollStage onTotal={toss.onTotal} studyElement={studyElement} faceted={!!studyElement} key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
+      <RollStage sources={toss.sources} onTotal={toss.onTotal} studyElement={studyElement} faceted={!!studyElement} key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
         faces={impact && !beta ? harm.faces : dice.faces} rolls={beta ? rolls : wounds ?? rolls}
         result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...result!.used)) : null } : result} />
     </div>

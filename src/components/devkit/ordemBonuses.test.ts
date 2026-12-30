@@ -83,3 +83,16 @@ it("rola a cura imediata sem antecipar o dado extra dos ataques", () => {
   expect(result.effects[0]).toMatchObject({ resource: "PV", total: 4 });
   expect(result.applied?.damageDice).toBe("1d6");
 });
+
+it("registra só as origens que entraram na soma de efeitos", () => {
+  const effect = (name: string, amount: number, ritual = true) => ({
+    name, duration: "Cena", affinity: "", note: "", ritual, bonuses: { checks: amount },
+  });
+  const parts: [string, number][] = [];
+  const effects = [effect("Fraco", 1), effect("Forte", 3), effect("Penalidade", -2), effect("Talento", 5, false)];
+  expect(checkBonus(effects, "Luta", undefined, false, parts)).toBe(6);
+  expect(parts).toEqual([["Talento", 5], ["Forte", 3], ["Penalidade", -2]]);
+  const damage: [string, number][] = [];
+  bonusDamage([{ ...effects[0], damageDice: "1d6+1" }, { ...effects[1], damageDice: "2d6+3" }], arsenal.arquivo[0], damage);
+  expect(damage).toEqual([["Forte", 3]]);
+});

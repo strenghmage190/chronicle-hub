@@ -2,10 +2,10 @@ import { useOrdemThrow } from "./OrdemThrow";
 import { eclecticOptions, peritoOptions } from "@/lib/systems/ordemEffort";
 import { safeUuid } from "@/lib/utils";
 import type { InspirationPool } from "@/lib/systems/ordemInspiration";
-import type { ActivePower } from "./ordemPowers";
+import { fieldReflexes, type ActivePower } from "./ordemPowers";
 import { luckyRoll } from "./ordemCatalogEffects";
-import { bonus, skillDice, checkBonus } from "./ordemBonuses";
-import { useRef, useState } from "react";
+import { bonus, skillDice, checkBonus, type BonusSource } from "./ordemBonuses";
+import { useCallback, useRef, useState } from "react";
 import { Check, ChevronDown, Dices, Minus, Plus, Search } from "lucide-react";
 import { ShieldSeal } from "./OrdemShieldSeal";
 import { recordTest, type TableRoll } from "./ordemTable";
@@ -129,6 +129,10 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const [dt, setDt] = useState(beta ? "7" : "15");
   const toss = useOrdemThrow(edition === "arquivo" ? studyElement : undefined);
   const [attempt, setAttempt] = useState({ id: 0, rolls: [] as number[], extra: 0 });
+  // Posicione a conta antes de medir o pouso dos dados em telas pequenas.
+  const showResult = useCallback((node: HTMLDivElement | null) => {
+    if (studyElement && attempt.id) node?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [studyElement, attempt.id]);
   const [talent, setTalent] = useState<"" | "empenho" | "entendido">("");
   const [expert, setExpert] = useState(0);
   const [eclectic, setEclectic] = useState(0);
@@ -150,6 +154,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const withEmpenho = !!paired && !!empenho && talent === "empenho";
   const withEntendido = understands && !!empenho && talent === "entendido";
   const scarPenalty = !!scarDanger && !!paired && ["Fortitude","Reflexos","Vontade"].includes(paired) && againstScar;
+  const [fromItem, setFromItem] = useState(false);
   const [modifier, setModifier] = useState("0");
   const [lucky, setLucky] = useState(false);
   const [conditional, setConditional] = useState<string[]>([]);
@@ -160,11 +165,14 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
     Intimidação: [["mystery","Contra pessoa sem treino em Ocultismo"]],
   };
   const options = (conditions[paired ?? ""] ?? []).filter(([key]) => bonus(activePowers,[key]));
-  const conditionalBonus = bonus(activePowers,options.filter(([key]) => conditional.includes(key)).map(([key]) => key));
+  const field = paired === "Reflexos" ? fieldReflexes(activePowers) : 0;
+  const skillBonus = (paired ? value(paired) : 0) + (eclecticChoice ? eclecticChoice.training - training : 0);
+  const sources: BonusSource[] = [[eclecticChoice ? "Eclético" : "Perícia", skillBonus - field], ["Campo Protetor", field]];
+  const conditionalBonus = bonus(activePowers, options.filter(([key]) => conditional.includes(key)).map(([key]) => key), undefined, sources);
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired) - Number(scarPenalty)), (paired ? value(paired) : 0) + (eclecticChoice ? eclecticChoice.training - training : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting), trade), Number(modifier) + (withEmpenho ? 2 : 0));
+  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired) - Number(scarPenalty)), skillBonus + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting, sources), trade), Number(modifier) + (withEmpenho ? 2 : 0));
   const valid = (!(withEmpenho || withEntendido) || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const rolledDice = adjustPool(dice, attempt.extra);
   const result = attempt.rolls.length ? resolve(rolledDice, attempt.rolls, Number(dt)) : null;
@@ -192,7 +200,10 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
     const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
     const sides = withEntendido ? 4 : expertChoice?.sides;
     const extra = sides ? 1 + Math.floor(Math.random() * sides) : 0;
-    toss.start(sides ? [...dice.faces, sides] : dice.faces, sides ? [...rolls, extra] : rolls, dice.bonus + extra);
+    toss.start(sides ? [...dice.faces, sides] : dice.faces, sides ? [...rolls, extra] : rolls, dice.bonus + extra, [
+      ...sources, ["Empenho", withEmpenho ? 2 : 0], [fromItem ? "Item" : "Ajuste manual", Number(modifier)],
+      [withEntendido ? "Entendido · d4" : "Perito · d" + sides, extra],
+    ]);
     setAttempt({ id: attempt.id + 1, rolls, extra });
     if (onRoll) {
       const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
@@ -304,10 +315,14 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
           {studyElement ? paired ? "Trocar perícia" : "Incluir perícia" : paired ?? "Só atributo"}<ChevronDown size={16} />
         </button>
         <label title="Modificador temporário">{studyElement ? "Mod." : "±"}<input type="number" aria-label="Modificador temporário" step="1"
-          value={modifier} onFocus={e => e.currentTarget.select()} onChange={e => { setModifier(e.target.value); reset(); }} /></label>
+          value={modifier} onFocus={e => e.currentTarget.select()} onChange={e => { setModifier(e.target.value); if (!Number(e.target.value)) setFromItem(false); reset(); }} /></label>
         <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
           aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>
       </div>
+      {studyElement && !!Number(modifier) && <label className="od-check">
+        <input type="checkbox" checked={fromItem} onChange={e => { setFromItem(e.target.checked); reset(); }} />
+        Veio de um item
+      </label>}
       {activePowers.some(e => e.bonuses?.lucky && e.affinity) && <label className="od-check">
         <input type="checkbox" checked={lucky} onChange={e => setLucky(e.target.checked)} />Afortunado · rerrolar um 1
       </label>}
@@ -361,11 +376,11 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
       {!valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
       <div className="or-check-dice">
         <RollStage key={attempt.id} studyElement={studyElement} edition={edition} attr={attribute.key} faces={dice.faces}
-          rolls={attempt.rolls} result={result} onTotal={toss.onTotal} faceted />
-        {result && !toss.onTotal && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>{studyElement && expertChoice ? "Perito · d" + expertChoice.sides : "Entendido · d4"}</small></span>}
-        {result && !toss.onTotal && (!studyElement || attempt.extra > 0) && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
+          rolls={attempt.rolls} result={result} sources={toss.sources} onTotal={toss.onTotal} faceted />
+        {result && !studyElement && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
+        {result && !studyElement && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
       </div>
-      <div className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={result?.outcome.startsWith("Falha")}>
+      <div ref={showResult} className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={result?.outcome.startsWith("Falha")}>
         <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>
         {result ? <>
           <span>Total <b className="font-mono-num">{result.total}</b> · DT <b className="font-mono-num">{dt}</b></span>
@@ -392,8 +407,9 @@ const omenLines: Record<string, string> = {
   Medo: "M0 22Q60 -16 120 22Q60 60 0 22ZM3 26Q51 -7 119 23 M39 7L33 1 M78 6L83 1M22 13L13 7 M96 10L102 4 M44 22a16 16 0 1 0 32 0a16 16 0 1 0 -32 0 M60 11L64 22 60 33 56 22Z",
 };
 
-export function RollStage({ onTotal, studyElement, edition, attr, faces, rolls, result, compact, faceted, gamma }: {
+export function RollStage({ sources, onTotal, studyElement, edition, attr, faces, rolls, result, compact, faceted, gamma }: {
   studyElement?: string;
+  sources?: BonusSource[];
   onTotal?: () => void;
   gamma?: { fear: number; die?: number; bonus?: number; discard: number };
   edition: Edition;
@@ -406,7 +422,7 @@ export function RollStage({ onTotal, studyElement, edition, attr, faces, rolls, 
 }) {
   const omen = studyElement && edition === "arquivo" && result ? rollOmen(result, rolls) : undefined;
   const landing = studyElement && edition === "arquivo" && !gamma && result &&
-    (result.keptIndex != null || result.total !== rolls.reduce((n, v) => n + v, 0));
+    (result.keptIndex != null || sources?.length || result.total !== rolls.reduce((n, v) => n + v, 0));
   const seal = studyElement && result && (omen || studyElement === "Morte")
     ? <OrdemRollSeal element={studyElement} broken={omen === "disaster"} />
     : studyElement ? <OrdemTraces element={studyElement} selected={result ? undefined : attr} /> : <Ritual edition={edition} selected={attr} />;
@@ -423,7 +439,7 @@ export function RollStage({ onTotal, studyElement, edition, attr, faces, rolls, 
         : <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>)}
     </div>}
     {studyElement && edition === "arquivo" && !gamma
-      ? <OrdemElementDice element={studyElement} faces={faces} rolls={rolls} keptIndex={result?.keptIndex} total={result?.total} onTotal={onTotal} seal={compact ? null : seal} />
+      ? <OrdemElementDice element={studyElement} faces={faces} rolls={rolls} keptIndex={result?.keptIndex} total={result?.total} sources={result ? sources : undefined} onTotal={onTotal} seal={compact ? null : seal} />
       : <div className="or-dice" aria-hidden="true">
       {(gamma?.fear ? [...faces, gamma.die] : faces).map((face, i) => {
         if (gamma) {

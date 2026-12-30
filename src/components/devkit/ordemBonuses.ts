@@ -227,21 +227,31 @@ export function activeEffect(art: Art, index: number, activation: ReturnType<typ
 }
 
 // Livro Básico 1.3, PDF p. 322. Rituais usam o maior bônus e a maior penalidade por teste.
-export function bonus(active: ActivePower[], targets: string[], weapon?: string) {
+export type BonusSource = [label: string, amount: number];
+
+export function bonus(active: ActivePower[], targets: string[], weapon?: string, sources?: BonusSource[]) {
+  let positive = "", negative = "";
   let sum = 0, highest = 0, lowest = 0;
   for (const effect of active) {
     if (effect.weapon && effect.weapon !== weapon) continue;
     const value = targets.reduce((total, key) => total + (effect.bonuses?.[key] ?? 0), 0);
-    if (!effect.ritual) sum += value;
-    else {
-      highest = Math.max(highest, value);
-      lowest = Math.min(lowest, value);
+    if (!effect.ritual) {
+      sum += value;
+      if (value) sources?.push([effect.name, value]);
+    } else if (value > highest) {
+      highest = value;
+      positive = effect.name;
+    } else if (value < lowest) {
+      lowest = value;
+      negative = effect.name;
     }
   }
+  if (highest) sources?.push([positive, highest]);
+  if (lowest) sources?.push([negative, lowest]);
   return sum + highest + lowest;
 }
 
-export function checkBonus(active: ActivePower[], skill?: string, weapon?: Weapon, resistRitual = false) {
+export function checkBonus(active: ActivePower[], skill?: string, weapon?: Weapon, resistRitual = false, sources?: BonusSource[]) {
   const targets = skill ? ["checks", "skills", skill] : ["checks", "attributes"];
   if (skill && ORDEM_SKILL_ATTRIBUTE[skill]) targets.push(ORDEM_SKILL_ATTRIBUTE[skill] + "Skills");
   if (resistRitual) targets.push("resistRitual");
@@ -249,7 +259,7 @@ export function checkBonus(active: ActivePower[], skill?: string, weapon?: Weapo
     targets.push("attack");
     if (weapon.skill === "Luta") targets.push("meleeAttack");
   }
-  return bonus(active, targets, weapon?.key ?? weapon?.name);
+  return bonus(active, targets, weapon?.key ?? weapon?.name, sources);
 }
 
 export function guardBonus(active: ActivePower[], protection: number, type: string) {
@@ -261,32 +271,34 @@ export function guardBonus(active: ActivePower[], protection: number, type: stri
   return { defense, rd, half: type === "Físico" && bonus(active, ["halfPhysical"]) > 0 };
 }
 
-export function bonusDamage(active: ActivePower[], weapon: Weapon) {
+export function bonusDamage(active: ActivePower[], weapon: Weapon, sources?: BonusSource[]) {
   const key = weapon.key ?? weapon.name;
   const targets = weapon.skill === "Luta" ? ["damage", "meleeDamage"] : ["damage"];
   if (weapon.skill === "Pontaria" && /balístico|arma de fogo/i.test(weapon.detail)) targets.push("gunDamage");
-  let fixed = bonus(active, targets, key);
+  let fixed = bonus(active, targets, key, sources);
   const faces: number[] = [];
   const terms: string[] = [];
   if (fixed) terms.push(String(fixed));
   type Parsed = NonNullable<ReturnType<typeof parseEffectFormula>>;
-  function include(parsed: Parsed) {
+  function include(parsed: Parsed, name: string) {
+    if (parsed.bonus) sources?.push([name, parsed.bonus]);
     fixed += parsed.bonus;
     faces.push(...parsed.faces);
     terms.push(parsed.normalized);
   }
   let best = -Infinity;
   let strongest: Parsed | undefined;
+  let origin = "";
   for (const effect of active) {
     if (!effect.damageDice || (effect.weapon && effect.weapon !== key)) continue;
     const parsed = parseEffectFormula(effect.damageDice);
     if (!parsed) continue;
     if (effect.ritual) {
       const average = parsed.faces.reduce((n, face) => n + (face + 1) / 2, parsed.bonus);
-      if (average > best) { strongest = parsed; best = average; }
-    } else include(parsed);
+      if (average > best) { strongest = parsed; origin = effect.name; best = average; }
+    } else include(parsed, effect.name);
   }
-  if (strongest) include(strongest);
+  if (strongest) include(strongest, origin);
   return { fixed, faces, terms };
 }
 

@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import type { BonusSource } from "./ordemBonuses";
 import { OrdemBonus, totalAt } from "./OrdemBonus";
 import { OrdemNumeral } from "./OrdemNumeral";
 
@@ -92,7 +93,8 @@ export function OrdemElementDie({ element, value, kept, seconds, total }: {
   </svg>;
 }
 
-export function OrdemElementDice({ element, faces, rolls, keptIndex, seal, total, onTotal }: {
+export function OrdemElementDice({ element, faces, rolls, keptIndex, seal, total, sources, onTotal }: {
+  sources?: BonusSource[];
   element: string; faces: number[]; rolls: number[]; keptIndex?: number | null; seal?: ReactNode; total?: number; onTotal?: () => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
@@ -100,6 +102,7 @@ export function OrdemElementDice({ element, faces, rolls, keptIndex, seal, total
   const reveal = useRef(onTotal);
   const base = keptIndex == null ? rolls.reduce((n, v) => n + v, 0) : rolls[keptIndex];
   const amount = total != null ? total - base : 0;
+  const details = sources?.filter(([, value]) => value !== 0);
   const sumTime = onTotal || seconds >= totalAt ? seconds : 2;
   useLayoutEffect(() => {
     if (keptIndex === undefined) return;
@@ -134,14 +137,19 @@ export function OrdemElementDice({ element, faces, rolls, keptIndex, seal, total
     </div>;
   }
   const others = faces.map((_, i) => i === keptIndex ? null : die(i));
-  if (keptIndex == null && !amount) return <div className="or-dice" ref={row} aria-hidden="true">{others}</div>;
-  return <div className="op1-landing" ref={row} aria-hidden="true">
-    <div className="or-seal">{seal}{keptIndex == null
+  if (keptIndex == null && !amount && !details?.length) return <div className="or-dice" ref={row} aria-hidden="true">{others}</div>;
+  return <div className="op1-landing" ref={row}>
+    <div className="or-seal" aria-hidden="true">{seal}{keptIndex == null
       ? <div className="op1-die"><OrdemElementDie element={element} value={base} total={total} seconds={sumTime} /></div>
       : die(keptIndex)}</div>
-    {!!amount && <div className="op1-sum" data-pending={!!onTotal}>
+    {!!amount && <div className="op1-sum" aria-hidden="true" data-pending={!!onTotal}>
       {onTotal ? "Somando…" : `${base} ${amount > 0 ? "+" : "−"} ${Math.abs(amount)} = ${total}`}
     </div>}
-    {(keptIndex == null || faces.length > 1) && <div className="or-dice">{others}</div>}
+    {!!details?.length && <div className="op1-sources" data-pending={!!onTotal} role="list" aria-label="Modificadores">
+      {details.map(([label, value], i) => <span key={i} role="listitem">
+        <b>{value > 0 ? "+" : "−"}{Math.abs(value)}</b> {label}
+      </span>)}
+    </div>}
+    {(keptIndex == null || faces.length > 1) && <div className="or-dice" aria-hidden="true">{others}</div>}
   </div>;
 }

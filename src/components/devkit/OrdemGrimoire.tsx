@@ -1,7 +1,7 @@
 import { useOrdemThrow } from "./OrdemThrow";
 import {GammaInline} from "../character/GammaInline";
 import { elementChoice, elements, powerElement, prepareArt } from "./ordemCatalogEffects";
-import { ritualRule, skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type EffectTarget } from "./ordemBonuses";
+import { ritualRule, skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type BonusSource, type EffectTarget } from "./ordemBonuses";
 import type { Weapon } from "./ordemCombat";
 import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
@@ -150,7 +150,9 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
     active?.name.replace(/^NEX \d+% [-–—] /, "");
   const passive = stats.activePowers?.find(e => e.passive && passiveName === e.name);
   const consult = passive && active?.reference ? "Passivo aplicado · " + bonusSummary(passive) : active && selected && consultationReason(active, selected, stats);
-  const check = pool(edition, skillDice(stats.activePowers ?? [], value("int")), value("Ocultismo") + checkBonus(stats.activePowers ?? [], "Ocultismo"));
+  const sources: BonusSource[] = [["Ocultismo", value("Ocultismo")]];
+  const check = pool(edition, skillDice(stats.activePowers ?? [], value("int")), value("Ocultismo") +
+    checkBonus(stats.activePowers ?? [], "Ocultismo", undefined, false, theme ? sources : undefined));
   const completedLabel = active?.kind === "Ritual" ? beta ? "Runa apagada" : "Ritual conjurado" : "Efeito ativado";
   const action = active?.kind === "Ritual" ? beta ? "Invocar" : "Conjurar" : active?.kind === "Relação" ? "Invocar" : "Ativar";
   const activation = active ? powerActivation(active, form, stats) : undefined;
@@ -209,7 +211,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
       name: art.name, detail: art.detail, label: next.power?.linked ? "Afinidade · " + stats.affinity : next.power ? "Normal" : art.forms[form].label, result: next,
       balance: { before: balance, after: (unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance, resource: unit },
     });
-    if (next.test) toss.start(next.test.faces, next.test.rolls, next.test.bonus);
+    if (next.test) toss.start(next.test.faces, next.test.rolls, next.test.bonus, sources);
     setShowReceipt(true);
   }
 
@@ -293,7 +295,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
             <input type="number" min={0} max={9999} value={actualDamage} placeholder={String(receipt.effect?.total)}
               onChange={e => setActualDamage(e.target.value)} />
           </label>}
-          <OrdemConjurationResult onTotal={toss.onTotal} studyElement={theme} edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
+          <OrdemConjurationResult sources={toss.sources} onTotal={toss.onTotal} studyElement={theme} edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
             ritualDt={ritualDt ?? (edition !== "vigilia" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) + bonus(stats.activePowers ?? [], ["ritualDt"]) : undefined)}
             applyHealing={!readOnly && Number.isSafeInteger(gain) && gain && Number(actualDamage) <= 9999 && receipt.patch.pv == null ? applyHealing : undefined}
             repeat={!readOnly && canRepeat ? repeatEffect : undefined} />

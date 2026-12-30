@@ -253,3 +253,17 @@ it("só transforma 15 em 20 depois que o +5 chega, sem anunciar um 20 natural", 
     expect(html).not.toContain("data-omen");
   }
 });
+
+it("mantém um bônus só no dado e discrimina as fontes logo abaixo da soma", () => {
+  const rolls = [15, 7];
+  const stage = (modifier: number, pending = false) => renderToStaticMarkup(createElement(RollStage, {
+    edition: "arquivo", studyElement: "Medo", attr: "int", faces: [20, 20], rolls,
+    result: resolve(pool("arquivo", 2, 5 + modifier), rolls, 15), faceted: true,
+    sources: [["Perícia", 5], ["Item", modifier], ["Empenho", 0]], onTotal: pending ? () => {} : undefined,
+  }));
+  expect(stage(2)).toMatch(/15 \+ 7 = 22.*op1-sources.*\+5.*Perícia.*\+2.*Item.*Descartado/);
+  expect(stage(2)).not.toContain("Empenho");
+  expect(stage(2, true)).toContain('class="op1-sources" data-pending="true"');
+  expect(stage(-5)).toMatch(/<title>15<\/title>.*\+5.*Perícia.*−5.*Item/);
+  expect(stage(-5)).not.toContain("15 + 0");
+});
