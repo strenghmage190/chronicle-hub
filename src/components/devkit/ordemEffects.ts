@@ -8,6 +8,7 @@ export type Effect = {
   kind: TestKind | "condition";
   scene?: boolean;
   rounds?: number;
+  ticks?: number; collapsed?: boolean; poison?: string; stacks?: number;
   instant?: boolean;
   pv?: number;
   pd?: number;

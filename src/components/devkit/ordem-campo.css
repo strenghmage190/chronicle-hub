@@ -1,0 +1,30 @@
+.dk.op1 .ordem-lab[data-element] .rpg-modal-frame.ol-sheet .of-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  margin-block: 10px;
+  min-width: 0;
+  background: var(--arq-el-soft);
+  border-inline-start: 3px solid var(--trace);
+  color: var(--ink);
+  font: 16px/1.38 var(--heading);
+  overflow-wrap: anywhere;
+  & summary, & b { color: var(--trace); font: 19px/1.25 var(--file-title); }
+  & summary { cursor: pointer; padding-block: 7px; }
+  & label, & button { display: flex; align-items: center; gap: 9px; min-height: 44px; flex-wrap: wrap; }
+  & button, & select, & input:not([type=checkbox]) {
+    padding: 7px 10px;
+    max-width: 100%;
+    background: var(--face);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font: inherit;
+  }
+  & button { margin-top: 5px; width: 100%; justify-content: center; }
+  & button:enabled:hover { border-color: var(--trace); color: var(--trace); }
+  & button:disabled { opacity: .65; }
+  & input[type=checkbox] { accent-color: var(--trace); width: 18px; height: 18px; }
+  & select { flex: 1; min-width: 125px; }
+  & .of-log > div { padding-block: 5px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  &:empty, & [role=status]:empty { display:none; }
+}

@@ -1,3 +1,4 @@
+import { useStudyField } from "./OrdemField";
 import { useOrdemThrow } from "./OrdemThrow";
 import {GammaInline} from "../character/GammaInline";
 import { elementChoice, elements, powerElement, prepareArt } from "./ordemCatalogEffects";
@@ -106,7 +107,12 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
   const [elementFilter, setElementFilter] = useState("");
   const [powerGroup, setPowerGroup] = useState("");
   const [filter, setFilter] = useState("");
-  const arts = studyElement && !owned ? studyGrimoire.map(art => prepareArt(art, stats)) : [...(owned ?? grimoire[edition])];
+  const field = useStudyField();
+  const arts = studyElement && !owned ? studyGrimoire.map(art => {
+    const prepared=prepareArt(art,stats);
+    const delta=(field?.surcharge??0)-Number(!!field?.discounted(art.name));
+    return !delta ? prepared : {...prepared, forms:prepared.forms.map(f=>f.cost?{...f,cost:Math.max(1,f.cost+delta)}:f)};
+  }) : [...(owned ?? grimoire[edition])];
   const category = (art: Art) => art.group || (art.kind === "Poder" ? "Poder paranormal" : art.kind);
   const tags = (art: Art) => [category(art), art.branch, art.book, ...(favorites?.includes(art.name) ? ["Favoritos"] : []),
     getOrdemElementTone(art.detail.split(" · ")[0])?.label, ...(art.circle ? [art.circle + "º círculo"] : [])].filter((t): t is string => !!t);
@@ -169,7 +175,7 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
     attribute: choice.attribute ?? choices?.attributes[0] };
   const preview = active && activeEffect(active, form, activation, { ...target, other: false });
   const summary = preview && bonusSummary(preview);
-  const block = active && !consult && (restriction(active, form, stats) ||
+  const block = active && !consult && ((field?.blocked && "Sem ação neste turno.") || restriction(active, form, stats) ||
     (choices?.weapon && !choice.other && !weapon && (choices.melee ? "Equipe uma arma corpo a corpo" : "Equipe uma arma")));
   const healing = receipt?.effects.find(item => item.resource === "PV");
   const drain = receipt?.effects.find(item => item.drain != null)?.drain;
@@ -196,7 +202,22 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
     if (readOnly || block || receipt || consult || applying.current) return;
     applying.current = true;
     setActualDamage("");
+    const cost = art.forms[form].cost;
+    const concentration = art.circle && field ? field.concentrate(cost) : null;
+    if (concentration && !concentration.ok) {
+      applying.current=false;
+      setCastError(concentration.line+" · ritual perdido · −"+cost+" "+unit);
+      return;
+    }
     const next = conjure(art, form, stats, check, sides => 1 + Math.floor(Math.random() * sides), target);
+    if (concentration) next.lines.unshift(concentration.line);
+    const price = next.test && next.failure && field ? field.price("int") : 0;
+    if (price) {
+      const loss = Math.min(price,next.patch.san??stats.san);
+      next.patch.san = (next.patch.san??stats.san)-loss;
+      next.expenses.push({amount:loss,resource:"SAN · maldição"});
+      next.lines.push("Preço da maldição · −"+loss+" SAN");
+    }
     const paid = balance - ((unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance);
     setCastError("");
     if (payCast && paid > 0) {
@@ -297,8 +318,9 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
             <input type="number" min={0} max={9999} value={actualDamage} placeholder={String(receipt.effect?.total)}
               onChange={e => setActualDamage(e.target.value)} />
           </label>}
+          {field && receipt.lines[0]?.startsWith("Vontade ") && <p className="og-requirement">Concentração · {receipt.lines[0]}</p>}
           <OrdemConjurationResult sources={toss.sources} onTotal={toss.onTotal} studyElement={theme} edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
-            ritualDt={ritualDt ?? (edition !== "vigilia" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) + bonus(stats.activePowers ?? [], ["ritualDt"]) : undefined)}
+            ritualDt={ritualDt ?? (edition !== "vigilia" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) + bonus(checks, ["ritualDt"]) : undefined)}
             applyHealing={!readOnly && Number.isSafeInteger(gain) && gain && Number(actualDamage) <= 9999 && receipt.patch.pv == null ? applyHealing : undefined}
             repeat={!readOnly && canRepeat ? repeatEffect : undefined} />
           {receipt.restored > 0 && active.name === "Absorver Hemoglobina" &&
@@ -370,6 +392,11 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
               </span>
             </div>
           )}
+          {field && <div className="of-panel">
+            {field.surcharge > 0 && !!selected?.cost && <small>Alquebrado · +1 {unit} no custo</small>}
+            {field.discounted(active.name) && <small>Conjuração · −1 {unit}, mínimo 1</small>}
+            {active.circle && field.concentrationBase > 0 && <small>Concentração · Vontade DT {field.concentrationBase+(selected?.cost??0)}. Falha consome o custo e interrompe o ritual.</small>}
+          </div>}
           {active.kind === "Ritual"
             ? <OrdemRitualOverview art={active} index={form} />
             : power && <OrdemPowerDetails art={active} info={power} stats={stats} readOnly={readOnly} update={update} activation={activation} />}

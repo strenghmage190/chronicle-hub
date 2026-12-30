@@ -1,3 +1,4 @@
+import { curseTier } from "@/lib/systems/ordemCurses";
 import { ammunitionMods, armorMods, firearmMods, meleeMods } from "@/lib/compendium/ordemGear";
 import type { Bag, Item, Slot } from "./ordemInventory";
 import type { ActivePower } from "./ordemPowers";
@@ -31,16 +32,20 @@ export function improve(item: Item, slot?: Slot): Item {
   const mods = slot.mods ?? [];
   const has = (mod: string) => mods.includes(mod);
   const delta = Number(has("Reforçada")) + Number(has("Blindada")) - Number(has("Discreta") || has("Discreto"));
-  const category = categories[Math.max(0, categories.indexOf(item.category ?? "0")) + mods.length];
+  const category = categories[Math.max(0, categories.indexOf(item.category ?? "0")) + mods.length + curseTier(slot.curses)];
   const spaces = slot.spaces ?? Math.max(0, (item.spaces ?? (item.extra != null ? 0 : 1)) + delta);
-  const result = { ...item, spaces, category: mods.length ? category : item.category };
+  const result = { ...item, spaces, category: mods.length || slot.curses?.length ? category : item.category };
   if (item.family === "Acessórios" && !item.action) result.action = "Equipar";
   if (item.extra != null) result.extra = slot.capacity ?? item.extra;
   if (item.weapon && "count" in item.weapon) {
     const w = item.weapon;
+    const predator = slot.curses?.includes("Predadora");
     const range: Record<string,string> = { Curto: "Médio", Médio: "Longo", Longo: "Extremo" };
-    result.weapon = { ...w, count: w.count + Number(has("Calibre Grosso")),
-      detail: has("Mira Telescópica") ? w.detail.replace(/Curto|Médio|Longo/, r => range[r]) : w.detail };
+    const increase = (detail: string) => detail.replace(/Curto|Médio|Longo/, r => range[r]);
+    const detail = has("Mira Telescópica") ? increase(w.detail) : w.detail;
+    result.weapon = { ...w, threat: predator ? Math.max(2, 21 - 2 * (21 - w.threat)) : w.threat,
+      count: w.count + Number(has("Calibre Grosso")),
+      detail: predator && w.skill === "Pontaria" ? increase(detail) : detail };
   }
   return result;
 }
@@ -65,6 +70,8 @@ export function equipmentChecks(items: Item[], bag: Bag, overloaded: boolean) {
       if (mods.includes("Função Adicional")) accessory(item.name, slot.secondSkill, mods.includes("Aprimorar função") ? 5 : 2);
     }
     if (item.weapon) {
+      if (slot.curses?.includes("Lancinante")) add("Lancinante", { bloodDie: 1 }, item.name);
+      if (slot.curses?.includes("Erosiva")) add("Erosiva", {}, item.name, "1d8");
       for (const mod of mods) {
         if (mod === "Certeira" || mod === "Alongada") add(mod, { attack: 2 }, item.name);
         if (mod === "Cruel") add(mod, { damage: 2 }, item.name);
@@ -80,7 +87,7 @@ export function equipmentChecks(items: Item[], bag: Bag, overloaded: boolean) {
   for (const [skill, { name, value }] of skills) add(name, { [skill]: value });
   for (const source of ["Proteção pesada", "Sobrecarga"]) {
     if (source === "Sobrecarga" ? overloaded : bag[source]?.quantity && bag[source].equipped)
-      add(source, { Acrobacia: -5, Crime: -5, Furtividade: -5 });
+      add(source, { Acrobacia: -5, Crime: -5, Furtividade: Object.values(bag).some(s => s.equipped && s.curses?.includes("Sombria")) ? 0 : -5 });
   }
   return effects;
 }

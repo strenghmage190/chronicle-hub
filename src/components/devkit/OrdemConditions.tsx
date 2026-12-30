@@ -1,3 +1,4 @@
+import { FieldPanel } from "./OrdemField";
 import { useState } from "react";
 import { Check, Minus, Plus, Search, Timer } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -18,7 +19,7 @@ export function OrdemConditions({ study, close, effects, change, startScene }: {
   const [confirm, setConfirm] = useState(false);
   const active = [...effects, ...study.vitals];
   const visible = conditions.filter(c => normalizeSkill(c.name).includes(normalizeSkill(query)));
-  const timed = effects.some(e => e.rounds);
+
   return <Modal open onClose={close} title="Condições e efeitos" eyebrow={"Registro de campo · " + study.element}
     frameClassName="ol-sheet oe-modal oe-study" maxWidthClass="max-w-lg"
     footer={<div className="ol-actions">
@@ -30,11 +31,13 @@ export function OrdemConditions({ study, close, effects, change, startScene }: {
       <div className="oe-signal" role="status">
         <OrdemTraces key={active.length} element={study.element} />
         <strong>{active.length ? active.length + (active.length === 1 ? " registro ativo" : " registros ativos") : "Sem condições ativas"}</strong>
-        {timed && <button onClick={study.advance} type="button"><Timer size={16} /> Próximo turno</button>}
+        <button onClick={study.advance} type="button"><Timer size={16} /> Próximo turno</button>
       </div>
+      <FieldPanel/>
       {active.map((e, i) => <div className="oe-entry" key={e.name + i}>
         <div><strong>{e.name}</strong> <small>{i >= effects.length ? "Ficha" : e.rounds ? e.rounds + (e.rounds === 1 ? " rodada" : " rodadas") : e.scene ? "Cena" : "Manual"}</small>
-          <p>{e.note}</p></div>
+          <p>{e.note}</p>
+          {e.name === "Sangrando" && <button onClick={()=>change(effects.map(a=>a===e?{...a,stacks:(a.stacks??1)+1}:a))}>Sanguinária · {e.stacks??1}d6 +</button>}</div>
         {i < effects.length && <button type="button" aria-label={"Remover " + e.name} onClick={() => change(effects.filter((_, j) => i !== j))}><Minus /></button>}
       </div>)}
       <div className="oe-filter">
@@ -57,7 +60,19 @@ export function OrdemConditions({ study, close, effects, change, startScene }: {
           const vital = vitalNames.includes(name);
           return <button type="button" key={name} disabled={vital || (exists && !next)}
             aria-label={vital ? name + " · ficha" : next ? "Agravar para " + next : (exists ? "Em vigor " : "Adicionar ") + name}
-            onClick={() => { change(addCondition(effects, name, duration === "Rodadas" ? rounds : duration)); search(""); }}>
+            onClick={event => {
+              if (name === "Envenenado") {
+                const target = event.currentTarget.closest(".oe-study")?.querySelector<HTMLDetailsElement>("[data-poison]");
+                if (target) {
+                  target.open = true;
+                  target.querySelector("select")?.focus();
+                  target.scrollIntoView({block:"nearest"});
+                  search("");
+                  return;
+                }
+              }
+              change(addCondition(effects, name, duration === "Rodadas" ? rounds : duration)); search("");
+            }}>
             <span><b>{name}</b>{next && " → " + next}<small>{note}</small></span>
             {vital ? <small>Ficha</small> : exists && !next ? <Check /> : <Plus />}
           </button>;

@@ -118,6 +118,11 @@ export function damage(weapon: Weapon, strength: number, critical: boolean, roll
   const fixed = (weapon.addStrength ?? (weapon.skill === "Luta")) ? strength : 0;
   if (fixed) sources?.push(["Força", fixed]);
   const extra = bonusDamage(active, weapon, sources);
+  if (bonus(active, ["bloodDie"], weapon.key ?? weapon.name)) {
+    const blood = critical ? weapon.multiplier : 1;
+    extra.faces.push(...Array<number>(blood).fill(8));
+    extra.terms.push(blood + "d8");
+  }
   const terms = [count + "d" + weapon.sides, ...(fixed ? [fixed] : []), ...extra.terms];
   return { formula: terms.join(" + ").replaceAll("+ -", "− "),
     faces: [...Array<number>(count).fill(weapon.sides), ...extra.faces], fixed: fixed + extra.fixed };

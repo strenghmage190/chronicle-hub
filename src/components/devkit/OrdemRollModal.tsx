@@ -1,3 +1,5 @@
+import { forces } from "@/lib/systems/ordemCurses";
+import { useStudyField } from "./OrdemField";
 import { useOrdemThrow } from "./OrdemThrow";
 import { eclecticOptions, peritoOptions } from "@/lib/systems/ordemEffort";
 import { safeUuid } from "@/lib/utils";
@@ -145,7 +147,16 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const eclecticChoices = specialist && paired ? eclecticOptions(specialist.nex, training) : [];
   const expertChoice = expertChoices.find(option => option.cost === expert);
   const eclecticChoice = eclecticChoices.find(option => option.cost === eclectic);
-  const specialistCost = (expertChoice?.cost ?? 0) + (eclecticChoice?.cost ?? 0);
+  const env = useStudyField();
+  const [area,setArea]=useState(false);
+  const [element,setElement]=useState("");
+  const resist = !!paired && ["Fortitude","Reflexos","Vontade"].includes(paired);
+  const antibomb = resist && env?.bag["Proteção pesada"]?.equipped && env.bag["Proteção pesada"].mods?.includes("Antibombas");
+  const affinity = env && env.v.nex>=50 ? env.v.affinity : "";
+  const match = affinity && element ? element===affinity ? 2 : forces[(forces.indexOf(affinity)+3)%4]===element ? -2 : 0 : 0;
+  const noReflex = paired==="Reflexos" && env?.is("Indefeso","Inconsciente","Petrificado","Paralisado");
+  const specialistCost = (expertChoice?.cost ?? 0) + (eclecticChoice?.cost ?? 0) +
+    (env?.surcharge??0)*(Number(!!expertChoice)+Number(!!eclecticChoice));
   const insufficient = specialist?.balance != null && specialistCost > specialist.balance;
   const requiresTraining = !!studyElement && needsTraining(paired, eclecticChoice?.training ?? training);
   const minimumCost = expertChoice && eclecticChoice ? 0 : 2;
@@ -172,8 +183,9 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const [resisting, setResisting] = useState(false);
   const canResist = paired && ["Fortitude", "Reflexos", "Vontade"].includes(paired) &&
     activePowers.some(effect => effect.bonuses?.resistRitual);
-  const dice = adjustPool(pool(edition, Math.max(0, skillDice(activePowers, n, attribute.key, !!paired, paired) - Number(scarPenalty)), skillBonus + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting, sources), trade), Number(modifier) + (withEmpenho ? 2 : 0));
-  const valid = (!(withEmpenho || withEntendido) || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
+  if (antibomb && area) sources.push(["Antibombas",5]);
+  const dice = adjustPool(pool(edition, Math.max(0, match + skillDice(activePowers, n, attribute.key, !!paired, paired) - Number(scarPenalty)), skillBonus + (antibomb && area ? 5 : 0) + conditionalBonus + checkBonus(activePowers, paired, undefined, !!canResist && resisting, sources), trade), Number(modifier) + (withEmpenho ? 2 : 0));
+  const valid = !noReflex && (!(withEmpenho || withEntendido) || !!empenho?.balance) && Number.isSafeInteger(Number(modifier)) && Number.isInteger(Number(dt)) && Number(dt) > 0 && Number(dt) <= 999;
   const rolledDice = adjustPool(dice, attempt.extra);
   const result = attempt.rolls.length ? resolve(rolledDice, attempt.rolls, Number(dt)) : null;
   function reset() {
@@ -205,8 +217,9 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
       [withEntendido ? "Entendido · d4" : "Perito · d" + sides, extra],
     ]);
     setAttempt({ id: attempt.id + 1, rolls, extra });
+    const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
+    if (result.outcome.startsWith("Falha")) env?.fail(attribute.key);
     if (onRoll) {
-      const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
       onRoll({ ...(edition !== "vigilia" && {inspirationPool: {
           id: safeUuid(), expires: Date.now() + 120_000, count: dice.faces.length, bonus: dice.bonus, low: dice.low, extraD4: withEntendido, ...(expertChoice && { peritoDie: expertChoice.sides }),
           lucky: lucky && activePowers.some(effect => !!effect.bonuses?.lucky && !!effect.affinity),
@@ -228,7 +241,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   function choose(name?: string) {
     if (paired !== name) {
       setOverride("");
-      setConditional([]); setResisting(false);
+      setConditional([]); setResisting(false); setElement(""); setArea(false);
       setExpert(0); setEclectic(0); showPaymentError("");
       setPaired(name);
       if (table && name) {
@@ -368,12 +381,20 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
           setConditional(e.target.checked ? [...conditional, key] : conditional.filter(k => k !== key)); reset();
         }} />{label} · +{bonus(activePowers,[key])}
       </label>)}
+      {(antibomb || affinity || (env?.has("Profética") && resist && result)) && <div className="of-panel">
+        {antibomb && <label><input type="checkbox" checked={area} onChange={e=>{setArea(e.target.checked);reset();}}/>Efeito de área · Antibombas +5</label>}
+        {affinity && <label>Efeito recebido<select value={element} onChange={e=>{setElement(e.target.value); reset();}}>
+          <option value="">Sem elemento</option>{forces.map(e=><option key={e}>{e}</option>)}</select>{match?match>0?"+2d20":"−2d20":""}</label>}
+        {env?.has("Profética") && resist && result && <button disabled={!!specialistCost || env.balance < 2+env.surcharge}
+          onClick={()=>{env.spend(2+env.surcharge,["Profética · repetir resistência"]);void roll();}}>Profética · repetir por {2+env.surcharge} {env.unit.toUpperCase()}</button>}
+      </div>}
+      {env && result?.outcome.startsWith("Falha") && !!env.price(attribute.key) && <small role="status">Preço da maldição · −{env.price(attribute.key)} SAN</small>}
       {canResist && <label className="od-check">
         <input type="checkbox" checked={resisting} onChange={e => { setResisting(e.target.checked); reset(); }} />
         Resistir a ritual ou habilidade paranormal
       </label>}
       {edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade} change={next => { setTrade(next); reset(); }} />}
-      {!valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
+      {noReflex ? <small role="alert">Indefeso · sem teste de Reflexos.</small> : !valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
       <div className="or-check-dice">
         <RollStage key={attempt.id} studyElement={studyElement} edition={edition} attr={attribute.key} faces={dice.faces}
           rolls={attempt.rolls} result={result} sources={toss.sources} onTotal={toss.onTotal} faceted />

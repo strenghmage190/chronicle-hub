@@ -3,6 +3,7 @@ import type { Edition } from "./ordemRoll";
 
 export type Slot = {
   quantity: number; equipped: boolean; spent?: number;
+  curses?: string[]; bonds?: string[]; against?: string; ritual?: string; stored?: string; day?: boolean; floating?: boolean;
   mods?: string[]; capacity?: number; spaces?: number;
   skill?: string; secondSkill?: string; kit?: string;
 };
@@ -81,7 +82,7 @@ export function inventorySummary(edition: Edition, bag: Bag, strength: number, e
     count += slot.quantity;
     used += slot.quantity * (item.spaces ?? (item.extra != null ? 0 : 1));
     if (!slot.equipped) continue;
-    if (item.action === "Empunhar") hands += item.hands ?? 1;
+    if (item.action === "Empunhar" && !slot.floating) hands += item.hands ?? 1;
     armor += Math.max(0, (item.armor ?? 0) - (slot.spent ?? 0));
     bonus += item.extra ?? 0;
   }

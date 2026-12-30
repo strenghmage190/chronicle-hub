@@ -338,6 +338,7 @@ export function skillDice(active: ActivePower[], attribute: number, key?: string
   const count = attribute + (paired ? bonus(active, ["skillDice"]) : 0) + (key === "pre" ? bonus(active, ["presenceDice"]) : 0);
   const penalties = ["testDice"];
   if (paired) penalties.push("pairedDice");
+  if (key && paired) penalties.push(key + "SkillDice");
   if (key) penalties.push(key + "Dice");
   if (skill) penalties.push(skill + "Dice");
   if (attack) penalties.push("attackDice", ...(key === "for" ? ["meleeDice"] : []));

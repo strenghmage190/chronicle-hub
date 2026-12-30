@@ -1,5 +1,9 @@
 "use client";
 
+import { bondGear, curseBonuses, wornCurses } from "@/lib/systems/ordemCurses";
+import { peMax } from "./ordemRest";
+import { FieldContext, useField } from "./OrdemField";
+import { newRound } from "./ordemField";
 import { effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
 import type { SpecialistEffort } from "./OrdemRollModal";
 import { checkBonus } from "./ordemBonuses";
@@ -214,7 +218,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   const [page, setPage] = useState("os");
   const [paper, setPaper] = useState(onScenario ? "slate" : "manila");
   const highEffort = onScenario && stress === "Texto Longo";
-  const peLimit = highEffort ? 100 : undefined;
+
   const [samples, setSamples] = useState(() => ({
     arquivo: { ...sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
       ...(highEffort && { pe: 100 }) },
@@ -222,16 +226,40 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
     legado: sampleMeters("legado", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
   }));
   const [manual, setManual] = useState<number | null>(null);
-  const values = samples[edition];
+  const study = !!onScenario && edition === "arquivo";
+  const [round,setRound] = useState(newRound);
+  const [bags, setBags] = useState(() => ({
+    arquivo: initialBag("arquivo", stress === "Vazio"),
+    vigilia: initialBag("vigilia", stress === "Vazio"),
+    legado: initialBag("legado", stress === "Vazio"),
+  }));
+  const bag = bags[edition];
+  const day = (b: Bag, name: string) => study && Object.values(b).some(s => s.quantity && s.equipped && s.day && s.curses?.includes(name));
+  const effortMax = (b: Bag) => (highEffort ? 100 : peMax) + (day(b,"Esforço Adicional") ? 5 : 0);
+  const pvMax = (b: Bag) => samples[edition].pvMax + (day(b,"Vitalidade") ? 15 : 0);
+  const peLimit = study ? effortMax(bag) : highEffort ? 100 : undefined;
+  const values = {...samples[edition], pvMax:pvMax(bag)};
+  function updateBag(next: Bag) {
+    if (study) {
+      if (values.pv > pvMax(next)) updateSample({pv:pvMax(next)});
+      if (values.pe > effortMax(next)) updateSample({pe:effortMax(next)});
+      next = bondGear(next);
+    }
+    setBags(prev => ({ ...prev, [edition]:next }));
+  }
   function updateSample(patch: Partial<typeof values>) {
     setSamples(prev => {
       const sample = prev[edition];
-      return { ...prev, [edition]: { ...sample, ...patch,
+      return { ...prev, [edition]: { ...sample, ...patch, ...(study && {pvMax:sample.pvMax}),
         danger: edition === "vigilia" ? sample.danger : danger(sample, patch) } };
     });
   }
-  const study = !!onScenario && edition === "arquivo";
-  const skills = useSkillSample(edition, values.effects, values.activePowers, study);
+
+  const curses = study ? wornCurses(bag) : [];
+  const boosts = curseBonuses(curses, !!bag["Proteção pesada"]?.curses?.includes("Cinética") && bag["Proteção pesada"].equipped,round.sadistic);
+  if (values.effects.some(e=>e.name === "Petrificado")) boosts.rd += 10;
+  const powers = study ? [...values.activePowers,{name:"Maldições e condições", note:"", affinity:"",duration:"Em uso", bonuses:boosts}] : values.activePowers;
+  const skills = useSkillSample(edition, values.effects, powers, study);
 
   const effort = values.determination ? "pd" : "pe";
   const specialist: SpecialistEffort | undefined = onScenario && values.identity.role === "Especialista" ? {
@@ -245,6 +273,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
     },
   } : undefined;
   function startScene() {
+    if (study) setRound(newRound());
     setSamples(prev => {
       const sample = prev[edition];
       return { ...prev, [edition]: { ...sample, activePowers: [], turnUses: [], cursed: false, effects: nextScene(sample.effects),
@@ -253,19 +282,12 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
         injuries: 0, traumas: 0, used: edition === "vigilia" ? sample.used : [] } };
     });
   }
-  const [bags, setBags] = useState(() => ({
-    arquivo: initialBag("arquivo", stress === "Vazio"),
-    vigilia: initialBag("vigilia", stress === "Vazio"),
-    legado: initialBag("legado", stress === "Vazio"),
-  }));
-  const bag = bags[edition];
-  const updateBag = (next: Bag) => setBags(prev => ({ ...prev, [edition]: next }));
   const [library, setLibrary] = useState(studyCatalog);
   const items = study ? improvedCatalog(library, bag) : undefined;
   const available = items?.flatMap(i => i.weapon ?? []) ?? arsenal[edition];
   const load = inventorySummary(edition, bag, skills.value("for"), values.load, items);
   const overloaded = load.limit !== null && load.used > load.limit;
-  const testPowers = items ? [...values.activePowers, conditionState(values.effects).penalty,
+  const testPowers = items ? [...powers, conditionState(values.effects).penalty,
     ...equipmentChecks(items, bag, overloaded)] : values.activePowers;
   const initiative = skills.value("Iniciativa") + checkBonus(testPowers, "Iniciativa");
   const melee = study && equippedWeapons(available, bag, testPowers).find(w => w.skill === "Luta");
@@ -282,6 +304,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
       return "";
     },
   } : undefined;
+  const field = useField(values, updateSample, bag, updateBag, skills.value, testPowers, round, setRound);
   const wear = meterWear(values, peLimit);
   const damage = manual ?? wear.stage;
   const element = onScenario ? studyElement(values) : values.manifestation;
@@ -333,7 +356,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
     else setDialog(null);
   }
   return (
-    <div {...skin}>
+    <FieldContext.Provider value={study ? field : null}><div {...skin}>
       {onScenario ? <>
         <header className="op1-tools">
           <a href="#ordem"><ArrowLeft size={17} />DevKit</a>
@@ -399,7 +422,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             </button>;
           })}
         </div>}
-        <OrdemMeters protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
+        <OrdemMeters nextTurn={study ? field.advance : undefined} protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
           skin={onScenario ? {
             ...skin,
             className: "ordem-lab op1-state",
@@ -538,6 +561,6 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             {dialog === "archive" && <p>A fita continuará disponível para consulta. Para editar a identificação, reabra o registro.</p>}
           </Modal>
         </div>, host)}
-    </div>
+    </div></FieldContext.Provider>
   );
 }

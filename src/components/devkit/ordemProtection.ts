@@ -21,7 +21,7 @@ export const studyCatalog: Item[] = [...protections, ...catalog.arquivo.map(item
   return item.name === "Kit de Medicina" ? { ...item, family: "Acessórios" } : item;
 })];
 export const physicalTypes = ["Balístico", "Corte", "Impacto", "Perfuração"];
-export const damageTypes = ["Físico", ...physicalTypes, "Mental", "Paranormal", ...elements, "Medo", "Outro"];
+export const damageTypes = ["Físico", ...physicalTypes, "Mental", "Paranormal", ...elements, "Medo", "Fogo", "Veneno", "Outro"];
 
 export function fittedProtection(bag: Bag) {
   return protections.map(p => {

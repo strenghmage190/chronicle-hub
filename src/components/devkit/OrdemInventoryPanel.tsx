@@ -111,14 +111,14 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
   function toggleItem() {
     if (!active || busy || !quantity) return;
     if (protection && piece) protection.toggle(piece);
-    else update({ ...bag, [active.key ?? active.name]: { ...slot, quantity, equipped: !slot?.equipped } });
+    else update({ ...bag, [active.key ?? active.name]: { ...slot, quantity, ...(studyItems && {floating:false,day:false}), equipped: !slot?.equipped } });
   }
   function adjust(delta: number) {
     if (!active) return;
     const next = quantity + delta;
     setReceipt("");
     if (studyItems && next === 0) {
-      update({ ...bag, [active.name]: { quantity: 0, equipped: false } });
+      update({ ...bag, [active.name]: { quantity: 0, equipped: false, bonds: slot?.bonds } });
       return;
     }
     update({ ...bag, [active.key ?? active.name]: { ...slot, quantity: next, equipped: next > 0 && !!slot?.equipped } });

@@ -69,7 +69,8 @@ export function conditionState(effects: Effect[]) {
   const mental = has("Esmorecido") ? -2 : has("Frustrado") ? -1 : 0;
   const penalty: ActivePower = { name: "Condições", note: "", duration: "Cena", affinity: "", bonuses: {
     testDice: has("Abalado") ? -1 : 0, pairedDice: has("Apavorado") ? -2 : 0,
-    forDice: has("Cego") ? -2 : physical, agiDice: has("Cego") ? -2 : physical, vigDice: physical,
+    forDice: physical, agiDice: physical, vigDice: physical,
+    forSkillDice: has("Cego") ? -2 : 0, agiSkillDice: has("Cego") ? -2 : 0,
     intDice: mental, preDice: mental, ReflexosDice: exposed ? -1 : 0, IniciativaDice: has("Surdo") ? -2 : 0,
     PercepçãoDice: has("Fascinado") ? -2 : has("Ofuscado") ? -1 : 0,
     attackDice: has("Agarrado", "Enredado", "Ofuscado") ? -1 : 0, meleeDice: has("Caído") ? -2 : 0,

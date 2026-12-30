@@ -288,7 +288,7 @@ export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn
       {editLimits}
       <OrdemGuard protection={protection} affinityHost={credentialHost} nextTurn={study ? advance : nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
-      {(nextTurn || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
+      {((!study && nextTurn) || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">
           <div><strong>Efeitos ativos</strong>
             {(nextTurn || values.turnUses.length > 0 || values.activePowers.some(item => item.duration === "Turno" || item.rounds || item.bonuses?.regen || item.bonuses?.fastHealing)) &&

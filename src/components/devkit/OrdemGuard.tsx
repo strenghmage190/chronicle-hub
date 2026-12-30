@@ -1,5 +1,7 @@
 "use client";
 import type { ScarTrigger } from "@/lib/systems/ordemSurvivor";
+import { rollDie, sumDice } from "./ordemField";
+import { useStudyField } from "./OrdemField";
 import { receiveHit, elements } from "./ordemCatalogEffects";
 import { bonus, guardBonus } from "./ordemBonuses";
 import { ProtectionPanel, ResistancePanel } from "./OrdemProtectionPanel";
@@ -44,7 +46,19 @@ type Props = {
 export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar, stats, value, edition, update, host, skin, armor, spend, applyDamage }: Props) {
   const [mode, setMode] = useState<"defense" | "survival" | null>(null);
   const [section, setSection] = useState("Defesa");
-  const [manual, setManual] = useState<Record<string, number>>({});
+  const field = useStudyField();
+  const localRD = useState<Record<string,number>>({});
+  const [manual, setManual] = field?.rdState ?? localRD;
+  const active = field?.checks ?? stats.activePowers;
+  const [ranged, setRanged] = useState(false);
+  const [extraDamage, setExtra] = useState(0);
+  const [chance, setChance] = useState(0);
+  const [melee, setMelee] = useState(false);
+  const prone = field?.is("Caído") ? ranged ? 5 : -5 : 0;
+  const repel = field?.round.once.includes("Repulsora") && stats.reaction==="Bloqueio" && !stats.blocked ? 5 : 0;
+  const lethal = field?.has("Letárgica");
+  const limitExtra = field?.bag["Proteção pesada"]?.equipped && field.bag["Proteção pesada"].curses?.includes("Letárgica") ? 2 : 1;
+  const retaliate = field?.has("Repulsiva") && field.round.scene.includes("Repulsiva");
   const showHit = !protection || section === "Reações";
   const [amount, setAmount] = useState("");
   const [cover, setCover] = useState(0);
@@ -65,13 +79,13 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
   const { danger: state, reaction, effects } = stats;
   const vulnerable = effects.some(e => e.name === "Vulnerável");
   const extra = guardBonus(stats.activePowers, stats.protection, damageGroup);
-  const gear = protection && protectionBonus(protection.worn, stats.activePowers, stats.protection, protection.overloaded);
+  const gear = protection && protectionBonus(protection.worn, active, stats.protection, protection.overloaded);
   const modifier = gear?.total ?? stats.protection + extra.defense;
   const condition = protection && conditionState(effects);
-  const guard = defenses(edition, value, modifier + (condition?.defense ?? (vulnerable ? -2 : 0)));
+  const guard = defenses(edition, value, modifier + prone + repel + (condition?.defense ?? (vulnerable ? -2 : 0)));
   if (protection?.overloaded) guard.movement -= 3;
   if (bonus(stats.activePowers, ["blockVig"])) guard.block += value("vig");
-  const speed = guard.movement + bonus(stats.activePowers, ["speed"]);
+  const speed = guard.movement + bonus(active, ["speed"]);
   const trained = (key: string) => value(key) > (key === "Reflexos" ? fieldReflexes(stats.activePowers) : 0);
   const dodge = guard.dodge + (stats.activePowers.some(item => item.protectiveField) ? 5 : 0);
   const mentalLimit = Math.max(legacy && stats.identity.origin === "Cultista" && stats.nex >= 95 ? 5 : 3, bonus(stats.activePowers, ["mentalTurns"]));
@@ -80,14 +94,15 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
   const dt = 7 + range + cover + (range && effects.some(e => e.name === "Caído") ? 3 : 0);
   const armored = beta && reduction && armor > 0;
   const block = reaction === "Bloqueio" && !stats.blocked;
-  const baseRD = protection ? resistance(damageType, protection.worn, stats.activePowers, manual).total
+  const baseRD = protection ? resistance(damageType, protection.worn, active, manual).total
     : extra.rd + (paranormal ? 0 : guard.rd);
   const rd = beta ? armored ? 10 : 0 : baseRD + (block && reduction && damageType !== "Mental" ? guard.block : 0);
   const trigger = damageType === "Mental" ? "mental" : damageType === "Gasto de esforço" ? "effort" : "physical";
   const scarActive = useScar && scar?.available(trigger);
   const affectedTrack = trigger === "mental" ? (stats.determination ? "pd" : "san")
     : trigger === "effort" ? (stats.determination ? "pd" : "pe") : "pv";
-  const incoming = Math.max(0, Math.trunc(Number(amount)));
+  const ignored = lethal && chance && chance <= limitExtra && trigger === "physical" ? Math.min(extraDamage,Number(amount)) : 0;
+  const incoming = Math.max(0, Math.trunc(Number(amount)) - ignored);
   const canAvoid = !beta && (paranormal || trigger === "mental") && bonus(stats.activePowers, ["avoidOnWill"]) > 0;
   const avoided = canAvoid && passedWill;
   const damage = receiveHit(stats, avoided || bonus(stats.activePowers, damageType === "Sangue" ? ["immune", "immuneBlood"] : ["immune"]) ? 0 : Math.max(0, Math.trunc(incoming / (extra.half || scarActive ? 2 : 1)) - rd), damageGroup, massive);
@@ -96,7 +111,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
   const hit = trigger === "physical" ? damage.hit : scarActive || (trigger === "mental" && avoided) ? 0
     : Math.max(0, incoming - (trigger === "mental" ? mentalRD : 0));
   const after = Math.max(0, stats[affectedTrack] - hit);
-  const close = () => { setMode(null); setMassive(false); setAmount(""); setReduction(false); setScar(false); setPassedWill(false); };
+  const close = () => { setMode(null); setMassive(false); setAmount(""); setExtra(0); setChance(0); setMelee(false); setReduction(false); setScar(false); setPassedWill(false); };
   const reactions = [
     { name: "Esquiva", skill: "Reflexos", detail: "Defesa " + dodge, Icon: Footprints },
     { name: "Bloqueio", skill: "Fortitude", detail: "RD " + guard.block, Icon: ShieldHalf },
@@ -118,7 +133,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
         <button disabled={!count} aria-label={"Corrigir " + label} onClick={() =>
           update({ danger: { ...state, [key]: count - 1 } })}>−</button>
         <button disabled={count >= limit} onClick={() =>
-          update({ danger: { ...state, [key]: count + Number(active), [condition]: true } })}>
+          field && active ? field.advance() : update({ danger: { ...state, [key]: count + Number(active), [condition]: true } })}>
           {active ? "Iniciar turno" : "Marcar crise"}</button>
         <button disabled={!active || count >= limit} onClick={() => {
           const vital = body ? "pv" : stats.determination ? "pd" : "san";
@@ -160,16 +175,23 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
         eyebrow={stats.identity.name || "Registro de campo"}
         footer={<div className="ol-actions"><button onClick={close}>Fechar</button>
           {mode === "defense" && !showHit && <button className="ol-primary" onClick={() => setSection("Reações")}>Calcular dano</button>}
-          {mode === "defense" && showHit && <button disabled={!(Number(amount) > 0) || (beta && cover === -1)}
+          {mode === "defense" && showHit && <button disabled={!!(lethal && trigger==="physical" && extraDamage && !chance) || !(Number(amount) > 0) || (beta && cover === -1)}
             className="ol-primary" onClick={() => {
               const patch = trigger === "physical" ? { pv: after,
                 ...((absorbed || stats.activePowers.some(e => e.singleHit)) && { activePowers: damage.activePowers }), ...(damage.used && { used: damage.used }), blocked: stats.blocked || (block && reduction) }
                 : { [affectedTrack]: after };
+              if (field && trigger === "physical") {
+                const log = ["Dano recebido · −"+Math.min(stats.pv,hit)+" PV"];
+                if (ignored) log.push("Letárgica · ignorou "+ignored);
+                if (retaliate && melee) log.push("Repulsiva · "+sumDice(2,8)+" de Morte no atacante");
+                field.report(log,{taken:field.round.taken+hit});
+              }
               if (scarActive) scar?.apply(trigger, patch);
               else if (applyDamage) applyDamage(patch, armored,hit);
               else {
                 if (armored) spend();
-                update(patch);
+                const shaken = field?.is("Fascinado") ? {effects:effects.filter(e=>e.name!=="Fascinado")} : {};
+                update({...patch,...shaken});
               }
               close();
             }}>Aplicar · −{hit} {affectedTrack.toUpperCase()}</button>}</div>}>
@@ -199,10 +221,12 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
             <label>Cobertura<select value={cover} onChange={e => setCover(+e.target.value)}>
               <option value={0}>Sem cobertura</option><option value={3}>Leve</option><option value={-1}>Total</option></select></label>
           </div> : <>
+            {!!prone && <div className="of-panel"><label>Caído<select value={Number(ranged)} onChange={e=>setRanged(!!+e.target.value)}>
+              <option value={0}>Corpo a corpo · −5</option><option value={1}>Distância · +5</option></select></label></div>}
             {protection && gear ? <>
               {section === "Defesa" && <ProtectionPanel gear={protection} agi={value("agi")} effects={gear.effects}
-                penalty={condition?.defense ?? 0} adjustment={stats.protection} adjust={n => update({ protection: n })} />}
-              {section === "Resistências" && <ResistancePanel gear={protection} active={stats.activePowers}
+                penalty={(condition?.defense ?? 0)+prone+repel} adjustment={stats.protection} adjust={n => update({ protection: n })} />}
+              {section === "Resistências" && <ResistancePanel gear={protection} active={active}
                 type={damageType} choose={chooseType} manual={manual} change={n => setManual({ ...manual, [damageType]: n })} />}
             </> : <div className="od-row">
               <label>Proteção e ajustes<input type="number" value={stats.protection} onFocus={e => e.target.select()}
@@ -211,7 +235,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
             </div>}
             {showHit && <>
             <div className="od-row od-reactions">{reactions.map(({ name, skill, detail, Icon }) =>
-              <button key={name} title={skill} disabled={!!reaction || !trained(skill)} aria-pressed={reaction === name}
+              <button key={name} title={skill} disabled={!!reaction || !trained(skill) || !!field?.blocked || !!field?.is("Indefeso")} aria-pressed={reaction === name}
                 onClick={() => { update({ reaction: name, blocked: false }); setReduction(name === "Bloqueio"); }}>
                 <Icon size={18}/>{name}<small>{trained(skill) ? detail : protection ? "Treine " + skill : "Sem treino"}</small>
               </button>)}</div>
@@ -227,6 +251,14 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
             </>}
           </>}
           {showHit && <>
+          {field && block && field.has("Repulsora") && <div className="of-panel"><button disabled={!!repel || field.balance<2+field.surcharge}
+            onClick={()=>field.spend(2+field.surcharge,["Repulsora · +5 Defesa"],{once:[...field.round.once,"Repulsora"]})}>
+            Repulsora · +5 Defesa · {repel?"ativa":(2+field.surcharge)+" "+field.unit.toUpperCase()}</button></div>}
+          {trigger==="physical" && (retaliate || lethal) && <div className="of-panel">
+            {retaliate && <label><input type="checkbox" checked={melee} onChange={e=>setMelee(e.target.checked)}/>Ataque corpo a corpo · devolver 2d8 de Morte</label>}
+            {lethal && <><label>Extra crítico ou furtivo incluído<input type="number" min={0} value={extraDamage} onChange={e=>setExtra(Math.max(0,Math.floor(+e.target.value)))}/></label>
+              <button disabled={!extraDamage || !!chance} onClick={()=>setChance(rollDie(4))}>Letárgica · {chance?"d4 "+chance+" · "+(chance<=limitExtra?"extra ignorado":"dano completo"):limitExtra*25+"%"}</button></>}
+          </div>}
           <label>Dano recebido<input type="number" min={0} inputMode="numeric" value={amount}
             placeholder="0" onChange={e => setAmount(e.target.value)} /></label>
           {(beta || (block && (!protection || trigger === "physical"))) && <label className="od-check">

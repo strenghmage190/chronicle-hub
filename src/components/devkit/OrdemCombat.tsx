@@ -1,3 +1,4 @@
+import { useFieldAttack } from "./OrdemFieldAttack";
 import { useOrdemThrow } from "./OrdemThrow";
 import { weaknessBonuses } from "@/lib/systems/ordemCommands";
 import { rerollArsenalShot, type ArsenalShot } from "@/lib/systems/ordemArsenalShot";
@@ -230,13 +231,15 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
   const [hurt, setHurt] = useState(false);
   const flow = activePowers.find(e => e.bonuses?.hurtTarget);
   const applied = activePowers.map(e => hurt && e === flow ? { ...e, bonuses: { attack: e.bonuses!.hurtTarget, damage: e.bonuses!.hurtTarget } } : e);
+  const situation = useFieldAttack(weapon,attr);
+  applied.push(...situation.effects);
   const [specialIndex, setSpecialIndex] = useState(-1);
   const specials = beta ? [] : specialAttacks(activePowers, weapon.skill === "Luta", traits);
   const selected = specials[specialIndex];
   const cost = shot?.cost ?? ((selected?.cost ?? 0) + Number(pancada) + (buyCurse ? curseCost : 0) +
     (fear && !prepared ? fearCosts[fear.mode] : 0));
   const badModifier = [attackMod, damageMod].some(n => !Number.isInteger(n) || Math.abs(n) > 99);
-  const unavailable = badModifier || cost > (effort?.balance ?? 0);
+  const unavailable = badModifier || !!situation.blocked || cost + situation.cost > (situation.balance ?? effort?.balance ?? 0);
   if (selected) applied.push({ name: "Ataque Especial", duration: "Ataque", note: "", affinity: "",
     bonuses: { attack: selected.attack, damage: selected.damage } });
   if (pancada) applied.push({ name: "Pancada Forte", duration: "Ataque", note: "", affinity: "",
@@ -253,7 +256,8 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
   const damageSources = useRef<BonusSource[]>([]);
   const base = attackPool(edition, weapon, n, value(skill), trade, applied, skill, fear, studyElement ? attackSources : undefined);
   const dice = shot?.dice ?? { ...base, ...adjustPool(base, attackMod) };
-  const result = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
+  const rolledHit = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
+  const result = situation.miss && rolledHit ? {...rolledHit,success:false,critical:false,outcome:"Falha"} : rolledHit;
   function damageFor(values: number[], critical?: boolean, sources?: BonusSource[]) {
     const check = values.length ? hit(dice, weapon, values, +defense) : null;
     const raw = damage(weapon, value("for"), critical ?? !!check?.critical, check?.used ?? [], applied, sources);
@@ -285,6 +289,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
       chooseFear("normal");
       setUseCurse(false);
       setHurt(false);
+      situation.reset();
       setShot(undefined);
       setWounds(null);
       setRecovery(null);
@@ -334,6 +339,8 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
           } : undefined);
         lastPublished.current = performance.now();
       } else {
+        const outcome = hit(dice, weapon, attack, +defense);
+        situation.apply?.(outcome.success,outcome.critical);
         if (selected || pancada) effort?.spend?.((selected?.cost ?? 0) + Number(pancada));
         consumeCurse?.();
         if (rounds !== undefined) change?.(rounds - 1);
@@ -410,6 +417,8 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
       <input aria-label="Alvo do ataque" maxLength={80} value={opponent}
         disabled={busy} onChange={event => setOpponent(event.target.value)} />
     </label>}
+    {!result && !reload && situation.options}
+    {result && situation.note && <small className="oc-rule" role="status">{situation.note}</small>}
     {!!automatic.length && !reload && <small className="oc-rule">Efeitos · {automatic.join(" · ")}</small>}
     {!result && !reload && effort && <>
       {charged ? <small className="oc-rule">Golpes Amaldiçoados · Ocultismo já preparado</small> :
@@ -424,7 +433,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
         </select>{prepared && <small>Já pago</small>}
       </label>}
     </>}
-    {unavailable && !result && !reload && <small role="alert">{badModifier ? "Use inteiros entre −99 e 99." : "Saldo insuficiente."}</small>}
+    {unavailable && !result && !reload && <small role="alert">{badModifier ? "Use inteiros entre −99 e 99." : situation.blocked || "Saldo insuficiente."}</small>}
     {!result && !reload && effort && specials.length > 0 &&
       <SpecialAttack options={specials} selected={selected} unit={effort.unit} disabled={busy}
         balance={effort.balance - cost + (selected?.cost ?? 0)} choose={setSpecialIndex}/>}
