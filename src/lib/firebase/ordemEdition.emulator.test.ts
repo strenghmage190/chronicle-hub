@@ -31,12 +31,12 @@ import {
 } from "firebase/firestore";
 import { expect, it, vi } from "vitest";
 import { newAgent, prepareAgent } from "@/components/character/wizard/ordemCreation";
-import { adjustDossier, readOrdemDossier } from "@/components/character/ordemDossierData";
+import { archiveSceneFields, adjustDossier, readOrdemDossier } from "@/components/character/ordemDossierData";
 import type { CharacterData, DiceLogEntry } from "@/lib/v5/types";
 import { characterResources } from "./sessionResources";
 import { settleCampaignEditors } from "./pendingCampaignWrites";
 import { safeUuid } from "@/lib/utils";
-import { createCharacter, updateCharacter } from "./characters";
+import { adjustOrdemResource, createCharacter, updateCharacter } from "./characters";
 
 let db: Firestore;
 vi.mock("./config", () => ({
@@ -578,6 +578,38 @@ it.skipIf(!host)("aplica as opções atuais de Horror na transação e preserva 
     expect(burned.pv).toBe(5);
     expect(burned.effects).toMatchObject([{wound:"vig"}]);
     expect(burned.horrorLog[0]).toContain("Dano massivo · 5 PV");
+  }finally{
+    await Promise.all(clients.map(client=>deleteApp(client.app)));
+  }
+},30000);
+
+it.skipIf(!host)("interlúdio preserva a ficha entre jogador e Mestre e recusa outro jogador",async()=>{
+  const {clients,id}=await fixture();
+  const [gm,owner,reader]=clients;
+  try {
+    db=owner;
+    const key=await createCharacter({system:"ordem_paranormal",campaignId:id,userId:"owner",name:"Ana",playerName:"Jogadora"});
+    const read=async(client:Firestore)=>readOrdemDossier(
+      (await getDocFromServer(doc(client,"campaigns",id,"characters",key))).data() as CharacterData,"arquivo").meters;
+    await updateCharacter(id,key,{systemDataPatch:{pvCurrent:1,peCurrent:0,sanCurrent:0,pvMax:25,
+      "ordemDossiers.arquivo.meters.effortSpent":2,"ordemDossiers.arquivo.meters.effects":[{name:"Ferimento",kind:"injuries",note:"",wound:"vig"}]}});
+    const before=await read(owner);
+    const first=archiveSceneFields(before,{pv:7,effects:[],lastRest:"Tratamento + sono"});
+    db=reader;
+    await expect(updateCharacter(id,key,{systemDataPatch:first})).rejects.toMatchObject({code:"permission-denied"});
+    expect((await read(owner)).pv).toBe(1);
+    db=owner;
+    await updateCharacter(id,key,{systemDataPatch:first});
+    const after=await read(gm);
+    expect(after).toMatchObject({pv:7,pvMax:25,pe:0,san:0,effects:[],lastRest:"Tratamento + sono"});
+    db=gm;
+    await updateCharacter(id,key,{systemDataPatch:archiveSceneFields(after,{san:4,lastRest:"Relaxar"})});
+    expect(await read(owner)).toMatchObject({pv:7,pe:0,san:4,lastRest:"Relaxar"});
+    await updateCharacter(id,key,{systemDataPatch:{pdCurrent:12,pdMax:10,"optionalRules.determinationPoints":true,
+      "ordemDossiers.arquivo.meters.tempPD":2}});
+    db=owner;
+    await adjustOrdemResource(id,key,"pd",-1);
+    expect(await read(gm)).toMatchObject({pd:11,tempPD:1,lastRest:"Relaxar"});
   }finally{
     await Promise.all(clients.map(client=>deleteApp(client.app)));
   }

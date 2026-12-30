@@ -292,6 +292,7 @@ export interface OrdemSystemData {
   sanMax: number;
   peCurrent: number;
   peMax: number;
+  ordemDossiers?: { arquivo?: { meters?: { tempPD?: number } } };
   pdCurrent?: number;
   pdMax?: number;
   dyingRounds?: number;
@@ -589,10 +590,15 @@ export function applyOrdemResourceDelta(
     case "pd": {
       const max = data.pdMax ?? calcOrdemPdMax(data.classe, data.nex, data.attributes.pre, data.survivorStage ?? 1);
       const cur = data.pdCurrent ?? max;
+      const archive = data.ordemDossiers?.arquivo;
+      const temp = archive?.meters?.tempPD ?? 0;
       return {
         ...data,
         pdMax: max,
-        pdCurrent: Math.max(0, Math.min(max, cur + delta)),
+        pdCurrent: Math.max(0, Math.min(max + temp, cur + delta)),
+        ...(temp && delta < 0 && { ordemDossiers: { ...data.ordemDossiers, arquivo: {
+          ...archive, meters: { ...archive?.meters, tempPD: Math.max(0, temp + delta) },
+        } } }),
       };
     }
     case "nex":

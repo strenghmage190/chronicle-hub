@@ -1,6 +1,7 @@
 "use client";
 
 import { bondGear, curseBonuses, wornCurses } from "@/lib/systems/ordemCurses";
+import { restGear } from "./ordemArchiveRest";
 import { peMax } from "./ordemRest";
 import { FieldContext, useField } from "./OrdemField";
 import { fieldConditions, newRound } from "./ordemField";
@@ -43,7 +44,7 @@ import { OrdemInventory } from "./OrdemInventoryPanel";
 import { nextScene } from "./ordemEffects";
 import { OrdemGrimoire } from "./OrdemGrimoire";
 import { danger, initialDanger } from "./ordemGuard";
-import { spendArmor, initialBag, inventorySummary, type Bag } from "./ordemInventory";
+import { catalog, spendArmor, initialBag, inventorySummary, type Bag } from "./ordemInventory";
 import { OrdemSkills, useSkillSample } from "./OrdemSkills";
 
 const editions = {
@@ -426,7 +427,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             </button>;
           })}
         </div>}
-        <OrdemMeters nextTurn={study ? field.advance : undefined} protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
+        <OrdemMeters rest={edition==="arquivo"?restGear(bag,items??catalog[edition]):undefined} nextTurn={study ? field.advance : undefined} protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
           skin={onScenario ? {
             ...skin,
             className: "ordem-lab op1-state",

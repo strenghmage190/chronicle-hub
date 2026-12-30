@@ -73,13 +73,13 @@ export const ORDEM_INTERLUDE_ACTIONS: ReadonlyArray<{
     id: "alimentar",
     label: "Alimentar-se",
     category: "recuperacao",
-    summary: "Refeição nutritiva, energética, favorita (+2 SAN/PD) ou rápida.",
+    summary: "Prato nutritivo, energético, favorito ou rápido.",
   },
   {
     id: "revisar",
     label: "Revisar Caso",
     category: "preparo",
-    summary: "+5 no próximo teste de investigação ou pista relacionada.",
+    summary: "Revise uma pista com uma perícia adequada e a DT do Mestre.",
   },
   {
     id: "ler",
@@ -153,42 +153,13 @@ export function calcOrdemInterludeRecovery(input: {
 
   if (input.action === "alimentar") {
     const meal = input.mealType ?? "nutritivo";
-    if (meal === "favorito") {
-      return {
-        pvGain: 0,
-        peGain: 0,
-        sanGain: input.usePd ? 0 : 2,
-        pdGain: input.usePd ? 2 : 0,
-        note: input.usePd
-          ? "Prato favorito: recupera +2 PD."
-          : "Prato favorito: recupera +2 SAN.",
-      };
-    }
-    if (meal === "energetico") {
-      return {
-        pvGain: 0,
-        peGain: 0,
-        sanGain: 0,
-        pdGain: 0,
-        note: "Energético: dobra a recuperação de PE/PD ao Dormir neste interlúdio.",
-      };
-    }
-    if (meal === "rapido") {
-      return {
-        pvGain: 0,
-        peGain: 0,
-        sanGain: 0,
-        pdGain: 0,
-        note: "Prato rápido: libera tempo narrativo e foco tático na cena.",
-      };
-    }
-    return {
-      pvGain: 0,
-      peGain: 0,
-      sanGain: 0,
-      pdGain: 0,
-      note: "Prato nutritivo: dobra a recuperação de PV ao Dormir neste interlúdio.",
+    const notes = {
+      favorito: input.usePd ? "Concede 2 PD temporários." : "Recupera mais 2 SAN se também relaxar.",
+      energetico: input.usePd ? "Dormir não recupera PD." : "Soma mais uma recuperação base de PE ao dormir.",
+      rapido: "Concede +5 no teste de revisar caso neste interlúdio.",
+      nutritivo: "Soma mais uma recuperação base de PV ao dormir.",
     };
+    return { pvGain: 0, peGain: 0, sanGain: 0, pdGain: 0, note: notes[meal] };
   }
 
   if (input.action === "revisar") {
@@ -197,7 +168,7 @@ export function calcOrdemInterludeRecovery(input: {
       peGain: 0,
       sanGain: 0,
       pdGain: 0,
-      note: "Concede +5 no próximo teste de Investigação ou análise de pista.",
+      note: "Revise uma pista com uma perícia adequada e a DT do Mestre.",
     };
   }
 

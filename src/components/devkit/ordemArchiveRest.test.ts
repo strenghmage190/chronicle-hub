@@ -1,6 +1,6 @@
 import { remainingTemp } from "@/lib/systems/ordemEffort";
 import { expect, it } from "vitest";
-import { archiveRest, medicine, type ArchivePlan } from "./ordemArchiveRest";
+import { archiveRest, medicine, restGear, type ArchivePlan } from "./ordemArchiveRest";
 import { woundEffect } from "@/lib/systems/ordemHorror";
 
 const stats = { pv: 5, pvMax: 32, pe: 1, pd: 8, san: 2, sanMax: 20, determination: false, tempPD: 0,
@@ -51,4 +51,12 @@ it("com PD, separa sono, relaxamento, prato temporário e fim da cena",()=>{
   expect(sleep).toMatchObject({pv:13,pd:10,tempPD:0});
   expect(sleep).not.toHaveProperty("pe");
   expect(archiveRest({...m,pd:0},{...plan,companions:0,byRank:true},{...context,rank:"Agente Especial"}).patch).toMatchObject({pv:8,pd:3});
+});
+
+it("considera o que está na mochila e limita o sono de quem porta a Coletora",()=>{
+  const item={name:"Coletora",kind:"Arma",category:"I",description:"",icon:""} as const;
+  const gear=restGear({Coletora:{quantity:1,equipped:false},"Kit de Medicina":{quantity:0,equipped:false}},[item]);
+  expect(gear.hasKit).toBe(false);
+  expect(archiveRest(stats,{...plan,condition:"luxuosa"},{...context,...gear}).patch.pv).toBe(9);
+  expect(archiveRest(stats,plan,{...context,crown:true}).patch.san).toBeUndefined();
 });

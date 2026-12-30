@@ -1,0 +1,208 @@
+/* Abrigo do Arquivo. O selo, a tinta e a textura acompanham a afinidade. */
+@font-face {
+  font-family: "Ordo Abrigo";
+  src: url("/fonts/staatliches/staatliches-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+.oa-medo, [data-refuge="Medo"] {
+  --oa: #e1edff; --oa-bg: #0e151b; --oa-art: url("/images/ordem/papers/lab-mata.webp");
+  --oa-cut: polygon(0 3%,40% 0,61% 4%,100% 1%,98% 95%,51% 100%,2% 95%);
+  --oa-motion: oa-mist 6s ease-in-out infinite alternate;
+}
+.oa-sangue, [data-refuge="Sangue"] {
+  --oa: #ff8170; --oa-bg: #1e0b0c; --oa-art: url("/images/ordem/papers/lab-pulso.webp");
+  --oa-cut: polygon(5% 0,98% 0,93% 23%,100% 13%,95% 100%,0 100%,6% 70%,0 80%);
+  --oa-motion: oa-pulse 2.3s ease-in-out infinite;
+}
+.oa-morte, [data-refuge="Morte"] {
+  --oa: #e4d4b8; --oa-bg: #181816; --oa-art: url("/images/ordem/papers/lab-morte.webp");
+  --oa-cut: polygon(0 21%,4% 4%,49% 0,96% 3%,100% 17%,99% 81%,96% 98%,48% 100%,3% 95%,0 80%);
+  --oa-motion: oa-spiral 28s linear infinite;
+}
+.oa-conhecimento, [data-refuge="Conhecimento"] {
+  --oa: #ffd15c; --oa-bg: #1c150b; --oa-art: url("/images/ordem/papers/lab-conhecimento.webp");
+  --oa-cut: polygon(0 50%,6% 0,94% 0,100% 50%,94% 100%,6% 100%);
+  --oa-motion: oa-code 6s steps(10) infinite;
+}
+.oa-energia, [data-refuge="Energia"] {
+  --oa: #ff94dc; --oa-bg: #190e22; --oa-art: url("/images/ordem/papers/lab-energia.webp");
+  --oa-cut: polygon(5% 0,100% 0,96% 37%,100% 37%,94% 100%,0 100%,4% 60%,0 60%);
+  --oa-motion: oa-static 4s steps(1) infinite;
+}
+.om-panel .or-foot .or-open[data-refuge] {
+  background: linear-gradient(90deg,var(--oa-bg),#0c0b10ce),var(--oa-art) center / cover;
+  color:var(--oa);
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:7px;
+  min-height:44px;
+  padding:0 16px;
+  font:19px "Ordo Abrigo",sans-serif;
+  clip-path:var(--oa-cut);
+  &:hover, &:focus-visible { background:var(--oa); color:var(--oa-bg); }
+}
+.rpg-modal-frame.oa-night {
+  --stock:var(--oa-bg);
+  --line:color-mix(in srgb,var(--oa) 24%,transparent);
+  --muted:#d0cbca;
+  --text-primary:#fff7ed;
+  --border:var(--line);
+  --accent-muted:var(--oa);
+  --trace:var(--oa);
+  --title:"Ordo Abrigo", sans-serif;
+  --body:var(--font-space-grotesk,system-ui),sans-serif;
+  --mono:var(--font-typewriter,monospace),monospace;
+  color:var(--text-primary);
+  background:linear-gradient(108deg,#08090bed 25%,#090a0de6 66%,#090a0d88),var(--oa-art) center / cover,var(--oa-bg);
+  border:1px solid var(--line);
+  border-radius:2px;
+  max-width:790px;
+  font: 15px/1.42 var(--body);
+  isolation:isolate;
+  box-shadow:0 24px 100px #000b;
+  & .rpg-modal-head {
+    align-items:center;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(94deg,var(--oa-bg) 10%,transparent 95%),linear-gradient(#03050826,#030508ad),url("/images/ordem/papers/lab-bosque.webp") center 50% / cover;
+    padding:14px 22px;
+  }
+  & .rpg-modal-head h2 { font: 39px/1 var(--title); letter-spacing:.035em; color:#fff9ed }
+  & .rpg-modal-head p { font:12px/1.4 var(--mono);color:var(--oa);letter-spacing:.12em }
+  & .oa-emblem { width:56px;height:60px;background:var(--oa); mask:var(--mark) center / contain no-repeat }
+  & .rpg-corner { display:none }
+  & .rpg-modal-close { background:#09090db8;color:var(--oa);border:1px solid var(--line) }
+  & .chronicle-scroll { padding:0 }
+  & h3 { font:21px/1.2 var(--title);letter-spacing:.045em;margin:4px 0 0;color:var(--oa) }
+  & button { min-height:40px; cursor:pointer; transition:background-color .16s,color .16s,transform .16s }
+  & button:disabled { cursor:not-allowed;opacity:.5 }
+  & :is(button,summary,input):focus-visible { outline:2px solid var(--oa); outline-offset:2px }
+  & button:active:not(:disabled) { transform:scale(.97) }
+  & small, & details { display:block; color:var(--muted); font:14px/1.4 var(--body) }
+  & summary { cursor:pointer;padding:7px 0; color:var(--oa) }
+  & label { cursor:pointer; display:flex; gap:9px;min-height:36px;align-items:center;font:14px/1.35 var(--body) }
+  & input { accent-color:var(--oa);height:18px;width:18px;flex:none }
+  & [role="alert"] { color:#ffb59e; font-weight:600 }
+}
+.oa-night .oa-body { display:grid;grid-template-columns: minmax(0,1.65fr) minmax(250px,1fr) }
+.oa-main,.oa-result { display:flex;flex-direction:column;gap:12px;min-width:0;padding:22px }
+.oa-night .oa-slots,.oa-night .oa-grid,.oa-night .oa-choice {
+  display:grid;
+  gap:5px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  & button {
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    min-width:0;color:#f8f2e9;
+    background:#06060882;
+    border:1px solid var(--line);
+    font:500 14px/1.15 var(--body);
+    padding:7px 3px;
+  }
+  & button:hover, & button[aria-pressed=true] {
+    background:color-mix(in srgb,var(--oa) 14%,var(--oa-bg));
+    border-color:var(--oa);color:var(--oa)
+  }
+  & button[aria-pressed=true] { box-shadow:inset 0 -2px var(--oa) }
+}
+.oa-night .oa-slots button {
+  justify-content:start;
+  gap:10px;
+  padding:8px 12px;
+  font:22px/1 var(--title);
+  & b { font-weight:400 }
+  & span { color:var(--oa);font:18px var(--mono) }
+  &[aria-pressed=true] { color:var(--oa-bg);background:var(--oa); & span {color:inherit} }
+}
+.oa-night .oa-grid {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  & button { min-height:46px }
+  & svg { flex:none; color:var(--oa) }
+}
+.oa-night .oa-tools,.oa-night .oa-group,.oa-footer { display:flex;align-items:center;gap:8px }
+.oa-night .oa-tools {
+  justify-content:space-between;margin:-8px 0;border-bottom:1px solid var(--line);
+  & button { color:var(--muted);font:14px var(--body);text-decoration:underline;text-underline-offset:3px }
+}
+.oa-night .oa-choice {
+  grid-template-columns:repeat(auto-fit,minmax(79px,1fr));
+  & button { flex-direction:column;gap:3px }
+  & b { font:15px var(--mono);color:var(--oa) }
+}
+.oa-night .oa-group {
+  & span { margin-right:auto;font-size:14px }
+  & button { flex:none;display:grid;place-items:center;width:40px;color:var(--oa);border:1px solid var(--line) }
+  & output { font:18px var(--mono);min-width:26px;text-align:center }
+}
+.oa-plate,.oa-aid,.oa-external { display:grid;gap:6px }
+.oa-aid { border-left:2px solid var(--oa);padding-left:14px }
+.oa-aid > b { font:17px var(--mono);color:var(--oa) }
+.oa-night .oa-result {
+  border-left:1px solid var(--line);
+  background:linear-gradient(175deg,transparent,#060608db 39%);
+  position:sticky;top:0;align-self:start;
+  gap:17px;
+  & h3 { font-size:26px;margin-top:0 }
+  & p { font:14px/1.4 var(--body);color:var(--muted);border-top:1px dashed var(--line);padding-top:13px }
+}
+.oa-sigil {
+  height:135px;display:grid;place-content:center;overflow:hidden;
+  color:var(--oa);filter:drop-shadow(0 0 9px color-mix(in srgb,var(--oa) 55%,transparent));
+  & .op1-traces {width:133px;height:133px;position:static;opacity:.86;animation:var(--oa-motion);transform-origin:center}
+}
+.oa-bar {
+  & > div:first-child {display:flex;align-items:center;gap:7px;font:15px var(--mono)}
+  & span {margin-left:auto;color:var(--muted)}
+  & span b {font-size:19px;color:#fff}
+  & strong {text-align:right;min-width:3ch;color:var(--oa)}
+  & svg {color:var(--oa)}
+  & > div:last-child {height:6px;position:relative;background:#ffffff20;margin-top:6px}
+  & i {position:absolute;inset:0 auto 0 0;background:var(--oa);transition:width .3s ease-out}
+  & i+i {background:color-mix(in srgb,var(--oa) 45%,var(--oa-bg))}
+}
+.oa-night .oa-footer {
+  justify-content:space-between;
+  & button {font:16px var(--body);padding:4px 9px}
+  & .oa-go {margin-left:auto;display:flex;justify-content:center;align-items:center;gap:6px;min-height:46px;padding:5px 27px;
+    font:21px var(--title);color:var(--oa-bg);background:var(--oa);clip-path:var(--oa-cut)}
+  & .oa-go:hover:not(:disabled), & .oa-go:focus-visible {background:white}
+}
+.oa-record { display:grid;text-align:center;gap:20px;overflow-wrap:anywhere;animation:oa-develop .35s ease-out }
+.oa-night .oa-record {
+  & .op1-die { width:102px;display:grid;justify-items:center;color:var(--oa);position:static }
+  & .op1-die > svg { width:100%;overflow:visible }
+  & .op1-die > svg > g > svg { width:52% }
+  & .or-seal::before,& .or-seal::after {display:none}
+  & .op1-die small {font:15px var(--title); white-space:nowrap}
+  & .or-seal, & .or-dice {display:flex;flex-wrap:wrap;justify-content:center;width:auto;max-width:none}
+  & .or-dice .op1-die {width:62px}
+  & .op1-sum {color:var(--oa);font:19px var(--mono)}
+}
+@keyframes oa-spiral { to { transform:rotate(-360deg) } }
+@keyframes oa-pulse { 12%,30% { transform:scale(1.075) } 22%,40% {transform:scale(1)} }
+@keyframes oa-static { 65%,69% { transform:translate(4px,-2px);color:#8ffbff } 68%,73% { transform:none } }
+@keyframes oa-code { to {transform:rotate(360deg)} }
+@keyframes oa-mist { from { opacity:.52;filter:blur(1px) } to {opacity:1;transform:scale(1.06)} }
+@keyframes oa-develop { from {opacity:0;transform:translateY(6px)} }
+.oa-mobile {display:none}
+@media(max-width:690px) {
+  .oa-night .oa-footer {flex-wrap:wrap;gap:4px}
+  .oa-night .oa-mobile {display:flex;width:100%;justify-content:space-evenly;color:var(--oa);font:14px var(--mono)}
+  .rpg-modal-frame.oa-night > div:last-child {padding:9px 12px;background:var(--oa-bg)}
+  .oa-night .oa-body {display:flex;flex-direction:column}
+  .oa-night .oa-result {position:relative;width:100%;border-left:none;border-top:1px solid var(--line);gap:12px}
+  .oa-night .oa-sigil {position:absolute;right:0;top:-9px;width:100px;height:62px}
+  .oa-night .oa-sigil .op1-traces {width:70px;height:70px}
+  .oa-night .oa-main,.oa-night .oa-result {padding:15px}
+  .oa-night .oa-grid button {flex-direction:column;gap:4px;min-height:59px}
+  .oa-night .oa-choice {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .oa-night .oa-choice button {flex-direction:row;gap:6px}
+  .oa-night .oa-slots button {font-size:18px;padding-inline:7px;gap:7px}
+  .rpg-modal-frame.oa-night .rpg-modal-head {padding:10px 14px;gap:9px}
+  .rpg-modal-frame.oa-night .rpg-modal-head h2 {font-size:32px}
+  .rpg-modal-frame.oa-night .oa-emblem {width:40px;height:48px}
+  .oa-night .oa-footer .oa-go {font-size:18px;padding-inline:15px}
+}
+[data-fx="off"] .oa-night * { animation:none!important;transition:none!important }
+@media(prefers-reduced-motion: reduce) {
+  .oa-night * {animation:none!important;transition:none!important}
+}

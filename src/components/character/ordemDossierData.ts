@@ -3,7 +3,8 @@ import { applySheetFields } from "@/lib/systems/sheetPatch";
 import { rollDie } from "../devkit/ordemField";
 import { conditionState } from "../devkit/ordemStudyConditions";
 import { fieldConditions } from "../devkit/ordemField";
-import { martialPowers, martialState } from "@/lib/systems/ordemMartial";
+import { nextScene } from "../devkit/ordemEffects";
+import { martialPath, martialPowers, martialState } from "@/lib/systems/ordemMartial";
 import { orderedSecondary } from "./ordemTraining";
 import { commandMilestone } from "@/lib/systems/ordemCommands";
 import { remainingTemp, classNex, experienceLevel } from "@/lib/systems/ordemEffort";
@@ -239,4 +240,30 @@ export function spendWeapon(character: CharacterData, action: WeaponSpend) {
       ...(fear?.prepared && { activePowers: meters.activePowers.filter(p => !p.preparedFear && !p.passive) }),
     } }),
   } } };
+}
+
+// A ficha clássica e o Arquivo mudam de cena em uma única gravação parcial.
+// O teto de Vigor é derivado dos ferimentos e nunca é salvo como máximo básico.
+export function archiveSceneFields(m:OrdemMetersData, patch:Partial<OrdemMetersData>={}) {
+  const prefix="ordemDossiers.arquivo.meters.";
+  const mind=m.determination?"pd":"san";
+  const recovered=(patch[mind]??m[mind])>m[mind];
+  const effects=nextScene(patch.effects??m.effects);
+  const fields:Record<string,unknown>={};
+  const scene={
+    activePowers:[],turnUses:[],used:[],cursed:false,reaction:"",blocked:false,injuries:0,traumas:0,
+    effects:recovered?recoverFear(effects):effects,turnLog:[],fearCount:0,horrorLog:[],effortSpent:0,
+    danger:{...initialDanger(false),dying:m.danger.dying,mad:m.danger.mad && !recovered},
+    tempPD:patch.tempPD??0,...(patch.lastRest && {lastRest:patch.lastRest}),
+  };
+  for(const [key,value] of Object.entries(scene)) fields[prefix+key]=value;
+  for(const [key,value] of Object.entries({
+    strike:null,pending:null,prone:null,maneuver:null,extraRound:null,forceUsed:null,counterUsed:false,
+  })) fields[martialPath("arquivo")+"."+key]=value;
+  for (const key of ["pv","pe","san","pd"] as const) {
+    const balance=patch[key]??(key==="pd" && m.tempPD?m.pd-m.tempPD:m[key]);
+    if(balance!==m[key]) fields[key+"Current"]=balance;
+  }
+  if (patch.lastRest && recovered) fields.maddeningRounds=0;
+  return fields;
 }

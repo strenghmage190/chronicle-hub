@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterData } from "@/lib/v5/types";
-import { spendWeapon, adjustDossier, ordemEdition, readOrdemDossier } from "./ordemDossierData";
+import { archiveSceneFields, spendWeapon, adjustDossier, ordemEdition, readOrdemDossier } from "./ordemDossierData";
 
 function character(systemData: Record<string, unknown>): CharacterData {
   return { name: "Agente de teste", personalNotes: "Uma fita", systemData } as CharacterData;
@@ -214,4 +214,14 @@ it("mantém PD de prato acima do máximo e gasta os temporários primeiro sem af
   expect(readOrdemDossier(character(spent),"arquivo").meters).toMatchObject({pd:11,tempPD:1});
   expect(adjustDossier(character(spent),"arquivo","pd",-3)).toMatchObject({pdCurrent:8,ordemDossiers:{arquivo:{meters:{tempPD:0}}}});
   expect(readOrdemDossier(character({pdCurrent:0}),"arquivo").meters.tempPD).toBe(0);
+});
+
+it("interlúdio grava só o saldo, libera o turno e preserva o teto original e os outros ferimentos",()=>{
+  const {meters}=readOrdemDossier(character({pvCurrent:4,pvMax:20,sanCurrent:0,nex:35,
+    ordemDossiers:{arquivo:{meters:{effects:[{wound:"vig"},{wound:"for"},{scene:true},{fear:"Perseguição"}]}}}}),"arquivo");
+  const patch=archiveSceneFields(meters,{pv:18,san:6,lastRest:"Teste",effects:meters.effects.slice(1)});
+  expect(patch).toMatchObject({pvCurrent:18,sanCurrent:6,"ordemDossiers.arquivo.meters.effortSpent":0,
+    "ordemDossiers.arquivo.meters.lastRest":"Teste","ordemDossiers.arquivo.meters.effects":[{wound:"for"}]});
+  expect(patch).not.toHaveProperty("pvMax");
+  expect(patch).not.toHaveProperty("peCurrent");
 });

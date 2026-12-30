@@ -1,3 +1,4 @@
+import { applyOrdemResourceDelta, createDefaultOrdemData } from "./ordem";
 import { expect, it } from "vitest";
 import { classNex, eclecticOptions, effortLimit, permitsEffort, peritoOptions, peritoSkills } from "./ordemEffort";
 
@@ -20,4 +21,9 @@ it("keeps Perito selections trained and offers the unlocked dice and training ra
   expect(eclecticOptions(40, 5).map(choice => [choice.cost, choice.training])).toEqual([[4, 10]]);
   expect(eclecticOptions(75, 10).map(choice => choice.training)).toEqual([15]);
   expect(classNex(38, 20)).toBe(99);
+});
+
+it("o ajuste clássico desconta PD temporários antes de reduzir o saldo básico",()=>{
+  const sheet={...createDefaultOrdemData(),pdCurrent:12,pdMax:10,ordemDossiers:{arquivo:{meters:{tempPD:2}}}};
+  expect(applyOrdemResourceDelta(sheet,"pd",-1)).toMatchObject({pdCurrent:11,pdMax:10,ordemDossiers:{arquivo:{meters:{tempPD:1}}}});
 });

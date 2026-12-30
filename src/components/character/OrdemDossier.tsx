@@ -1,6 +1,7 @@
 "use client";
 
 import { spendSheetEffort } from "@/lib/firebase/ordemEffort";
+import { restGear } from "@/components/devkit/ordemArchiveRest";
 import { remainingTemp, effortLimit, peritoSkills } from "@/lib/systems/ordemEffort";
 import { changeOrders } from "@/lib/firebase/ordemCommands";
 import { readArsenalShot } from "@/lib/systems/ordemArsenalShot";
@@ -66,7 +67,7 @@ import { SheetVisibility } from "./shared/SheetVisibility";
 import { SheetCockpitLayout } from "./shared/SheetCockpitLayout";
 import { SheetScope, useSheetTab } from "./shared/SheetTabs";
 import { SecretNotesPanel } from "./SecretNotesPanel";
-import { ordemEdition, ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
+import { archiveSceneFields, ordemEdition, ordemEditions, readOrdemDossier, type OrdemMetersData } from "./ordemDossierData";
 import { OrdemMobile, tracks, mobileOptions, centerPages as tabs, type CenterPage as Tab, type MobilePage, type Resource } from "./OrdemMobile";
 import { type CombatRecord } from "@/components/devkit/ordemCombat";
 import "@/components/devkit/ordem-lab.css";
@@ -357,7 +358,6 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       return;
     }
     const { identity, ...next } = patch;
-    let restoredPV=0;
     if (standard) {
       const mind=meters.determination ? "pd" : "san";
       if ((next[mind]??meters[mind])>meters[mind] && meters.effects.some(e=>e.fear)) {
@@ -366,7 +366,6 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       if (next.effects) {
         const count=(list:typeof meters.effects)=>list.filter(e=>e.wound==="vig").length;
         const added=count(next.effects)-count(meters.effects);
-        if (added<0) restoredPV=-added*(experience??Math.floor(meters.nex/5));
         if (added>0) next.pv=Math.min(next.pv??meters.pv,Math.max(0,meters.pvMax-added*(experience??Math.floor(meters.nex/5))));
       }
     }
@@ -375,7 +374,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         passives.some(e => e.bonuses?.regen)) next.used = [...(next.used ?? meters.used), "Sangue Vivo"];
     if (next.pv !== undefined && next.pv * 2 > meters.pvMax && stored.activePowers.some(e => e.name === "Sangue Fervente"))
       next.activePowers = (next.activePowers ?? stored.activePowers).filter(e => e.name !== "Sangue Fervente");
-    if (next.pv !== undefined) next.pv = Math.max(0, Math.min(next.pvMax ?? meters.pvMax+restoredPV, next.pv));
+    if (next.pv !== undefined) next.pv = Math.max(0, Math.min(next.pvMax ?? meters.pvMax, next.pv));
     if (next.san !== undefined) next.san = Math.max(0, Math.min(next.sanMax ?? meters.sanMax, next.san));
     if (next.pe !== undefined) next.pe = Math.max(0, Math.min(peLimit, next.pe));
     if (standard && next.determination===false && meters.tempPD) {
@@ -453,6 +452,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   }
   const spend=()=>Object.fromEntries(Object.entries(bagFields(spendArmor(bag))).map(([k,v])=>[k.slice(prefix.length),v]));
   function finishScene(patch: Partial<OrdemMetersData> = {},mission=false) {
+    if(standard) return saveFields(archiveSceneFields(meters,patch));
     if(vigilia){
       if(g.pending)return pushToast({title:"Resolva o teste antes de encerrar a cena.",variant:"error"});
       if (busy || !canEdit) return;
@@ -485,13 +485,12 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       return;
     }
     update({
-      activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), ...(standard && {turnLog:[],fearCount:0,horrorLog:[]}), reaction: "", blocked: false,
+      activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), reaction: "", blocked: false,
       danger: { ...initialDanger(false), dying: meters.danger.dying, mad: meters.danger.mad },
-      injuries: 0, traumas: 0, used: vigilia ? meters.used : [],
-      ...(standard && meters.tempPD && {pd:meters.pd-meters.tempPD,tempPD:0}), ...patch,
-    }, { ...(standard && { [prefix+"meters.effortSpent"]:0 }), ...Object.fromEntries(Object.entries({
+      injuries: 0, traumas: 0, used: [], ...patch,
+    }, Object.fromEntries(Object.entries({
       strike: null, pending: null, prone: null, maneuver: null, extraRound: null, forceUsed: null, counterUsed: false,
-    }).map(([key, value]) => [martialPath(edition) + "." + key, value])) });
+    }).map(([key, value]) => [martialPath(edition) + "." + key, value])));
   }
 
   function onRoll(roll: SkillRoll) {
@@ -674,7 +673,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       </>}
       mobilePane={pane} mobileNavigation={() => null}
       leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters autoMassive={horror.ordemWounds} key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
+        <OrdemMeters rest={standard?{...restGear(bag,equipment),experience}:undefined} autoMassive={horror.ordemWounds} key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
           spent: effortSpent, limit: effortLimit(meters.nex, meters.identity.role, meters.identity.origin, experience),
           unit: effortTrack.toUpperCase(),
         }} scar={talents.scarred && canEdit ? {

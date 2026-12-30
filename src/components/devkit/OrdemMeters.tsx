@@ -9,6 +9,9 @@ import { Credential, CredentialModal, Portrait } from "./OrdemCredential";
 import type { StudyProtection } from "./ordemProtection";
 import { OrdemGuard, type ScarReaction } from "./OrdemGuard";
 import { initialDanger } from "./ordemGuard";
+import { studyElement } from "./OrdemAffinity";
+import { OrdemArchiveRest } from "./OrdemArchiveRest";
+import type { RestContext } from "./ordemArchiveRest";
 import { OrdemInterlude } from "./OrdemInterlude";
 import { peMax, pdMax } from "./ordemRest";
 import { Notebook, NotebookStrip } from "./OrdemNotebook";
@@ -179,7 +182,8 @@ export function Meter({ id, value, max, status, change, vitalElement }: {
   );
 }
 
-export function OrdemMeters({ autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+  rest?: Partial<RestContext>;
   startScene: () => void;
   nextTurn?: () => void;
   turnEffort?: { spent: number; limit: number; unit: string };
@@ -270,7 +274,14 @@ export function OrdemMeters({ autoMassive, protection, vitalElement, credentialH
               maxWidthClass="max-w-md" onClose={() => setDialog(null)}>
               {portraitEditor}
             </Modal>
-          ) : dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
+          ) : dialog === "rest" && edition === "arquivo" ?
+            <OrdemArchiveRest stats={values} element={vitalElement || studyElement(values)}
+              context={{int:value("int"),training:value("Medicina"),peLimit:peLimit??peMax,pdLimit:pdLimit??pdMax,rank:rankStamp,...rest}}
+              close={()=>setDialog(null)} complete={patch=>{
+                if (finishScene) finishScene(patch);
+                else { startScene(); update(patch); }
+              }} />
+            : dialog === "rest" ? <OrdemInterlude edition={edition} stats={values} presence={value("pre")}
             update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />
             : dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
             save={journal => update({ journal })} close={() => setDialog(null)} />
@@ -285,6 +296,7 @@ export function OrdemMeters({ autoMassive, protection, vitalElement, credentialH
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
         <Meter key={row.id} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
+      {values.determination && !!values.tempPD && <small className="om-turn-effort">{values.tempPD} PD temporários · até o fim da cena</small>}
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
       {edition==="arquivo" && !!values.horrorLog.length &&
@@ -347,7 +359,7 @@ export function OrdemMeters({ autoMassive, protection, vitalElement, credentialH
           <Meter id="load" value={values.load} max={values.load + free} change={load => update({ load })} />)}
       </div>
       <div className="or-foot">
-        <button className="or-open" aria-haspopup="dialog" onClick={() => setDialog("rest")}>
+        <button className="or-open" data-refuge={edition==="arquivo"?vitalElement||studyElement(values):undefined} aria-haspopup="dialog" onClick={() => setDialog("rest")}>
           <MoonStar size={17} />{beta ? "Recuperação" : "Interlúdio"}
         </button>
         {edition === "arquivo" && <label className="om-option" title="Sobrevivendo ao Horror">

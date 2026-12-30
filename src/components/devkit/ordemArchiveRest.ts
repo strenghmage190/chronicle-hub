@@ -19,7 +19,7 @@ type Stats = {
 };
 export type RestContext = {
   int:number; training:number; peLimit:number; pdLimit:number; experience?:number; rank?:string;
-  hasKit?:boolean; crown?:boolean; notebook?:boolean;
+  hasKit?:boolean; crown?:boolean; collector?:boolean; notebook?:boolean;
 };
 export function restGear(bag:Bag, items:Item[]) {
   const carries = (check:(name:string)=>boolean, worn=false) => items.some(item=>{
@@ -29,6 +29,7 @@ export function restGear(bag:Bag, items:Item[]) {
   return {
     hasKit:carries(name=>/kit.*medicina/i.test(name)) || Object.values(bag).some(s=>s.quantity>0 && s.kit==="Medicina"),
     notebook:carries(name=>/^(notebook|tablet)$/i.test(name)),
+    collector:carries(name=>name==="Coletora"),
     crown:carries(name=>name==="Coroa de Espinhos",true),
   };
 }
@@ -69,8 +70,8 @@ export function archiveRest(m:Stats, plan:ArchivePlan, context:RestContext, roll
   const usePd=m.determination;
   const rank=ORDEM_PATENTES.findIndex(r=>r===context.rank)+1;
   const limit=usePd && plan.byRank && rank ? rank : effortLimit(m.nex,m.identity.role,m.identity.origin,context.experience);
-  const adapted=condition==="precaria" && ["Explorador","Mateiro"].includes(m.identity.origin);
-  const base={pePerTurn:limit,condition:adapted ? "normal" as const : condition,usePd};
+  const adapted=!context.collector && condition==="precaria" && ["Explorador","Mateiro"].includes(m.identity.origin);
+  const base={pePerTurn:limit,condition:context.collector ? "precaria" as const : adapted ? "normal" as const : condition,usePd};
   const meals=actions.includes("alimentar") ? [plan.meal,plan.extra] : [];
   const dishes=(key:OrdemMealType)=>meals.filter(x=>x===key).length;
   const tempPD=usePd ? 2*dishes("favorito") : 0;

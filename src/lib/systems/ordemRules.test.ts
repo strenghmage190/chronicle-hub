@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calcOrdemInterludeRecovery, ORDEM_CONDITIONS } from "./ordemRules";
 
 describe("ordemRules", () => {
-  it("calcula recuperação de Dormir nas 4 condições de descanso (SAN+PE e PD)", () => {
+  it("calcula recuperação de Dormir nas 4 condições de descanso (PV e PE ou apenas PV)", () => {
     expect(
       calcOrdemInterludeRecovery({
         action: "dormir",
@@ -59,7 +59,7 @@ describe("ordemRules", () => {
         usePd: false,
         mealType: "favorito",
       })
-    ).toMatchObject({ pvGain: 0, peGain: 0, sanGain: 2, pdGain: 0 });
+    ).toMatchObject({ pvGain: 0, peGain: 0, sanGain: 0, pdGain: 0 });
 
     expect(
       calcOrdemInterludeRecovery({

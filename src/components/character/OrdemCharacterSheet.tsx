@@ -45,7 +45,8 @@ const OrdemCompendiumDrawer = dynamic(
 );
 import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
 import { OrdemAttributeSigil } from "@/components/character/OrdemAttributeSigil";
-import { OrdemInterludeModal } from "@/components/character/OrdemInterludeModal";
+import { effortLimit, experienceLevel } from "@/lib/systems/ordemEffort";
+const OrdemInterludeModal = dynamic(() => import("./OrdemInterludeModal").then(module=>module.OrdemInterludeModal));
 import {
   computeOrdemVitalStatus,
   filterOrdemSkills,
@@ -92,7 +93,6 @@ import {
   applyOrdemResourceDelta,
   calcOrdemRitualDt,
   getOrdemCategoryLimits,
-  getOrdemExposureSteps,
   ORDEM_SKILLS,
   ORDEM_TRILHAS_BY_CLASS,
   calcOrdemMaxLoad,
@@ -400,7 +400,7 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
     { "0": 0, I: 0, II: 0, III: 0, IV: 0 }
   );
 
-  const pePerTurn = ordem.classe === "Sobrevivente" ? 1 : getOrdemExposureSteps(ordem.nex);
+  const pePerTurn = effortLimit(ordem.nex,ordem.classe,ordem.origem,experienceLevel(character.systemData));
   const usePd = Boolean(ordem.optionalRules?.determinationPoints);
   const pdMax = ordem.pdMax ?? calcOrdemPdMax(ordem.classe, ordem.nex, ordem.attributes.pre, ordem.survivorStage ?? 1);
   const pdCurrent = ordem.pdCurrent ?? pdMax;
@@ -2355,46 +2355,8 @@ export function OrdemCharacterSheet({ characterId }: { characterId: string }) {
         ) : null
       }
     />
-    <OrdemInterludeModal
-      open={interludeOpen}
-      onClose={() => setInterludeOpen(false)}
-      pePerTurn={pePerTurn}
-      usePd={usePd}
-      pvCurrent={ordem.pvCurrent}
-      pvMax={ordem.pvMax}
-      peCurrent={ordem.peCurrent}
-      peMax={ordem.peMax}
-      sanCurrent={ordem.sanCurrent}
-      sanMax={ordem.sanMax}
-      pdCurrent={pdCurrent}
-      pdMax={pdMax}
-      onApply={(res) => {
-        const patch: Partial<OrdemSystemData> = {};
-        if (res.pvGain > 0) {
-          patch.pvCurrent = Math.min(ordem.pvMax, ordem.pvCurrent + res.pvGain);
-          if (patch.pvCurrent > 0 && ordem.dyingRounds) patch.dyingRounds = 0;
-        }
-        if (res.peGain > 0) {
-          patch.peCurrent = Math.min(ordem.peMax, ordem.peCurrent + res.peGain);
-        }
-        if (res.sanGain > 0) {
-          patch.sanCurrent = Math.min(ordem.sanMax, ordem.sanCurrent + res.sanGain);
-          if (patch.sanCurrent > 0 && ordem.maddeningRounds) patch.maddeningRounds = 0;
-        }
-        if (res.pdGain > 0) {
-          patch.pdCurrent = Math.min(pdMax, pdCurrent + res.pdGain);
-          if (patch.pdCurrent > 0 && ordem.maddeningRounds) patch.maddeningRounds = 0;
-        }
-        if (Object.keys(patch).length > 0) {
-          updateOrdem(patch, true);
-        }
-        pushToast({
-          title: `Interlúdio: ${res.label}`,
-          description: res.note,
-          variant: "success",
-        });
-      }}
-    />
+    {canEdit && interludeOpen && <OrdemInterludeModal key={character.id} character={character}
+      onClose={() => setInterludeOpen(false)} save={saveProgress}/>}
     <OrdemModifierPopover
       target={modifierTarget}
       isStoryteller={isStoryteller}

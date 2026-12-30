@@ -556,6 +556,10 @@ export async function adjustOrdemResource(
         .filter((key) => nextOrdem[key] !== ordemData[key])
         .map((key) => [`systemData.${key}`, nextOrdem[key]]),
     );
+    if (nextOrdem.ordemDossiers !== ordemData.ordemDossiers) {
+      delete updates["systemData.ordemDossiers"];
+      updates["systemData.ordemDossiers.arquivo.meters.tempPD"] = nextOrdem.ordemDossiers?.arquivo?.meters?.tempPD;
+    }
     if (!Object.keys(updates).length) return;
     transaction.update(charRef, { ...updates, updatedAt: serverTimestamp() });
   });
