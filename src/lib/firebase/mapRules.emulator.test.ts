@@ -3,6 +3,7 @@ import { initializeApp } from "firebase/app";
 import {
   collection,
   connectFirestoreEmulator,
+  deleteField,
   doc,
   getDocFromServer,
   getDocsFromServer,
@@ -21,6 +22,7 @@ import {
   buildMapRouteCreateData,
   createMapLabel,
   createMapPin,
+  subscribeMapPins,
   createMapRoute,
   createMapSketch,
   deleteMapSketch,
@@ -517,4 +519,27 @@ it.skipIf(!host)("publica a grade sem conceder escrita ao jogador nem sobrescrev
   expect(publicImage.get("imageUrl")).toBe(raster);
   expect(publicImage.get("pixelsPerMeter")).toBe(10);
   expect(publicImage.get("hexOverlay")).toEqual(imageGrid);
+}, 20000);
+
+it.skipIf(!host)("jogador recebe apenas marcadores públicos na abertura do mapa normal", async () => {
+  const owner = client("map-pins-owner");
+  const player = client("map-pins-player");
+  db = owner.connection;
+  const { id, inviteCode } = await createCampaign(owner.user, "Mapa da equipe");
+  const point = { ...SAMPLE_POINTS[0], createdBy: owner.user.uid };
+  const visible = await createMapPin(id, { ...point, label: "Entrada" });
+  const legacy = await createMapPin(id, { ...point, label: "Mercado" });
+  await updateDoc(doc(db, "campaigns", id, "mapPins", legacy), { isSecret: deleteField() });
+  const hidden = await createMapPin(id, { ...point, label: "Segredo", isSecret: true });
+  db = player.connection;
+  await joinCampaignByCode(player.user, inviteCode);
+  const ids = await new Promise<string[]>((resolve, reject) => {
+    const stop = subscribeMapPins(id, false, pins => {
+      stop();
+      resolve(pins.map(pin => pin.id));
+    }, reject);
+  });
+  expect(ids).toEqual([visible, legacy]);
+  await expect(getDocFromServer(doc(db, "campaigns", id, "mapPins", hidden)))
+    .rejects.toMatchObject({ code: "permission-denied" });
 }, 20000);

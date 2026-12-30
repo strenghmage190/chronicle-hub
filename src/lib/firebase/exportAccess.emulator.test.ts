@@ -73,6 +73,7 @@ it.skipIf(!host)("troca o endereço do portal, impede colisões e revoga a publi
     const active = { ...campaign, publicShareSlug: "estacao-a" };
     await publishPublicChronicle(active, owner.user.uid, "estacao-b");
     expect((await read("estacao-a")).exists()).toBe(false);
+    await expect(publishPublicChronicle(active, owner.user.uid, "estacao-a")).rejects.toThrow("outra janela");
     await expect(unpublishPublicChronicle(id, "estacao-a")).rejects.toThrow();
     const other = await createCampaign(owner.user, "Outra campanha");
     await expect(publishPublicChronicle({...campaign, id:other.id}, owner.user.uid, "estacao-b")).rejects.toThrow();

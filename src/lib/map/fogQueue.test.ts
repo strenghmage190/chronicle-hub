@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createFogQueue } from "./fogQueue";
+import { createFogQueue, campaignFogQueue } from "./fogQueue";
 import { DEFAULT_MAP_FOG } from "@/lib/firebase/map";
 
 afterEach(() => { vi.useRealTimers(); });
@@ -34,4 +34,23 @@ it("mantém o traço recusado disponível para tentar novamente", async () => {
   queue.flush("A");
   await vi.waitFor(() => expect(queue.pending("A")).toBeUndefined());
   expect(save).toHaveBeenCalledTimes(2);
+});
+
+it("reencontra a gravação em voo ao remontar a mesma campanha, sem misturar contas", async () => {
+  let finish!: () => void;
+  const slow = new Promise<void>(resolve => { finish = resolve; });
+  const save = vi.fn().mockReturnValueOnce(slow).mockResolvedValue(undefined);
+  const first = campaignFogQueue("uid", "A", save);
+  first.schedule("main", DEFAULT_MAP_FOG, true);
+  expect(campaignFogQueue("uid", "B", save).pending("main")).toBeUndefined();
+  expect(campaignFogQueue("other", "A", save).pending("main")).toBeUndefined();
+  const back = campaignFogQueue("uid", "A", save);
+  expect(back.pending("main")).toBe(DEFAULT_MAP_FOG);
+  const next = { ...DEFAULT_MAP_FOG, enabled: true };
+  back.schedule("main", next, true);
+  expect(save).toHaveBeenCalledTimes(1);
+  finish();
+  await vi.waitFor(() => expect(save).toHaveBeenLastCalledWith("main", next));
+  expect(back.pending("main")).toBeUndefined();
+  expect(campaignFogQueue("uid", "A", save)).not.toBe(first);
 });

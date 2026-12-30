@@ -65,9 +65,11 @@ export function CampaignAppearanceModal({
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [regeneratingCode, setRegeneratingCode] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [shareSlugDraft, setShareSlugDraft] = useState(
-    campaign.publicShareSlug ?? slugifyShareSlug(campaign.name, campaign.id)
-  );
+  const [slugEdit, setSlugEdit] = useState<{ base: string | null; value: string } | null>(null);
+  const activeSlug = campaign.publicShareSlug ?? null;
+  const shareSlugDraft = slugEdit?.base === activeSlug
+    ? slugEdit.value
+    : activeSlug ?? slugifyShareSlug(campaign.name, campaign.id);
   const [publishingPortal, setPublishingPortal] = useState(false);
   const [theme, setTheme] = useState<CampaignTheme>(
     normalizeCampaignTheme(campaign.theme, campaign.system)
@@ -225,7 +227,7 @@ export function CampaignAppearanceModal({
     setPublishingPortal(true);
     try {
       const nextSlug = await publishPublicChronicle(campaign, user.uid, shareSlugDraft);
-      setShareSlugDraft(nextSlug);
+      setSlugEdit(null);
       pushToast({
         title: "Portal Público publicado!",
         description: `/share/${nextSlug}`,
@@ -778,7 +780,8 @@ export function CampaignAppearanceModal({
                       <input
                         type="text"
                         value={shareSlugDraft}
-                        onChange={(e) => setShareSlugDraft(e.target.value)}
+                        disabled={publishingPortal}
+                        onChange={(e) => setSlugEdit({ base: activeSlug, value: e.target.value })}
                         aria-label="Endereço do portal" placeholder="nome-da-cronica"
                         className="min-w-[180px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />

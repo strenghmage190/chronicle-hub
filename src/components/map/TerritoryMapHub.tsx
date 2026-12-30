@@ -1,7 +1,7 @@
 "use client";
 
 import { attachTabHideFlush } from "@/lib/firebase/optimisticWrite";
-import { createFogQueue } from "@/lib/map/fogQueue";
+import { campaignFogQueue } from "@/lib/map/fogQueue";
 import { LoadFailure, SectionLoading } from "@/components/layout/SectionLoading";
 import { normalizeHexOverlay } from "@/lib/map/hexOverlay";
 import { MapHexSettings } from "./MapHexSettings";
@@ -66,7 +66,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent } from "react";
-import { appCheckHeaders } from "@/lib/firebase/config";
+import { appCheckHeaders, getFirebaseAuth } from "@/lib/firebase/config";
 import type { GeocodeResult } from "@/app/api/geocode/route";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
@@ -594,13 +594,17 @@ export function TerritoryMapHub() {
   const [attempt, retry] = useState(0);
   const [failedMap, failMap] = useState<string | null>(null);
   const [layerError, failLayers] = useState(false);
-  const [fogQueue] = useState(() => createFogQueue(
-    (id, draft) => saveMapFog(campaign.id, draft, id),
-    id => {
-      failMap(id);
-      pushToast({ title: "Não foi possível salvar a névoa.", variant: "error" });
-    },
-  ));
+  const uid = user?.uid ?? "";
+  const fogQueue = useMemo(() => campaignFogQueue(uid, campaign.id, async (id, draft) => {
+    if (!uid || getFirebaseAuth()?.currentUser?.uid !== uid) throw new Error("A conta mudou.");
+    await saveMapFog(campaign.id, draft, id);
+  }), [uid, campaign.id]);
+
+  useEffect(() => fogQueue.onError(id => {
+    if (id !== activeMapId) return;
+    failMap(id);
+    pushToast({ title: "Não foi possível salvar a névoa.", variant: "error" });
+  }), [fogQueue, activeMapId, pushToast]);
 
   const [listOpen, setListOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
