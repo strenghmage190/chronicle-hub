@@ -154,7 +154,8 @@ export async function saveInitiativeState(
   const db = requireFirebaseDb();
   const ref = doc(db, "campaigns", campaignId, "liveState", "initiative");
   const payload = { ...initiativeData(state), updatedAt: serverTimestamp() };
-  const { advanceInitiativeCharacter, turnCharacter, turnLeaders } = await import("./ordemCommands");
+  const { advanceInitiativeCharacter, turnCharacter, turnLeaders, turnDice } = await import("./ordemCommands");
+  const dice = turnDice();
   const id = turnCharacter(state);
   if (!expected && !id) return setDoc(ref,payload);
   const leaders = id && (!expected || turnCharacter(expected) !== id || expected.round !== state.round)
@@ -167,7 +168,7 @@ export async function saveInitiativeState(
     if (expected && (current instanceof Timestamp ? !(previous instanceof Timestamp && current.isEqual(previous)) : current!==previous)) {
       throw new Error("A iniciativa foi atualizada. Confira a ordem e tente novamente.");
     }
-    await advanceInitiativeCharacter(tx, campaignId, before, state, leaders);
+    await advanceInitiativeCharacter(tx, campaignId, before, state, leaders,dice());
     tx.set(ref,payload);
   });
 }

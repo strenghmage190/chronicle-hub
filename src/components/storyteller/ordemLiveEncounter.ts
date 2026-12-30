@@ -41,7 +41,7 @@ export function loadEncounter(scene: Scene, edition: Edition, saved: Encounter |
   for (const n of npcs) if (n.visibilityState !== "hidden" && !n.archived &&
     !roster.some(r => r.entry?.npcId === n.id)) offer(n.name, { npcId: n.id });
   const same = saved && saved.round === scene.round && rows.some(r => saved.rows.some(s => s.id === r.id));
-  return { rows, reserve, templates: saved?.templates ?? [], round: scene.round,
+  return { rows, reserve, ...(saved?.receipts && { receipts:saved.receipts }), templates: saved?.templates ?? [], round: scene.round,
     active: beta ? "" : (rows[scene.turnIndex] ?? rows[0])?.id ?? "",
     phase: beta ? same && saved.phase >= 0 ? saved.phase : 0 : -1, finalPhase: saved?.finalPhase,
     past: same && beta === (saved.phase >= 0) ? saved.past : [], used: same && beta === (saved.phase >= 0) ? saved.used : [] };

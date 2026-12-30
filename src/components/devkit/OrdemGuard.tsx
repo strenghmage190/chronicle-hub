@@ -1,6 +1,6 @@
 "use client";
 import type { ScarTrigger } from "@/lib/systems/ordemSurvivor";
-import { rollDie, sumDice } from "./ordemField";
+import { fieldConditions, rollDie, sumDice } from "./ordemField";
 import { useStudyField } from "./OrdemField";
 import { receiveHit, elements } from "./ordemCatalogEffects";
 import { bonus, guardBonus } from "./ordemBonuses";
@@ -81,7 +81,7 @@ export function OrdemGuard({ protection, affinityHost, nextTurn, scar, combatBar
   const extra = guardBonus(stats.activePowers, stats.protection, damageGroup);
   const gear = protection && protectionBonus(protection.worn, active, stats.protection, protection.overloaded);
   const modifier = gear?.total ?? stats.protection + extra.defense;
-  const condition = protection && conditionState(field?.conditions ?? effects);
+  const condition = edition==="arquivo" ? conditionState(field?.conditions ?? fieldConditions(stats)) : undefined;
   const guard = defenses(edition, value, modifier + prone + repel + (condition?.defense ?? (vulnerable ? -2 : 0)));
   if (protection?.overloaded) guard.movement -= 3;
   if (bonus(stats.activePowers, ["blockVig"])) guard.block += value("vig");

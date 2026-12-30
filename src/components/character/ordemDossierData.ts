@@ -1,3 +1,5 @@
+import { conditionState } from "../devkit/ordemStudyConditions";
+import { fieldConditions } from "../devkit/ordemField";
 import { martialPowers, martialState } from "@/lib/systems/ordemMartial";
 import { orderedSecondary } from "./ordemTraining";
 import { commandMilestone } from "@/lib/systems/ordemCommands";
@@ -111,6 +113,11 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
       e.branch === rawMeters.identity.trail || secondaryPowers.includes(e)));
   const passives = !vigilia ? passivePowers(allRecords.filter(e => e.section === "powers")
     .map(e => toArt(e, rawMeters.determination)), { ...rawMeters, progressionNex }) : [];
+  const status = standard ? conditionState(fieldConditions(rawMeters)) : undefined;
+  if (status && (rawMeters.effects.length || !rawMeters.pv)) {
+    const petrified = rawMeters.effects.some(e=>e.name==="Petrificado");
+    passives.push({...status.penalty,passive:true,bonuses:{...status.penalty.bonuses,...(petrified && {rd:10})}});
+  }
   const peLimit = basePE + bonus(passives, ["maxPE"]);
   const gamma = { ...initial, ...state.gamma };
   const vocation = vocationEffect(gamma, rawMeters.level);
@@ -135,7 +142,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
   const vulnerable = meters.effects.some(e => e.name === "Vulnerável");
   const protection = meters.protection + guardBonus(meters.activePowers, meters.protection, "").defense;
   const defense = vigilia ? inventorySummary(edition, bag, 0, meters.load, equipment).armor
-    : defenses(edition, value, protection - (vulnerable ? 2 : 0)).defense;
+    : defenses(edition, value, protection + (status?.defense ?? (vulnerable ? -2 : 0))).defense;
   return {
     experience, progressionNex, commandNex, martial, martialState: martialState(character.systemData, edition),
     effortSpent: Math.max(0, Number.isSafeInteger(stored?.effortSpent) ? stored!.effortSpent! : 0),

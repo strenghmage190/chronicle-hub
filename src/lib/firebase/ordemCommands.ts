@@ -1,3 +1,6 @@
+import { advanceField, rollDie } from "@/components/devkit/ordemField";
+import { resistance, wornProtection } from "@/components/devkit/ordemProtection";
+import { danger } from "@/components/devkit/ordemGuard";
 import { martialPath } from "@/lib/systems/ordemMartial";
 import { spendEffortFields } from "./ordemEffort";
 import {
@@ -66,6 +69,7 @@ export async function changeOrders(
   const db = requireFirebaseDb();
   const agents = collection(db, "campaigns", campaignId, "characters");
   const event = safeUuid();
+  const dice = turnDice();
   const leaders = action.kind === "turn" ? await turnLeaders(campaignId, id) : [];
   return runTransaction(db, async (tx) => {
     const own = action.kind === "turn" ? (await tx.get(doc(agents, id))).data() as CharacterData | undefined : await agent(tx, agents, id, edition);
@@ -165,7 +169,7 @@ export async function changeOrders(
     if (live?.active && live.entries.some(entry => entry.kind === "pc" && entry.characterId === id)) {
       throw Error("O Escudo inicia o turno desta ficha pela iniciativa.");
     }
-    await writeTurn(tx, agents, id, own, edition, leaders);
+    await writeTurn(tx, agents, id, own, edition, leaders, dice());
   });
 }
 
@@ -187,10 +191,19 @@ export function turnCharacter(state?: Pick<CampaignInitiativeState, "active" | "
   return entry?.kind === "pc" ? entry.characterId : undefined;
 }
 
+// Repetições da mesma transação reaproveitam as faces já sorteadas.
+export function turnDice() {
+  const faces:number[] = [];
+  return () => {
+    let i=0;
+    return (sides:number) => 1 + Math.floor((faces[i++] ??= Math.random())*sides);
+  };
+}
+
 export async function advanceInitiativeCharacter(
   tx: Transaction, campaignId: string,
   before: CampaignInitiativeState | undefined, after: Omit<CampaignInitiativeState, "updatedAt">,
-  leaders: string[],
+  leaders: string[], roll = rollDie,
 ) {
   const id = turnCharacter(after);
   if (!id || (turnCharacter(before) === id && before?.round === after.round)) return;
@@ -198,12 +211,14 @@ export async function advanceInitiativeCharacter(
   const own = (await tx.get(doc(agents, id))).data() as CharacterData | undefined;
   if (!own || own.system !== "ordem_paranormal") return;
   const edition = ordemEdition(own.systemData?.ordemEdition);
-  if (edition !== "vigilia") await writeTurn(tx, agents, id, own, edition, leaders);
+  if (edition==="arquivo" && before?.active && (after.round<before.round ||
+      (after.round===before.round && after.turnIndex<=before.turnIndex))) return;
+  if (edition !== "vigilia") await writeTurn(tx, agents, id, own, edition, leaders, roll);
 }
 
 async function writeTurn(tx: Transaction, agents: CollectionReference, id: string,
-  own: CharacterData, edition: CommandEdition, leaders: string[]) {
-  const { meters, martialState } = readOrdemDossier(own, edition);
+  own: CharacterData, edition: CommandEdition, leaders: string[], roll: typeof rollDie) {
+  const { meters, martialState, bag, value } = readOrdemDossier(own, edition);
   const combatKey = "systemData." + martialPath(edition);
   const orders = ordersOf(own.systemData, edition);
   const prefix = prefixFor(edition);
@@ -231,7 +246,9 @@ async function writeTurn(tx: Transaction, agents: CollectionReference, id: strin
     markWeakness ||= grant.weakness && edition === "legado";
     if (!standard || grant.kind === "official") standard = grant;
   }
-  const turn = advancePowerTurn(meters);
+  const field = edition==="arquivo" ? advanceField(meters,value,meters.activePowers,
+    type=>resistance(type,wornProtection(bag),meters.activePowers,{}).total,roll) : undefined;
+  const turn = field?.patch ?? advancePowerTurn(meters);
   const effects = turn.activePowers.filter((power) => !power.passive);
   if (move)
     effects.push({
@@ -271,7 +288,14 @@ async function writeTurn(tx: Transaction, agents: CollectionReference, id: strin
       [combatKey]: { ...martialState, strike: null, pending: null, prone: null, maneuver: null, counterUsed: false,
         ...(martialState.extraRound === "manual" && { extraRound: null }) },
     }),
-    ...(gain > 0 && {
+    ...(field && {
+      [prefix+"effects"]: JSON.parse(JSON.stringify(field.patch.effects)),
+      [prefix+"danger"]: danger(meters,field.patch),
+      [prefix+"turnLog"]:field.log,
+      [prefix+"used"]:field.patch.used,
+      "systemData.pvCurrent":field.patch.pv,
+    }),
+    ...(!field && gain > 0 && {
       [edition === "arquivo" ? "systemData.pvCurrent" : prefix + "pv"]: Math.min(
         meters.pvMax,
         meters.pv + gain,

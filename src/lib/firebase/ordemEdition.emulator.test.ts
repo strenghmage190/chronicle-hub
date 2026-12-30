@@ -1,3 +1,6 @@
+import {saveCombat,applyCombatImpact} from "./ordemCombat";
+import {emptyImpact,targetOf} from "../systems/ordemImpact";
+import type { CampaignInitiativeState } from "../v5/types";
 import { saveGamma, advanceGammaGroup } from "./gamma";
 import { initial, finish } from "@/components/character/gamma";
 import { arsenalCommit } from "./ordemArsenal";
@@ -478,3 +481,41 @@ it.skipIf(!host)("Ataques personalizados registram o dano público e isolam o te
     await Promise.all(clients.map(client => deleteApp(client.app)));
   }
 }, 30000);
+
+it.skipIf(!host)("impacto de Ordem exige Mestre e não duplica dano na confirmação concorrente",async()=>{
+  const { clients,id }=await fixture();
+  const [gm, owner, reader, co, outside]=clients;
+  try {
+    db=owner;
+    const key=await createCharacter({system:"ordem_paranormal",campaignId:id,userId:"owner",name:"Ana",playerName:"Jogadora",
+      initialSystemData:{ordemEdition:"arquivo",pvCurrent:12,pvMax:20,other:false}});
+    const row={id:"alvo",kind:"pc" as const,characterId:key,name:"Ana",initiative:3,conditions:[],notes:""};
+    const ref=doc(gm,"campaigns",id,"liveState","initiative");
+    await setDoc(ref,{active:true,sceneName:"Sala",entries:[row],round:1,turnIndex:0,updatedAt:serverTimestamp()});
+    const scene=(await getDocFromServer(ref)).data() as CampaignInitiativeState;
+    const p={...emptyImpact,target:targetOf(row),amount:5,condition:"Caído",rounds:2};
+    const log=await logDiceRoll(id,{rollerUid:"owner",rollerName:"Ana",system:"ordem_paranormal",rollType:"ordem_damage",
+      label:"Ataque",summary:"Dano",details:{edition:"arquivo",characterId:key,impact:p,total:5},outcome:"event"});
+    db=reader;
+    const denied={code:"permission-denied"};
+    await expect(applyCombatImpact(id,"reader",scene,"",p,log)).rejects.toMatchObject(denied);
+    await expect(getDocFromServer(doc(outside,"campaigns",id,"diceLogs",log))).rejects.toMatchObject(denied);
+    db=gm;
+    const results=await Promise.allSettled([1,2].map(()=>applyCombatImpact(id,"gm",scene,"",p,log)));
+    if (results.every(r=>r.status==="rejected")) throw results[0].reason;
+    expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(1);
+    const journal=(await getDocFromServer(doc(gm,"campaigns",id,"secrets","ordem-combat"))).get("content");
+    db=co;
+    await expect(applyCombatImpact(id,"co",scene,journal,p,log)).rejects.toThrow("já aplicado");
+    const saved=(await getDocFromServer(doc(owner,"campaigns",id,"characters",key))).data() as CharacterData;
+    expect(saved.systemData).toMatchObject({pvCurrent:7,other:false});
+    expect(readOrdemDossier(saved,"arquivo").meters.effects).toMatchObject([{name:"Caído",rounds:2}]);
+    await saveCombat(id,"co",{...scene,round:2},journal,journal);
+    const after=(await getDocFromServer(doc(owner,"campaigns",id,"characters",key))).data() as CharacterData;
+    expect(readOrdemDossier(after,"arquivo").meters.effects).toMatchObject([{name:"Caído",rounds:1}]);
+    await expect(applyCombatImpact(id,"co",scene,journal,p)).rejects.toThrow("combate mudou");
+    await expect(getDocFromServer(doc(reader,"campaigns",id,"secrets","ordem-combat"))).rejects.toMatchObject(denied);
+  } finally {
+    await Promise.all(clients.map(async client=>{await terminate(client); await deleteApp(client.app);}));
+  }
+},30000);

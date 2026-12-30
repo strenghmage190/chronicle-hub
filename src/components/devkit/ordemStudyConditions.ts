@@ -27,7 +27,7 @@ export function addCondition(effects: Effect[], name: string, duration: "Cena" |
   }
   const condition = conditions.find(c => c.name === name);
   if (!condition || vitalNames.includes(name)) return effects;
-  return [...keep, { ...condition, scene: duration !== "Manual", rounds: typeof duration === "number" ? duration : undefined }];
+  return [...keep, { ...condition, scene: duration !== "Manual", ...(typeof duration === "number" && {rounds:duration}) }];
 }
 
 export function tickConditions(effects: Effect[]): Effect[] {

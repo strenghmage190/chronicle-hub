@@ -1,8 +1,10 @@
+import type { Effect } from "./ordemEffects";
 import type { Vigilia } from "./ordemVigilia";
 import type { ThreatProfile } from "./ordemThreat";
 import { pool, resolve, type Edition } from "./ordemRoll";
 
 export type Fighter = {
+  effects?: Effect[];
   profile?: ThreatProfile;
   vigilia?: Vigilia;
   id: string; kind: "Agente" | "Ameaça" | "NPC"; agent?: number; name: string;
@@ -11,6 +13,7 @@ export type Fighter = {
 };
 
 export type Encounter = {
+  receipts?: string[];
   templates?: Fighter[];
   finalPhase?: boolean;
   rows: Fighter[]; reserve: Fighter[]; active: string; round: number; phase: number;

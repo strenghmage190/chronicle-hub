@@ -1,0 +1,31 @@
+import {expect,it} from "vitest";
+import {applyImpact, impactRequest, targetOf, nextVictim} from "./ordemImpact";
+import {readOrdemDossier} from "@/components/character/ordemDossierData";
+import type {CharacterData,InitiativeEntry} from "../v5/types";
+import {fighter} from "@/components/devkit/ordemEncounter";
+const entry: InitiativeEntry = {kind:"pc",characterId:"ana",name:"Ana",id:"row",initiative:2,notes:"",conditions:[]};
+const attack={target:targetOf(entry),amount:9,condition:"Sangrando",rounds:2,type:"Corte",reduction:1};
+const agent={name:"Ana",id:"ana",system:"ordem_paranormal",systemData:{pvCurrent:12,pvMax:20,other:false,ordemDossiers:{
+  legado:{keep:0},arquivo:{meters:{activePowers:[{name:"Escudo",shield:3,bonuses:{rd:2}}]}}
+}}} as unknown as CharacterData;
+it("confere alvo e origem, rejeita valor forjado e não usa nomes como chave",()=>{
+  const event={system:"ordem_paranormal" as const,rollType:"ordem_damage", details:{edition:"arquivo",total:9,impact:attack,characterId:"x"}};
+  expect(impactRequest(event,[entry])?.amount).toBe(9);
+  expect(impactRequest(event,[{...entry,characterId:"outra"}])).toBeUndefined();
+  expect(impactRequest({...event,details:{...event.details,total:8}},[entry])).toBeUndefined();
+  expect(impactRequest({...event,details:{...event.details,total:-1,impact:{...attack,amount:-1}}},[entry])).toBeUndefined();
+});
+it("recalcula RD, PV temporários e condições a partir da ficha atual",()=>{
+  const result=applyImpact(agent,attack);
+  const {meters}=readOrdemDossier({...agent,systemData:result.data},"arquivo");
+  expect(meters.pv).toBe(9);
+  expect(meters.effects[0]).toMatchObject({name:"Sangrando",rounds:2});
+  expect(result.data).toMatchObject({other:false,ordemDossiers:{legado:{keep:0}}});
+  expect(agent.systemData?.pvCurrent).toBe(12);
+  expect(()=>applyImpact({...agent,isPrivate:true},attack)).toThrow();
+});
+it("processa a última rodada da ameaça e não toca na Forja",()=>{
+  const victim={...fighter("n","Ameaça"),effects:[{name:"Em chamas",kind:"condition" as const,note:"",rounds:1}]};
+  expect(nextVictim(victim,()=>4)).toMatchObject({hp:16,effects:[]});
+  expect(victim.hp).toBe(20);
+});
