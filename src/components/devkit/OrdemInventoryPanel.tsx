@@ -3,12 +3,14 @@ import { createPortal } from "react-dom";
 import { Backpack, Check, ChevronRight, Crosshair, Minus, Plus, Search, X } from "lucide-react";
 import { OrdemSigil } from "./OrdemSigil";
 import { Modal } from "@/components/ui/Modal";
+import { protections, studyCatalog, type StudyProtection } from "./ordemProtection";
 import { catalog, type Bag, type Item, type inventorySummary } from "./ordemInventory";
 import { normalizeSkill, type Edition } from "./ordemRoll";
 import "./ordem-inventory.css";
 
 type Props = {
   readOnly?: boolean;
+  protection?: StudyProtection;
   equipment?: Item[];
   attackKeys?: string[];
   attack?: (key: string) => void;
@@ -41,7 +43,7 @@ function Print({ item }: { item: Item }) {
   </span>;
 }
 
-export function OrdemInventory({ equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+export function OrdemInventory({ protection, equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -51,7 +53,7 @@ export function OrdemInventory({ equipment, attack, attackKeys, healing, closeHe
   const { limit, used, armor, hands, count } = load;
 
   const equipped = filter === "Em uso";
-  const items = (equipment ?? catalog[edition]).filter(item => {
+  const items = (equipment ?? (protection ? studyCatalog : catalog[edition])).filter(item => {
     const slot = bag[item.key ?? item.name];
     return (filter === "Catálogo" || (equipped ? slot?.equipped : slot?.quantity)) &&
       normalizeSkill(item.name + " " + item.kind).includes(normalizeSkill(query));
@@ -67,6 +69,7 @@ export function OrdemInventory({ equipment, attack, attackKeys, healing, closeHe
   }
   const slot = active && bag[active.key ?? active.name];
   const quantity = slot?.quantity ?? 0;
+  const piece = protections.find(item => item === active);
   const canAttack = attack && active?.kind === "Arma" && attackKeys?.includes(active.key ?? active.name);
   const busy = active?.action === "Empunhar" && !slot?.equipped && hands >= 2;
   const blocked = limit !== null && used + (active?.spaces ?? 1) > limit * 2 && !active?.extra;
@@ -140,7 +143,7 @@ export function OrdemInventory({ equipment, attack, attackKeys, healing, closeHe
           {healing && !quantity ? <button type="button" onClick={closeItem}>Concluir</button> : !quantity ? <button type="button" className="ol-primary" disabled={blocked} onClick={() => adjust(1)}>
             <Plus />Adicionar à mochila</button> :
           active.action ? <button type="button" className={canAttack ? undefined : "ol-primary"} disabled={busy}
-            onClick={() => update({ ...bag, [active.key ?? active.name]: { ...slot, quantity, equipped: !slot?.equipped } })}>
+            onClick={() => protection && piece ? protection.toggle(piece) : update({ ...bag, [active.key ?? active.name]: { ...slot, quantity, equipped: !slot?.equipped } })}>
             {slot?.equipped ? "Guardar" : active.action}</button> :
           !active.key && active.name === "Cicatrizante" ? <button type="button" className="ol-primary" disabled={!missing}
             onClick={useSpray}>{missing ? "Usar uma dose" : "Vida completa"}</button> :

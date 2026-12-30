@@ -6,6 +6,7 @@ import { bonusSummary } from "./ordemBonuses";
 import { createPortal } from "react-dom";
 import { Modal } from "@/components/ui/Modal";
 import { Credential, CredentialModal, Portrait } from "./OrdemCredential";
+import type { StudyProtection } from "./ordemProtection";
 import { OrdemGuard, type ScarReaction } from "./OrdemGuard";
 import { initialDanger } from "./ordemGuard";
 import { OrdemInterlude } from "./OrdemInterlude";
@@ -177,7 +178,7 @@ export function Meter({ id, value, max, status, change, vitalElement }: {
   );
 }
 
-export function OrdemMeters({ vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   nextTurn?: () => void;
   turnEffort?: { spent: number; limit: number; unit: string };
@@ -203,6 +204,7 @@ export function OrdemMeters({ vitalElement, credentialHost, nextTurn, turnEffort
   finishScene?: (patch: Partial<Values>) => void;
   vitalElement?: string;
   credentialHost?: HTMLElement | null;
+  protection?: StudyProtection;
   combatBar?: HTMLElement | null;
   scar?: ScarReaction;
   applyDamage?: (patch: Partial<Values>, spendArmor: boolean,hit:number) => void;
@@ -275,7 +277,7 @@ export function OrdemMeters({ vitalElement, credentialHost, nextTurn, turnEffort
         <Meter key={row.id} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
-      <OrdemGuard affinityHost={credentialHost} nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      <OrdemGuard protection={protection} affinityHost={credentialHost} nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
       {(nextTurn || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">

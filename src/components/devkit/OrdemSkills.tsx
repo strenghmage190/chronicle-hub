@@ -82,8 +82,10 @@ export function ritualStyle(element: string) {
   return symbol ? { "--ritual": `url("${symbol}")` } as CSSProperties : {};
 }
 
-export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = []) {
-  const [samples, setSamples] = useState({ arquivo: example, vigilia: betaExample, legado: example });
+export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = [], study = false) {
+  const [samples, setSamples] = useState(() => ({
+    arquivo: study ? { ...example, for: 2 } : example, vigilia: betaExample, legado: example,
+  }));
   const empty = useStress() === "Vazio";
   const base = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
   const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length +
@@ -93,8 +95,9 @@ export function useSkillSample(edition: Edition, effects: Effect[], activePowers
   return { value, update, base, activePowers };
 }
 
-export function OrdemSkills({ edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
+export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
   Surface & ReturnType<typeof useSkillSample> & IndexOptions & {
+    combatActions?: React.ReactNode; quickAttack?: string; clearAttack?: () => void;
     edition: Edition; element: string; bag: Bag; consumeCurse?: () => void;
   }) {
   const { part } = options;
@@ -107,7 +110,7 @@ export function OrdemSkills({ edition, element, host, skin, bag, value, base, up
       <SkillIndex {...options} showEmblem={!("--ritual" in style)} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    {!part && <OrdemCombat activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
+    {!part && <OrdemCombat actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
   </>;
 }
 

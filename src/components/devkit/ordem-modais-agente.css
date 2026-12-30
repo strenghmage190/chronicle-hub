@@ -299,6 +299,56 @@
     letter-spacing: .025em;
   }
   & .od-banner span { font: 600 17px/1 var(--num); }
+  & .od-banner svg[data-action] { width: 40px; height: 40px; }
+  & .od-banner .oc-glint { opacity: 0; }
+  & .od-sections button:nth-child(2) { flex-grow: 1.4; }
+  & .od-formula {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 14px;
+    font: 500 14px/1.45 var(--heading);
+    color: var(--ink-soft);
+  }
+  & .od-formula b { color: var(--trace); font-family: var(--num); }
+  & :is(.od-gear, .od-resists) { display: grid; gap: 5px; }
+  & :is(.od-gear, .od-resists) button {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    text-align: left;
+    font: 20px/1.05 var(--file-title);
+    border: 1px solid transparent;
+    letter-spacing: .02em;
+  }
+  & :is(.od-gear, .od-resists) button[aria-pressed="false"]:enabled {
+    background: var(--face);
+    color: var(--ink);
+  }
+  & :is(.od-gear, .od-resists) button:is(:hover:enabled, :focus-visible) { border-color: var(--trace); }
+  & :is(.od-gear, .od-resists) b { margin-left: auto; font: 700 19px/1 var(--num); }
+  & :is(.od-gear, .od-resists) button[aria-pressed="false"]:enabled :is(i,b) { color: var(--trace); }
+  & .od-gear i {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    background: center / contain no-repeat;
+    filter: grayscale(1) contrast(1.45);
+    clip-path: var(--cut);
+  }
+  & .od-gear small { font: 500 13px/1.4 var(--heading); color: inherit; letter-spacing: 0; }
+  & .od-resists { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  & .od-resists button:is(:first-child, :nth-child(7), :last-child) {
+    border-left: 3px solid var(--trace);
+  }
+  & .od-resists button { padding: 6px 10px; font-size: 17px; gap: 3px; }
+  & .od-resists b { font-size: 16px; }
+  @media (max-width: 380px) {
+    & .od-resists button { font-size: 15px; padding: 4px; }
+    & .od-gear button { padding-inline: 7px; gap: 6px; }
+    & .od-sections button { letter-spacing: 0; }
+  }
   & .od-row:has(input[type="number"]) { align-items: end; }
   & .od-row:has(input[type="number"]) > span { padding: 12px 10px; }
   & .od-row > span { color: var(--trace); font: 500 15px/1.25 var(--num); }

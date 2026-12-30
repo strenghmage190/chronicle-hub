@@ -931,3 +931,90 @@
   .op1 [data-fx="on"] .op1-gauge:not(:has(output)) .op1-needle { transition: left .15s ease-out; }
   .op1 [data-fx="on"] .op1-gauge:not(:has(output)) .op1-channel i { transition: width .15s ease-out; }
 }
+
+/* Selos da aba Combate. A marca e o corte acompanham a afinidade. */
+.dk.op1 .oc-panel .ordem-combat-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block: 8px 16px;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+  background: linear-gradient(90deg, transparent, #03020799 22% 78%, transparent);
+  & > div { display: contents; }
+  & button {
+    position: relative;
+    isolation: isolate;
+    cursor: pointer;
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    padding: 6px 0;
+    color: var(--trace);
+    font: clamp(17px, 5cqi, 23px)/1 var(--file-title);
+    letter-spacing: .045em;
+    background: transparent;
+  }
+  & button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--trace);
+    mask: var(--seal) center / contain no-repeat;
+    opacity: .11;
+  }
+  & button:is(:hover, :focus-visible)::before { opacity: .26; }
+  & button:focus-visible { outline: 2px solid var(--trace); outline-offset: -2px; }
+  & svg {
+    width: clamp(56px, 18cqi, 88px);
+    grid-area: 1 / 1;
+    filter: drop-shadow(0 0 9px color-mix(in srgb, currentColor 32%, transparent));
+  }
+  & .oc-glint { opacity: 0; }
+  & b {
+    grid-area: 1 / 1;
+    align-self: end;
+    transform: translateX(65%);
+    background: var(--op1-signal, none), var(--trace);
+    color: #08070b;
+    clip-path: var(--op1-cut, inset(0 round 24px));
+    padding: 5px 8px;
+    font: 700 clamp(16px, 4cqi, 21px)/1 var(--num);
+    letter-spacing: 0;
+  }
+  & b[data-unavailable="true"] { transform: none; font: 15px/1 var(--file-title); }
+  & span { color: var(--ink); }
+  & button:hover span { color: var(--trace); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dk.op1 [data-fx="on"] .ordem-combat-actions {
+    & :is(.oc-orbit, .oc-emblem) { transform-origin: center; }
+    & .oc-orbit { animation: op1-turn .72s ease-out; }
+    & button:is(:hover, :focus-visible) .oc-emblem { animation: var(--impact); }
+    & button:is(:hover, :focus-visible) .oc-glint { animation: op1-gleam .45s ease-out; }
+    & button:active svg { transform: scale(.94); }
+  }
+}
+@keyframes op1-gleam {
+  from { transform: translate(-9px, -9px); }
+  45% { opacity: .85; }
+  to { transform: translate(9px, 9px); }
+}
+.dk.op1 [data-element="Sangue"] .ordem-combat-actions {
+  & .oc-orbit circle { stroke-dasharray: 17 3 1 4; stroke-width: 2; }
+  & .oc-emblem { filter: drop-shadow(0 3px 0 #b3101f); }
+}
+.dk.op1 [data-element="Morte"] .ordem-combat-actions {
+  & .oc-orbit circle { stroke-dasharray: 105 24; stroke-width: 2; }
+  & .oc-orbit path:first-of-type { transform: rotate(45deg); }
+  & .oc-orbit path:last-of-type { fill: none; }
+}
+.dk.op1 [data-element="Conhecimento"] .ordem-combat-actions {
+  & .oc-orbit circle { stroke-dasharray: 0 2 4 2; }
+  & .oc-orbit path:first-of-type { opacity: .95; }
+  & .oc-orbit path:last-of-type { transform: rotate(45deg); }
+}
+.dk.op1 [data-element="Energia"] .ordem-combat-actions {
+  & svg { filter: drop-shadow(-2px 1px 0 #05cdef99) drop-shadow(2px -1px 0 #f910be9c); }
+  & .oc-orbit circle { stroke-dasharray: 9 1 1 4; }
+}

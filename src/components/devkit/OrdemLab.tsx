@@ -2,7 +2,10 @@
 
 import { effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
 import type { SpecialistEffort } from "./OrdemRollModal";
-import { arsenal } from "./ordemCombat";
+import { checkBonus } from "./ordemBonuses";
+import { OrdemCombatSeal } from "./OrdemCombatSeal";
+import { studyCatalog, toggleProtection, wornProtection, type StudyProtection } from "./ordemProtection";
+import { arsenal, equippedWeapons } from "./ordemCombat";
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -191,6 +194,9 @@ const pageIcons = { os: ScanSearch, oc: Swords, og: BookOpen, oi: Backpack, case
 
 export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => void } = {}) {
   const [credentialHost, setCredentialHost] = useState<HTMLDivElement | null>(null);
+  const [combatBar, setCombatBar] = useState<HTMLDivElement | null>(null);
+  const [quickAttack, setQuickAttack] = useState<string>();
+  const [quickSkill, setQuickSkill] = useState<string>();
   const [monitor, setMonitor] = useState(false);
   const [favoriteSkills, setFavoriteSkills] = useState<string[]>([]);
   const [recentSkills, setRecentSkills] = useState<string[]>([]);
@@ -218,7 +224,9 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
         danger: edition === "vigilia" ? sample.danger : danger(sample, patch) } };
     });
   }
-  const skills = useSkillSample(edition, values.effects, values.activePowers);
+  const study = !!onScenario && edition === "arquivo";
+  const skills = useSkillSample(edition, values.effects, values.activePowers, study);
+  const initiative = skills.value("Iniciativa") + checkBonus(values.activePowers, "Iniciativa");
   const effort = values.determination ? "pd" : "pe";
   const specialist: SpecialistEffort | undefined = onScenario && values.identity.role === "Especialista" ? {
     nex: values.nex, training: skills.base, unit: effort.toUpperCase(), balance: values[effort],
@@ -246,7 +254,21 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   }));
   const bag = bags[edition];
   const updateBag = (next: Bag) => setBags(prev => ({ ...prev, [edition]: next }));
-  const load = inventorySummary(edition, bag, skills.value("for"), values.load);
+  const load = inventorySummary(edition, bag, skills.value("for"), values.load, study ? studyCatalog : undefined);
+  const melee = study && equippedWeapons(arsenal.arquivo, bag, values.activePowers).find(w => w.skill === "Luta");
+  const protection: StudyProtection | undefined = study ? {
+    worn: wornProtection(bag),
+    counter: melee ? { name: melee.name, attack: () => setQuickAttack(melee.key ?? melee.name) } : undefined,
+    overloaded: load.limit !== null && load.used > load.limit,
+    toggle: item => updateBag(toggleProtection(bag, item)),
+    reason(item) {
+      if (bag[item.name]?.equipped) return "";
+      if (item.action === "Empunhar" && load.hands >= 2) return "Guarde um item no Inventário para liberar uma mão.";
+      if (!bag[item.name]?.quantity && load.limit !== null && load.used + item.spaces > load.limit * 2)
+        return "Libere espaço no Inventário para levar " + item.name.toLowerCase() + ".";
+      return "";
+    },
+  } : undefined;
   const wear = meterWear(values, peLimit);
   const damage = manual ?? wear.stage;
   const element = onScenario ? studyElement(values) : values.manifestation;
@@ -364,7 +386,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             </button>;
           })}
         </div>}
-        <OrdemMeters vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
+        <OrdemMeters protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
           skin={onScenario ? {
             ...skin,
             className: "ordem-lab op1-state",
@@ -381,6 +403,14 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
           }} />
         <OrdemSkills key={edition + "-skills"} {...skills} specialist={specialist}
+          quickAttack={quickAttack} clearAttack={() => setQuickAttack(undefined)}
+          quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill(undefined)}
+          combatActions={study && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">
+            <div ref={setCombatBar} />
+            <button type="button" aria-label="Rolar iniciativa" aria-haspopup="dialog" onClick={() => setQuickSkill("Iniciativa")}>
+              <OrdemCombatSeal action="initiative" /><span>Iniciativa</span><b>{initiative >= 0 && "+"}{initiative}</b>
+            </button>
+          </div>}
           studyElement={onScenario ? element : undefined}
           favorites={onScenario ? favoriteSkills : undefined}
           toggleFavorite={name => setFavoriteSkills(prev => prev.includes(name)
@@ -396,7 +426,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           favorite={onScenario ? name => setFavorites(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]) : undefined}
           weapons={arsenal[edition].filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />
-        <OrdemInventory key={`bag-${edition}`} edition={edition} host={host} skin={skin} bag={bag} update={updateBag}
+        <OrdemInventory protection={protection} key={`bag-${edition}`} edition={edition} host={host} skin={study ? { ...skin, className: "ordem-lab op1-state" } : skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}
           heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],
             pv: Math.min(prev[edition].pvMax, prev[edition].pv + amount) } }))} />
