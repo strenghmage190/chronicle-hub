@@ -2,10 +2,13 @@
 
 [Inventário antes da troca](auditoria-imagens.csv) com um caminho por linha. São 1.757 arquivos PNG, JPG/JPEG, WebP ou AVIF da main em `7d0ada7f` e 80 adicionais em `codex/landing-scroll` (79 arquivos locais de Etmos em `Partículas/` e a captura `06-assimilacao.webp`). Os caminhos incluem maiúsculas, espaços e acentos. A última coluna registra diferenças de referências literais no checkout da landing, incluindo alterações locais.
 
-## Prioridade para substituição
+## Remoções em 29 de dezembro de 2026
 
-- Os metadados C2PA de `public/images/auth-backdrop.jpg` e `public/images/campaign-banner.jpg` declaram Google Generative AI. Sem uso localizado no código das telas. Não foi verificada a assinatura digital.
-- O commit `aeb14bde` descreve arte gerada em `public/landing/assets/`. Na main, `card-vampire.png`, `card-paranormal.png` e `card-worldbuilding.png` aparecem em UseCasesSection. Na landing em desenvolvimento, essa seção já usa as capas compartilhadas. Login e cadastro usam `hero-bg.png`.
+- Login, cadastro e TV usam CSS, tipografia e a marca do Hub. Saíram os dois fundos identificados como Google Generative AI nos metadados, os quatro PNG da landing indicados pelo commit `aeb14bde`, a versão WebP do fundo e os prompts de vídeo associados.
+- O Atlas usa as [gravuras em SVG](veu/ornamentos.js) nos cartões e modais. As três pranchas continham indicação de ChatGPT e gpt-image nos metadados C2PA. O inventário histórico preserva os caminhos anteriores. A identificação por metadados não incluiu verificação de assinatura.
+
+## Itens a conferir
+
 - Os dois modelos de corpo indicados pelo usuário ficam em `public/images/assimilacao/corpo-anatomico{,-b}.webp`. A moldura de vinhas da fase alta é independente. Verificar também as capturas antes de reaproveitá-las.
 - As demais 1.829 imagens precisam de comprovação individual de autoria e licença. Incluem fotografias potenciais, símbolos, texturas, cartas e capturas da interface. O formato e a aparência não comprovam autoria.
 

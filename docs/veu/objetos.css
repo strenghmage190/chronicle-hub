@@ -120,9 +120,9 @@
 [data-fx=off] .card{--lit:0;--rest:0}
 [data-fx=off] .field i,[data-fx=off] .field span::after,[data-fx=off] .print i{display:none}
 [data-fx=off] .field input{padding-inline:10px}
-[data-fx=off] *::before{transition:none!important}
+[data-fx=off] *::before,[data-fx=off] .print svg{transition:none!important}
 @media(prefers-reduced-motion:reduce){
- *::before{transition:none!important}
+ *::before,.print svg{transition:none!important}
  .card{transform:none!important}
 }
 
