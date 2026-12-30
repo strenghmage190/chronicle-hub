@@ -50,8 +50,6 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { publishSpotlight } from "@/lib/firebase/live";
 import { publishDueWiki, saveWikiArticle, setWikiArchived, recordReveal, subscribePrivateImages } from "@/lib/firebase/wikiStudio";
-import { WikiSecretBlocks } from "./WikiSecretBlocks";
-import { WikiRestrictedFields } from "./WikiRestrictedFields";
 import type {Tab} from "./wikiEditTools";
 import { draftConflicts,resolveWikiConflict,patchDiff } from "./wikiRevision";
 import { Conflicts,WikiPresence } from "./WikiCollaboration";
@@ -70,10 +68,6 @@ import { EntityCoverHeader } from "./EntityCoverHeader";
 import { WorldSplitWorkspace } from "./WorldSplitWorkspace";
 import { BacklinksPanel } from "./BacklinksPanel";
 import { WorldIndex, relations } from "./WorldIndex";
-import { WikiArticleLayout } from "./WikiArticleLayout";
-import { EntityGallery } from "./EntityGallery";
-import { WorldNarrative } from "./WorldNarrative";
-import { WorldInfobox } from "./WorldInfobox";
 import { backlinks, createArticle, names, routes, WorldContext, type Article, type Kind } from "./worldData";
 import "./worldStudio.css";
 import "./ordem-npc.css";
@@ -83,6 +77,13 @@ import "../v5-schrecknet.css";
 import "../v20-codex-world.css";
 import "../assimilacao-world.css";
 import { ShieldSeal } from "@/components/devkit/OrdemShieldSeal";
+
+const WikiRestrictedFields = dynamic(() => import("./WikiRestrictedFields").then(m => m.WikiRestrictedFields));
+const WikiSecretBlocks = dynamic(() => import("./WikiSecretBlocks").then(m => m.WikiSecretBlocks));
+const WorldNarrative = dynamic(() => import("./WorldNarrative").then(m => m.WorldNarrative));
+const WorldInfobox = dynamic(() => import("./WorldInfobox").then(m => m.WorldInfobox));
+const EntityGallery = dynamic(() => import("./EntityGallery").then(m => m.EntityGallery));
+const WikiArticleLayout = dynamic(() => import("./WikiArticleLayout").then(m => m.WikiArticleLayout));
 
 export function WorldStudio({ kind }: {kind: Kind}) {
   const world = useContext(WorldContext);

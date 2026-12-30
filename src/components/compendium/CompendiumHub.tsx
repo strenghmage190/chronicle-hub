@@ -1,7 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
+import { useSearchParams } from "next/navigation";
 import { useReadingState, useReadingScroll } from "@/components/layout/ReadingMemory";
-import { VampModal } from "@/components/character/wizard/V5Poster";
 import { requestDiceRoll } from "@/lib/dice/dispatch";
 import { examplePool } from "@/lib/dice/v5Table";
 import { CompendiumFilters } from "./CompendiumFilters";
@@ -35,13 +37,9 @@ import { ASSIMILACAO_ART_GALLERY } from "@/lib/systems/assimilacaoArt";
 import { getThemeMeta, normalizeCampaignTheme } from "@/lib/systems/catalog";
 import { stripMarkdown } from "@/lib/markdown";
 import { CompendiumArtwork } from "./CompendiumArtwork";
-import { HomebrewEditorModal } from "@/components/compendium/HomebrewEditorModal";
 import { LoadingRows } from "@/components/layout/SectionLoading";
 import { useOfficialCatalog } from "@/lib/compendium/officialCatalogAsync";
-import { Arsenal } from "./Arsenal";
 import { gearKind } from "@/lib/compendium/arsenal";
-import { WeaponActions } from "./WeaponActions";
-import { WeaponEditor } from "./WeaponEditor";
 import { createWeapon, weaponModels } from "@/lib/compendium/weapons";
 import { refineCatalog, type Refinements } from "@/lib/compendium/catalogFilters";
 import { ordemCollection } from "@/components/compendium/OrdemCollectionFilter";
@@ -64,6 +62,12 @@ import {
 import { logDiceRoll } from "@/lib/firebase/dice";
 import type { CampaignSystem } from "@/lib/systems/types";
 import { cn } from "@/lib/utils";
+
+const HomebrewEditorModal = dynamic(() => import("@/components/compendium/HomebrewEditorModal").then(m => m.HomebrewEditorModal));
+const WeaponActions = dynamic(() => import("./WeaponActions").then(m => m.WeaponActions));
+const WeaponEditor = dynamic(() => import("./WeaponEditor").then(m => m.WeaponEditor));
+const Arsenal = dynamic(() => import("./Arsenal").then(m => m.Arsenal));
+const VampModal = dynamic(() => import("@/components/character/wizard/V5Poster").then(m => m.VampModal));
 
 function downloadJsonFile(filename: string, payload: unknown) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -123,29 +127,11 @@ function CampaignCompendium() {
   const [deleteTarget, setDeleteTarget] = useState<CompendiumItem | null>(null);
   const [rollReport, setRollReport] = useState<CompendiumItemRollReport | null>(null);
 
-  const [weaponCharacterId, setWeaponCharacterId] = useState<string>();
+  const params = useSearchParams();
+  const initialQ = params?.get("q");
+  const initialCategory = params?.get("categoria");
+  const weaponCharacterId = initialCategory === "Arma" ? params?.get("ficha") || undefined : undefined;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.has("q") || params.has("categoria")) {
-      setSelectedItem(null);
-      setRefinements({});
-      setOriginFilter("todos");
-      setCategoryFilter("Todas");
-      setCollection("");
-      setSearch("");
-    }
-    if (params.get("categoria") === "Arma") {
-      setCategoryFilter("Arma");
-      setWeaponCharacterId(params.get("ficha") || undefined);
-    }
-    const initialQ = params.get("q");
-    if (initialQ) {
-      setSearch(initialQ);
-    }
-  }, []);
 
   useEffect(() => {
     const unsub = subscribeHomebrewItems(
@@ -440,6 +426,20 @@ function CampaignCompendium() {
     }
   };
   const index = useReadingScroll<HTMLDivElement>(reading + "index", !waiting);
+  useEffect(() => {
+    if (initialQ == null && initialCategory == null) return;
+    setSelectedItem(null);
+    setVisibleCount(PAGE_SIZE);
+    setRefinements({});
+    setPowers(false);
+    setOriginFilter("todos");
+    setCategoryFilter(initialCategory === "Arma" ? "Arma" : "Todas");
+    setCollection("");
+    setSearch(initialQ ?? "");
+    index.current?.scrollTo(0, 0);
+    reader.current?.scrollTo(0, 0);
+  }, [initialQ, initialCategory, weaponCharacterId, setSelectedItem]);
+
   function resetList() {
     setVisibleCount(PAGE_SIZE);
     setSelectedItem(null);
@@ -649,7 +649,7 @@ function CampaignCompendium() {
       </div>
       {/* Modal Editor 5 Abas */}
       {editingItem && gearKind(editingItem) && editorOpen ? <WeaponEditor initial={editingItem} isNew={!editingItem.clonedFromId && !homebrewItems.some(i => i.id === editingItem.id)}
-        storyteller={isStoryteller} onClose={() => setEditorOpen(false)} onSave={handleSaveHomebrew}/> : <HomebrewEditorModal
+        storyteller={isStoryteller} onClose={() => setEditorOpen(false)} onSave={handleSaveHomebrew}/> : editorOpen && <HomebrewEditorModal
         open={editorOpen}
         canSetVisibility={isStoryteller}
         initialItem={editingItem}

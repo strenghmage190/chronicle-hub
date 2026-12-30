@@ -207,11 +207,11 @@ function CampaignSession({ children, campaignId }: { children: ReactNode; campai
   return (
     <CampaignContext.Provider value={contextValue}>
       <CampaignTitleSync campaign={campaign} />
-      <AppShell campaign={campaign} member={effectiveMember}>
-        <ReadingMemory key={JSON.stringify([campaign.system, effectiveMember.role, isStoryteller])}>
+      <ReadingMemory key={JSON.stringify([campaign.system, effectiveMember.role, isStoryteller])}>
+        <AppShell campaign={campaign} member={effectiveMember}>
           {children}
-        </ReadingMemory>
-      </AppShell>
+        </AppShell>
+      </ReadingMemory>
     </CampaignContext.Provider>
   );
 }

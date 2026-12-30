@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import {
   Edit3,
   ImagePlus,
@@ -21,18 +23,10 @@ import { GroupHero } from "./GroupHero";
 import { GroupMembers } from "./GroupMembers";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { SecretNotesPanel } from "@/components/character/SecretNotesPanel";
-import { AssimilacaoGroupSheet } from "@/components/group/AssimilacaoGroupSheet";
-import { BeyondersGroupSheet } from "@/components/group/BeyondersGroupSheet";
-import { EtmosGroupSheet } from "@/components/group/EtmosGroupSheet";
-import { OrdemGroupSheet } from "@/components/group/OrdemGroupSheet";
-import { TeamGroupSheet } from "@/components/group/TeamGroupSheet";
-import { VampireGroupSheet } from "@/components/group/VampireGroupSheet";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCampaign } from "@/components/providers/CampaignProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatFirebaseError } from "@/lib/firebase/auth";
-import { Expeditions } from "@/components/session/Expeditions";
 import { subscribeCampaignCharacters } from "@/lib/firebase/characterSubscriptions";
 import {
   adjustAssimilacaoReserveType,
@@ -56,6 +50,15 @@ import {
   type RefugioStatKey,
 } from "@/lib/systems/groupSheet";
 import type { CampaignLocation, CharacterData, NpcPublic } from "@/lib/v5/types";
+
+const AssimilacaoGroupSheet = dynamic(() => import("@/components/group/AssimilacaoGroupSheet").then(m => m.AssimilacaoGroupSheet));
+const BeyondersGroupSheet = dynamic(() => import("@/components/group/BeyondersGroupSheet").then(m => m.BeyondersGroupSheet));
+const EtmosGroupSheet = dynamic(() => import("@/components/group/EtmosGroupSheet").then(m => m.EtmosGroupSheet));
+const OrdemGroupSheet = dynamic(() => import("@/components/group/OrdemGroupSheet").then(m => m.OrdemGroupSheet));
+const TeamGroupSheet = dynamic(() => import("@/components/group/TeamGroupSheet").then(m => m.TeamGroupSheet));
+const VampireGroupSheet = dynamic(() => import("@/components/group/VampireGroupSheet").then(m => m.VampireGroupSheet));
+const Expeditions = dynamic(() => import("@/components/session/Expeditions").then(m => m.Expeditions));
+const SecretNotesPanel = dynamic(() => import("@/components/character/SecretNotesPanel").then(m => m.SecretNotesPanel));
 
 export function GroupSheetHub() {
   const { campaign,member,isStoryteller } = useCampaign();
