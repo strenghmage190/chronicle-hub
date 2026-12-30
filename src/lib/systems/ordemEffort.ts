@@ -42,3 +42,8 @@ export function experienceLevel(data?: Record<string, unknown>) {
 export function classNex(nex: number, level?: number) {
   return level === undefined ? nex : level === 20 ? 99 : level * 5;
 }
+
+// Os PD do prato favorito já fazem parte do saldo. São gastos antes dos permanentes.
+export function remainingTemp(m:{pd:number;tempPD:number}, after:number) {
+  return Math.max(0, m.tempPD - Math.max(0,m.pd-after));
+}

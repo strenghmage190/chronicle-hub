@@ -1,6 +1,6 @@
 import { doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { ordemEdition, readOrdemDossier } from "@/components/character/ordemDossierData";
-import { effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
+import { remainingTemp, effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
 import type { CommandEdition } from "@/lib/systems/ordemCommands";
 import type { CharacterData } from "../v5/types";
 import { requireFirebaseDb } from "./config";
@@ -18,6 +18,9 @@ export function spendEffortFields(actor: CharacterData, edition: CommandEdition,
   return {
     [edition === "arquivo" ? "systemData." + unit + "Current" : prefix + unit]: meters[unit] - cost,
     [prefix + "effortSpent"]: effortSpent + cost,
+    ...(edition==="arquivo" && unit==="pd" && meters.tempPD && {
+      [prefix+"tempPD"]: remainingTemp(meters,meters.pd-cost),
+    }),
   };
 }
 

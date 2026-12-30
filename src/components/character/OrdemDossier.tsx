@@ -1,7 +1,7 @@
 "use client";
 
 import { spendSheetEffort } from "@/lib/firebase/ordemEffort";
-import { effortLimit, peritoSkills } from "@/lib/systems/ordemEffort";
+import { remainingTemp, effortLimit, peritoSkills } from "@/lib/systems/ordemEffort";
 import { changeOrders } from "@/lib/firebase/ordemCommands";
 import { readArsenalShot } from "@/lib/systems/ordemArsenalShot";
 import { safeUuid } from "@/lib/utils";
@@ -357,6 +357,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       return;
     }
     const { identity, ...next } = patch;
+    let restoredPV=0;
     if (standard) {
       const mind=meters.determination ? "pd" : "san";
       if ((next[mind]??meters[mind])>meters[mind] && meters.effects.some(e=>e.fear)) {
@@ -365,6 +366,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       if (next.effects) {
         const count=(list:typeof meters.effects)=>list.filter(e=>e.wound==="vig").length;
         const added=count(next.effects)-count(meters.effects);
+        if (added<0) restoredPV=-added*(experience??Math.floor(meters.nex/5));
         if (added>0) next.pv=Math.min(next.pv??meters.pv,Math.max(0,meters.pvMax-added*(experience??Math.floor(meters.nex/5))));
       }
     }
@@ -373,10 +375,17 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         passives.some(e => e.bonuses?.regen)) next.used = [...(next.used ?? meters.used), "Sangue Vivo"];
     if (next.pv !== undefined && next.pv * 2 > meters.pvMax && stored.activePowers.some(e => e.name === "Sangue Fervente"))
       next.activePowers = (next.activePowers ?? stored.activePowers).filter(e => e.name !== "Sangue Fervente");
-    if (next.pv !== undefined) next.pv = Math.max(0, Math.min(next.pvMax ?? meters.pvMax, next.pv));
+    if (next.pv !== undefined) next.pv = Math.max(0, Math.min(next.pvMax ?? meters.pvMax+restoredPV, next.pv));
     if (next.san !== undefined) next.san = Math.max(0, Math.min(next.sanMax ?? meters.sanMax, next.san));
     if (next.pe !== undefined) next.pe = Math.max(0, Math.min(peLimit, next.pe));
-    if (next.pd !== undefined) next.pd = Math.max(0, Math.min(pdLimit, next.pd));
+    if (standard && next.determination===false && meters.tempPD) {
+      next.pd=meters.pd-meters.tempPD;
+      next.tempPD=0;
+    }
+    if (next.pd !== undefined) {
+      if (standard && meters.tempPD) next.tempPD ??= remainingTemp(meters,next.pd);
+      next.pd = Math.max(0, Math.min(pdLimit+(next.tempPD??0), next.pd));
+    }
     if (!undo && !vigilia && (next.danger || next.pv !== undefined || next.san !== undefined || next.pd !== undefined)) {
       next.danger = next.horrorLog?.length && next.danger ? next.danger : danger(meters, next);
     }
@@ -478,10 +487,11 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     update({
       activePowers: [], turnUses: [], cursed: false, effects: nextScene(meters.effects), ...(standard && {turnLog:[],fearCount:0,horrorLog:[]}), reaction: "", blocked: false,
       danger: { ...initialDanger(false), dying: meters.danger.dying, mad: meters.danger.mad },
-      injuries: 0, traumas: 0, used: vigilia ? meters.used : [], ...patch,
-    }, Object.fromEntries(Object.entries({
+      injuries: 0, traumas: 0, used: vigilia ? meters.used : [],
+      ...(standard && meters.tempPD && {pd:meters.pd-meters.tempPD,tempPD:0}), ...patch,
+    }, { ...(standard && { [prefix+"meters.effortSpent"]:0 }), ...Object.fromEntries(Object.entries({
       strike: null, pending: null, prone: null, maneuver: null, extraRound: null, forceUsed: null, counterUsed: false,
-    }).map(([key, value]) => [martialPath(edition) + "." + key, value])));
+    }).map(([key, value]) => [martialPath(edition) + "." + key, value])) });
   }
 
   function onRoll(roll: SkillRoll) {

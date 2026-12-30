@@ -4,7 +4,7 @@ import { bondGear, curseBonuses, wornCurses } from "@/lib/systems/ordemCurses";
 import { peMax } from "./ordemRest";
 import { FieldContext, useField } from "./OrdemField";
 import { fieldConditions, newRound } from "./ordemField";
-import { effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
+import { remainingTemp, effortLimit, permitsEffort } from "@/lib/systems/ordemEffort";
 import type { SpecialistEffort } from "./OrdemRollModal";
 import { checkBonus } from "./ordemBonuses";
 import { OrdemCombatSeal } from "./OrdemCombatSeal";
@@ -250,7 +250,10 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   function updateSample(patch: Partial<typeof values>) {
     setSamples(prev => {
       const sample = prev[edition];
-      return { ...prev, [edition]: { ...sample, ...patch, ...(study && {pvMax:sample.pvMax}),
+      return { ...prev, [edition]: { ...sample,
+        ...(edition==="arquivo" && sample.tempPD && patch.pd!==undefined && {tempPD:remainingTemp(sample,patch.pd)}),
+        ...(edition==="arquivo" && patch.determination===false && {pd:sample.pd-sample.tempPD,tempPD:0}),
+        ...patch, ...(study && {pvMax:sample.pvMax}),
         danger: edition === "vigilia" ? sample.danger : danger(sample, patch) } };
     });
   }
@@ -277,6 +280,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
     setSamples(prev => {
       const sample = prev[edition];
       return { ...prev, [edition]: { ...sample, activePowers: [], turnUses: [], cursed: false, effects: nextScene(sample.effects),
+        ...(edition==="arquivo" && sample.tempPD && {pd:sample.pd-sample.tempPD,tempPD:0}),
         reaction: "", blocked: false,
         danger: { ...initialDanger(false), dying: sample.danger.dying, mad: sample.danger.mad },
         injuries: 0, traumas: 0, used: edition === "vigilia" ? sample.used : [] } };

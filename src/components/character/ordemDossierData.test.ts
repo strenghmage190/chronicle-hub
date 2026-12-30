@@ -205,3 +205,13 @@ it("retira poderes secundários quando o NEX cai abaixo do marco que os concedeu
   expect(read(45)).toBeUndefined();
   expect(read(55)?.bonuses?.Furtividade).toBe(5);
 });
+
+it("mantém PD de prato acima do máximo e gasta os temporários primeiro sem afetar outra edição",()=>{
+  const sheet=character({pdCurrent:12,pdMax:10,optionalRules:{determinationPoints:true},
+    ordemDossiers:{arquivo:{meters:{tempPD:2}},legado:{keep:0}}});
+  const spent=adjustDossier(sheet,"arquivo","pd",-1);
+  expect(spent).toMatchObject({pdCurrent:11,pdMax:10,ordemDossiers:{arquivo:{meters:{tempPD:1}},legado:{keep:0}}});
+  expect(readOrdemDossier(character(spent),"arquivo").meters).toMatchObject({pd:11,tempPD:1});
+  expect(adjustDossier(character(spent),"arquivo","pd",-3)).toMatchObject({pdCurrent:8,ordemDossiers:{arquivo:{meters:{tempPD:0}}}});
+  expect(readOrdemDossier(character({pdCurrent:0}),"arquivo").meters.tempPD).toBe(0);
+});

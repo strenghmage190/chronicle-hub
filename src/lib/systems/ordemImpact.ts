@@ -1,3 +1,4 @@
+import { remainingTemp } from "@/lib/systems/ordemEffort";
 import type { CharacterData, DiceLogEntry, InitiativeEntry } from "../v5/types";
 import { ordemEdition, readOrdemDossier } from "@/components/character/ordemDossierData";
 import { bonus, guardBonus } from "@/components/devkit/ordemBonuses";
@@ -71,6 +72,7 @@ export function applyImpact(character:CharacterData,p:Impact,rules:HorrorRules={
   }
   if (next!==m[key]) {
     fields[key+"Current"]=next;
+    if(key==="pd" && m.tempPD) fields[prefix+"tempPD"]=remainingTemp(m,next);
     const status=danger(m,{[key]:next});
     if (mental && m.determination && p.amount-rd>m.pd) status.mad=true;
     fields[prefix+"danger"]=status;

@@ -29,6 +29,6 @@ export function vitalRows(values: Values, edition: Edition, peLimit = peMax, pdL
   const vital: Track[] = values.determination ? ["pv", "pd"] : ["pv", "san", "pe"];
   return vital.map(id => ({
     id, value: values[id], unit: id.toUpperCase(), status: alerts[id],
-    max: id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit : pdLimit,
+    max: id === "pv" ? pvMax : id === "san" ? values.sanMax : id === "pe" ? peLimit : pdLimit + (values.tempPD ?? 0),
   }));
 }

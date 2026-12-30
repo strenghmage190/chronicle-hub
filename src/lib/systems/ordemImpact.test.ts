@@ -63,3 +63,8 @@ it("registra novo Medo a zero mesmo sem mudança no recurso e não acumula Enlou
     san:0,fearCount:2,danger:{mad:false},effects:[{fear:"Desorientação"},{fear:"Desespero"}]
   });
 });
+
+it("dano mental consome primeiro os PD temporários da refeição",()=>{
+  const sheet={...agent,systemData:{pdCurrent:6,pdMax:10,optionalRules:{determinationPoints:true},ordemDossiers:{arquivo:{meters:{tempPD:2}}}}};
+  expect(applyImpact(sheet,{...attack,amount:1,reduction:0,type:"Mental"}).data).toMatchObject({pdCurrent:5,ordemDossiers:{arquivo:{meters:{tempPD:1}}}});
+});

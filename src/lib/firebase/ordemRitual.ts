@@ -33,7 +33,9 @@ export async function castFromShield(
         current.skills.Ocultismo !== data.skills.Ocultismo) {
       throw new Error("A ficha mudou. Confira o ritual e o saldo antes de conjurar.");
     }
+    const temp=character.systemData?.ordemDossiers?.arquivo?.meters?.tempPD;
     if (version.costPe > 0) tx.update(sheet, {
+      ...(budget.unit==="PD" && temp && {"systemData.ordemDossiers.arquivo.meters.tempPD":Math.max(0,temp-version.costPe)}),
       [budget.unit === "PD" ? "systemData.pdCurrent" : "systemData.peCurrent"]: budget.remaining,
       updatedAt: serverTimestamp(),
     });

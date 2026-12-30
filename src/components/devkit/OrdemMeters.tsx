@@ -42,7 +42,7 @@ export function sampleMeters(edition: Edition, critical: boolean, empty: boolean
   const beta = edition === "vigilia";
   const low = critical || empty;
   return {
-    lastRest: "",
+    lastRest: "", tempPD: 0,
     protection: 0, reaction: "", blocked: false,
     danger: initialDanger(low && !beta),
     manifestation: "Conhecimento", connection: "", affinity: "", pact: "",

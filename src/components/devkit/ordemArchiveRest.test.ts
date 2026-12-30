@@ -1,5 +1,6 @@
+import { remainingTemp } from "@/lib/systems/ordemEffort";
 import { expect, it } from "vitest";
-import { archiveRest, medicine, remainingTemp, type ArchivePlan } from "./ordemArchiveRest";
+import { archiveRest, medicine, type ArchivePlan } from "./ordemArchiveRest";
 import { woundEffect } from "@/lib/systems/ordemHorror";
 
 const stats = { pv: 5, pvMax: 32, pe: 1, pd: 8, san: 2, sanMax: 20, determination: false, tempPD: 0,

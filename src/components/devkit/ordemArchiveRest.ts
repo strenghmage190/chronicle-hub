@@ -32,9 +32,6 @@ export function restGear(bag:Bag, items:Item[]) {
     crown:carries(name=>name==="Coroa de Espinhos",true),
   };
 }
-export function remainingTemp(m:Pick<Stats,"pd"|"tempPD">, after:number) {
-  return Math.max(0, m.tempPD - Math.max(0,m.pd-after));
-}
 export function medicine(active:ActivePower[], context:Pick<RestContext,"training"|"int">, self:boolean, kit:boolean) {
   const dice=skillDice(active,context.int,"int",true,"Medicina");
   return pool("arquivo", Math.max(0,dice-Number(self)), context.training+checkBonus(active,"Medicina")-(kit?0:5));
