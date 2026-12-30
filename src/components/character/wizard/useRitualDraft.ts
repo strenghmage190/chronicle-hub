@@ -41,14 +41,14 @@ export function useRitualDraft(key: string | null, fields: DraftFields) {
   const defaults = useRef(fields);
   const last = useRef<string | null>(null);
   const complete = useRef(false);
-  const restored = useRef(false);
+  const phase = useRef<"initial" | "restoring" | "ready">("initial");
   const snapshot = key ? serialize(fields) : null;
 
   useLayoutEffect(() => {
     if (!key || complete.current) return;
     try {
-      if (!restored.current) {
-        restored.current = true;
+      if (phase.current === "initial") {
+        phase.current = "ready";
         last.current = snapshot;
         const saved = localStorage.getItem(key);
         if (saved) {
@@ -57,9 +57,17 @@ export function useRitualDraft(key: string | null, fields: DraftFields) {
             for (const [name, field] of Object.entries(fields)) {
               if (Object.hasOwn(values, name)) field.restore((values as Record<string, unknown>)[name]);
             }
-            last.current = saved;
+            phase.current = "restoring";
             setStatus("restored");
           }
+        }
+        return;
+      }
+      // StrictMode can replay the effect before restored fields have rendered.
+      if (phase.current === "restoring") {
+        if (status === "restored") {
+          last.current = snapshot;
+          phase.current = "ready";
         }
         return;
       }
@@ -70,7 +78,7 @@ export function useRitualDraft(key: string | null, fields: DraftFields) {
     } catch {
       setStatus("unavailable");
     }
-  }, [key, fields, snapshot]);
+  }, [key, fields, snapshot, status]);
 
   return {
     status,

@@ -12,8 +12,9 @@ describe("Rascunhos de criação", () => {
       creationDraftKey("assimilacao", "a", "c"),
       creationDraftKey("ordem_paranormal", "a", "c"),
       creationDraftKey("beyonders", "a", "c"),
+      creationDraftKey("etmos", "a", "c"),
     ]);
-    expect(keys.size).toBe(8);
+    expect(keys.size).toBe(9);
   });
 
   it.each([[0, 5], [1, 8]])("restaura apenas etapas válidas a partir de %i", (first, count) => {

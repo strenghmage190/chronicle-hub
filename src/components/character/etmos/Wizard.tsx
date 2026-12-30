@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { creationDraftKey, draftField, draftStep, useRitualDraft } from "../wizard/useRitualDraft";
 import { WizardShell, type WizardMode } from "../wizard/WizardShell";
 import { manuscripts, suggestions } from "@/lib/systems/etmosManuscripts";
 import { SectionNav } from "./SectionNav";
 import { quickSections } from "./sections";
 import { Concept, type ConceptPage } from "./Concept";
-import { conceptFields, guidedEtmos, initialEtmos, creationErrors } from "@/lib/systems/etmos";
+import { conceptFields, guidedEtmos, initialEtmos, normalizeEtmos, creationErrors } from "@/lib/systems/etmos";
 import { sampleEtmos, trainingErrors } from "@/lib/systems/etmosLexicon";
 import { createCharacter } from "@/lib/firebase/characters";
 import { formatFirebaseError } from "@/lib/firebase/auth";
@@ -64,6 +65,24 @@ export default function Wizard(p: {
   }
   const [conceptPageKey, setConceptPageKey] = useState<ConceptPage>("appearance");
   const [quickSection, setQuickSection] = useState<typeof quickSections[number]>("speaker");
+  const manuscript = p.etmosManuscript === undefined ? undefined : manuscripts[p.etmosManuscript];
+  const key = creationDraftKey("etmos", p.campaign.id, p.userId);
+  const draft = useRitualDraft(p.presentation === "page"
+    ? manuscript ? key + ":" + p.etmosManuscript : key
+    : null, {
+    name: draftField(name, setName),
+    player: draftField(player, setPlayer),
+    concept: draftField(concept, setConcept),
+    profile: draftField(profile, value => setProfile({ ...conceptFields(), ...value })),
+    avatar: draftField<string | null>(avatar, setAvatar),
+    data: draftField(data, value => set(normalizeEtmos(value))),
+    step: draftStep(step, setStep, steps.length),
+    mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
+    house: draftField(house, value => setHouse(p.isStoryteller && value)),
+    quickSection: draftField(quickSection, value => {
+      if (quickSections.includes(value)) setQuickSection(value);
+    }),
+  });
   const quick = mode === "quick";
   const d = quick
     ? {
@@ -93,6 +112,7 @@ export default function Wizard(p: {
         initialCharacter: { avatarUrl: avatar },
         initialSystemData: { ...d, ...profile },
       });
+      draft.clear();
       if (!stage.current) return;
       const finish = () => {
         if (p.presentation !== "page") p.onClose();
@@ -152,6 +172,7 @@ export default function Wizard(p: {
   const poster = { d, name, concept, avatar, proezas };
   return (
     <WizardShell
+      draft={draft}
       presentation={p.presentation}
       open={p.open}
       onClose={p.onClose}
@@ -255,8 +276,8 @@ export default function Wizard(p: {
                 {quickSection === "concept" && conceptPage}
               </>
             )}
-            {!quick && editorStep === 2 && p.etmosManuscript !== undefined && (
-              <p>Manuscrito de {manuscripts[p.etmosManuscript][0]} · Você pode trocar as partículas sugeridas.</p>
+            {!quick && editorStep === 2 && manuscript && (
+              <p>Manuscrito de {manuscript[0]} · Você pode trocar as partículas sugeridas.</p>
             )}
             {quick ? quickSection === "review" && (
               <>
