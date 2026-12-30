@@ -978,7 +978,7 @@ function SessionWorkspace() {
               {ordemDesk && <button className="btn-ghost-glass" aria-pressed={classicCombat} onClick={() => setClassicCombat(!classicCombat)}>
                 {classicCombat ? "Voltar ao combate de campo" : "Abrir iniciativa clássica"}
               </button>}
-              {ordemDesk && !classicCombat ? <OrdemLiveCombat openForge={() => setForgeOpen(true)} key={edition} characters={characters} npcs={npcs}
+              {ordemDesk && !classicCombat ? <OrdemLiveCombat openForge={() => setForgeOpen(true)} key={JSON.stringify([campaign.id,member.uid,edition])} characters={characters} npcs={npcs}
                 health={(id, delta) => adjustSystem(id, char => adjustDossier(char, ordemEdition(char.systemData?.ordemEdition), "pv", delta))}/> :
               !occult && (ordemDesk ? combatOpen && classicOrder : initiative)}
             </VisitedPanel>

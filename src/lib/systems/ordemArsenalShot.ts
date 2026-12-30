@@ -1,8 +1,10 @@
+import type { Impact } from "@/lib/systems/ordemImpact";
 import { hit, type attackPool, type damage, type Weapon } from "@/components/devkit/ordemCombat";
 import type { OrdemRollRecord } from "@/components/devkit/OrdemRollModal";
 import type { Edition } from "./ordemEdition";
 
 export type ArsenalShot = {
+  impact?: Impact;
   id: string;
   weapon: Weapon;
   defense: number;

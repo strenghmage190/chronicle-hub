@@ -66,7 +66,7 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
     pin: null,
   };
   const rawMeters: OrdemMetersData = {
-    protection: 0, reaction: "", blocked: false, lastRest: "", effects: [], injuries: 0, traumas: 0,
+    protection: 0, reaction: "", blocked: false, lastRest: "", effects: [], turnLog: [], injuries: 0, traumas: 0,
     powerElements: {}, activePowers: [], turnUses: [], used: [], cursed: false, load: 0, rank: 0, level: 1, manifestation: "", connection: "", pact: "",
     ...stored, danger, journal, pv, san, pe, pd,
     survivorStage: standard ? original.survivorStage ?? 1 : 1,

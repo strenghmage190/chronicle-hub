@@ -1,3 +1,4 @@
+import type { Impact } from "@/lib/systems/ordemImpact";
 import { martialPath, type MartialFollowUp, type MartialTarget } from "@/lib/systems/ordemMartial";
 import { spendEffortFields } from "./ordemEffort";
 import { arsenalShotPath, readArsenalShot, type ArsenalShot } from "@/lib/systems/ordemArsenalShot";
@@ -18,10 +19,10 @@ type Actor = {
 };
 type ShotChange = { save:ArsenalShot } | { finish:string; rerolled:boolean };
 type MartialRoll = { id: string; target?: MartialTarget; followUp?: MartialFollowUp };
-export type ArsenalCommit = (weapon: Weapon, event: CombatRecord | "reload", cost: number, secret: boolean, shotChange?: ShotChange, minimum?: number, martialRoll?: MartialRoll) => Promise<void>;
+export type ArsenalCommit = (weapon: Weapon, event: CombatRecord | "reload", cost: number, secret: boolean, shotChange?: ShotChange, minimum?: number, martialRoll?: MartialRoll, impact?: Impact) => Promise<void>;
 
 export function arsenalCommit(cid: string, member: { uid: string; displayName: string }, actor: Actor): ArsenalCommit {
-  return async (weapon, event, cost, secret, shotChange, minimum = cost, martialRoll) => {
+  return async (weapon, event, cost, secret, shotChange, minimum = cost, martialRoll, impact) => {
     const db = requireFirebaseDb();
     const ref = doc(db, "campaigns", cid, "characters", actor.id);
     const log = doc(collection(db, "campaigns", cid, secret ? "secretDiceLogs" : "diceLogs"));
@@ -112,6 +113,7 @@ export function arsenalCommit(cid: string, member: { uid: string; displayName: s
         outcome: event.kind === "damage" ? "event" : event.outcome.startsWith("Falha") ? "failure" :
           event.outcome.endsWith("crítico") ? "critical" : "success",
         details: { characterId: actor.id, edition, dice: event.dice, diceSides: event.diceSides,
+          ...(impact && !secret && edition==="arquivo" && event.kind==="damage" && {impact:{...impact,amount:Math.max(0,event.total)}}),
           formula: event.formula, total: event.total, difficulty, verdict,
           ...(event.kind === "attack" && event.fear && { fear: event.fear }),
           ...(cost && { cost, resource: actor.unit }) },

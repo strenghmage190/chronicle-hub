@@ -1,4 +1,14 @@
+.ordem-lab.ordem-live-skin .rpg-modal-frame.ol-sheet.oe-study {
+  --face: var(--stock);
+  --trace: var(--stamp);
+  --file-title: var(--heading);
+  --arq-el-soft: color-mix(in srgb, var(--trace) 9%, var(--stock));
+  --ink-soft: var(--ink);
+}
+.ordem-lab.ordem-live-skin .rpg-modal-frame.ol-sheet.oe-study,
 .dk.op1 .ordem-lab.op1-state[data-edition-study][data-element] .rpg-modal-frame.ol-sheet.oe-study {
+  & details { margin-block: 12px; }
+  & summary { cursor: pointer; padding-block: 10px; color: var(--trace); }
   & :is(.oe-signal, .oe-entry, .oe-options button, .oe-filter label, .oe-filter div, .oe-filter button) {
     display: flex;
     align-items: center;

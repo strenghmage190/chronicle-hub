@@ -29,3 +29,16 @@ it("processa a última rodada da ameaça e não toca na Forja",()=>{
   expect(nextVictim(victim,()=>4)).toMatchObject({hp:16,effects:[]});
   expect(victim.hp).toBe(20);
 });
+it("aplica venenos independentes e mantém a duração entre rodadas",()=>{
+  const p={...attack,amount:0,condition:"Envenenado",poison:"Arsênico"};
+  const first=applyImpact(agent,p);
+  const next=applyImpact({...agent,systemData:first.data},p);
+  expect(next.effects).toMatchObject([{poison:"Arsênico",rounds:2},{poison:"Arsênico",rounds:2}]);
+  expect(()=>applyImpact(agent,{...p,poison:"inválido"})).toThrow();
+});
+it("separa cura de dano ritual e rejeita uma soma de cura como dano",()=>{
+  const event={system:"ordem_paranormal" as const,rollType:"ordem_ritual",details:{
+    edition:"arquivo",impact:attack,effects:[{total:9},{total:6,resource:"PV"}]}};
+  expect(impactRequest(event,[entry])).toEqual(attack);
+  expect(impactRequest({...event,details:{...event.details,impact:{...attack,amount:15}}},[entry])).toBeUndefined();
+});

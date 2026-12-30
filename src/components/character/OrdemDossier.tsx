@@ -524,7 +524,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     update={next => saveFields(bagFields(next))} load={load} extra={meters.load}
     missing={meters.pvMax - meters.pv} heal={amount => update({ pv: meters.pv + amount + healingBonus })}
     consumeHealing={(amount, nextBag) => update({ pv: meters.pv + amount + healingBonus }, bagFields(nextBag))} />;
-  const spellbook = (gammaCombat || tab === "powers" || tab === "grimoire") && <OrdemGrimoire key={rollScope + tab} owned={arts} fieldGuide={gammaCombat}
+  const aim = standard && canEdit && !character.isPrivate ? campaign.id : undefined;
+  const spellbook = (gammaCombat || tab === "powers" || tab === "grimoire") && <OrdemGrimoire aim={aim} key={rollScope + tab} owned={arts} fieldGuide={gammaCombat}
     weapons={equipped}
     payCast={vigilia ? undefined : (patch, cost, minimum) => update(patch, {}, false, {
       cost, minimum, expected: {
@@ -539,7 +540,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           ? calcOrdemRitualDt(progressionNex, value("pre")) + bonus(meters.activePowers, ["ritualDt"])
           : undefined
     }
-    onConjure={(label, receipt, repeat) => {
+    onConjure={(label, receipt, repeat, aimed) => {
       const test = receipt.test;
       if (!user || !canEdit || !test) return;
       const summary = repeat ? "Repetição do efeito" : test.formula + " = " + test.result.total + " · DT " + test.dt + " · " + test.result.outcome;
@@ -548,7 +549,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         label, summary: [summary, ...receipt.lines].join(" · "),
         outcome: repeat ? "event" : receipt.failure ? "failure" : "success",
         details: { characterId: character.id, edition, ...(repeat ? {} : { dice: test.rolls, diceSides: test.faces, formula: test.formula, total: test.result.total, difficulty: test.dt }),
-          effects: receipt.effects.map(item => ({ formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
+          ...(aim && aimed?.target && {impact:{...aimed,amount:receipt.effects.reduce((n,e)=>n+(e.spec.resource?0:e.total),0)}}),
+          effects: receipt.effects.map(item => ({ ...(item.spec.resource && {resource:item.spec.resource}), formula: item.spec.formula, dice: item.rolls, total: item.total, label: item.label })) },
       }).catch(() => pushToast({ title: "A conjuração não chegou ao histórico", variant: "error" }));
     }} powers={powers} readOnly={!canEdit} {...surface} stats={vigilia?{...meters,pdLimit,healingBonus}:{...meters,progressionNex}} update={update} value={value} startScene={() => finishScene()}
     favorites={options.favoriteArts} favorite={gammaCombat ? undefined : name => configure({ ...options, favoriteArts: options.favoriteArts.includes(name)
@@ -706,7 +708,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
           <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat
+            <OrdemCombat aim={aim}
               savedShot={!vigilia && canEdit && !character.isPrivate ? readArsenalShot(character.systemData,edition) : undefined}
               inspiration={!vigilia && user && canEdit && user.uid === character.userId && !character.isPrivate ?
                 (roll, onResult) => <OrdemInspiration arsenal campaignId={campaign.id} character={character}

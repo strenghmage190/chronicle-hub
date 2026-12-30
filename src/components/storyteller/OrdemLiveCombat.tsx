@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { CharacterData, EnemyAttack, NpcPublic } from "@/lib/v5/types";
-import { logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
+import { applyImpact, hitVictim, impactRequest, nextVictim, targetOf, validImpact } from "@/lib/systems/ordemImpact";
+import { vitalConditions } from "../devkit/ordemStudyConditions";
+import type { DiceLogEntry } from "@/lib/v5/types";
+import { subscribeDiceLogs, logDiceRoll, logSecretDiceRoll } from "@/lib/firebase/dice";
 import { actionPayload } from "./ordemRollLog";
 import { arsenalCommit } from "@/lib/firebase/ordemArsenal";
-import { saveCombat, watchCombat } from "@/lib/firebase/ordemCombat";
+import { applyCombatImpact, saveCombat, watchCombat } from "@/lib/firebase/ordemCombat";
 import { useCampaign } from "../providers/CampaignProvider";
 import { useToast } from "../ui/ToastProvider";
 import { OrdemInitiativeShortcuts } from "../live/OrdemInitiativeShortcuts";
@@ -65,7 +68,7 @@ function combatant(char: CharacterData, cid: string, member: { uid: string; disp
     edition, ammo, traits, cursed: meters.cursed, effort: { unit, balance: meters.determination ? meters.pd : meters.pe },
     persist: arsenalCommit(cid, member, { id: char.id, edition, ammo, unit, cursed: meters.cursed, fromShield: true }),
   };
-  return { shortcuts: <details className="oiq-tests" key={char.id}>
+  return { effects:[...meters.effects,...vitalConditions(meters)], shortcuts: <details className="oiq-tests" key={char.id}>
     <summary aria-label={"Testes e habilidades de " + char.name}>Testes e habilidades</summary>
     <OrdemInitiativeShortcuts character={char}/>
   </details>, arsenal, pv: meters.pv, pvMax: meters.pvMax, defense, score, activePowers: meters.activePowers, equipped };
@@ -83,6 +86,14 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
   const { context, setHost } = useOrdemRollContext(roster);
   const { edition } = context;
   const agents = useMemo(() => roster.map(c => combatant(c, cid, member)), [roster, cid, member]);
+  const [logs,setLogs]=useState<DiceLogEntry[]>([]);
+  const active=edition==="arquivo" && scene?.active;
+  useEffect(()=>{
+    if (active) return subscribeDiceLogs(cid,setLogs,()=>{
+      setLogs([]);
+      pushToast({variant:"error",title:"Rolagens indisponíveis."});
+    });
+  },[active,cid,pushToast]);
   const [content, receive] = useState<string>();
   const [failed, fail] = useState(false);
   const [busy, wait] = useState(false);
@@ -95,6 +106,13 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
   }, [scene, edition, content, roster, npcs]);
   if (failed || state === null) return <p role="alert">Registro privado indisponível. Use a iniciativa clássica.</p>;
   if (!scene || !state || content === undefined) return <p role="status">Carregando combate…</p>;
+  const pending=active ? logs.flatMap(log=>{
+    const value=impactRequest(log,scene.entries);
+    if (!value || state.receipts?.includes(log.id)) return [];
+    const entry=scene.entries.find(e=>targetOf(e)===value.target)!;
+    return [{id:log.id,label:[log.rollerName+" → "+entry.name,log.label,value.amount+" "+value.type,value.condition].filter(Boolean).join(" · "),
+      value:{...value,target:entry.id}}];
+  }) : [];
   return <>
     <div ref={setHost} inert={busy || saving}/>
     <div {...context.skin} inert={busy || saving}>
@@ -109,10 +127,38 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
           </button>
         </div>
         <Initiative revision={JSON.stringify([scene.updatedAt, roster.map((c, i) => [c.id, agents[i].arsenal.edition, agents[i].equipped.map(w => w.key ?? w.name)])])}
+          impact={edition!=="arquivo" ? undefined : {
+            pending,
+            preview:p=>{
+              if (!validImpact(p)) return "Confira os valores";
+              const row=state.rows.find(r=>r.id===p.target)!;
+              try {
+                if (row.agent==null) return row.hp+" → "+hitVictim(row,p).hp+" PV";
+                const hit=applyImpact(roster[row.agent],p);
+                return hit.before+" → "+hit.next+" "+hit.key.toUpperCase()+(hit.rd?" · RD "+hit.rd:"");
+              } catch { return "Alvo incompatível"; }
+            },
+            apply:async (p,log)=>{
+              const entry=scene.entries.find(e=>e.id===p.target);
+              if (!entry || busy || saving) return false;
+              wait(true);
+              try {
+                const title=await applyCombatImpact(cid,member.uid,scene,content,{...p,target:targetOf(entry)},log);
+                pushToast({variant:"success",title});
+                return true;
+              } catch(e) {
+                pushToast({variant:"error",title:e instanceof Error && !("code" in e) ? e.message : "Não foi possível aplicar o efeito."});
+                return false;
+              } finally { wait(false); }
+            }
+          }}
           conditions={id => {
             const entry = scene.entries.find(e => e.id === id);
-            return entry?.conditions.map(label => entry.deadlines?.some(d => d.label === label && d.due)
-              ? label + " · revisar" : label).join(" · ") ?? "";
+            const row=state.rows.find(r=>r.id===id);
+            const effects=edition!=="arquivo" ? [] : row?.agent==null ? row?.effects : agents[row.agent].effects;
+            const labels=entry?.conditions.map(label => entry.deadlines?.some(d => d.label === label && d.due)
+              ? label + " · revisar" : label) ?? [];
+            return [...new Set([...labels,...(effects??[]).map(e=>e.name+("rounds" in e && e.rounds?" ("+e.rounds+")":""))])].join(" · ");
           }}
           context={context} agents={agents} guard={0} state={state}
           health={(i, hp) => health(roster[i].id, hp - agents[i].pv)}
@@ -127,6 +173,10 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
           save={async (next, effect) => {
             wait(true);
             try {
+              const forward=next.round>state.round || (next.round===state.round && next.rows[scene.turnIndex+1]?.id===next.active);
+              if (active && forward && next.rows.length===state.rows.length && next.rows.every((r,i)=>r.id===state.rows[i].id)) {
+                next={...next,rows:next.rows.map(r=>r.id===next.active ? nextVictim(r) : r)};
+              }
               const split = splitEncounter(scene, next, effect);
               await saveCombat(cid, member.uid, split.scene, content, JSON.stringify(split.privateState));
               return true;

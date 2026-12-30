@@ -1,3 +1,6 @@
+import type { Impact } from "@/lib/systems/ordemImpact";
+import { emptyImpact, impactType } from "@/lib/systems/ordemImpact";
+import { OrdemTarget } from "./OrdemTarget";
 import { useStudyField } from "./OrdemField";
 import { useOrdemThrow } from "./OrdemThrow";
 import {GammaInline} from "../character/GammaInline";
@@ -22,12 +25,13 @@ import { pool, normalizeSkill, rollOmen, type Edition } from "./ordemRoll";
 import "./ordem-grimoire.css";
 
 type Props = {
+  aim?: string;
   studyElement?: string;
   weapons?: Weapon[];
   readOnly?: boolean;
   ritualDt?: number;
   payCast?: (patch: Partial<CastingStats>, cost: number, minimum: number) => void | Promise<void>;
-  onConjure?: (label: string, receipt: ReturnType<typeof conjure>, repeat: boolean) => void;
+  onConjure?: (label: string, receipt: ReturnType<typeof conjure>, repeat: boolean, aimed?: Impact) => void;
   edition: Edition;
   host: HTMLElement | null;
   skin: HTMLAttributes<HTMLDivElement>;
@@ -88,7 +92,7 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
+export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const theme = studyElement && active ? artTheme(active, studyElement) : undefined;
@@ -96,6 +100,7 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
   const [formLabel, setForm] = useState<string>();
   const form = Math.max(0, active?.forms.findIndex(option => option.label === formLabel) ?? 0);
   const [latest, setLatest] = useState<GrimoireReceipt>();
+  const [aimed,setAimed]=useState(emptyImpact);
   const [showReceipt, setShowReceipt] = useState(false);
   const applying = useRef(false);
   const [castError, setCastError] = useState("");
@@ -190,7 +195,7 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
     const result = { ...receipt, patch: {}, restored: 0, effect: effects[0], effects, lines: effects.map(item => item.text) };
     setActualDamage("");
     setLatest({ ...recent, result });
-    onConjure?.(active.name + " · " + recent.label, result, true);
+    onConjure?.(active.name + " · " + recent.label, result, true, aimed);
   }
   function applyHealing() {
     if (!recent || !receipt || readOnly || !gain || receipt.patch.pv != null) return;
@@ -229,7 +234,7 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
         return;
       }
     } else update(next.patch);
-    if (next.test) onConjure?.(art.name + " · " + art.forms[form].label, next, false);
+    if (next.test) onConjure?.(art.name + " · " + art.forms[form].label, next, false, aimed);
     setLatest({
       name: art.name, detail: art.detail, label: next.power?.linked ? "Afinidade · " + stats.affinity : next.power ? "Normal" : art.forms[form].label, result: next,
       balance: { before: balance, after: (unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance, resource: unit },
@@ -274,7 +279,7 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
       {entries.map(art => <li key={art.name + art.detail} className={studyElement ? "og-entry" : undefined}
         data-element={studyElement && artTheme(art, studyElement)} style={artElementStyle(art)}>
         <button type="button" aria-haspopup="dialog" data-used={used.includes(art.name)}
-          onClick={() => { setChoice({}); setActive(art); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
+          onClick={() => { setChoice({}); setActive(art); setAimed({...emptyImpact,type:impactType(art.facts?.damage ?? art.detail)}); setForm(undefined); setShowReceipt(false); applying.current = false; }}>
           {!fieldGuide && <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />}
           {fieldGuide ? <span className="gamma-effect"><strong>{art.name}</strong> <GammaInline text={art.forms[0].text || art.detail}/></span> :
           <span className={studyElement ? "og-name" : undefined}>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{studyElement ? art.detail.split(" · ")[0] : powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>}
@@ -311,6 +316,8 @@ export function OrdemGrimoire({ testPowers, studyElement, payCast, weapons = [],
             ? `${receipt.test.result.outcome}. Total ${receipt.test.result.total}, DT ${receipt.test.dt}.`
             : completedLabel : ""}
         </span>
+        {aim && !readOnly && !consult && !receipt && active.kind==="Ritual" &&
+          <OrdemTarget key={aim} cid={aim} value={aimed} change={setAimed}/>}
         {receipt ? <>
           <Seal art={active} spent element={theme} broken={specialCast ? receipt.failure : undefined} />
           {drain != null && !readOnly && receipt.patch.pv == null && <label className="od-check">

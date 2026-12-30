@@ -1,3 +1,5 @@
+import { fearTable, fearRows, woundRows } from "@/lib/systems/ordemHorror";
+import { toxins, poison } from "./ordemField";
 import { FieldPanel } from "./OrdemField";
 import { useState } from "react";
 import { Check, Minus, Plus, Search, Timer } from "lucide-react";
@@ -8,11 +10,12 @@ import type { Effect } from "./ordemEffects";
 import { normalizeSkill } from "./ordemRoll";
 import "./ordem-condicoes-elementais.css";
 
-export type StudyStatus = { element: string; vitals: Effect[]; advance: () => void };
+export type StudyStatus = { log?:string[]; element: string; vitals: Effect[]; advance: () => void };
 
 export function OrdemConditions({ study, close, effects, change, startScene }: {
   study: StudyStatus; close: () => void; effects: Effect[]; change: (effects: Effect[]) => void; startScene: () => void;
 }) {
+  const [toxin,chooseToxin]=useState(Object.keys(toxins)[0]);
   const [query, search] = useState("");
   const [duration, setDuration] = useState<"Cena" | "Manual" | "Rodadas">("Cena");
   const [rounds, setRounds] = useState(1);
@@ -34,6 +37,32 @@ export function OrdemConditions({ study, close, effects, change, startScene }: {
         <button onClick={study.advance} type="button"><Timer size={16} /> Próximo turno</button>
       </div>
       <FieldPanel/>
+      {study.log && <details data-poison="">
+        <summary>Aplicar veneno · Livro Básico 1.3</summary>
+        <div className="o-target">
+          <label>Veneno<select value={toxin} onChange={e=>chooseToxin(e.target.value)}>
+            {Object.keys(toxins).map(name=><option key={name}>{name}</option>)}
+          </select></label>
+          <button type="button" onClick={()=>change([...effects,poison(toxin)])}>Adicionar exposição · Fortitude DT {toxins[toxin].dt}</button>
+        </div>
+      </details>}
+      {!!study.log?.length && <div role="status"><strong>Último turno</strong>{study.log.map((line,i)=><p key={i}>{line}</p>)}</div>}
+      <details>
+        <summary>Sobrevivendo ao Horror · regras opcionais</summary>
+        <p>Medo · 2d10 ao zerar SAN por dano mental ou sofrer novo dano mental em zero. Some 1 por rolagem anterior na cena. Se repetir, avance para o próximo resultado.</p>
+        {fearRows.map(([name,note],i)=>{
+          const condition=fearTable[i][2];
+          return <div key={name} className="oe-entry"><div><strong>{name}</strong><p>{note}</p></div>
+            {condition && !vitalNames.includes(condition) &&
+              <button type="button" onClick={e=>{
+                search(condition);
+                e.currentTarget.closest("details")!.open=false;
+              }}>Ver {condition}</button>}
+          </div>;
+        })}
+        <p>Ferimento debilitante · 1d6 ao falhar contra dano massivo, em vez de cair a zero PV. Penalidades cumulativas.</p>
+        {woundRows.map(([name,note])=><p key={name}><b>{name}</b> · {note}</p>)}
+      </details>
       {active.map((e, i) => <div className="oe-entry" key={e.name + i}>
         <div><strong>{e.name}</strong> <small>{i >= effects.length ? "Ficha" : e.rounds ? e.rounds + (e.rounds === 1 ? " rodada" : " rodadas") : e.scene ? "Cena" : "Manual"}</small>
           <p>{e.note}</p>

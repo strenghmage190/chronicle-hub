@@ -5,7 +5,7 @@ import { physicalTypes, damageTypes, resistance, wornProtection } from "@/compon
 import { receiveHit } from "@/components/devkit/ordemCatalogEffects";
 import { addCondition, conditions, tickConditions, vitalNames } from "@/components/devkit/ordemStudyConditions";
 import { danger, initialDanger } from "@/components/devkit/ordemGuard";
-import { resolveHazards, rollDie, type TurnStats } from "@/components/devkit/ordemField";
+import { toxins, poison, resolveHazards, rollDie, type TurnStats } from "@/components/devkit/ordemField";
 import type { Effect } from "@/components/devkit/ordemEffects";
 import type { Fighter } from "@/components/devkit/ordemEncounter";
 import { applySheetFields } from "./sheetPatch";
@@ -13,7 +13,7 @@ import { applySheetFields } from "./sheetPatch";
 export const targetOf = (e:InitiativeEntry) => JSON.stringify([e.id,e.kind,e.characterId??"",e.npcId??""]);
 export const impactConditions = conditions.filter(c=>!vitalNames.includes(c.name));
 export type Impact = {
-  target:string; type:string; amount:number; condition:string; rounds:number; reduction:number;
+  target:string; type:string; poison?:string; amount:number; condition:string; rounds:number; reduction:number;
 };
 export const emptyImpact:Impact = {target:"",type:"Físico",amount:0,condition:"",rounds:0,reduction:0};
 export function impactType(text:string) {
@@ -24,6 +24,7 @@ function valid(n:number, max=99999) { return Number.isSafeInteger(n) && n>=0 && 
 export function validImpact(p:Impact) {
   return !!p && valid(p.amount) && valid(p.rounds,99) && valid(p.reduction) &&
     (damageTypes.includes(p.type) || p.type==="Cura") &&
+    (p.poison===undefined || (p.condition==="Envenenado" && typeof p.poison==="string" && Object.hasOwn(toxins,p.poison) && p.rounds>0)) &&
     (p.condition==="" || impactConditions.some(c=>c.name===p.condition)) && (!!p.amount || !!p.condition);
 }
 export function impactRequest(event: Pick<DiceLogEntry,"system"|"rollType"|"details">, entries:InitiativeEntry[]) {
@@ -37,6 +38,7 @@ export function impactRequest(event: Pick<DiceLogEntry,"system"|"rollType"|"deta
 }
 
 function affected(effects:Effect[],p:Impact) {
+  if (p.poison) return [...effects,{...poison(p.poison,()=>1),rounds:p.rounds}];
   return !p.condition ? effects : addCondition(effects,p.condition,p.rounds || "Cena");
 }
 export function applyImpact(character:CharacterData,p:Impact) {

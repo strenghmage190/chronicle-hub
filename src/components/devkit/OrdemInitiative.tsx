@@ -1,5 +1,8 @@
 "use client";
 
+import { impactType, emptyImpact, validImpact, type Impact } from "@/lib/systems/ordemImpact";
+import { ImpactFields } from "./OrdemTarget";
+
 import { Fragment, useId, useState, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Dices, Plus, RotateCcw, Shield, Swords } from "lucide-react";
@@ -51,7 +54,12 @@ function RecordEditor({ row, set, beta }: { row: Fighter; set: (next: Fighter) =
   </div>;
 }
 
-export function Initiative({ context, state, agents, guard, save, health, revision, conditions, recordAction, forge }: {
+export function Initiative({ impact, context, state, agents, guard, save, health, revision, conditions, recordAction, forge }: {
+  impact?: {
+    pending:{id:string;label:string;value:Impact}[];
+    apply:(p:Impact,log?:string)=>Promise<boolean>;
+    preview:(p:Impact)=>string;
+  };
   recordAction?: RecordAction;
   forge?: (row: Fighter, update: (row: Fighter) => void) => React.ReactNode;
   context: RollContext; state: Encounter; agents: {
@@ -79,6 +87,8 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
   const [source, from] = useState("");
   const [target, to] = useState("");
   const [weapon, equip] = useState(0);
+  const [request,setRequest]=useState<string>();
+  const [fields,setFields]=useState(emptyImpact);
   const [amount, change] = useState("1");
   const [reduction, reduce] = useState("0");
   const [heal, cure] = useState(false);
@@ -137,10 +147,14 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
     open("attack");
   }
   function harm(id: string, n = 1, text?: string) {
-    describe(text); label("");
+    describe(text); label(""); setRequest(undefined); setFields(emptyImpact);
     to(id); change(String(n)); reduce("0"); cure(false); open("damage");
   }
   async function apply(r: Fighter, reserve = false) {
+    if (view==="damage" && impact) {
+      if (!stale && await impact.apply(proposal,request)) close();
+      return;
+    }
     const row = { ...r, name: r.name.trim() };
     const next = reserve ? remove(state, row.id, row) : arrange(state, row);
     if (beta && full && row.kind === "Ameaça") inspect(reserve ? "" : row.id);
@@ -157,6 +171,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
   const prior = beta ? "Fase anterior" : "Turno anterior";
   const used = beta ? "Ação" : "Reação";
   const delta = heal ? +amount : -Math.max(0, +amount - +reduction);
+  const proposal={...(heal ? emptyImpact : fields),target,amount:+amount,type:heal?"Cura":fields.type,condition:heal?"":condition,reduction:heal?0:+reduction};
   const nextHp = victim ? setHealth(victim.hp, victim.max, delta) : 0;
   const inQueue = draft && rows.some(r => r.id === draft.id);
   const art = view === "edit" && draft?.kind === "Ameaça" && draft.element && draft.element !== "Realidade" ? draft.element : element;
@@ -229,6 +244,12 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
         <button className="osh-action" disabled={!rows.length} onClick={() => commit(advance(state,1))}>{action}<ChevronRight size={15}/></button>
       </div>
     </div>
+    {!!impact?.pending.length && <div className="o-target">
+      <strong>Para aplicar · {impact.pending.length}</strong>
+      {impact.pending.map(({id,label:title,value})=><button type="button" key={id} onClick={()=>{
+        harm(value.target,value.amount); setFields(value); label(value.condition); setRequest(id);
+      }}>Revisar · {title}</button>)}
+    </div>}
     {beta && <div className="oiq-phases">{sequence.map((p,i) => <b key={p} aria-current={i === state.phase}>{p}</b>)}</div>}
     <div className="oiq-bar">
       <button onClick={() => open("add")}><Plus size={16}/>Participante</button>
@@ -265,7 +286,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
       {view === "roll" ? attacker && victim && current && <AttackModal edition={liveArsenal?.edition ?? edition} activePowers={agent?.activePowers}
         traits={liveArsenal?.traits} persist={liveArsenal?.persist} effort={liveArsenal?.effort} cursed={liveArsenal?.cursed} rounds={rounds} secret={secret}
         weapon={modifiedWeapon(current, agent?.activePowers ?? [])}
-        target={{ name: victim.name, defense: victim.defense, apply: n => harm(victim.id,n) }}
+        target={{ name: victim.name, defense: victim.defense, apply: n => { harm(victim.id,n); setFields({...emptyImpact,type:impactType(current.detail)}); } }}
         value={key => attacker.agent != null ? score(attacker.agent, key) :
           beta ? 8 : key === "agi" ? attacker.agility : key === "for" ? 2 : 5}
         close={close}/> :
@@ -281,7 +302,7 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
             {view === "reset" && <button className="ol-primary" onClick={() => commit(restart(state))}>Reiniciar</button>}
             {view === "order" && <button className="ol-primary" onClick={() => commit(restart({ ...state, rows: queue, finalPhase }))}>Iniciar</button>}
             {view === "attack" && !custom && <button className="ol-primary" disabled={!current} onClick={() => open("roll")}>Preparar</button>}
-            {view === "damage" && victim && <button className="ol-primary" disabled={!amount || !Number.isInteger(+amount) || +amount < 0 || (+amount === 0 && (heal || !condition.trim())) || (!heal && (!Number.isInteger(+reduction) || +reduction < 0))}
+            {view === "damage" && victim && <button className="ol-primary" disabled={!!(impact && !validImpact(proposal)) || !amount || !Number.isInteger(+amount) || +amount < 0 || (+amount === 0 && (heal || !condition.trim())) || (!heal && (!Number.isInteger(+reduction) || +reduction < 0))}
               onClick={() => apply({ ...victim, hp: nextHp })}>Aplicar</button>}
           </>}
         </div>}>
@@ -341,17 +362,21 @@ export function Initiative({ context, state, agents, guard, save, health, revisi
             </button>}
           </div>}
           {view === "damage" && victim && <>
-            <div className="oiq-total">{victim.name}<b>{victim.hp} → {nextHp} / {victim.max} PV</b></div>
+            <div className="oiq-total">{victim.name}<b>{impact ? impact.preview(proposal) : victim.hp+" → "+nextHp+" / "+victim.max+" PV"}</b></div>
             <div className="oiq-fields">
-              <label>Operação<select value={heal ? "heal" : "damage"} onChange={e => cure(e.target.value === "heal")}><option value="damage">Dano</option><option value="heal">Cura</option></select></label>
-              <label>Quantidade<input type="number" min={heal || effect == null ? 1 : 0} value={amount} onChange={e => change(e.target.value)}/></label>
-              {!heal && effect != null && recordAction && <>
+              <label>Operação<select disabled={!!request} value={heal ? "heal" : "damage"} onChange={e => cure(e.target.value === "heal")}><option value="damage">Dano</option><option value="heal">Cura</option></select></label>
+              <label>Quantidade<input type="number" disabled={!!request} min={heal || (!impact && effect == null) ? 1 : 0} value={amount} onChange={e => change(e.target.value)}/></label>
+              {!heal && impact && <div className="o-target">
+                {effect && <small>Só para o Mestre · {effect}</small>}
+                <ImpactFields value={proposal} change={v=>{setFields(v);label(v.condition);}}/>
+              </div>}
+              {!heal && !impact && effect != null && recordAction && <>
                 {effect && <p className="oiq-wide oth-custom">Só para o mestre · {effect}</p>}
                 <label className="oiq-wide">Condição pública (opcional)
                   <input maxLength={48} value={condition} placeholder="Ex. Caído" onChange={e => label(e.target.value)}/>
                 </label>
               </>}
-              {!heal && <label className="oiq-wide">Redução manual<input type="number" min="0" value={reduction} onChange={e => reduce(e.target.value)}/></label>}
+              {!heal && <label className="oiq-wide">{impact ? "Redução adicional" : "Redução manual"}<input type="number" min="0" value={reduction} onChange={e => reduce(e.target.value)}/></label>}
             </div>
           </>}
         </div>
