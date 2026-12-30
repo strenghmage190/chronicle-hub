@@ -1,4 +1,3 @@
-/* O recorte da prancha é quadrado. A moldura determina a área visível. */
 .card{display:grid;position:relative;isolation:isolate;align-self:center;justify-self:center;
  width:100%;padding:0;border:none;text-align:left;--lit:0;--rest:1}
 .card:focus-visible{--lit:1;--rest:0;outline-color:var(--accent)}
@@ -6,7 +5,7 @@
  .card:hover{--lit:1;--rest:0}
 }
 .print{grid-area:photo;position:relative;display:block;overflow:hidden;isolation:isolate;pointer-events:none}
-.print::before{content:"";position:absolute;inset:-2%;margin:auto;aspect-ratio:1;width:104%;background:url('visoes.png') var(--pos)/300% 200%;z-index:-1;transition:filter .55s,scale .7s,translate .6s}
+.print svg{position:absolute;inset:0;width:100%;height:100%;color:var(--glow);background:var(--shade);z-index:-1;transition:filter .55s,scale .7s,translate .6s}
 .print i,.print::after{position:absolute;content:"";pointer-events:none;transition:transform .65s,opacity .45s,clip-path .55s}
 .card strong{grid-area:title;font:normal clamp(24px,2.6vw,36px)/1.12 var(--title)}
 #code{grid-area:code}
@@ -26,7 +25,7 @@
  box-shadow:2px 8px 16px #21361e30;rotate:-1.4deg}
  .card::before{content:"";position:absolute;top:-10px;left:29%;width:42%;height:32px;background:#d2b66cb8;rotate:4deg;z-index:1}
  .print{aspect-ratio:1.32}
- .print::before{scale:calc(1 + .045 * var(--lit))}
+ .print svg{scale:calc(1 + .045 * var(--lit))}
  .print i{inset:0;background:radial-gradient(circle,#fff6b5 1px,transparent 3px) 0 0/93px 71px,radial-gradient(circle,#fffdcf 1px,transparent 2px) 0 0/64px 87px;
  opacity:var(--lit);transform:translateY(calc(-24px * var(--lit)))}
  .open{text-align:right}
@@ -58,7 +57,7 @@
 [data-system=ordem_paranormal]{
  .card{grid-template-areas:"photo photo" "title action";align-items:center;gap:12px;padding:10px 10px 18px;background:#f9f4df;color:#172925;box-shadow:0 7px 15px #253a3550}
  .print{aspect-ratio:1.5}
- .print::before{filter:contrast(1.18) brightness(calc(.82 + var(--lit)*.23))}
+ .print svg{filter:contrast(1.18) brightness(calc(.82 + var(--lit)*.23))}
  .print i{inset:0;background:repeating-linear-gradient(transparent 0 3px,#05090640 3px 5px)}
  .print::after{inset:0;background:radial-gradient(circle,#e8ffbf60,transparent 34%);opacity:var(--lit);transform:translate(calc(var(--x,0)*80%),calc(var(--y,0)*58%))}
  #code{grid-area:photo;align-self:end;justify-self:start;background:#0c1311de;color:white;padding:4px 9px;z-index:1}
@@ -75,7 +74,7 @@
 [data-system=vtm_v5]{
  .card{grid-template-areas:"photo";color:#fff1e8;background:#10080d}
  .print{aspect-ratio:.94}
- .print::before{filter:saturate(calc(.65 + var(--lit)*.5));scale:calc(1.04 + var(--lit)*.035)}
+ .print svg{filter:saturate(calc(.65 + var(--lit)*.5));scale:calc(1.04 + var(--lit)*.035)}
  .print i{inset:-12%;background:radial-gradient(ellipse at center 36%,#ff3d2055,transparent 43%);opacity:var(--lit);mix-blend-mode:screen;transform:translateX(calc(var(--x,0)*22%))}
  .print::after{inset:0;background:linear-gradient(transparent 34%,#10030aea 96%)}
  .card strong,#code,.open{grid-area:photo;z-index:1;margin:20px}
@@ -91,7 +90,7 @@
 [data-system=vtm_v20]{
  .card{grid-template-areas:"code" "photo" "title" "action";gap:12px;justify-items:center;text-align:center;padding:22px 10px;background:radial-gradient(ellipse at center,#20483b,#061f19);border:5px double #b79958}
  .print{width:66%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #bf9f5d,0 0 0 5px #06271e,0 0 0 6px #957a4f}
- .print::before{scale:calc(1.35 + var(--lit)*.05);filter:grayscale(1) sepia(.6) hue-rotate(95deg) saturate(1.4)}
+ .print svg{scale:calc(1.35 + var(--lit)*.05);filter:grayscale(1) sepia(.6) hue-rotate(95deg) saturate(1.4)}
  .print i{inset:0;background:radial-gradient(ellipse at 35% 22%,#ffc79266,transparent 50%);opacity:var(--lit);transform:translate(calc(var(--x,0)*50%),calc(var(--y,0)*50%))}
  .open{font:italic 17px Georgia,serif;color:#e5c685}
  .field span{border:4px double #a48951;background:#081e18}
@@ -103,7 +102,7 @@
 [data-system=generic]{
  .card{grid-template-areas:"photo photo" "code action" "title title";gap:14px;padding:0 18px 20px;background:#071a2d;border-radius:12px}
  .print{aspect-ratio:1.7;margin-inline:-18px;border-radius:12px 12px 0 0}
- .print::before{translate:calc(-3% * var(--lit)) 0;scale:1.12}
+ .print svg{translate:calc(-3% * var(--lit)) 0;scale:1.12}
  .print i{inset:0;background:linear-gradient(#abf3ff,#abf3ff) center/1px 100% no-repeat,linear-gradient(#abf3ff,#abf3ff) center/100% 1px no-repeat;transform:translate(calc(-18% * var(--rest) + var(--x,0)*74%),calc(14% * var(--rest) + var(--y,0)*65%))}
  .open{text-align:right;color:var(--accent)}
  .field span{border-radius:8px;background:#091d2d;box-shadow:inset 0 0 0 1px #4e809d}
@@ -128,7 +127,7 @@
 }
 
 @media(prefers-reduced-motion:no-preference){
- article:not([data-fx=off]) .card .print::before{translate:calc(var(--x,0)*-2%) calc(var(--y,0)*-2%)}
+ article:not([data-fx=off]) .card .print svg{translate:calc(var(--x,0)*-2%) calc(var(--y,0)*-2%)}
  .card .print i,.card .print::after{transition:transform .27s ease-out,opacity .3s}
  [data-system=assimilacao]:not([data-fx=off]) .card:is(:hover,:focus-visible) .print i{animation:float-pollen 1.4s ease-out both}
  @keyframes float-pollen{to{background-position:0 -71px,0 -87px}}

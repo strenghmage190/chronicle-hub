@@ -4,7 +4,7 @@
 
 1. Leia este contrato antes de alterar TSX ou CSS.
 2. Consulte a seção 5 antes de criar um componente. Antes de escrever CSS para uma peça nova ou redesenhada, siga [Do acervo à interface](docs/veu/acervo.md). Confira primeiro [assets.ts](src/app/devkit/assets.ts), depois estude uma referência externa e implemente o gesto em CSS ou SVG próprio.
-3. Para criar ou redesenhar uma tela, consulte o [Atlas do Véu](docs/veu/README.md) e a [prancha visual](docs/veu/estudos.png). Valide a composição na tela real a 1280 e 375 px. Use o DevKit como bancada técnica para testar componentes em Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico quando houver preview.
+3. Para criar ou redesenhar uma tela, consulte o [Atlas do Véu](docs/veu/README.md) e as [obras de referência](docs/veu/obras.md). Use apenas referências de autoria humana verificável. Exclua imagens geradas por IA também dos estudos e protótipos. Valide a composição na tela real a 1280 e 375 px. Use o DevKit como bancada técnica para testar componentes em Normal, Texto Longo, Vazio, Desabilitado e Alerta Crítico quando houver preview.
 4. Rode `npx vitest run src/lib/designGuard.test.ts` e `npm run typecheck`.
 
 ## 1. Quatro shells oficiais

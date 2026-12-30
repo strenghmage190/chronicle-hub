@@ -6,13 +6,9 @@
 
 Comece pelo [mapa de texturas, símbolos e fontes](acervo.md). Escolha a [obra-irmã](obras.md) que corresponde à tarefa. Abra a obra para estudar a composição ou a experiência interativa para entender o gesto. Os exemplos da última coluna são propostas para o Chronicle Hub. As obras externas ficam nos sites de origem.
 
-![Estudos de Fome, investigação, digestão e mutação](./estudos.png)
-
-A prancha é um estudo original gerado por IA. Observe o recorte, as massas de cor e a escala. Recrie rótulos, números e ações em HTML e use os símbolos oficiais do projeto. Descarte texto inventado, anatomia imprecisa ou controles decorativos da imagem.
+Use obras de autoria humana verificável. Imagens geradas por IA ficam fora das referências e da interface. A [bancada de cenas](componentes.html) permite avaliar recorte, cor e escala com os elementos do projeto.
 
 ## Três caminhos possíveis
-
-![Estudos de tarô astronômico, estufa abandonada e fita encontrada](./inspiracoes.png)
 
 Estas referências são pontos de partida. Escolha um detalhe que ajude a cena atual ou procure outra direção. Uma ficha usada durante horas pode pedir uma versão muito mais discreta do que a abertura da campanha.
 

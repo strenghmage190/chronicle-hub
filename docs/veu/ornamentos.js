@@ -1,4 +1,4 @@
-// Gravuras construídas no painel. A fotografia fica somente no card.
+// O cartão e o painel compartilham a gravura do sistema.
 function gravura(id,tema) {
  const linha=(d,t=0)=>`<path class="traco" style="--inicio:${t}s" pathLength="1" d="${d}"/>`
  const estrela=(x,y,r,t)=>`<g transform="translate(${x} ${y}) scale(${r})"><path class="lume" style="--inicio:${t}s" d="M0 -1L.14 -.16L.8 0L.14 .16L0 1L-.14 .16L-.8 0L-.14 -.16Z"/></g>`

@@ -106,7 +106,7 @@ Cada prato reúne um valor e a sua reserva. À esquerda, Humanidade e Vontade. �
 
 ## 4. Modais e painéis
 
-Para um detalhe narrativo, desenhe três planos. O [estudo em CSS](cenas.css) usa a [prancha de seis cenas](visoes.png) como exemplo.
+Para um detalhe narrativo, desenhe três planos. A [bancada de cenas](componentes.html) combina [gravuras SVG](ornamentos.js) com [luz e movimento em CSS](cenas.css).
 
 1. **Ambiente.** Enquanto o detalhe está aberto, um degradê de luz ocupa o interior do painel. Um deslocamento lento entre dois enquadramentos dá profundidade. Para fundos sem arte, experimente luz lateral na cor da cena.
 2. **Objeto.** Escolha uma ação própria do material. Esporos sobem diante da amostra, a escala astronômica gira, uma faixa atravessa a fita, a coroa do eclipse respira, o lacre reflete uma vela ou o radar varre o mapa. Preserve um ponto de atenção de cada vez.
