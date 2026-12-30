@@ -10,6 +10,7 @@ import { ShieldSeal } from "./OrdemShieldSeal";
 import { recordTest, type TableRoll } from "./ordemTable";
 import { Modal } from "@/components/ui/Modal";
 import { needsTraining, trainingLevels } from "./ordemSkillCatalog";
+import { OrdemElementDice } from "./OrdemElementDie";
 import { OrdemNumeral } from "./OrdemNumeral";
 import { OrdemRollSeal } from "./OrdemRollSeal";
 import { OrdemTraces, vertices } from "./OrdemTraces";
@@ -413,7 +414,9 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
         ? <OrdemNumeral element={studyElement} total={result.total} />
         : <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>)}
     </div>}
-    <div className="or-dice" aria-hidden="true">
+    {studyElement && edition === "arquivo" && !gamma
+      ? <OrdemElementDice element={studyElement} faces={faces} rolls={rolls} keptIndex={result?.keptIndex} />
+      : <div className="or-dice" aria-hidden="true">
       {(gamma?.fear ? [...faces, gamma.die] : faces).map((face, i) => {
         if (gamma) {
           const fear = i === faces.length;
@@ -467,6 +470,6 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
           <b data-step={edition === "vigilia" ? face : undefined}>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>
         </span>;
       })}
-    </div>
+    </div>}
   </div>;
 }

@@ -446,7 +446,8 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
     <div className="or-verdict" role="status" data-failure={studyElement && result ? !result.success : undefined}>
       <strong>{impact ? "Dano" : outcome}</strong>
       <span>{impact ? harm.formula : dice.formula}{result && ` = ${total ?? result.total}`}</span>
-      {result && <span className="sr-only">Dados {(beta ? rolls : wounds ?? rolls).join(", ")}</span>}
+      {result && <span className="sr-only">Dados {(beta ? rolls : wounds ?? rolls).join(", ")}
+        {studyElement && !impact && result.keptIndex != null && `. Usado o ${result.keptIndex + 1}º dado.`}</span>}
     </div>
     <div className="oc-notes">
       <span>{impact ? `${outcome} · ${result?.total}` : `Dano · ${harm.formula}`}</span>

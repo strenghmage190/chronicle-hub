@@ -267,20 +267,6 @@
   font: 30px/1 var(--file-title);
 }
 .op1 .op1-check .or-dice { gap: 6px; padding-inline: 6px; }
-.op1 .op1-check .or-stage[data-faceted="true"] .or-dice .or-facet {
-  width: 66px;
-  --facet-edge: #ded2bc;
-  --facet-base: #222023;
-  color: #eee4d4;
-}
-.op1 .op1-check .or-stage[data-faceted="true"] .or-dice [data-kept="true"] {
-  --facet-edge: var(--trace);
-  --facet-base: var(--trace);
-  color: var(--trace);
-  filter: drop-shadow(0 0 5px color-mix(in srgb,var(--trace) 38%,transparent));
-}
-.op1 .op1-check .or-stage[data-faceted="true"] .or-dice [data-kept="true"] b { color: #191416; }
-.op1 .op1-check .or-stage[data-faceted="true"] .or-dice [data-kept="false"] { --facet-edge: #877d75; color: #cec6ba; }
 .op1 .op1-check .or-bonus { display: inline-flex; gap: 6px; align-items: baseline; font: 22px/1 var(--file-title); color: var(--trace); }
 .op1 .op1-check .or-bonus small { color: #eee4dc; font-family: var(--heading); }
 .op1 .op1-check .or-verdict {
@@ -324,19 +310,10 @@
   font: 600 13px/1.4 var(--heading);
 }
 .op1 .op1-balance strong { color: var(--arq-el); }
-.op1 .op1-check .or-stage[data-faceted="true"] .or-dice .or-facet small {
-  font: 14px/1 var(--file-title);
-  letter-spacing: .015em;
-}
-.op1 .op1-check .or-stage[data-faceted="true"] .or-dice [data-natural] b { outline: 1px solid; }
-.op1 .op1-check .or-stage[data-faceted="true"] .or-dice [data-natural] small { color: #ffe080; }
-.op1 .op1-check .or-stage[data-faceted="true"] .or-dice [data-natural="DESASTRE"] small { color: #ffada6; }
 @media (max-height: 715px) and (max-width: 399px) {
   .op1 .ordem-lab .or-check-modal h2 { font-size: 30px; }
   .op1 .op1-check .or-check-dice { padding: 10px 3px; }
   .op1 .op1-check .or-check-dice .or-stage { gap: 3px; }
   .op1 .ordem-lab .op1-check .or-stage .or-seal { width: 74px; }
   .op1 .op1-check .or-seal b { font-size: 21px; }
-  .op1 .op1-check .or-stage[data-faceted="true"] .or-dice .or-facet { width: 59px; }
-  .op1 .op1-check .or-stage[data-faceted="true"] .or-dice .or-facet small { font-size: 12px; }
 }

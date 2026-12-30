@@ -144,3 +144,33 @@ it("desenha o total da rolagem, inclusive zero, bônus e penalidades, sem mudar 
     expect(renderToStaticMarkup(createElement(RollStage, stage))).not.toContain("op1-numeral");
   }
 });
+
+it("identifica o dado usado pela posição, mesmo com empate ou mantendo o menor", () => {
+  const stage = { edition: "arquivo" as const, attr: "agi", faces: [20, 20], faceted: true };
+  for (const studyElement of ["Medo", "Sangue", "Morte", "Conhecimento", "Energia"]) {
+    for (const rolls of [[20, 3], [1, 1]]) {
+      const result = resolve(pool("arquivo", 0), rolls, 15);
+      const html = renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement, rolls, result }));
+      const dice = html.split('class="op1-die"').slice(1);
+      expect(dice).toHaveLength(2);
+      dice.forEach((die, i) => {
+        expect(die).toContain(`data-die-element="${studyElement}"`);
+        expect(die).toContain(`<title>${rolls[i]}</title>`);
+        expect(die).toContain(i === result.keptIndex ? ">Usado<" : ">Descartado<");
+      });
+      expect(renderToStaticMarkup(createElement(RollStage, { ...stage, rolls, result }))).not.toContain("op1-die");
+    }
+  }
+});
+
+it("não antecipa o descarte nem perde o tipo de dado ao somar dano", () => {
+  const stage = { edition: "arquivo" as const, attr: "agi", faces: [6, 8], faceted: true, studyElement: "Morte" };
+  const ready = renderToStaticMarkup(createElement(RollStage, { ...stage, rolls: [], result: null }));
+  expect(ready).not.toMatch(/data-kept|Descartado|Usado/);
+  expect(ready.match(/>\?</g)).toHaveLength(2);
+  const hit = renderToStaticMarkup(createElement(RollStage, { ...stage, rolls: [5, 2], result: { total: 7, keptIndex: null } }));
+  expect(hit.match(/data-kept="true"/g)).toHaveLength(2);
+  expect(hit).toContain(">d6<");
+  expect(hit).toContain(">d8<");
+  expect(hit).not.toContain("Descartado");
+});

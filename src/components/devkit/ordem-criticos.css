@@ -49,9 +49,6 @@
     & strong { animation: var(--impact); }
     & path { transform-origin: center; animation: var(--surge) .84s .12s ease-out backwards; }
     &[data-omen="disaster"] path { animation-name: var(--break); }
-    & ~ .or-dice .or-facet[data-kept="true"] b { animation: op1-imprint .55s .17s ease-out backwards; }
-    &[data-omen="disaster"] ~ .or-dice .or-facet[data-kept="true"] b { animation-name: op1-fracture; }
-    & ~ .or-dice .or-facet[data-kept="false"] b { animation: op1-recede .65s ease-out; }
     &[data-omen="disaster"] strong { animation: op1-fracture .48s .14s ease-out backwards; }
   }
 }
@@ -98,12 +95,17 @@
   45% { transform: translateY(4px) rotate(-6deg); }
 }
 
-@keyframes op1-imprint {
-  from { opacity: .25; transform: scale(.82); }
-  48% { transform: scale(1.12); filter: brightness(1.45); }
-}
-@keyframes op1-recede {
-  36% { opacity: .48; transform: scale(.88); }
+.op1 .or-dice .op1-die {
+  display: grid;
+  justify-items: center;
+  width: clamp(64px, 17vw, 82px);
+  background: none;
+  color: var(--trace);
+  & > svg { display: block; width: 100%; overflow: visible; }
+  & small { font: clamp(13px, 3.45vw, 15px)/1.15 var(--file-title); white-space: nowrap; }
+  &[data-kept="false"] { color: #d3c9c0; }
+  &[data-kept="false"] > svg { filter: saturate(.5); }
+  &[data-kept="true"] > svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--trace) 33%, transparent)); }
 }
 .op1 .op1-apparition { width: 100%; display: block; aspect-ratio: 1; pointer-events: none; }
 .op1 .or-seal .op1-numeral {
