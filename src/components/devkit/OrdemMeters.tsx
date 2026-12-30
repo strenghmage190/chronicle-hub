@@ -16,6 +16,7 @@ import { sampleIdentity } from "./ordemIdentity";
 import { useState, useId, type CSSProperties, type ReactNode } from "react";
 import { Camera, Pencil, MoonStar, Activity, Brain, BatteryCharging, Flame, Backpack, RotateCcw, ChevronDown } from "lucide-react";
 import { ResourceFill } from "@/components/ui/ResourceFill";
+import { OrdemVitalGauge } from "./OrdemVitalGauge";
 import { vitalRows } from "./ordemVitals";
 export { vitalRows } from "./ordemVitals";
 import { OrdemAfflictions } from "./OrdemAfflictions";
@@ -80,7 +81,8 @@ export function meterWear(values: Values, peLimit = tracks.pe.max, pdLimit = tra
   return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
 }
 
-export function Meter({ id, value, max, status, change }: {
+export function Meter({ id, value, max, status, change, studyElement }: {
+  studyElement?: string;
   id: Track;
   value: number;
   max: number;
@@ -130,7 +132,8 @@ export function Meter({ id, value, max, status, change }: {
             {delta < 0 ? "−" : "+"}
           </button>;
         })}
-        {gamma?<div className="gx-tally" role="group" aria-label={label+" · "+value+" de "+max}
+        {studyElement ? <OrdemVitalGauge element={studyElement} label={label} unit={unit} value={value} max={max} change={change} />
+          : gamma?<div className="gx-tally" role="group" aria-label={label+" · "+value+" de "+max}
           style={{gridTemplateColumns:"repeat("+balancedColumns(max)+",minmax(0,1fr))"}}>
           {Array.from({length:Math.min(max,200)},(_,i)=>{
             const n=i+1,after=n===value?n-1:n;
@@ -163,7 +166,7 @@ export function Meter({ id, value, max, status, change }: {
   );
 }
 
-export function OrdemMeters({ credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ studyElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   startScene: () => void;
   nextTurn?: () => void;
   turnEffort?: { spent: number; limit: number; unit: string };
@@ -187,6 +190,7 @@ export function OrdemMeters({ credentialHost, nextTurn, turnEffort, scar, previe
   pdLimit?: number;
   learned?: string[];
   finishScene?: (patch: Partial<Values>) => void;
+  studyElement?: string;
   credentialHost?: HTMLElement | null;
   combatBar?: HTMLElement | null;
   scar?: ScarReaction;
@@ -255,7 +259,7 @@ export function OrdemMeters({ credentialHost, nextTurn, turnEffort, scar, previe
       </header>
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
-        <Meter key={row.id} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
+        <Meter key={row.id} studyElement={studyElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
       <OrdemGuard affinityHost={credentialHost} nextTurn={nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}

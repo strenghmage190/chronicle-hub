@@ -173,6 +173,14 @@
 }
 
 /* Teste de campo. A mesma marca dos atributos acompanha a leitura dos dados. */
+.dk.op1 .ordem-lab .rpg-modal-backdrop:has(.or-check-modal) {
+  background: #010104ce;
+  backdrop-filter: blur(6px);
+}
+.dk.op1 .ordem-lab[data-edition-study][data-element] .ol-sheet.or-check-modal {
+  border-color: var(--line-strong);
+  box-shadow: 0 20px 80px #000c, inset 0 3px var(--trace);
+}
 .op1 .ordem-lab .or-check-modal h2 { font: 38px/1.08 var(--file-title); letter-spacing: .025em; }
 .op1 .op1-check { container-type: inline-size; }
 .op1 .op1-test-base, .op1 .op1-check .or-options {
@@ -223,8 +231,9 @@
 .op1 .op1-check .or-check-dice {
   position: relative;
   isolation: isolate;
-  background: #05050738;
-  border-block: 1px solid var(--line);
+  background: radial-gradient(ellipse at 22% 52%,var(--arq-el-soft),transparent 54%), #030305ed;
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 24px #000a;
   color: #fff8ed;
   padding: 13px 8px;
   margin-top: 13px;
@@ -274,10 +283,24 @@
 .op1 .op1-check .or-stage[data-faceted="true"] .or-dice [data-kept="false"] { --facet-edge: #877d75; color: #cec6ba; }
 .op1 .op1-check .or-bonus { display: inline-flex; gap: 6px; align-items: baseline; font: 22px/1 var(--file-title); color: var(--trace); }
 .op1 .op1-check .or-bonus small { color: #eee4dc; font-family: var(--heading); }
-.op1 .op1-check .or-verdict { margin-top: 0; padding-block: 11px 0; border: none; font: 600 14px var(--heading); }
-.op1 .op1-check .or-verdict strong { font: 24px/1.1 var(--file-title); }
+.op1 .op1-check .or-verdict {
+  --verdict: var(--trace);
+  margin-top: 0;
+  padding: 10px 12px;
+  border: 0;
+  background: #030305ab;
+  font: 600 14px var(--heading);
+}
+.op1 .op1-check .or-verdict[data-failure] {
+  background: color-mix(in srgb,var(--verdict) 13%, #07070b);
+  border-left: 3px solid var(--verdict);
+}
+.op1 .op1-check .or-verdict[data-failure="true"] { --verdict: #ff9285; }
+.op1 .op1-check .or-verdict strong { font: 24px/1.1 var(--file-title); color: var(--verdict); }
+.op1 .op1-check .or-verdict b { font-size: 17px; }
 .op1 .ordem-lab .or-check-modal .ol-primary small { color: inherit; font: 600 14px var(--heading); }
 @container (max-width: 346px) {
+  .op1 .op1-check .or-verdict[data-failure] span:nth-child(3) { width: 100%; text-align: right; }
   .op1 .op1-check .or-options { gap: 5px; }
   .op1 .op1-check .or-options .or-choose { font-size: 13px; gap: 1px; }
   .op1 .ordem-lab .op1-check .or-options input[type="number"] { width: 45px; }

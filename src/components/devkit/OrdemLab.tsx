@@ -347,7 +347,8 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
       <div className="ol-desk" hidden={view === "shield"} data-page={assembled ? page : undefined}
         data-monitor={onScenario && monitor} inert={!!onScenario && stress === "Desabilitado"}>
         {onScenario && <button type="button" className="op1-vitals" aria-expanded={monitor} onClick={() => setMonitor(!monitor)}>
-          {vitalRows(values, edition).map(row => <span key={row.id} data-alert={!!row.status}>
+          {vitalRows(values, edition).map(row => <span key={row.id} data-track={row.id} data-alert={!!row.status}
+            style={{ "--level": row.value / Math.max(1, row.max) * 100 + "%" } as CSSProperties}>
             {row.unit} <b className="font-mono-num">{row.value}/{row.max}</b>
           </span>)}<ChevronDown size={17} aria-hidden />
         </button>}
@@ -359,7 +360,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
             </button>;
           })}
         </div>}
-        <OrdemMeters credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
+        <OrdemMeters studyElement={onScenario ? element : undefined} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host} skin={skin} value={skills.value} load={load} key={edition} edition={edition} values={values}
           update={updateSample}
           restore={() => {
             if (onScenario) return onScenario(stress);

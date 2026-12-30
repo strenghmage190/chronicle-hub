@@ -103,8 +103,8 @@
 }
 .dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .ol-sheet {
   color: var(--ink);
-  background: #05050738;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--op1-field) 24%, #03030594);
+  box-shadow: 0 5px 16px #0004;
   border: 1px solid var(--line);
   outline: none;
   border-radius: 0;
@@ -115,13 +115,13 @@
   border: 1px solid var(--line);
   border-radius: 0;
   &::before, &::after { content: none; }
-  & .rpg-modal-head { background: transparent; border-bottom: 1px solid var(--line); }
+  & .rpg-modal-head { background: #0005; border-bottom: 1px solid var(--line-strong); }
 }
 .dk.op1 .ordem-lab[data-edition-study][data-fx="on"] .rpg-modal-frame.ol-sheet::before {
   content: "";
   background: var(--op1-veil) center 33% / cover;
   filter: var(--op1-veil-filter, none);
-  opacity: .2;
+  opacity: .13;
 }
 .op1-tools,
 .op1-tools :is(a, button, label) {
@@ -278,13 +278,13 @@
   margin: 0;
   gap: 8px;
   border: 0;
-  background: #05050738;
+  background: #040408ae;
   color: var(--chalk);
   box-shadow: inset 0 2px 0 #faeed955;
 }
 .op1 .ordem-lab[data-edition-study] .ol-desk .op-nav button[aria-pressed="true"] {
   color: var(--trace);
-  background: var(--arq-el-soft);
+  background: color-mix(in srgb,var(--trace) 12%,var(--op1-field));
   box-shadow: inset 0 3px var(--trace);
 }
 .op1 .ol-desk .op-nav button:focus-visible { outline-color: currentColor; }
@@ -295,9 +295,12 @@
   letter-spacing: .025em;
 }
 .op1 .ordem-lab .ol-desk .om-head { justify-content: space-between; }
-.op1 .ordem-lab .ol-desk .om-panel .om-restore { margin-left: auto; }
-.op1 .ordem-lab .ol-desk .om-panel::after { background: none; }
-.op1 .ordem-lab .ol-desk .om-panel .om-head::after { display: none; }
+.op1 .ordem-lab .ol-desk .om-panel .om-restore { position: static; margin-left: auto; }
+.dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .om-panel {
+  padding-top: 14px;
+  border-top: 2px solid var(--line-strong);
+  & .om-head::after { content: none; }
+}
 .op1 .ordem-lab[data-edition-study] .ol-desk .os-panel { padding: 0; margin-top: -14px; }
 .op1 .os-grid { gap: 0; }
 .op1 .os-list { padding: 14px 22px; min-width: 0; }
@@ -333,10 +336,10 @@
 .op1 .ol-desk .os-panel .os-list :is(select, input) { min-height: 44px; }
 .op1 .ol-desk .os-panel .os-list header { gap: 6px; }
 .op1 .ol-desk .os-panel .os-list header input { min-width: 0; }
-.op1 .ol-desk .ol-sheet .om-label label { font: 600 15px var(--heading); text-transform: none; }
-.op1 .ol-desk .ol-sheet .om-value { font-variant-numeric: tabular-nums; }
+.op1 .ol-desk .om-main .om-label label { font: 21px/1 var(--file-title); letter-spacing: .035em; gap: 8px; }
+.op1 .ol-desk .om-main .om-value { width: auto; font: 600 14px var(--num); color: var(--ink-soft); letter-spacing: 0; }
 .op1 .ol-desk .om-panel .om-meter { padding-block: 3px; }
-.op1 .ol-desk .om-main .om-meter input { min-height: 44px; }
+.dk.op1 .ordem-lab .om-main .om-meter input[type="number"] { min-height: 44px; font-size: 27px; border-bottom: 1px dashed var(--line-strong); }
 .op1 .ol-desk .om-main button:is(:hover, :focus-visible) { color: var(--stamp-ink); background: var(--stamp); }
 .op1 .ol-desk .os-list li:focus-within, .op1 .ol-desk .os-list li:hover { background: color-mix(in srgb,var(--stamp) 8%,transparent); }
 .op1 .ol-desk .os-panel .os-diagram :focus-visible { outline-color: var(--chalk); }
@@ -513,11 +516,9 @@
   .op1 [data-fx="on"] .op1-spiral { animation: op1-turn 2s ease-out; }
   .op1 [data-fx="on"] .og-seal[data-ritual="Energia"][data-spent="true"] .og-glyph { animation: op1-jump .59s steps(2); }
   .op1 [data-fx="on"] .og-seal[data-ritual="Morte"][data-spent="true"] .og-rings { animation: op1-turn 1.4s ease-out; }
-  .op1 [data-fx="on"] .om-main .om-controls:active .om-track { animation: op1-ink .32s ease-out; }
 }
 @keyframes op1-turn { from { transform: rotate(145deg); } }
 @keyframes op1-write { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 0; } }
-@keyframes op1-ink { 40% { box-shadow: 0 0 0 2px var(--arq-el); } }
 .op1 .og-modal .og-seal[data-ritual] .og-glyph { color: inherit; }
 .op1 .ordem-lab[data-element="Medo"] { --stamp-solid: #262225; }
 .op1 .ordem-lab[data-element="Morte"] { --stamp-solid: #302c27; }
@@ -527,15 +528,144 @@
 .op1 .ordem-lab[data-edition-study] .oc-panel article .oc-fire:hover:enabled {
   background: color-mix(in srgb, var(--stamp-solid) 75%, black);
 }
-.op1 [data-fx="on"][data-element="Sangue"] .om-main [data-track="pv"] .om-track { background-color: #65130c66; }
-.op1 [data-fx="on"][data-element="Conhecimento"] .om-main [data-track="pe"] .om-fill { background: #e5b74e; }
-.op1 [data-fx="on"][data-element="Conhecimento"] .om-main [data-track="pe"] .om-track {
-  clip-path: polygon(0 50%, 5% 0, 95% 0, 100% 50%, 95% 100%, 5% 100%);
+
+/* A cor identifica o recurso. O desenho da faixa identifica a afinidade. */
+.op1 :is(.op1-vitals, .om-main) [data-track="pv"] { --tint: #ff796f; }
+.op1 :is(.op1-vitals, .om-main) [data-track="san"] { --tint: #c2abff; }
+.op1 :is(.op1-vitals, .om-main) [data-track="pe"] { --tint: #ffc767; }
+.op1 :is(.op1-vitals, .om-main) [data-track="pd"] { --tint: #7cdbdf; }
+.op1 .op1-vitals span {
+  flex: 1;
+  padding-block: 4px 7px;
+  margin-inline: 7px;
+  background: linear-gradient(to right, var(--tint) var(--level), #ffffff21 var(--level)) bottom / 100% 3px no-repeat;
 }
-.op1 [data-fx="on"][data-element="Morte"] .om-main [data-track="san"] .om-fill {
-  background: repeating-radial-gradient(circle at 60% 30%, #706679 0 3px, #d6c6db 4px 5px);
+.op1 .op1-vitals b { color: var(--tint); }
+.op1 .ol-desk .om-main .om-meter { grid-template-columns: minmax(0,1fr); }
+.op1 .ol-desk .om-main .om-controls {
+  --step-width: 44px;
+  --step-gap: 8px;
+  grid-template-columns: var(--step-width) minmax(0,1fr) var(--step-width);
+  gap: var(--step-gap);
+  padding-block: 1px 6px;
 }
-.op1 [data-fx="on"][data-element="Energia"] .om-main [data-track="pe"] .om-fill {
-  background: repeating-linear-gradient(124deg, #91329d 0 7px, #f55ca8 7px 14px, #43c3da 14px 18px);
+.op1 .ol-desk .om-main .om-controls button:first-child { grid-column: 1; }
+.op1 .ordem-lab .ol-desk .om-main .om-controls button {
+  min-height: 44px;
+  background: color-mix(in srgb, var(--tint) 9%, #08070a);
+  color: var(--tint);
+  border: 1px solid color-mix(in srgb,var(--tint) 54%,transparent);
+  border-radius: 0;
+  font: 500 24px/1 var(--num);
 }
-.op1 [data-fx="on"][data-element="Energia"] .om-main [data-track="pe"] .om-track { transform: skew(-8deg); }
+.op1 .ordem-lab .ol-desk .om-main .om-controls button:enabled:is(:hover, :focus-visible) {
+  color: #08070a;
+  background: var(--tint);
+}
+.op1 .ordem-lab .ol-desk .om-main .om-warning {
+  justify-self: stretch;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--tint) 14%, #070609);
+  border: 0;
+  border-left: 3px solid var(--tint);
+  transform: none;
+  font: 600 13px/1.4 var(--heading);
+  letter-spacing: .04em;
+  margin: 0 0 6px;
+}
+.op1-gauge {
+  --glow: color-mix(in srgb,var(--tint) 80%,var(--trace));
+  position: relative;
+  height: 44px;
+  color: var(--glow);
+  min-width: 0;
+}
+.op1-channel {
+  position: absolute;
+  inset: 7px 0;
+  background: color-mix(in srgb,var(--tint) 10%,#09070b);
+  border-block: 1px solid color-mix(in srgb,var(--glow) 47%,transparent);
+}
+.op1-channel i, .op1-channel svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.op1-channel i {
+  clip-path: inset(0 calc(100% - var(--level)) 0 0);
+  background: var(--grain) center/cover, color-mix(in srgb,var(--glow) 74%,#08060c);
+  background-blend-mode: soft-light;
+}
+.op1-channel svg {
+  color: #fff8ef;
+  filter: drop-shadow(0 1px 1px #130e18);
+  stroke-width: 1.4;
+  mask: linear-gradient(to right, black var(--level), #0004 var(--level));
+}
+.op1 [data-track="pe"] .op1-channel i {
+  background-color: color-mix(in srgb,var(--tint) 85%, #472404);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--points) - 2px), transparent 0 calc(100% / var(--points)));
+}
+.op1 [data-track="pe"] .op1-channel svg { stroke-width: 1.1; }
+.op1 [data-element="Medo"] .op1-channel { border-radius: 50% / 24%; overflow: hidden; }
+.op1 [data-element="Sangue"] .op1-channel { clip-path: polygon(1% 0,99% 6%,97% 17%,100% 10%,98% 100%,0 95%,3% 83%,0 85%); }
+.op1 [data-element="Morte"] .op1-channel { border-block: 3px double currentColor; border-radius: 30px; overflow: hidden; }
+.op1 [data-element="Conhecimento"] .op1-channel { clip-path: polygon(0 50%,4% 0,96% 0,100% 50%,96% 100%,4% 100%); }
+.op1 [data-element="Energia"] .op1-channel { clip-path: var(--op1-cut); }
+.op1 [data-element="Energia"] .op1-channel svg { filter: drop-shadow(2px 1px #730353) drop-shadow(-2px 0 #0b758b); }
+.op1-needle {
+  position: absolute;
+  left: var(--level);
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0009, 0 0 7px currentColor;
+}
+.op1-needle::before, .op1-needle::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  transform: rotate(45deg);
+  border: 1px solid #100f13;
+}
+.op1-needle::after { top: auto; bottom: -2px; }
+.op1 .om-main .op1-gauge input[type="range"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+.op1-gauge:has(:focus-visible) { outline: 2px solid var(--tint); outline-offset: 2px; }
+.op1-gauge output {
+  position: absolute;
+  inset-inline: calc(0px - var(--step-width) - var(--step-gap));
+  bottom: 100%;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--tint);
+  background: #08070a;
+  border: 1px solid;
+  font: 700 13px var(--num);
+  pointer-events: none;
+}
+.op1 [data-fx="off"] .op1-channel { clip-path: none; border-radius: 0; }
+.op1 [data-fx="off"] .op1-channel svg { display: none; }
+.op1 [data-fx="off"] .op1-channel i { background: var(--tint); }
+@media (prefers-reduced-motion: no-preference) {
+  .op1 [data-fx="on"] .op1-gauge:not(:has(output)) .op1-needle { transition: left .15s ease-out; }
+  .op1 [data-fx="on"] .op1-gauge:not(:has(output)) .op1-channel i { transition: clip-path .15s ease-out; }
+  .op1 [data-fx="on"] .op1-gauge:is(:hover, :focus-within) .op1-channel svg { animation: op1-write .42s ease-out; }
+}
