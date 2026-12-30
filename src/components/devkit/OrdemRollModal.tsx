@@ -191,7 +191,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
     const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
     const sides = withEntendido ? 4 : expertChoice?.sides;
     const extra = sides ? 1 + Math.floor(Math.random() * sides) : 0;
-    toss.start(sides ? [...dice.faces, sides] : dice.faces);
+    toss.start(sides ? [...dice.faces, sides] : dice.faces, sides ? [...rolls, extra] : rolls);
     setAttempt({ id: attempt.id + 1, rolls, extra });
     if (onRoll) {
       const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
@@ -403,22 +403,24 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
   result: { total: number; keptIndex: number | null; critical?: boolean; outcome?: string } | null;
 }) {
   const omen = studyElement && edition === "arquivo" && result ? rollOmen(result, rolls) : undefined;
+  const single = studyElement && edition === "arquivo" && !gamma && result?.keptIndex != null;
+  const seal = studyElement && result && (omen || studyElement === "Morte")
+    ? <OrdemRollSeal element={studyElement} broken={omen === "disaster"} />
+    : studyElement ? <OrdemTraces element={studyElement} selected={result ? undefined : attr} /> : <Ritual edition={edition} selected={attr} />;
   return <div className="or-stage" data-gamma={gamma ? true : undefined} data-rolled={!!result} data-compact={compact || undefined} data-faceted={faceted || undefined}>
     {omen && studyElement && <div className="op1-omen" data-omen={omen} role="status">
       <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
       <strong>{omen === "disaster" ? "Falha crítica" : omen === "natural" ? "20 natural" : "Crítico"}</strong>
       <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
     </div>}
-    {((studyElement && !compact) || gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
-      {studyElement && result && (omen || studyElement === "Morte")
-        ? <OrdemRollSeal element={studyElement} broken={omen === "disaster"} />
-        : studyElement ? <OrdemTraces element={studyElement} selected={result ? undefined : attr} /> : <Ritual edition={edition} selected={attr} />}
+    {!single && ((studyElement && !compact) || gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
+      {seal}
       {result && (studyElement && edition === "arquivo"
         ? <OrdemNumeral element={studyElement} total={result.total} />
         : <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>)}
     </div>}
     {studyElement && edition === "arquivo" && !gamma
-      ? <OrdemElementDice element={studyElement} faces={faces} rolls={rolls} keptIndex={result?.keptIndex} />
+      ? <OrdemElementDice element={studyElement} faces={faces} rolls={rolls} keptIndex={result?.keptIndex} seal={compact ? null : seal} />
       : <div className="or-dice" aria-hidden="true">
       {(gamma?.fear ? [...faces, gamma.die] : faces).map((face, i) => {
         if (gamma) {

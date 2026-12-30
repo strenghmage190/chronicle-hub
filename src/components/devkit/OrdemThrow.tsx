@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { OrdemNumeral } from "./OrdemNumeral";
-import { inks } from "./OrdemElementDie";
+import { inks, OrdemElementDie } from "./OrdemElementDie";
 
-export const throwSeconds = 1.1;
+export const throwSeconds = 1.5;
 type Point = [number, number, number];
 const tau = 2 * Math.PI;
 const { sin, cos } = Math;
@@ -38,34 +38,47 @@ function mesh(sides: number): Point[][] {
   return faces;
 }
 
-const solids = new Map([4, 6, 8, 10, 12, 20].map(n => [n, mesh(n)]));
+const dot = (a: Point, b: Point) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const unit = (p: Point) => p.map(v => v / Math.hypot(...p)) as Point;
+const cross = ([a,b,c]: Point, [x,y,z]: Point): Point => [b*z-c*y, c*x-a*z, a*y-b*x];
+const delta = (a: Point, b: Point): Point => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
 
-function Solid({ element, sides, spin, tilt }: { element: string; sides: number; spin: number; tilt: number }) {
+// Cada face define a orientação de repouso do sólido inteiro e da sua inscrição.
+function orient(points: Point[]) {
+  const [a, b, c] = points;
+  const right = unit(delta(b, a));
+  const normal = unit(cross(right, delta(c, a)));
+  const front = dot(a, normal) > 0 ? normal : delta([0, 0, 0], normal);
+  return { points, right, down: cross(front, right), front, depth: dot(front, a) };
+}
+const solids = new Map([4, 6, 8, 10, 12, 20].map(n => [n, mesh(n).map(orient)]));
+
+function Solid({ element, sides, value, spin, tilt, settle }: {
+  element: string; sides: number; value: number; spin: number; tilt: number; settle: number;
+}) {
   const faces = solids.get(sides) ?? solids.get(20)!;
+  const target = faces[value - 1] ?? faces[0];
   const sx = sin(tilt), cx = cos(tilt), sy = sin(spin), cy = cos(spin);
-  function project([x, y, z]: Point): Point {
+  function project(p: Point): Point {
+    const x = dot(p, target.right), y = dot(p, target.down), z = dot(p, target.front);
     const depth = z * cy - x * sy;
     return [x * cy + z * sy, y * cx - depth * sx, y * sx + depth * cx];
   }
   return <g transform="scale(48)" strokeLinejoin="round">
     {faces.map((face, i) => {
-      const points = face.map(project);
-      const [x, y, z] = points.reduce<Point>((sum, p) =>
-        [sum[0] + p[0], sum[1] + p[1], sum[2] + p[2]], [0, 0, 0]).map(v => v / points.length);
-      if (z <= 0) return null;
-      const [a, b] = points;
-      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-      const edge = Math.hypot(dx, dy, dz), radius = Math.hypot(x, y, z);
-      const light = Math.max(0, (.65 * z - .32 * x - .63 * y) / radius);
-      const u = dx / edge, v = dy / edge;
-      const w = (y * dz - z * dy) / (radius * edge), h = (z * dx - x * dz) / (radius * edge);
+      const [x, y, z] = project(face.front);
+      if (z < .00001) return null;
+      const [u, v] = project(face.right), [w, h] = project(face.down);
+      const light = Math.max(0, .65 * z - .32 * x - .63 * y);
+      const selected = face === target ? settle : 0;
       const size = sides === 20 ? .58 : sides === 4 ? .9 : sides === 6 ? 1.06 : sides === 12 ? .7 : .59;
-      const shape = points.map(([px, py]) => px + "," + py).join(" ");
+      const shape = face.points.map(project).map(([px, py]) => px + "," + py).join(" ");
       return <g key={i}>
         <polygon points={shape} fill="#090710" />
         <polygon points={shape} stroke="currentColor" strokeWidth=".024" fill="currentColor"
           fillOpacity={.04 + light ** 3 * .28} strokeOpacity={.52 + .48 * light} />
-        {z > .12 && <g transform={`matrix(${u} ${v} ${w} ${h} ${x} ${y}) scale(${size / 120})`}>
+        {z > .12 && <g data-face={i + 1} opacity={1 - settle + selected}
+          transform={`matrix(${u} ${v} ${w} ${h} ${x * face.depth} ${y * face.depth}) scale(${size / 120})`}>
           <OrdemNumeral element={element} total={i + 1} miniature />
         </g>}
       </g>;
@@ -114,8 +127,12 @@ function Wake({ element, t }: { element: string; t: number }) {
   }
 }
 
-export function OrdemThrowFrame({ element, faces, seconds }: { element: string; faces: number[]; seconds: number }) {
-  const t = Math.min(1, seconds / throwSeconds);
+type ThrowDice = { faces: number[]; rolls: number[] };
+
+export function OrdemThrowFrame({ element, faces, rolls, seconds }: ThrowDice & { element: string; seconds: number }) {
+  const t = Math.min(1, seconds / .95);
+  const settle = Math.min(1, Math.max(0, (seconds - .84) / .16));
+  const imprint = Math.min(1, Math.max(0, (seconds - 1.14) / .18));
   const beat = Math.sin(Math.PI * t);
   return <div className="op1-toss" data-throw={element} role="status">
     <div className="op1-flight" data-many={faces.length > 2} aria-hidden="true">
@@ -127,13 +144,19 @@ export function OrdemThrowFrame({ element, faces, seconds }: { element: string; 
         const rise = element === "Sangue" ? 32 * Math.abs(sin(phase * 1.6)) :
           element === "Morte" ? 17 * sin(phase) : element === "Medo" ? 19 * sin(phase / 2) : 10 * shock;
         const twist = element === "Conhecimento" ? t - sin(t * tau * 4) / (tau * 4) : 1 - (1 - t) ** 1.5;
-        const spin = sign * (twist * tau * 1.7 + i * 1.3 + .32 * shock);
+        const spin = sign * ((1 - twist) * (tau * 1.7 + i * 1.3) + .32 * shock * beat);
         return <svg key={i} data-toss-die={sides} viewBox="-90 -110 180 210" fill="none" color={inks[element]}>
-          <ellipse cy="62" rx={39 - beat * 9} ry="5" fill="currentColor" opacity={.26 - beat * .17}/>
-          <g transform={`translate(${sign * drift * beat} ${-rise * beat}) scale(${.68 + .32 * beat})`}>
-            <g stroke="currentColor" opacity={.45 + .55 * beat}><Wake element={element} t={t} /></g>
-            <Solid element={element} sides={sides} spin={spin} tilt={.48 + spin * .73} />
+          <g opacity={1 - imprint}>
+            <ellipse cy="62" rx={39 - beat * 9} ry="5" fill="currentColor" opacity={.26 - beat * .17}/>
+            <g transform={`translate(${sign * drift * beat} ${-rise * beat})`}>
+              <g stroke="currentColor" opacity={.45 + .55 * beat}><Wake element={element} t={t} /></g>
+              <Solid element={element} sides={sides} value={rolls[i]} spin={spin} tilt={.48 * (1-t) + spin * .73} settle={settle} />
+            </g>
           </g>
+          {imprint > 0 && <svg x="-60" y="-60" width="120" height="120" opacity={imprint}>
+            <rect width="120" height="120" data-landing={i} />
+            <OrdemElementDie element={element} value={rolls[i]} seconds={0} />
+          </svg>}
         </svg>;
       })}
     </div>
@@ -142,7 +165,7 @@ export function OrdemThrowFrame({ element, faces, seconds }: { element: string; 
   </div>;
 }
 
-function Throw({ element, faces, finish }: { element: string; faces: number[]; finish: () => void }) {
+function Throw({ element, dice, finish }: { element: string; dice: ThrowDice; finish: (node?: HTMLElement) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [seconds, setSeconds] = useState(0);
   useLayoutEffect(() => {
@@ -151,7 +174,8 @@ function Throw({ element, faces, finish }: { element: string; faces: number[]; f
     const start = performance.now();
     let frame = 0, last = start;
     function draw(now: number) {
-      if (reduce.matches || now - start >= throwSeconds * 1000) return finish();
+      if (reduce.matches) return finish();
+      if (now - start >= throwSeconds * 1000) return finish(ref.current ?? undefined);
       if (now - last >= 32) {
         last = now;
         setSeconds((now - start) / 1000);
@@ -161,18 +185,44 @@ function Throw({ element, faces, finish }: { element: string; faces: number[]; f
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [finish]);
-  return <div ref={ref}><OrdemThrowFrame element={element} faces={faces} seconds={seconds} /></div>;
+  return <div ref={ref}><OrdemThrowFrame element={element} {...dice} seconds={seconds} /></div>;
 }
 
 // Só a apresentação espera. O sorteio e o custo continuam na ação original.
 export function useOrdemThrow(element?: string) {
-  const [faces, setFaces] = useState<number[]>([]);
-  const finish = useCallback(() => setFaces([]), []);
-  const rolling = !!element && faces.length > 0;
+  const [dice, setDice] = useState<ThrowDice>();
+  const landing = useRef<{ dialog: Element; from: DOMRect[] } | null>(null);
+  const finish = useCallback((node?: HTMLElement) => {
+    const dialog = node?.closest('[role="dialog"]');
+    landing.current = dialog && node ? {
+      dialog, from: Array.from(node.querySelectorAll("[data-landing]"), die => die.getBoundingClientRect()),
+    } : null;
+    setDice(undefined);
+  }, []);
+  useLayoutEffect(() => {
+    const snapshot = landing.current;
+    if (!snapshot || dice) return;
+    landing.current = null;
+    // O tamanho do modal muda quando o veredito entra. Compensar também esse deslocamento.
+    snapshot.dialog.querySelectorAll<HTMLElement>(".op1-die[data-index]").forEach(die => {
+      const from = snapshot.from[Number(die.dataset.index)];
+      const token = die.querySelector("svg");
+      if (!from || !token) return;
+      const to = token.getBoundingClientRect();
+      if (!to.width) return;
+      const dx = from.x - to.x + (from.width - to.width) / 2;
+      const dy = from.y - to.y + (from.height - to.height) / 2;
+      token.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})` },
+        { transform: "none" },
+      ], { duration: 480, easing: "cubic-bezier(.3,0,.16,1)" });
+    });
+  }, [dice]);
+  const rolling = !!element && !!dice;
   return {
-    start: (dice: number[]) => { if (element && dice.length) setFaces(dice); },
+    start: (faces: number[], rolls: number[]) => { if (element && faces.length) setDice({ faces, rolls }); },
     finish,
-    stage: rolling ? <Throw element={element} faces={faces} finish={finish} /> : null,
-    skip: rolling ? <button type="button" className="ol-primary" onClick={finish}>Ver resultado</button> : null,
+    stage: rolling ? <Throw element={element} dice={dice} finish={finish} /> : null,
+    skip: rolling ? <button type="button" className="ol-primary" onClick={() => finish()}>Ver resultado</button> : null,
   };
 }

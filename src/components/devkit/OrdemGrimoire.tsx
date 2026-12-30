@@ -209,7 +209,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
       name: art.name, detail: art.detail, label: next.power?.linked ? "Afinidade · " + stats.affinity : next.power ? "Normal" : art.forms[form].label, result: next,
       balance: { before: balance, after: (unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance, resource: unit },
     });
-    if (next.test) toss.start(next.test.faces);
+    if (next.test) toss.start(next.test.faces, next.test.rolls);
     setShowReceipt(true);
   }
 

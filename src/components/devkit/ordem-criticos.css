@@ -95,7 +95,7 @@
   45% { transform: translateY(4px) rotate(-6deg); }
 }
 
-.op1 .or-dice .op1-die {
+.op1 .op1-die {
   display: grid;
   justify-items: center;
   width: clamp(64px, 17vw, 82px);
@@ -108,7 +108,7 @@
   &[data-kept="true"] > svg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--trace) 33%, transparent)); }
 }
 .op1 .op1-apparition { width: 100%; display: block; aspect-ratio: 1; pointer-events: none; }
-.op1 .or-seal .op1-numeral {
+.op1 .or-seal > .op1-numeral {
   position: absolute;
   inset: 31.25%;
   width: 37.5%;
@@ -153,3 +153,25 @@
   gap: 6px;
   justify-content: center;
 }
+
+.op1 .op1-landing {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  & .or-seal .op1-die { position: absolute; width: 55%; z-index: 1; }
+  & .or-seal .op1-die > svg > g > svg { width: 52%; }
+  & .or-seal small { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  & .or-dice { width: 100%; justify-content: center; }
+  & .or-dice:has(> :nth-child(4)) {
+    gap: 3px;
+    padding-inline: 0;
+    & .op1-die { width: min(23%, 78px); }
+    & small { font-size: 12px; }
+  }
+}
+.op1 .or-stage[data-compact] .op1-landing .or-seal {
+  width: 92px;
+  & .op1-die { position: relative; width: 100%; }
+}
+.op1 .op1-check .or-stage .op1-landing .or-seal { min-width: min(165px, 100%); }

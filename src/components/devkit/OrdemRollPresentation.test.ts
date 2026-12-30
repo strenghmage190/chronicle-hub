@@ -123,22 +123,23 @@ it("marca o crítico real da arma, o 20 mantido e o desastre apenas na bancada d
   expect(render([1, 1], 15)).not.toContain("data-omen");
 });
 
-it("mantém o total fora da animação e evita um segundo selo sobre o ritual", () => {
+it("centraliza a face usada sem somar bônus a ela e evita um segundo selo sobre o ritual", () => {
   const stage = { edition: "arquivo" as const, attr: "agi", faces: [20, 20], rolls: [20, 6],
     result: { total: 35, keptIndex: 0, critical: true }, faceted: true };
   for (const studyElement of ["Medo", "Sangue", "Morte", "Conhecimento", "Energia"]) {
     const html = renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement }));
-    expect(html).toMatch(/<canvas[^>]*class="op1-apparition".*?<\/canvas><svg[^>]*class="op1-numeral"[^>]*>.*?<title>35<\/title>/);
+    expect(html).toMatch(/class="or-seal".*?op1-apparition.*?data-kept="true".*?<title>20<\/title>.*?class="or-dice".*?data-kept="false".*?<title>6<\/title>/);
+    expect(html).not.toContain("<title>35</title>");
     expect(html).not.toContain("op1-traces");
   }
   expect(renderToStaticMarkup(createElement(RollStage, stage))).not.toContain("op1-apparition");
   expect(renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement: "Morte", compact: true }))).not.toContain("op1-apparition");
 });
 
-it("desenha o total da rolagem, inclusive zero, bônus e penalidades, sem mudar outras fichas", () => {
+it("desenha o total de dano somado, inclusive zero, bônus e penalidades, sem mudar outras fichas", () => {
   for (const total of [0, 1, 20, 127, -5]) {
     const stage = { edition: "arquivo" as const, attr: "agi", faces: [20], rolls: [10],
-      result: { total, keptIndex: 0 }, faceted: true };
+      result: { total, keptIndex: null }, faceted: true };
     const html = renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement: "Medo" }));
     expect(html).toContain(`<title>${total}</title>`);
     expect(renderToStaticMarkup(createElement(RollStage, stage))).not.toContain("op1-numeral");
@@ -153,7 +154,9 @@ it("identifica o dado usado pela posição, mesmo com empate ou mantendo o menor
       const html = renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement, rolls, result }));
       const dice = html.split('class="op1-die"').slice(1);
       expect(dice).toHaveLength(2);
-      dice.forEach((die, i) => {
+      expect(dice[0]).toContain('data-kept="true"');
+      dice.forEach(die => {
+        const i = Number(die.match(/data-index="(\d+)"/)?.[1]);
         expect(die).toContain(`data-die-element="${studyElement}"`);
         expect(die).toContain(`<title>${rolls[i]}</title>`);
         expect(die).toContain(i === result.keptIndex ? ">Usado<" : ">Descartado<");
@@ -179,7 +182,7 @@ it("gira as faces antes da revelação sem sortear valores nem anunciar o result
   const { OrdemThrowFrame } = await import("./OrdemThrow");
   for (const element of ["Medo", "Sangue", "Morte", "Conhecimento", "Energia"]) {
     const draw = (seconds: number) => renderToStaticMarkup(createElement(OrdemThrowFrame, {
-      element, faces: [4, 6, 8, 10, 12, 20], seconds,
+      element, faces: [4, 6, 8, 10, 12, 20], rolls: [2, 6, 1, 10, 9, 18], seconds,
     }));
     const frame = draw(.32);
     expect(frame).toBe(draw(.32));
@@ -193,7 +196,7 @@ it("gira as faces antes da revelação sem sortear valores nem anunciar o result
 it("usa o traço do elemento nas cinco faces e mantém só o terceiro dado", async () => {
   const { OrdemThrowFrame } = await import("./OrdemThrow");
   const faces = [20, 20, 20, 20, 20], rolls = [7, 12, 20, 3, 16];
-  const frame = renderToStaticMarkup(createElement(OrdemThrowFrame, { element: "Morte", faces, seconds: .5 }));
+  const frame = renderToStaticMarkup(createElement(OrdemThrowFrame, { element: "Morte", faces, rolls, seconds: .5 }));
   expect(frame.match(/data-toss-die="20"/g)).toHaveLength(5);
   expect(frame).not.toContain("<text");
   expect(frame).toContain("5d20");
@@ -204,4 +207,25 @@ it("usa o traço do elemento nas cinco faces e mantém só o terceiro dado", asy
   expect(html.match(/data-kept="false"/g)).toHaveLength(4);
   expect(html.match(/data-kept="true"/g)).toHaveLength(1);
   expect(html).toMatch(/data-kept="true".*?<title>20<\/title>/);
+});
+
+it("alinha a face sorteada para a frente e deixa seu algarismo em pé antes de mover os dados", async () => {
+  const { OrdemThrowFrame } = await import("./OrdemThrow");
+  for (const sides of [4, 6, 8, 10, 12, 20]) {
+    const rolls = Array.from({ length: sides }, (_, i) => i + 1);
+    const frame = renderToStaticMarkup(createElement(OrdemThrowFrame, {
+      element: "Morte", faces: rolls.map(() => sides), rolls, seconds: 1.1,
+    }));
+    const dice = frame.split('data-toss-die=').slice(1);
+    expect(dice).toHaveLength(sides);
+    dice.forEach((die, i) => {
+      const front = die.match(/data-face="(\d+)"[^>]*transform="matrix\(([^)]+)\)/g) ?? [];
+      const flat = front.filter(face => {
+        const mat = face.split("matrix(")[1].split(" ").map(parseFloat);
+        return mat.every((v, j) => Math.abs(v - [1, 0, 0, 1, 0, 0][j]) < .001);
+      });
+      expect(flat).toHaveLength(1);
+      expect(flat[0]).toContain(`data-face="${i + 1}"`);
+    });
+  }
 });

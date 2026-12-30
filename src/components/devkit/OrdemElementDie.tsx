@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { OrdemNumeral } from "./OrdemNumeral";
 
 export const inks: Record<string, string> = {
@@ -66,14 +66,13 @@ export function OrdemElementDie({ element, value, kept, seconds }: {
   element: string; value?: number; kept?: boolean; seconds: number;
 }) {
   const t = clamp((seconds - .14) / 1.12);
-  const land = (1 - clamp(seconds / .32)) ** 2;
   const lost = kept === false;
   const pulse = element === "Sangue" ? Math.sin(t * Math.PI * 3) ** 8 : Math.sin(t * Math.PI);
-  const scale = 1 - .18 * land + (lost ? -.14 * t : .085 * pulse);
+  const scale = 1 + (lost ? -.14 * t : .085 * pulse);
   return <svg data-die-element={element} viewBox="-50 -50 100 100" fill="none" stroke="currentColor"
     color={inks[element]} strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-    <g transform={`translate(0 ${-9 * land}) scale(${scale})`}>
-      <g opacity={lost ? 1 - .48 * t : 1} transform={`rotate(${land * -55 + (lost ? 12 * t : 0)})`}>
+    <g transform={`scale(${scale})`}>
+      <g opacity={lost ? 1 - .48 * t : 1} transform={`rotate(${lost ? 12 * t : 0})`}>
         <path d={edge} fill="#0c090e" strokeWidth="2" strokeDasharray={lost ? "18 5 8 3" : undefined} />
         <path d="M0 -37 -23 -13 -32 -18ZM32 -18 23 14 32 18ZM0 37 -23 13 -32 18Z" fill="currentColor" opacity=".48" />
         <path d="M0 -37 23 -13 32 -18ZM-32 -18 -23 14 -32 18ZM0 37 23 13 32 18Z" fill="currentColor" opacity=".24" />
@@ -88,8 +87,8 @@ export function OrdemElementDie({ element, value, kept, seconds }: {
   </svg>;
 }
 
-export function OrdemElementDice({ element, faces, rolls, keptIndex }: {
-  element: string; faces: number[]; rolls: number[]; keptIndex?: number | null;
+export function OrdemElementDice({ element, faces, rolls, keptIndex, seal }: {
+  element: string; faces: number[]; rolls: number[]; keptIndex?: number | null; seal?: ReactNode;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [seconds, setSeconds] = useState(2);
@@ -110,13 +109,17 @@ export function OrdemElementDice({ element, faces, rolls, keptIndex }: {
     draw(start);
     return () => cancelAnimationFrame(frame);
   }, [element, keptIndex]);
-  return <div className="or-dice" ref={row} aria-hidden="true">
-    {faces.map((face, i) => {
-      const kept = keptIndex === undefined ? undefined : keptIndex === null || keptIndex === i;
-      return <div className="op1-die" key={i} data-kept={kept}>
-        <OrdemElementDie element={element} value={rolls[i]} kept={kept} seconds={kept === undefined ? 2 : seconds} />
-        <small>{keptIndex == null ? `d${face}` : kept ? "Usado" : "Descartado"}</small>
-      </div>;
-    })}
+  function die(i: number) {
+    const kept = keptIndex === undefined ? undefined : keptIndex === null || keptIndex === i;
+    return <div className="op1-die" key={i} data-index={i} data-kept={kept}>
+      <OrdemElementDie element={element} value={rolls[i]} kept={kept} seconds={kept === undefined ? 2 : seconds} />
+      <small>{keptIndex == null ? `d${faces[i]}` : kept ? "Usado" : "Descartado"}</small>
+    </div>;
+  }
+  const others = faces.map((_, i) => i === keptIndex ? null : die(i));
+  if (keptIndex == null) return <div className="or-dice" ref={row} aria-hidden="true">{others}</div>;
+  return <div className="op1-landing" ref={row} aria-hidden="true">
+    <div className="or-seal">{seal}{die(keptIndex)}</div>
+    {faces.length > 1 && <div className="or-dice">{others}</div>}
   </div>;
 }

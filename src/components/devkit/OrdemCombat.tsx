@@ -298,7 +298,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
           shot && inspiration ? {finish:shot.id,rerolled:!!shot.rerolled} : undefined, 0,
           martial && shot ? {id: shot.id} : undefined);
       }
-      toss.start(harm.faces);
+      toss.start(harm.faces, wounds);
       setWounds(wounds);
       onRoll?.(record);
     } else if (reload && weapon.capacity) {
@@ -335,7 +335,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
         consumeCurse?.();
         if (rounds !== undefined) change?.(rounds - 1);
       }
-      toss.start(dice.faces);
+      toss.start(dice.faces, attack);
       setShot(nextShot);
       onRoll?.(record);
     }
