@@ -28,3 +28,13 @@ it("encaminha os exemplos à resolução existente sem cobrar duas vezes", () =>
     expect(applied?.bonuses?.[bonus]).toBe(5);
   }
 });
+
+it("separa as cinco famílias de poderes sem mudar a ficha original", () => {
+  const powers = studyGrimoire.filter(art => art.kind !== "Ritual");
+  expect([...new Set(powers.map(art => art.group))].sort()).toEqual([
+    "Habilidade de trilha", "Poder de classe", "Poder de origem", "Poder geral", "Poder paranormal",
+  ]);
+  expect(powers.filter(art => art.group === "Poder paranormal")).toHaveLength(3);
+  expect(powers.find(art => art.name === "Guiado pelo Paranormal")?.group).toBe("Poder de classe");
+  expect(grimoire.arquivo[3].group).toBeUndefined();
+});

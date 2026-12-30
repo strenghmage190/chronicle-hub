@@ -21,6 +21,24 @@
     color: #0d090c;
     clip-path: var(--op1-cut, inset(0 round 30px));
   }
+  & .og-families {
+    gap: 3px;
+    border-block: 1px solid var(--line);
+    padding-block: 4px;
+    & button {
+      flex: auto;
+      padding-inline: 10px;
+      font: 600 14px/1.2 var(--heading);
+      background: transparent;
+      color: var(--ink-soft);
+    }
+    & button[aria-pressed="true"] {
+      color: var(--trace);
+      background: var(--arq-el-soft);
+      box-shadow: inset 0 -2px var(--trace);
+      clip-path: none;
+    }
+  }
   & .ordem-art-filter button { padding: 0; width: 46px; height: 46px; }
   & :is(.og-search, .ordem-art-filter select) {
     min-width: 0;
