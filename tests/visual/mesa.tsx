@@ -84,7 +84,7 @@ export default function Mesa() {
         </div></div>} />
     </section>
     <section aria-label="Wiki" className="world-studio max-w-md" data-wiki-system="ordem_paranormal">
-      <Image unoptimized loading="eager" width={448} height={96} alt="Operação Névoa" className="h-24 w-full object-cover" src="/images/campaign-banner.jpg" />
+      <Image unoptimized loading="eager" width={448} height={96} alt="Operação Névoa" className="h-24 w-full object-cover" src="/images/themes/terminal-ecdise.jpg" />
       <WorldIndex uid="mestre" campaignId={campaignId} kind="npc" gm world={world}
         selected={null} select={noop} create={noop}
         statusLabels={{ alive: "Vivo", missing: "Desaparecido", torpor: "Torpor" }} />
