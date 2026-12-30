@@ -169,6 +169,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const rolledDice = adjustPool(dice, attempt.extra);
   const result = attempt.rolls.length ? resolve(rolledDice, attempt.rolls, Number(dt)) : null;
   function reset() {
+    toss.finish();
     setAttempt({ id: 0, rolls: [], extra: 0 });
   }
   async function roll() {
@@ -191,7 +192,7 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
     const rolls = dice.faces.map(luckyRoll(sides => 1 + Math.floor(Math.random() * sides), activePowers, lucky, true));
     const sides = withEntendido ? 4 : expertChoice?.sides;
     const extra = sides ? 1 + Math.floor(Math.random() * sides) : 0;
-    toss.start(sides ? [...dice.faces, sides] : dice.faces, sides ? [...rolls, extra] : rolls);
+    toss.start(sides ? [...dice.faces, sides] : dice.faces, sides ? [...rolls, extra] : rolls, dice.bonus + extra);
     setAttempt({ id: attempt.id + 1, rolls, extra });
     if (onRoll) {
       const result = resolve(adjustPool(dice, extra), rolls, Number(dt));
@@ -360,11 +361,11 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
       {!valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
       <div className="or-check-dice">
         <RollStage key={attempt.id} studyElement={studyElement} edition={edition} attr={attribute.key} faces={dice.faces}
-          rolls={attempt.rolls} result={result} faceted />
-        {result && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>{studyElement && expertChoice ? "Perito · d" + expertChoice.sides : "Entendido · d4"}</small></span>}
-        {result && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
+          rolls={attempt.rolls} result={result} onTotal={toss.onTotal} faceted />
+        {result && !toss.onTotal && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>{studyElement && expertChoice ? "Perito · d" + expertChoice.sides : "Entendido · d4"}</small></span>}
+        {result && !toss.onTotal && (!studyElement || attempt.extra > 0) && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
       </div>
-      <div className="or-verdict" role="status" data-failure={result?.outcome.startsWith("Falha")}>
+      <div className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={result?.outcome.startsWith("Falha")}>
         <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>
         {result ? <>
           <span>Total <b className="font-mono-num">{result.total}</b> · DT <b className="font-mono-num">{dt}</b></span>
@@ -391,8 +392,9 @@ const omenLines: Record<string, string> = {
   Medo: "M0 22Q60 -16 120 22Q60 60 0 22ZM3 26Q51 -7 119 23 M39 7L33 1 M78 6L83 1M22 13L13 7 M96 10L102 4 M44 22a16 16 0 1 0 32 0a16 16 0 1 0 -32 0 M60 11L64 22 60 33 56 22Z",
 };
 
-export function RollStage({ studyElement, edition, attr, faces, rolls, result, compact, faceted, gamma }: {
+export function RollStage({ onTotal, studyElement, edition, attr, faces, rolls, result, compact, faceted, gamma }: {
   studyElement?: string;
+  onTotal?: () => void;
   gamma?: { fear: number; die?: number; bonus?: number; discard: number };
   edition: Edition;
   attr: string;
@@ -403,7 +405,8 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
   result: { total: number; keptIndex: number | null; critical?: boolean; outcome?: string } | null;
 }) {
   const omen = studyElement && edition === "arquivo" && result ? rollOmen(result, rolls) : undefined;
-  const single = studyElement && edition === "arquivo" && !gamma && result?.keptIndex != null;
+  const landing = studyElement && edition === "arquivo" && !gamma && result &&
+    (result.keptIndex != null || result.total !== rolls.reduce((n, v) => n + v, 0));
   const seal = studyElement && result && (omen || studyElement === "Morte")
     ? <OrdemRollSeal element={studyElement} broken={omen === "disaster"} />
     : studyElement ? <OrdemTraces element={studyElement} selected={result ? undefined : attr} /> : <Ritual edition={edition} selected={attr} />;
@@ -413,14 +416,14 @@ export function RollStage({ studyElement, edition, attr, faces, rolls, result, c
       <strong>{omen === "disaster" ? "Falha crítica" : omen === "natural" ? "20 natural" : "Crítico"}</strong>
       <svg viewBox="0 0 125 44" aria-hidden><path pathLength="1" d={omenLines[studyElement]} /></svg>
     </div>}
-    {!single && ((studyElement && !compact) || gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
+    {!landing && ((studyElement && !compact) || gamma || !faceted || !result) && <div className="or-seal" aria-hidden="true" style={{ "--roll-die": `url("/images/ordem/icons/dices/d${faces[0] ?? 20}.svg")` } as React.CSSProperties}>
       {seal}
       {result && (studyElement && edition === "arquivo"
         ? <OrdemNumeral element={studyElement} total={result.total} />
         : <b>{gamma && faces.length === 4 && gamma.discard < 0 ? "?" : result.total}</b>)}
     </div>}
     {studyElement && edition === "arquivo" && !gamma
-      ? <OrdemElementDice element={studyElement} faces={faces} rolls={rolls} keptIndex={result?.keptIndex} seal={compact ? null : seal} />
+      ? <OrdemElementDice element={studyElement} faces={faces} rolls={rolls} keptIndex={result?.keptIndex} total={result?.total} onTotal={onTotal} seal={compact ? null : seal} />
       : <div className="or-dice" aria-hidden="true">
       {(gamma?.fear ? [...faces, gamma.die] : faces).map((face, i) => {
         if (gamma) {

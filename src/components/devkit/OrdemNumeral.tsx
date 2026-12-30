@@ -33,8 +33,8 @@ const marks: Record<string, string[]> = {
   Energia: ["M21 1L34 12L29 32L36 29L27 54L12 62L1 51L7 28L1 31L9 10Z", "M1 16L26 1L14 33L24 29L13 62", "M0 14L14 2L36 5L30 20L12 34L23 32L1 60L36 56"],
 };
 
-export function OrdemNumeral({ element, total, miniature }: { element: string; total: number; miniature?: boolean }) {
-  const value = String(total);
+export function OrdemNumeral({ element, total, miniature, signed }: { element: string; total: number; miniature?: boolean; signed?: boolean }) {
+  const value = signed && total > 0 ? "+" + total : String(total);
   const blood = element === "Sangue", energy = element === "Energia", gold = element === "Conhecimento";
   const face = gold || energy ? angular : curved;
   const color = blood ? "#ff7764" : gold ? "#ffda78" : energy ? "#ff8edc" : element === "Morte" ? "#f3e7cc" : "#fffaf1";
@@ -46,6 +46,7 @@ export function OrdemNumeral({ element, total, miniature }: { element: string; t
     <g transform={`scale(${size} ${Math.max(.85, size)})`}>
       {Array.from(value, (char, i) => {
         const x = (i - (value.length - 1) / 2) * 48 - 18;
+        if (char === "+") return <path key={i} d={`M${x + 2} 0h32M${x + 18} -16v32`} strokeWidth="6" />;
         if (char === "-") return <path key={i} d={`M${x + 5} 0h27`} strokeWidth="6" />;
         const d = marks[element]?.[+char] ?? face[+char];
         return <g key={i} transform={`translate(${x} -31)`}>

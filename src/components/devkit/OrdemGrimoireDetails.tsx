@@ -54,7 +54,8 @@ export function OrdemCostBadge({ label, cost, balance }: { label: string; cost: 
   );
 }
 
-export function OrdemConjurationResult({ studyElement, edition, receipt, completedLabel, balance, ritualDt, repeat, applyHealing }: {
+export function OrdemConjurationResult({ onTotal, studyElement, edition, receipt, completedLabel, balance, ritualDt, repeat, applyHealing }: {
+  onTotal?: () => void;
   studyElement?: string;
   repeat?: () => void;
   applyHealing?: () => void;
@@ -69,7 +70,7 @@ export function OrdemConjurationResult({ studyElement, edition, receipt, complet
   const losses = balance ? expenses.filter(expense => expense !== powerCost) : expenses;
   return (
     <section className="og-result" data-failure={receipt.failure}>
-      <div className="og-result-heading">
+      <div className="og-result-heading" data-pending={!!onTotal}>
         <h3>{test?.result.outcome ?? completedLabel}</h3>
         {test && <span>Ocultismo · {marginLabel(test.result.total, test.dt)}</span>}
       </div>
@@ -77,11 +78,11 @@ export function OrdemConjurationResult({ studyElement, edition, receipt, complet
         balance={`${balance.before} → ${balance.after} ${balance.resource}`} />}
       {test && <>
         <div className="or-check-dice">
-          <RollStage studyElement={studyElement} edition={edition} attr={edition === "vigilia" ? "men" : "int"} faces={test.faces}
+          <RollStage onTotal={onTotal} studyElement={studyElement} edition={edition} attr={edition === "vigilia" ? "men" : "int"} faces={test.faces}
             rolls={test.rolls} result={test.result} compact faceted />
-          {!!test.bonus && <span className="or-bonus font-mono-num">{test.bonus > 0 ? "+" : "−"}{Math.abs(test.bonus)} <small>Bônus</small></span>}
+          {!studyElement && !!test.bonus && <span className="or-bonus font-mono-num">{test.bonus > 0 ? "+" : "−"}{Math.abs(test.bonus)} <small>Bônus</small></span>}
         </div>
-        <dl className="og-facts og-result-numbers">
+        <dl className="og-facts og-result-numbers" data-pending={!!onTotal}>
           <div><dt>Total</dt><dd className="font-mono-num">{test.result.total}</dd></div>
           <div><dt>DT de conjuração</dt><dd className="font-mono-num">{test.dt}</dd></div>
         </dl>

@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { OrdemBonus, totalAt } from "./OrdemBonus";
 import { OrdemNumeral } from "./OrdemNumeral";
 
 export const inks: Record<string, string> = {
@@ -62,13 +63,16 @@ function Inscription({ element, kept, t }: { element: string; kept: boolean; t: 
 }
 
 // O player e a ficha desenham o mesmo quadro a partir do tempo desde a rolagem.
-export function OrdemElementDie({ element, value, kept, seconds }: {
-  element: string; value?: number; kept?: boolean; seconds: number;
+export function OrdemElementDie({ element, value, kept, seconds, total }: {
+  element: string; value?: number; kept?: boolean; seconds: number; total?: number;
 }) {
   const t = clamp((seconds - .14) / 1.12);
   const lost = kept === false;
   const pulse = element === "Sangue" ? Math.sin(t * Math.PI * 3) ** 8 : Math.sin(t * Math.PI);
-  const scale = 1 + (lost ? -.14 * t : .085 * pulse);
+  const amount = total != null && value != null && !lost ? total - value : 0;
+  const sum = amount !== 0 && seconds >= totalAt;
+  const impact = sum ? Math.sin(clamp((seconds - totalAt) / .36) * Math.PI) : 0;
+  const scale = 1 + (lost ? -.14 * t : .085 * pulse) + .13 * impact;
   return <svg data-die-element={element} viewBox="-50 -50 100 100" fill="none" stroke="currentColor"
     color={inks[element]} strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
     <g transform={`scale(${scale})`}>
@@ -82,20 +86,28 @@ export function OrdemElementDie({ element, value, kept, seconds }: {
       {lost && <path d="M9 -39 7 -31 14 -30 12 -23 19 -21M-7 38 -5 30 -12 31 -11 24 -18 22"
         opacity={t} strokeWidth="3" />}
       {value == null ? <text y="13" fill="currentColor" stroke="none" textAnchor="middle" fontSize="40">?</text> :
-        <svg x="-26" y="-26" width="52" height="52" stroke="none"><OrdemNumeral element={element} total={value} /></svg>}
+        <svg x="-26" y="-26" width="52" height="52" stroke="none"><OrdemNumeral element={element} total={sum ? total! : value} /></svg>}
     </g>
+    {!!amount && <OrdemBonus element={element} amount={amount} seconds={seconds} />}
   </svg>;
 }
 
-export function OrdemElementDice({ element, faces, rolls, keptIndex, seal }: {
-  element: string; faces: number[]; rolls: number[]; keptIndex?: number | null; seal?: ReactNode;
+export function OrdemElementDice({ element, faces, rolls, keptIndex, seal, total, onTotal }: {
+  element: string; faces: number[]; rolls: number[]; keptIndex?: number | null; seal?: ReactNode; total?: number; onTotal?: () => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [seconds, setSeconds] = useState(2);
+  const reveal = useRef(onTotal);
+  const base = keptIndex == null ? rolls.reduce((n, v) => n + v, 0) : rolls[keptIndex];
+  const amount = total != null ? total - base : 0;
+  const sumTime = onTotal || seconds >= totalAt ? seconds : 2;
   useLayoutEffect(() => {
-    if (keptIndex === undefined || row.current?.closest('[data-fx="off"]')) return;
+    if (keptIndex === undefined) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduce.matches) return;
+    if (reduce.matches || row.current?.closest('[data-fx="off"]')) {
+      reveal.current?.();
+      return;
+    }
     const start = performance.now();
     let frame = 0, last = -Infinity;
     function draw(now: number) {
@@ -104,22 +116,32 @@ export function OrdemElementDice({ element, faces, rolls, keptIndex, seal }: {
         setSeconds(elapsed);
         last = now;
       }
-      if (elapsed < 1.3) frame = requestAnimationFrame(draw);
+      if (elapsed >= totalAt && reveal.current) {
+        reveal.current();
+        reveal.current = undefined;
+      }
+      if (elapsed < (reveal.current || amount ? 1.9 : 1.3)) frame = requestAnimationFrame(draw);
     }
     draw(start);
     return () => cancelAnimationFrame(frame);
-  }, [element, keptIndex]);
+  }, [element, keptIndex, amount]);
   function die(i: number) {
     const kept = keptIndex === undefined ? undefined : keptIndex === null || keptIndex === i;
+    const adjusted = amount !== 0 && keptIndex === i;
     return <div className="op1-die" key={i} data-index={i} data-kept={kept}>
-      <OrdemElementDie element={element} value={rolls[i]} kept={kept} seconds={kept === undefined ? 2 : seconds} />
+      <OrdemElementDie element={element} value={rolls[i]} kept={kept} seconds={adjusted ? sumTime : kept === undefined ? 2 : seconds} total={adjusted ? total : undefined} />
       <small>{keptIndex == null ? `d${faces[i]}` : kept ? "Usado" : "Descartado"}</small>
     </div>;
   }
   const others = faces.map((_, i) => i === keptIndex ? null : die(i));
-  if (keptIndex == null) return <div className="or-dice" ref={row} aria-hidden="true">{others}</div>;
+  if (keptIndex == null && !amount) return <div className="or-dice" ref={row} aria-hidden="true">{others}</div>;
   return <div className="op1-landing" ref={row} aria-hidden="true">
-    <div className="or-seal">{seal}{die(keptIndex)}</div>
-    {faces.length > 1 && <div className="or-dice">{others}</div>}
+    <div className="or-seal">{seal}{keptIndex == null
+      ? <div className="op1-die"><OrdemElementDie element={element} value={base} total={total} seconds={sumTime} /></div>
+      : die(keptIndex)}</div>
+    {!!amount && <div className="op1-sum" data-pending={!!onTotal}>
+      {onTotal ? "Somando…" : `${base} ${amount > 0 ? "+" : "−"} ${Math.abs(amount)} = ${total}`}
+    </div>}
+    {(keptIndex == null || faces.length > 1) && <div className="or-dice">{others}</div>}
   </div>;
 }

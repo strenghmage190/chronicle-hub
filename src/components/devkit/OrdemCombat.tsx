@@ -298,7 +298,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
           shot && inspiration ? {finish:shot.id,rerolled:!!shot.rerolled} : undefined, 0,
           martial && shot ? {id: shot.id} : undefined);
       }
-      toss.start(harm.faces, wounds);
+      toss.start(harm.faces, wounds, harm.fixed);
       setWounds(wounds);
       onRoll?.(record);
     } else if (reload && weapon.capacity) {
@@ -335,7 +335,7 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
         consumeCurse?.();
         if (rounds !== undefined) change?.(rounds - 1);
       }
-      toss.start(dice.faces, attack);
+      toss.start(dice.faces, attack, dice.bonus);
       setShot(nextShot);
       onRoll?.(record);
     }
@@ -446,11 +446,11 @@ export function AttackModal({ studyElement, martial, followUp, savedShot, inspir
       {studyElement && impact && <svg className="oc-strike" aria-hidden viewBox="0 0 400 200" fill="none" stroke="currentColor">
         <path pathLength="1" d={impactLines[studyElement]} />
       </svg>}
-      <RollStage studyElement={studyElement} faceted={!!studyElement} key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
+      <RollStage onTotal={toss.onTotal} studyElement={studyElement} faceted={!!studyElement} key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
         faces={impact && !beta ? harm.faces : dice.faces} rolls={beta ? rolls : wounds ?? rolls}
         result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...result!.used)) : null } : result} />
     </div>
-    <div className="or-verdict" role="status" data-failure={studyElement && result ? !result.success : undefined}>
+    <div className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={studyElement && result ? !result.success : undefined}>
       <strong>{impact ? "Dano" : outcome}</strong>
       <span>{impact ? harm.formula : dice.formula}{result && ` = ${total ?? result.total}`}</span>
       {result && <span className="sr-only">Dados {(beta ? rolls : wounds ?? rolls).join(", ")}

@@ -175,3 +175,21 @@
   & .op1-die { position: relative; width: 100%; }
 }
 .op1 .op1-check .or-stage .op1-landing .or-seal { min-width: min(165px, 100%); }
+
+.op1 :is(.og-result-heading, .og-result-numbers, .or-verdict)[data-pending="true"] { visibility: hidden; }
+.op1 .op1-landing .op1-sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--trace);
+  font: 21px/1.1 var(--file-title);
+  letter-spacing: .04em;
+  &::before, &::after {
+    content: "";
+    width: 32px;
+    height: 1px;
+    background: currentColor;
+    opacity: .55;
+  }
+  &[data-pending="true"] { visibility: hidden; }
+}

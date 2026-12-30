@@ -209,7 +209,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
       name: art.name, detail: art.detail, label: next.power?.linked ? "Afinidade · " + stats.affinity : next.power ? "Normal" : art.forms[form].label, result: next,
       balance: { before: balance, after: (unit === "PE" ? next.patch.pe : next.patch.pd) ?? balance, resource: unit },
     });
-    if (next.test) toss.start(next.test.faces, next.test.rolls);
+    if (next.test) toss.start(next.test.faces, next.test.rolls, next.test.bonus);
     setShowReceipt(true);
   }
 
@@ -282,7 +282,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
         </div>}>
         {toss.stage ?? <>
         <span className="sr-only" role="status" aria-atomic="true">
-          {receipt ? receipt.test
+          {toss.onTotal ? "" : receipt ? receipt.test
             ? `${receipt.test.result.outcome}. Total ${receipt.test.result.total}, DT ${receipt.test.dt}.`
             : completedLabel : ""}
         </span>
@@ -293,7 +293,7 @@ export function OrdemGrimoire({ studyElement, payCast, weapons = [], ritualDt, o
             <input type="number" min={0} max={9999} value={actualDamage} placeholder={String(receipt.effect?.total)}
               onChange={e => setActualDamage(e.target.value)} />
           </label>}
-          <OrdemConjurationResult studyElement={theme} edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
+          <OrdemConjurationResult onTotal={toss.onTotal} studyElement={theme} edition={edition} receipt={receipt} completedLabel={completedLabel} balance={recent?.balance}
             ritualDt={ritualDt ?? (edition !== "vigilia" && stats.nex != null ? calcOrdemRitualDt(stats.nex, value("pre")) + bonus(stats.activePowers ?? [], ["ritualDt"]) : undefined)}
             applyHealing={!readOnly && Number.isSafeInteger(gain) && gain && Number(actualDamage) <= 9999 && receipt.patch.pv == null ? applyHealing : undefined}
             repeat={!readOnly && canRepeat ? repeatEffect : undefined} />

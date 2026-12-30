@@ -190,15 +190,18 @@ function Throw({ element, dice, finish }: { element: string; dice: ThrowDice; fi
 
 // Só a apresentação espera. O sorteio e o custo continuam na ação original.
 export function useOrdemThrow(element?: string) {
-  const [dice, setDice] = useState<ThrowDice>();
+  const [dice, setDice] = useState<ThrowDice & { bonus: number }>();
+  const [adding, setAdding] = useState(false);
+  const reveal = useCallback(() => setAdding(false), []);
   const landing = useRef<{ dialog: Element; from: DOMRect[] } | null>(null);
   const finish = useCallback((node?: HTMLElement) => {
     const dialog = node?.closest('[role="dialog"]');
     landing.current = dialog && node ? {
       dialog, from: Array.from(node.querySelectorAll("[data-landing]"), die => die.getBoundingClientRect()),
     } : null;
+    setAdding(!!node && !!dice?.bonus);
     setDice(undefined);
-  }, []);
+  }, [dice]);
   useLayoutEffect(() => {
     const snapshot = landing.current;
     if (!snapshot || dice) return;
@@ -220,9 +223,12 @@ export function useOrdemThrow(element?: string) {
   }, [dice]);
   const rolling = !!element && !!dice;
   return {
-    start: (faces: number[], rolls: number[]) => { if (element && faces.length) setDice({ faces, rolls }); },
+    start: (faces: number[], rolls: number[], bonus: number) => {
+      if (element && faces.length) setDice({ faces, rolls, bonus });
+    },
+    onTotal: adding ? reveal : undefined,
     finish,
     stage: rolling ? <Throw element={element} dice={dice} finish={finish} /> : null,
-    skip: rolling ? <button type="button" className="ol-primary" onClick={() => finish()}>Ver resultado</button> : null,
+    skip: rolling || adding ? <button type="button" className="ol-primary" onClick={() => finish()}>Ver resultado</button> : null,
   };
 }

@@ -123,13 +123,13 @@ it("marca o crítico real da arma, o 20 mantido e o desastre apenas na bancada d
   expect(render([1, 1], 15)).not.toContain("data-omen");
 });
 
-it("centraliza a face usada sem somar bônus a ela e evita um segundo selo sobre o ritual", () => {
+it("preserva a face natural na conta, mostra o total e evita um segundo selo sobre o ritual", () => {
   const stage = { edition: "arquivo" as const, attr: "agi", faces: [20, 20], rolls: [20, 6],
     result: { total: 35, keptIndex: 0, critical: true }, faceted: true };
   for (const studyElement of ["Medo", "Sangue", "Morte", "Conhecimento", "Energia"]) {
     const html = renderToStaticMarkup(createElement(RollStage, { ...stage, studyElement }));
-    expect(html).toMatch(/class="or-seal".*?op1-apparition.*?data-kept="true".*?<title>20<\/title>.*?class="or-dice".*?data-kept="false".*?<title>6<\/title>/);
-    expect(html).not.toContain("<title>35</title>");
+    expect(html).toMatch(/class="or-seal".*?op1-apparition.*?data-kept="true".*?<title>35<\/title>.*?class="or-dice".*?data-kept="false".*?<title>6<\/title>/);
+    expect(html).toContain("20 + 15 = 35");
     expect(html).not.toContain("op1-traces");
   }
   expect(renderToStaticMarkup(createElement(RollStage, stage))).not.toContain("op1-apparition");
@@ -227,5 +227,29 @@ it("alinha a face sorteada para a frente e deixa seu algarismo em pé antes de m
       expect(flat).toHaveLength(1);
       expect(flat[0]).toContain(`data-face="${i + 1}"`);
     });
+  }
+});
+
+it("só transforma 15 em 20 depois que o +5 chega, sem anunciar um 20 natural", async () => {
+  const { OrdemElementDie } = await import("./OrdemElementDie");
+  for (const element of ["Medo", "Sangue", "Morte", "Conhecimento", "Energia"]) {
+    const frame = (seconds: number, total = 20) => renderToStaticMarkup(createElement(OrdemElementDie, {
+      element, kept: true, value: 15, total, seconds,
+    }));
+    expect(frame(.45)).toContain("<title>15</title>");
+    expect(frame(.45)).not.toContain("data-modifier");
+    expect(frame(.95)).toContain('data-modifier="5"');
+    expect(frame(.95)).toContain("<title>+5</title>");
+    expect(frame(.95)).not.toContain("<title>20</title>");
+    expect(frame(1.7)).toContain("<title>20</title>");
+    expect(frame(1.7)).not.toContain("data-modifier");
+    expect(frame(1, 12)).toContain("<title>-3</title>");
+    expect(frame(1.7, 0)).toContain("<title>0</title>");
+    expect(frame(1, 15)).not.toContain("data-modifier");
+    const rolls = [15, 7];
+    const html = renderToStaticMarkup(createElement(RollStage, { edition: "arquivo", studyElement: element,
+      attr: "int", faces: [20, 20], rolls, result: resolve(pool("arquivo", 2, 5), rolls, 18), faceted: true }));
+    expect(html).toContain("15 + 5 = 20");
+    expect(html).not.toContain("data-omen");
   }
 });
