@@ -8,6 +8,7 @@ import "@/styles/etmos-sheet.css";
 import "@/styles/etmos-controls.css";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { LoadFailure } from "@/components/layout/SectionLoading";
 import CampaignLoading from "./loading";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -28,6 +29,9 @@ const SECTION_TITLES: Record<string, string> = {
   locations: "Locais",
   relations: "Relações",
   diary: "Diário",
+  group: "Grupo",
+  calendar: "Calendário",
+  quill: "Quill",
   documents: "Documentos",
   board: "Quadro Ecdise",
   map: "Mapa de Territórios",
@@ -77,17 +81,28 @@ function CampaignSession({ children, campaignId }: { children: ReactNode; campai
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [member, setMember] = useState<CampaignMember | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [loadedCampaign, setLoadedCampaign] = useState(false);
   const [loadedMember, setLoadedMember] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
-      router.replace("/login");
+      const { pathname, search, hash } = window.location;
+      router.replace("/login?next=" + encodeURIComponent(pathname + search + hash));
     }
   }, [authLoading, user, router]);
 
   useEffect(() => {
     if (!user || !campaignId) return;
+
+    function onError(error: Error) {
+      if ("code" in error && error.code === "permission-denied") {
+        router.replace("/campaigns");
+      } else {
+        setFailed(true);
+      }
+    }
 
     const unsubCamp = subscribeCampaign(
       campaignId,
@@ -95,10 +110,7 @@ function CampaignSession({ children, campaignId }: { children: ReactNode; campai
         setCampaign(data);
         setLoadedCampaign(true);
       },
-      () => {
-        setCampaign(null);
-        setLoadedCampaign(true);
-      }
+      onError
     );
 
     const unsubMember = subscribeCampaignMembership(
@@ -108,17 +120,14 @@ function CampaignSession({ children, campaignId }: { children: ReactNode; campai
         setMember(data);
         setLoadedMember(true);
       },
-      () => {
-        setMember(null);
-        setLoadedMember(true);
-      }
+      onError
     );
 
     return () => {
       unsubCamp();
       unsubMember();
     };
-  }, [user, campaignId]);
+  }, [user, campaignId, attempt, router]);
 
   // Remember the last opened campaign for the lobby's "continue" spotlight.
   useEffect(() => {
@@ -165,11 +174,20 @@ function CampaignSession({ children, campaignId }: { children: ReactNode; campai
     [campaign, effectiveMember, isStoryteller]
   );
 
+  if (failed) {
+    return <LoadFailure message="Não foi possível abrir a campanha." retry={() => {
+      setLoadedCampaign(false);
+      setLoadedMember(false);
+      setFailed(false);
+      setAttempt(value => value + 1);
+    }} />;
+  }
+
   if (
     !campaign ||
     !effectiveMember ||
     !contextValue ||
-    ((!loadedCampaign || !loadedMember) && authLoading)
+    !loadedCampaign || !loadedMember || authLoading
   ) {
     return (
       <div className="flex min-h-dvh flex-col bg-[var(--bg-base)] text-[var(--text-secondary)] md:flex-row">

@@ -112,6 +112,7 @@ export function WorkspaceTabsBar({
     if (creating) return;
     const quickRoutes = [base, `${base}/quill`, `${base}/diary`, `${base}/map`];
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || document.querySelector('dialog[open],[aria-modal="true"]')) return;
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
       const target = e.target instanceof Element ? e.target : null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;

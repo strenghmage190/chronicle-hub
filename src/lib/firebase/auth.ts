@@ -98,9 +98,16 @@ export function formatFirebaseError(error: unknown): string {
       case "auth/too-many-requests":
         return "Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.";
       case "permission-denied":
-        return "Permissão negada pelas regras do Firestore.";
+        return "Você não tem permissão para fazer isso.";
+      case "auth/network-request-failed":
+      case "unavailable":
+        return "Não foi possível conectar. Confira sua conexão e tente novamente.";
+      case "auth/operation-not-allowed":
+        return "Este método de acesso está indisponível.";
+      case "auth/user-disabled":
+        return "O acesso a esta conta foi desativado.";
       default:
-        break;
+        if (code.startsWith("auth/")) return "Falha ao acessar sua conta. Tente novamente.";
     }
   }
   if (error instanceof Error && error.message) {

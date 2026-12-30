@@ -117,6 +117,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const menuDialog = useRef<HTMLDialogElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -205,6 +206,21 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [campaign.system, keys, isStoryteller]);
+
+  useEffect(() => {
+    const dialog = menuDialog.current;
+    if (!mobileMenuOpen || !dialog) return;
+    const opener = document.activeElement;
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const close = () => setMobileMenuOpen(false);
+    desktop.addEventListener("change", close);
+    dialog.showModal();
+    return () => {
+      desktop.removeEventListener("change", close);
+      dialog.close();
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, [mobileMenuOpen]);
 
   // Close mobile drawer and clear pending route indicator on route change
   useEffect(() => {
@@ -467,7 +483,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Fechar menu"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <X className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -834,10 +850,10 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
 
       {/* Mobile Slide-Over Navigation Drawer */}
       {mobileMenuOpen ? (
-        <div
-          className="fixed inset-0 z-[var(--z-modal)] flex bg-black/75 md:hidden"
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={menuDialog}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-black/75"
+          onCancel={() => setMobileMenuOpen(false)}
           aria-label="Menu de navegação"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
@@ -846,7 +862,7 @@ export function AppShell({ campaign, member, children }: AppShellProps) {
           <aside data-shell-menu className="h-full w-[290px] max-w-[85vw] border-r border-[var(--border)] bg-[var(--bg-sidebar)] shadow-2xl">
             {renderSidebarBody(true)}
           </aside>
-        </div>
+        </dialog>
       ) : null}
 
       {/* Main Content */}

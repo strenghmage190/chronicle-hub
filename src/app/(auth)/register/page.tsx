@@ -1,5 +1,6 @@
 "use client";
 
+import { authDestination } from "@/lib/authDestination";
 import { ArrowLeft, ArrowRight, Lock, Mail, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,7 +14,7 @@ export default function RegisterPage() {
 }
 
 function RegisterContent() {
-  const inviteParam = useSearchParams()?.get("invite")?.trim() || "";
+  const { target: targetAfterAuth, suffix } = authDestination(useSearchParams());
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const [displayName, setDisplayName] = useState("");
@@ -21,9 +22,6 @@ function RegisterContent() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const targetAfterAuth = inviteParam
-    ? `/campaigns?invite=${encodeURIComponent(inviteParam)}`
-    : "/campaigns";
 
   useEffect(() => {
     if (!loading && user && !submitting) {
@@ -75,12 +73,12 @@ function RegisterContent() {
       <div className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 transition hover:text-white sm:text-sm"
+          className="btn-ghost-glass inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium sm:px-3 sm:text-sm"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Voltar para o início
         </Link>
-        <Link href="/" className="flex items-center gap-2 text-white">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="Chronicle Hub" className="h-6 w-6 rounded-md" />
           <span className="landing-heading text-sm font-semibold tracking-tight">Chronicle Hub</span>
@@ -121,7 +119,7 @@ function RegisterContent() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Ex.: Alex, Clara, Lucas..."
-                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
                 />
               </div>
             </div>
@@ -143,7 +141,7 @@ function RegisterContent() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu@email.com"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
                 />
               </div>
             </div>
@@ -166,7 +164,7 @@ function RegisterContent() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
                 />
               </div>
             </div>
@@ -183,18 +181,18 @@ function RegisterContent() {
             <button
               type="submit"
               disabled={submitting || !isConfigured}
-              className="group inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-[#09090D] transition hover:bg-[#d4a359] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-accent group inline-flex min-h-11 w-full items-center justify-center gap-2 text-sm font-semibold"
             >
               {submitting ? "Criando conta..." : "Criar conta"}
               {!submitting && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />}
             </button>
           </form>
 
-          <p className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
+          <p className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
             Já possui conta?{" "}
             <Link
-              href={inviteParam ? `/login?invite=${encodeURIComponent(inviteParam)}` : "/login"}
-              className="font-medium text-[#d4a359] underline-offset-4 hover:underline"
+              href={"/login" + suffix}
+              className="btn-ghost-glass inline-flex min-h-11 items-center rounded-lg px-3 font-medium"
             >
               Fazer login
             </Link>

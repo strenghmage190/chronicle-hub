@@ -1,5 +1,6 @@
 "use client";
 
+import { authDestination } from "@/lib/authDestination";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,7 +18,7 @@ export default function LoginPage() {
 }
 
 function LoginContent() {
-  const inviteParam = useSearchParams()?.get("invite")?.trim() || "";
+  const { target: targetAfterAuth, suffix } = authDestination(useSearchParams());
   const { user, loading, isConfigured } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -27,9 +28,6 @@ function LoginContent() {
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
-  const targetAfterAuth = inviteParam
-    ? `/campaigns?invite=${encodeURIComponent(inviteParam)}`
-    : "/campaigns";
 
   useEffect(() => {
     if (!loading && user && !submitting) {
@@ -103,7 +101,7 @@ function LoginContent() {
           <ArrowLeft className="h-3.5 w-3.5" />
           Voltar para o início
         </Link>
-        <Link href="/" className="flex items-center gap-2 text-white">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon.svg" alt="Chronicle Hub" className="h-6 w-6 rounded-md" />
           <span className="landing-heading text-sm font-semibold tracking-tight">Chronicle Hub</span>
@@ -144,7 +142,7 @@ function LoginContent() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu@email.com"
-                  className="w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-white/10 bg-[#09090D] py-2.5 pr-3.5 pl-10 text-sm text-white placeholder:text-zinc-500 transition focus:border-[#d4a359] focus:outline-none"
                 />
               </div>
             </div>
@@ -224,7 +222,7 @@ function LoginContent() {
           <p className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-4 text-center text-xs text-zinc-400">
             Ainda não tem conta?{" "}
             <Link
-              href={inviteParam ? `/register?invite=${encodeURIComponent(inviteParam)}` : "/register"}
+              href={"/register" + suffix}
               className="btn-ghost-glass inline-flex min-h-11 items-center rounded-lg px-3 font-medium"
             >
               Criar conta
