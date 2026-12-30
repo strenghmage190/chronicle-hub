@@ -151,7 +151,7 @@ export default function OrdemLiveShield({ campaign, viewer, primary, characters,
           <button disabled={!custom} onClick={() => { reorder([...sections]); pick(undefined); }}>Restaurar</button>
         </div>}
         {error ? <p role="alert">{error}</p> : !pressure ? <p role="status">Carregando Membrana…</p> :
-          <fieldset className="min-w-0" disabled={saving}><PressureBar pressure={pressure} set={change}/></fieldset>}
+          <fieldset className="min-w-0" disabled={saving}><PressureBar pressure={pressure} set={change} medo={edition==="arquivo"}/></fieldset>}
         <div className={investigation ? "osh-investigation" : "osh-columns"} data-custom-order={custom || undefined}>
           {(investigation ? ["Pistas" as const] : order).map(name =>
             <Fragment key={name}>{panels[name]}</Fragment>)}

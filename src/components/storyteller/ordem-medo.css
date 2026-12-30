@@ -1,0 +1,394 @@
+/* Arquivo · Escudo do Mestre. O espaço entre os documentos é a mesma mata. */
+.session-dashboard[data-edition="ordem_paranormal"][data-ordem-medo] {
+  --medo-type: "Ordo Abrigo", var(--font-space-grotesk, sans-serif);
+  --medo-sigil: url("/images/ordem/elements-cutout/medo-dark.webp");
+  --medo-forest: url("/images/ordem/papers/lab-bosque.webp");
+  --medo-mist: url("/images/ordem/papers/lab-medo.webp");
+  --medo-brush: url("/images/ordem/papers/lab-faixa.webp") center/100% 100% no-repeat;
+  --medo-paper: var(--slip);
+  --medo-cut: var(--wax);
+  --medo-shadow: var(--wax-ink);
+  --medo-scene: var(--folio);
+  --medo-line: var(--rim);
+  --medo-ink: var(--print);
+  & .omd-insignia {
+    width: 47px;
+    height: 47px;
+    background: var(--medo-sigil) center/contain no-repeat;
+    flex: none;
+  }
+  &:not([data-ordem-dark]) .omd-insignia { filter: invert(1); }
+  & .ordo-bar h1 { font: 24px/1.1 var(--medo-type); }
+  & .ordo-bar h1 small { font: 600 11px/1.5 var(--font-space-grotesk,sans-serif); }
+  & .omd-eye { width: 78px; flex: none; color: var(--stamp); }
+  & .omd-eye g { transform-origin: center; }
+
+  &[data-ordem-dark] {
+    color-scheme: dark;
+    --rim: #586570;
+    --folio: #10161c;
+    --slip: #19212a;
+    --print: #edf3f8;
+    --mark: #d6e4ef;
+    --over: #32414e;
+    --wax: #e5eef5;
+    --wax-ink: #080e15;
+    --accent: var(--wax);
+    --accent-muted: var(--mark);
+    --accent-foreground: var(--wax-ink);
+    --accent-soft: #dbefff1c;
+    --bg-base: #070b10;
+    --bg-surface: var(--folio);
+    --border: var(--rim);
+    --text-primary: var(--print);
+    --text-secondary: #bac6cf;
+    color: var(--print);
+    background: var(--bg-base);
+    scrollbar-color: var(--rim) var(--bg-base);
+    & ::selection { color: var(--wax-ink); background: var(--wax); }
+    & .ordo-bar {
+      padding: 6px 12px;
+      gap: 6px;
+      background: linear-gradient(105deg,#070b10d9,#111a22ed 68%,#070b10f7),var(--medo-forest) center 32%/cover;
+      border-bottom-color: #adbed146;
+    }
+    & .ordo-bar .shield-menu { --nav-mark: var(--mark); --nav-edge: var(--rim); --nav-ground: var(--folio); }
+    & .ordo-grip { background-color: var(--folio); border-color: var(--rim); }
+    & [data-shield-tabs][aria-label]:not(.ws-segments) {
+      background: var(--bg-base);
+      border-bottom: 1px solid var(--rim);
+      padding: 4px;
+      gap: 2px;
+      & > button {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        font: 19px/1 var(--medo-type);
+        letter-spacing: .03em;
+        color: #bac6cf;
+        &:hover { color: var(--print); background: var(--slip); box-shadow: none; }
+        &[aria-pressed="true"] { background: var(--wax); color: var(--wax-ink); mask: var(--medo-brush); }
+      }
+      &[aria-label="Painel lateral"] > button { font-size: 16px; }
+    }
+    & :is(.ordem-desk,.ordo-document,.ordem-agent,.ordo-agent,.ordo-supplement,.ordem-membrane) {
+      --accent: var(--wax);
+      --accent-foreground: var(--wax-ink);
+      --accent-muted: var(--mark);
+      --accent-soft: #dbefff1c;
+    }
+    & :is(.ordem-desk-panel,.ordem-desk-header-bar,.ordem-desk-btn,.ordo-document,.ordo-supplement) {
+      color: var(--print);
+      background: var(--folio);
+      border-color: var(--rim);
+      box-shadow: none;
+    }
+    & .ordem-desk-btn[data-active="true"] { color: var(--wax-ink); background: var(--wax); }
+  }
+}
+
+/* Herança nos portais de minificha, pistas, combate, notas, manual e rolagens. */
+.session-dashboard[data-ordem-medo][data-ordem-dark] .ordem-live-skin[data-edition-study="arquivo"][data-paper="slate"] {
+  --stock: var(--medo-scene);
+  --stock-deep: #090e13;
+  --stock-raised: var(--medo-paper);
+  --stamp: var(--medo-cut);
+  --stamp-ink: var(--medo-shadow);
+  --stamp-text: var(--medo-ink);
+  --stamp-solid: #364857;
+  --edge: #ccdbe9;
+  --ink: var(--medo-ink);
+  --ink-soft: #bbc7d2;
+  --line: #bdcfe142;
+  --line-strong: var(--medo-line);
+  --thread: #afc3d6;
+  --arq-paper-shade: linear-gradient(125deg,#11181ff7,#0f151bf9 60%,#141f27ee);
+  --arq-paper-tex: url("/images/ordem/papers/lab-mata.webp");
+  --arq-input-bg: #090e13;
+  --arq-input-border: #687886;
+  --arq-shadow: none;
+  --label: var(--font-space-grotesk,sans-serif);
+  color: var(--ink);
+  font-family: var(--heading);
+  & .osh { --thread: #afc3d6; }
+  & .osh-desk {
+    background: linear-gradient(#06090cbb,#06090df0),var(--medo-forest) center 30%/cover;
+  }
+  & .ol-sheet { border: 1px solid var(--line); box-shadow: none; border-radius: 0; }
+  & .ol-sheet::before { background-blend-mode: normal; }
+  & .ol-sheet::after { display: none; }
+  & .osh .osh-head {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    gap: 8px;
+    justify-content: space-between;
+    &::before { display: none; }
+    & .osh-tabs { gap: 6px; }
+  }
+  & .osh-edition { align-items: center; grid-template-columns: auto minmax(0,1fr); gap: 12px; }
+  & .osh-horror summary, & .ordo-supplement summary {
+    display: flex; align-items: center; gap: 10px; list-style: none;
+    &::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      margin: 0 4px;
+      border-right: 2px solid; border-bottom: 2px solid;
+      transform: rotate(-45deg);
+      flex: none;
+    }
+  }
+  & details[open] > summary::before { transform: rotate(45deg); }
+  & .osh-horror label { background: var(--stock-deep); border: 1px solid var(--line); padding: 10px; }
+  & .osh-pressure {
+    background: linear-gradient(100deg,#070c11c7,#0d141cef 44%,#090e13f7),var(--medo-forest) left 38%/cover;
+    &::before {
+      background: var(--medo-mist) left 25%/cover;
+      opacity: calc(.025 + .105 * var(--wear));
+      mix-blend-mode: screen;
+    }
+    & .osh-status { letter-spacing: .09em; font: 12px/1.25 var(--label); }
+    & .osh-status strong { font: 23px/1.1 var(--medo-type); letter-spacing: .025em; }
+    & .osh-track::before { border-color: #90a1b2; }
+    & .osh-track button { color: var(--ink-soft); font: 15px/18px var(--medo-type); letter-spacing: .03em; }
+    & .osh-track i { border: 1px solid #9dacbc; }
+    & .osh-track [aria-pressed="true"] {
+      color: white;
+      & i { border: 3px solid var(--stock); outline-offset: 2px; box-shadow: 0 0 14px #cbeaffb3; }
+    }
+    & .osh-track svg { opacity: .66; }
+    & .osh-track button:enabled:hover { background: radial-gradient(ellipse 50% 52% at 50% 41%,#bacde337,transparent); }
+    & .osh-ticks { gap: 4px; }
+    & .osh-ticks i { clip-path: polygon(0 5%,100% 0,92% 91%,3% 100%); background-color: #45515d; }
+    & .osh-ticks i[data-lit="true"] { background-color: var(--stamp); }
+  }
+  & .osh-line { font: 19px/1.15 var(--medo-type); border-color: var(--line); }
+  & .osh-line small { font: 13px/1.45 var(--label); letter-spacing: normal; }
+  & .osh .osh-file { position: relative; border-top-color: var(--line); border-left: none; }
+  & .osh-file .osh-name { line-height: 1.2; }
+  & .osh-file .oi-photo { border-color: var(--line-strong); box-shadow: none; }
+  & .osh-gauge em { clip-path: polygon(0 5%,99% 0,100% 60%,98% 100%,0 93%); }
+  & .osh-gauge i { background-color: #2f3942; }
+  & .osh-flag { color: #ffd4c6; border-color: #b97160; background: #321c19; }
+  & .ofm header {
+    font: 22px/1.1 var(--medo-type);
+    background: linear-gradient(90deg,#10171ece,#070c11a1),var(--medo-forest) center 30%/cover;
+    color: var(--ink); border: 1px solid var(--line); box-shadow: none;
+  }
+  & .osh .oiq-bar button { padding-inline: 6px; font-size: 16px; }
+  & .osh :is(.ot-buttons,.omb-folders) button { flex: 1; }
+  & .osh .ot-buttons button:first-child { background: var(--stamp); color: var(--stamp-ink); mask: var(--medo-brush); }
+  & .omb-envelope > svg:first-child { filter: grayscale(1); }
+  & .ot-secret .rpg-modal-head p { color: var(--stamp-ink); background: var(--stamp); transform: none; margin-bottom: 5px; }
+  & .ot-modal .or-check-dice {
+    padding-block: 13px;
+    background: radial-gradient(ellipse,#8caac019,transparent 69%);
+    & .or-dice .or-facet b { font: 27px/1 var(--medo-type); }
+    & .or-dice .or-facet[data-kept="true"] b {
+      color: var(--stock-deep);
+      background: var(--stamp);
+      &::before { background: linear-gradient(#eef7ffe0,#d3e1f4cd),var(--medo-mist) center/cover; }
+    }
+    & .or-facet[data-kept="false"] b { scale: .86; }
+    & .or-dice .or-facet[data-natural] b { background: var(--facet-edge); }
+    & .or-dice .or-facet[data-natural] small { color: var(--facet-edge); }
+  }
+  & .ofm-link b { color: var(--ink-soft); background: none; border: 0; font: 14px var(--num); }
+  & .osh :is(.osh-file,.ofm-link,.ocl-list button,.ot-entry button,.osh-actor):enabled:hover {
+    background: linear-gradient(100deg,#dbeaff20,#dbeaff06); color: var(--ink);
+  }
+  & .osh-actor[aria-current="true"] { outline-color: var(--stamp); background-color: #a2c2e51c; }
+  & .ocl-private { color: var(--ink); background: var(--stock-raised); border-color: var(--line-strong); }
+  & .ofm-state, & .ofm-note { border-color: var(--line-strong); }
+}
+
+/* Tinta seca para ações, contorno interrompido para ferramentas. */
+.session-dashboard[data-edition="ordem_paranormal"][data-ordem-medo][data-ordem-dark] {
+  --wax-hover: #fff;
+  & [data-ordem-workspace] > aside { background: #090e13; }
+  & :is(.ordo-bar > button,.btn-ghost-glass,.osh-tabs button,.osh-clock button,.ordo-order button,
+    .oiq-steps button,.oiq-bar button,.oiq-position button,.omb-folders button,.ot-buttons button,.ordo-scene button,.osh-nav button,.ofm-nav button,
+    .rpg-modal-frame:not(.oa-night) .ol-actions button,.rpg-modal-close,.osh .osh-action,.btn-accent) {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 0;
+    border: 1px solid var(--rim);
+    font: 18px/1.1 var(--medo-type);
+    letter-spacing: .02em;
+    color: var(--print);
+    background: linear-gradient(var(--mark),var(--mark)) top left/10px 1px no-repeat,
+      linear-gradient(var(--mark),var(--mark)) bottom right/10px 1px no-repeat, #111920;
+    box-shadow: none;
+    &:enabled:hover { background-color: var(--over); border-color: var(--mark); color: var(--print); }
+    &.ol-danger { color: #ffb7a8; border-color: #bf7367; background: #331b1b; }
+    &:disabled { opacity: .52; cursor: not-allowed; }
+    &:is([aria-pressed="true"],[aria-expanded="true"],.osh-action,.ol-primary,.btn-accent,:has(+ .shield-menu:popover-open)) {
+      color: var(--wax-ink);
+      background: var(--wax);
+      border-color: var(--wax);
+      mask: var(--medo-brush);
+      & svg { color: inherit; }
+      &:enabled:hover { background: white; color: #05090d; }
+    }
+  }
+  & :is(.ordo-bar > button,.osh-clock button,.rpg-modal-close):has(> svg:only-child):not(.shield-more,[data-shield-dice]) {
+    padding-inline: 6px;
+  }
+  & :is(.osh,.rpg-modal-frame:not(.oa-night),.ordem-desk,.ordo-agent) {
+    & :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),select,textarea) {
+      color-scheme: dark;
+      color: var(--print);
+      background-color: #090f15;
+      border: 1px solid var(--rim);
+      border-bottom-color: #9aabbc;
+      border-radius: 0;
+      caret-color: white;
+      min-height: 44px;
+      min-width: 0;
+      padding: 7px 9px;
+      font-size: 16px;
+      max-width: 100%;
+      &:enabled:hover { border-color: var(--mark); }
+      &::placeholder { color: #99aab8; opacity: 1; }
+      &:autofill { -webkit-text-fill-color: var(--print); box-shadow: inset 0 0 0 100px #101820; }
+    }
+    & select:not([multiple]) {
+      appearance: none;
+      padding-right: 30px;
+      background-image: linear-gradient(45deg,transparent 49%,currentColor 50% 67%,transparent 68%),
+        linear-gradient(-45deg,transparent 49%,currentColor 50% 67%,transparent 68%);
+      background-position: right 16px center, right 10px center;
+      background-size: 7px 7px;
+      background-repeat: no-repeat;
+      &:enabled { cursor: pointer; }
+    }
+    & input:is([type="checkbox"],[type="radio"]) { accent-color: var(--wax); }
+  }
+  & :is(button,input,textarea,select,summary,a):focus-visible {
+    mask: none;
+    outline: 2px solid #e4f5ff;
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px #0a1624;
+  }
+  & .rpg-modal-backdrop:has(> .rpg-modal-frame:not(.oa-night)) {
+    background: radial-gradient(ellipse at center,#060b11a1,#030507f2);
+  }
+  & .rpg-modal-frame:not(.oa-night) {
+    --text-primary: var(--medo-ink);
+    --text-secondary: #bfccd7;
+    --accent-muted: var(--medo-ink);
+    --border: #afc5da42;
+    isolation: isolate;
+    border-radius: 0;
+    border: 1px solid #8d9ba9;
+    background: #0f151c;
+    color: var(--print);
+    box-shadow: 0 18px 60px #000b;
+    & .rpg-corner { display: none; }
+    & .rpg-modal-head {
+      position: relative;
+      isolation: isolate;
+      align-items: center;
+      padding: 16px;
+      gap: 12px;
+      overflow: hidden;
+      background: linear-gradient(90deg,#070b11f5,#101a23af),var(--medo-forest) center 36%/cover;
+      border-bottom: 1px solid #adbdcc70;
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -12px 32px -12px auto;
+        width: 125px;
+        height: auto;
+        pointer-events: none;
+        background: var(--medo-sigil) center/contain no-repeat;
+        z-index: -1;
+        mask: none;
+        opacity: .17;
+        transform: none;
+      }
+      & h2 { font: clamp(23px,3vw,31px)/1.05 var(--medo-type); letter-spacing: .025em; color: var(--medo-ink); }
+      & p { color: #c7d6e1; font: 14px/1.35 var(--font-space-grotesk,sans-serif); }
+    }
+    & .rpg-modal-close svg { width: 20px; height: 20px; }
+    & .rpg-modal-close { border-radius: 50%; background: #080c12cf; }
+    & .rpg-modal-close:hover { background: var(--medo-cut); color: var(--medo-shadow); }
+    & .chronicle-scroll { scrollbar-color: var(--rim) transparent; }
+    & .osh-nav, & .ofm-nav { padding-block: 10px; gap: 6px; }
+    & .osh-stats { padding-block: 12px; }
+    & :is(.ocl-handout,.omb-thread article) { background: #18222b; color: var(--medo-ink); box-shadow: none; }
+    & .ocl-private { padding: 12px; }
+  }
+}
+
+@container ordem-desk (min-width: 890px) {
+  .session-dashboard[data-ordem-medo][data-ordem-dark] .ordem-live-skin[data-edition-study="arquivo"][data-fx="on"] .osh .osh-head {
+    &::before {
+      position: static;
+      display: block;
+      flex: 1;
+      height: 48px;
+      opacity: .83;
+      background: url("/images/ordem/elements/medo-title.webp") center/150px auto no-repeat;
+    }
+    & .osh-edition { order: -1; }
+  }
+}
+@container ordem-session (max-width: 540px) {
+  .session-dashboard[data-ordem-medo] .ordo-bar .omd-insignia { width: 36px; height: 36px; }
+  .session-dashboard[data-ordem-medo] .ordo-bar h1:has(+ [data-shield-dice]) { flex-basis: calc(100% - 50px); }
+  .session-dashboard[data-edition="ordem_paranormal"][data-ordem-medo][data-ordem-dark] [data-shield-tabs][aria-label]:not(.ws-segments) > button {
+    font-size: clamp(14px,4.25cqi,17px); padding-inline: 3px; letter-spacing: 0;
+  }
+  .session-dashboard[data-ordem-medo][data-ordem-dark] .rpg-modal-frame .ofm-nav button { padding-inline: 5px; font-size: 16px; }
+}
+@container ordem-desk (max-width: 640px) {
+  .session-dashboard[data-ordem-medo] .osh .osh-head .osh-tabs { flex: 1 1 100%; }
+  .session-dashboard[data-ordem-medo] .osh .osh-head .osh-tabs button { padding-inline: 6px; font-size: 16px; }
+  .session-dashboard[data-ordem-medo][data-ordem-dark] .ordem-live-skin.ordem-lab .osh .osh-head .osh-edition { grid-template-columns: 1fr; width: 100%; gap: 4px; }
+  .session-dashboard[data-ordem-medo] .osh .osh-pressure .omd-eye { width: 62px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session-dashboard[data-ordem-medo][data-ordem-dark]:not([data-ordem-focus]) {
+    & :is(.ordo-bar,.osh,.rpg-modal-frame:not(.oa-night),[data-shield-tabs]) button {
+      transition: background-color 140ms, color 140ms, border-color 140ms, scale 120ms;
+      &:enabled:active { scale: .97; }
+    }
+    & .rpg-modal-frame:not(.oa-night) { animation: omd-emerge 210ms cubic-bezier(.16,1,.3,1); }
+    & .rpg-modal-frame:not(.oa-night) .rpg-modal-head::after { animation: omd-apparition 640ms ease-out; }
+    & .ot-modal [data-rolled="true"] .or-facet[data-kept="true"] b { animation: omd-reveal 460ms cubic-bezier(.2,1,.3,1); }
+    & .ot-modal [data-rolled="true"] .or-facet[data-kept="false"] b { animation: omd-recede 440ms ease-out; }
+    & .osh-head::before { animation: omd-apparition 700ms ease-out; }
+    & .rpg-modal-head .osh-seal .osh-round { animation: omd-seal 620ms ease-out; }
+    & .rpg-modal-close svg { transition: rotate 220ms; }
+    & .rpg-modal-close:hover svg { rotate: 90deg; }
+    & .omd-eye g { animation: omd-blink 480ms cubic-bezier(.22,1,.36,1); }
+    & .omd-eye g path { stroke-dasharray: 1; animation: omd-etch 600ms ease-out; }
+    & .osh .osh-pressure::before { animation: omd-fog 12s ease-in-out infinite alternate; }
+    & .osh-ticks [data-lit="true"] { animation: omd-mark 240ms ease-out; }
+    & :is(.osh-horror[open] fieldset,.ordo-order,.osh-mini .om-panel) { animation: omd-emerge 170ms ease-out; }
+    & .osh-horror summary::before { transition: transform 180ms; }
+    & .osh-gauge em { transition: width 200ms ease-out; }
+    & .osh-track button:hover i { scale: 1.2; }
+    & .osh-track i { transition: scale 160ms; }
+  }
+}
+@keyframes omd-seal { from { stroke-dasharray: 160; stroke-dashoffset: 160; } to { stroke-dasharray: 160; stroke-dashoffset: 0; } }
+@keyframes omd-reveal { from { transform: scale(.65) rotate(-24deg); } 60% { transform: scale(1.09); } }
+@keyframes omd-recede { from { opacity: .3; transform: translateY(-7px) rotate(12deg); } }
+@keyframes omd-etch { from { stroke-dashoffset: 1; } }
+@keyframes omd-blink { from { transform: scaleY(.06); } }
+@keyframes omd-fog { from { opacity: .02; } }
+@keyframes omd-emerge { from { opacity: .55; transform: translateY(7px); } }
+@keyframes omd-apparition { from { opacity: 0; transform: translateY(15px) scale(1.2); } }
+@keyframes omd-mark { from { transform: scaleY(.4); } }
+
+.session-dashboard[data-ordem-medo][data-ordem-focus] {
+  --medo-forest: none;
+  --medo-mist: none;
+  & .rpg-modal-head::after, & .osh-pressure::before { display: none; }
+  & .ordem-live-skin .osh .ol-sheet::before { background-image: none; }
+}

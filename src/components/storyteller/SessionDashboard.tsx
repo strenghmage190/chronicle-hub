@@ -4,6 +4,7 @@ import { Stamp, type StampKind } from "../character/etmos/Stamp";
 import { navigateShieldTabs, ShieldActions } from "./ShieldActions";
 import "./session-tension.css";
 import "./ordem-session.css";
+import "./ordem-medo.css";
 import "./assim-shield.css";
 import { fieldInput } from "../character/AssimFieldTheme";
 import { classQueue, classView } from "./etmosClassQueue";
@@ -821,6 +822,7 @@ function SessionWorkspace() {
         generator={<QuickSceneGenerator prepare={setPlanner} campaignId={campaign.id} system={campaignSystem} userId={member.uid}/>}
         combat={<InitiativeTracker campaignId={campaign.id} isStoryteller={isStoryteller} system={campaignSystem} characters={characters} npcs={npcs} renderSheet={renderCombatResources}/>}/>
       : ordemDesk ? <header className="ordo-bar">
+        {edition==="arquivo" && <span className="omd-insignia" role="img" aria-label="Medo"/>}
         <h1 title={campaign.name}><small>Escudo do Mestre</small>{campaign.name}</h1>
         {!planner && <DueScenes onOpen={() => setPlanner(true)}/>}
         {openTrayAction}

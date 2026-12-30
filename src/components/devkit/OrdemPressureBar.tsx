@@ -10,12 +10,30 @@ const cracks = [
   "M0 34L64 39 131 17 161 27 201 14 264 17M131 17 147 1M201 14 206 1M-149 20-189 3-208 0",
 ];
 
-export function PressureBar({ pressure, set }: { pressure: Pressure; set: (patch: Partial<Pressure>) => void }) {
+// A abertura acompanha os cinco estados da Membrana. Os rótulos ficam imóveis.
+function MembraneEye({ stage }: { stage: number }) {
+  const gap = 8 + stage * 7;
+  return <svg className="omd-eye" aria-hidden="true" viewBox="0 0 104 72"
+    fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round">
+    <path d="M3 36Q53 -23 101 36Q51 95 3 36ZM9 37Q50 -12 96 37M16 46Q52 82 90 45" opacity=".55" />
+    <circle cx="52" cy="36" r="32" strokeDasharray="8 4 1 3 16 2" opacity=".7"/>
+    <path d="M52 0V9M52 63V72M2 28L16 36 3 43M102 28L88 36 102 43M18 6L30 18M86 66L74 54"/>
+    <g key={stage}>
+      <path pathLength="1" d={`M8 36Q52 ${36-gap} 96 36Q52 ${36+gap} 8 36Z`} />
+      <circle cx="52" cy="36" r={gap*.54} strokeDasharray="1 3" strokeWidth="3"/>
+      <circle cx="52" cy="36" r={gap*.39} fill="currentColor"/>
+      <circle cx="52" cy="36" r={gap*.26} fill="var(--stock)" stroke="none"/>
+      <circle cx="54" cy="34" r="1.7" fill="currentColor"/>
+    </g>
+  </svg>;
+}
+
+export function PressureBar({ pressure, set, medo }: { pressure: Pressure; medo?: boolean; set: (patch: Partial<Pressure>) => void }) {
   const { current, limit, membrane } = pressure;
   const full = current === limit;
   return <section className="ol-sheet osh-pressure" aria-label="Estado da cena">
     <div className="osh-glass">
-      <div className="osh-status"><ShieldSeal name="membrana" />
+      <div className="osh-status">{medo ? <MembraneEye stage={membrane}/> : <ShieldSeal name="membrana" />}
         <div>Membrana<strong aria-live="polite">{stages[membrane].label}</strong></div>
       </div>
       <div className="osh-track" role="group" aria-label="Membrana">

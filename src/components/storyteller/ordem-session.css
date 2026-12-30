@@ -490,12 +490,6 @@
   background-size: cover;
 }
 
-.ordem-live-shield[data-ordem-edition="arquivo"][data-paper="slate"] .ol-sheet {
-  background-color: #241f1c;
-  background-image: none;
-  color: #f3e8d4;
-}
-
 .ordem-live-shield[data-ordem-edition="vigilia"] .ol-sheet {
   position: relative;
   border-radius: 0;
@@ -566,13 +560,6 @@
   --wax: #8a211b;
   --wax-ink: #fff6e1;
 
-  &[data-ordem-dark] {
-    --folio: #28211d;
-    --slip: #362c25;
-    --print: #f5ebd6;
-    --mark: #f69f98;
-    --over: #3f3026;
-  }
 
   & .ordo-bar {
     background-image:
