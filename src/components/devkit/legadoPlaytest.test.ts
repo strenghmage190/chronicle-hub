@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolve } from "./ordemRoll";
 import {
-  actionPointsMax,
+  LEGADO_ORIGINS, LEGADO_TRAILS, secondaryPowers, scenarioSeed,
   effectiveAttr,
   isSkillBlocked,
   legadoSkillRoll,
@@ -10,12 +10,28 @@ import {
 } from "./legadoPlaytest";
 
 describe("legadoPlaytest", () => {
-  it("calcula o máximo de PA a partir da Agilidade com piso 3", () => {
-    expect(actionPointsMax(0)).toBe(3);
-    expect(actionPointsMax(2)).toBe(3);
-    expect(actionPointsMax(3)).toBe(3);
-    expect(actionPointsMax(4)).toBe(4);
-    expect(actionPointsMax(5)).toBe(5);
+  it("distribui os quatro pontos iniciais e os ganhos de 45 e 50% nos agentes de exemplo", () => {
+    for (const mode of ["Normal", "Texto Longo", "Alerta Crítico"] as const) {
+      const { nex, attrs } = scenarioSeed(mode);
+      expect(Object.values(attrs).reduce((sum, n) => sum + n, 0)).toBe(9 + Number(nex >= 45) + Number(nex >= 50));
+    }
+  });
+
+  it("mostra todos os marcos das duas origens e das duas trilhas", () => {
+    for (const o of LEGADO_ORIGINS) expect(o.marks.map(m => m.nex)).toEqual([5,25,45,75,95]);
+    for (const t of LEGADO_TRAILS) expect(t.marks.map(m => m.nex)).toEqual([10,20,30,40,50,60,70,80,90,99]);
+    expect(LEGADO_TRAILS[1].name).toBe("Comandante de Campo");
+    expect(LEGADO_TRAILS[1].marks[3].label).toBe("Estrategista");
+    expect(LEGADO_ORIGINS[0].marks[0].label).toBe("Faro para Pistas");
+  });
+
+  it("troca apenas os treinamentos escolhidos, pulando grau e atributo (p. 92)", () => {
+    const picks = [15,35,55,65,85];
+    const powers = (nex: number, choices = picks) => secondaryPowers(LEGADO_TRAILS[1], nex, choices).map(m => m.nex);
+    expect(powers(10)).toEqual([]);
+    expect(powers(15)).toEqual([10]);
+    expect(powers(65, [35,65,85])).toEqual([10,20]);
+    expect(powers(99)).toEqual([10,20,40,60,70]);
   });
 
   it("classifica Sanidade nos limiares exatos de Perturbado (<50%) e Ruptura (<5)", () => {
@@ -36,6 +52,7 @@ describe("legadoPlaytest", () => {
   });
 
   it("aplica e remove Enlouquecendo por Poder conforme a Sanidade atual", () => {
+    expect(effectiveAttr(5, "int", "int", 4, 40)).toBe(6);
     expect(effectiveAttr(3, "int", "int", 19, 40)).toBe(4);
     expect(effectiveAttr(3, "int", "int", 4, 40)).toBe(5);
     expect(effectiveAttr(3, "int", "pre", 4, 40)).toBe(3);
@@ -71,7 +88,7 @@ describe("legadoPlaytest", () => {
   it("bloqueia a perícia proibida pela Trilha principal e pela Multi-Trilha", () => {
     expect(isSkillBlocked("vontade", "aniquilador", null)).toBe(true);
     expect(isSkillBlocked("ocultismo", "aniquilador", null)).toBe(false);
-    expect(isSkillBlocked("ocultismo", "estrategista", null)).toBe(true);
-    expect(isSkillBlocked("ocultismo", "aniquilador", "estrategista")).toBe(true);
+    expect(isSkillBlocked("fortitude", "comandante", null)).toBe(true);
+    expect(isSkillBlocked("fortitude", "aniquilador", "comandante")).toBe(true);
   });
 });

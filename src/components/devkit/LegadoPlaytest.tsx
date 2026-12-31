@@ -17,6 +17,8 @@ import {
   FlipHorizontal2,
   Stamp,
 } from "lucide-react";
+import { LEGADO_NEX, TRAINING_NEX, actionPointsMax } from "@/lib/systems/ordemLegado";
+import { defenses } from "./ordemGuard";
 import { Modal } from "@/components/ui/Modal";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_INK_SYMBOLS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import type { sampleMeters } from "./OrdemMeters";
@@ -30,7 +32,7 @@ import {
   LEGADO_ORIGINS,
   LEGADO_SKILLS,
   LEGADO_TRAILS,
-  actionPointsMax,
+  secondaryPowers,
   effectiveAttr,
   isSkillBlocked,
   legadoSkillRoll,
@@ -85,68 +87,23 @@ function DiePolygon({ face, low }: { face?: number; low?: boolean }) {
   );
 }
 
-function AttributeWheel({
-  baseAttrs,
-  boostedAttr,
-  san,
-  sanMax,
-  activeAttr,
-}: {
-  baseAttrs: Attrs;
-  boostedAttr: AttrKey | null;
-  san: number;
-  sanMax: number;
-  activeAttr: AttrKey;
-}) {
-  const cx = 130;
-  const cy = 128;
-  const maxR = 84;
-  const angles = [-90, -18, 54, 126, 198].map(deg => (deg * Math.PI) / 180);
+const ATTR_VOICES = {
+  agi: "O assoalho range no quarto passo. Dê só três.",
+  for: "A porta cede primeiro. Segure o que vier depois.",
+  int: "Alguém arrancou a página. A pressão da caneta ficou na próxima.",
+  pre: "Diga o nome dele. Vamos ver quem olha.",
+  vig: "Até a escada. Depois a gente conta os ferimentos.",
+};
 
-  const ringPoints = (r: number) =>
-    angles.map(a => `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`).join(" ");
-
-  const statPoints = ATTR_KEYS.map((key, i) => {
-    const eff = effectiveAttr(baseAttrs[key], key, boostedAttr, san, sanMax);
-    const ratio = Math.max(0.14, Math.min(1, eff / 5));
-    const r = maxR * ratio;
-    return `${(cx + r * Math.cos(angles[i])).toFixed(1)},${(cy + r * Math.sin(angles[i])).toFixed(1)}`;
-  }).join(" ");
-
+function ResourceVoice({ face, name, line }: { face: string; name: string; line: string }) {
   return (
-    <svg viewBox="0 0 260 256" className="rlp-wheel-svg" aria-hidden="true">
-      <circle cx={cx} cy={cy} r={maxR + 10} className="rlp-wheel-outer" />
-      <polygon points={ringPoints(maxR)} className="rlp-wheel-grid" />
-      <polygon points={ringPoints(maxR * 0.6)} className="rlp-wheel-grid" />
-      {angles.map((a, i) => (
-        <line
-          key={ATTR_KEYS[i]}
-          x1={cx}
-          y1={cy}
-          x2={cx + maxR * Math.cos(a)}
-          y2={cy + maxR * Math.sin(a)}
-          className="rlp-wheel-spoke"
-        />
-      ))}
-      <polygon points={statPoints} className="rlp-wheel-fill" />
-      {ATTR_KEYS.map((key, i) => {
-        const eff = effectiveAttr(baseAttrs[key], key, boostedAttr, san, sanMax);
-        const lx = cx + (maxR + 26) * Math.cos(angles[i]);
-        const ly = cy + (maxR + 26) * Math.sin(angles[i]);
-        const active = activeAttr === key;
-        const boosted = boostedAttr === key && madnessBoostAmount(san, sanMax) > 0;
-        return (
-          <g key={key} className="rlp-wheel-node" data-active={active} data-boosted={boosted}>
-            <text x={lx} y={ly - 4} textAnchor="middle" className="rlp-wheel-lbl">
-              {ATTR_LABELS[key].short}
-            </text>
-            <text x={lx} y={ly + 14} textAnchor="middle" className="rlp-wheel-val font-mono-num">
-              {eff}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <div className="rlp-resource-voice">
+      <div className="rlp-psyche" data-face={face} aria-hidden="true"><div className="rlp-portrait" /></div>
+      <blockquote className="rlp-voice">
+        <cite className="rlp-voice-who">{name}</cite>
+        <p>“{line}”</p>
+      </blockquote>
+    </div>
   );
 }
 
@@ -189,12 +146,15 @@ interface LegadoProps {
   paper: string;
   setPaper: (surface: string) => void;
   agent: Agent;
+  peMax: number;
+  choices: number[];
+  setChoices: (choices: number[]) => void;
   updateAgent: (patch: Partial<Agent>) => void;
   skills: ReturnType<typeof useSkillSample>;
 }
 
 export function LegadoPlaytest({
-  onScenario, focus, toggleFocus, element, setElement, view, setView, paper, setPaper, agent, updateAgent, skills,
+  onScenario, focus, toggleFocus, element, setElement, view, setView, paper, setPaper, agent, updateAgent, skills, peMax, choices, setChoices,
 }: LegadoProps) {
   const stress = useStress();
   const seed = scenarioSeed(stress);
@@ -211,14 +171,20 @@ export function LegadoPlaytest({
   const { san, sanMax, identity } = agent;
   const attrs = Object.fromEntries(ATTR_KEYS.map(key => [key, skills.value(key)])) as Attrs;
   const [boostedAttr, setBoostedAttr] = useState<AttrKey | null>(null);
+  const [activeAttr, setActiveAttr] = useState<AttrKey>("int");
   const [phobia, setPhobia] = useState(seed.phobia);
 
   const chosenOrigin = LEGADO_ORIGINS.find(o => o.name === identity.origin);
   const originId = chosenOrigin?.id;
   const chosenTrail = LEGADO_TRAILS.find(t => t.name === identity.trail);
   const trailId = chosenTrail?.id ?? "";
-  const [multiTrail, setMultiTrail] = useState(false);
-  const multiTrailId = multiTrail && trailId ? LEGADO_TRAILS.find(t => t.id !== trailId)?.id ?? null : null;
+  const otherTrail = LEGADO_TRAILS.find(t => t.id !== trailId) ?? LEGADO_TRAILS[0];
+  const secondary = secondaryPowers(otherTrail, agent.nex, choices);
+  const multiTrailId = trailId && secondary.length ? otherTrail.id : null;
+  const currentMark = chosenOrigin?.marks.find(m => m.nex === agent.nex) ?? chosenTrail?.marks.find(m => m.nex === agent.nex);
+  const gain = TRAINING_NEX.includes(agent.nex)
+    ? choices.includes(agent.nex) ? "Multi-Trilha · " + secondary.at(-1)?.label : "Treinamento Geral"
+    : (currentMark?.label ?? "Consulte a progressão da ficha") + (agent.nex === 50 ? " e afinidade" : "");
 
   const [skillId, setSkillId] = useState(LEGADO_SKILLS[0].id);
   const [useCraft, setUseCraft] = useState(false);
@@ -249,7 +215,7 @@ export function LegadoPlaytest({
   const boostAmt = madnessBoostAmount(san, sanMax);
   const skillBlocked = isSkillBlocked(skill.id, trailId, multiTrailId);
   const effectiveTraining = skillBlocked ? 0 : skills.value(skill.name);
-  const craftApplied = useCraft && originId ? origin.craftBonus : 0;
+  const craftApplied = useCraft && originId ? 5 : 0;
 
   const attrValue = effectiveAttr(attrs[skill.attr], skill.attr, boostedAttr, san, sanMax);
   const maxTrades = Math.max(0, attrValue - 1);
@@ -274,6 +240,15 @@ export function LegadoPlaytest({
 
   const toneMask = getOrdemElementCutoutSrc(element, "light");
   const elementTexture = ELEMENT_TEXTURES[element] ?? null;
+  const guard = defenses("legado", key => ATTR_KEYS.includes(key as AttrKey)
+    ? effectiveAttr(attrs[key as AttrKey], key as AttrKey, boostedAttr, san, sanMax) : skills.value(key), 0);
+  const attrHint = {
+    agi: `${paMax} PA por turno · Defesa base ${guard.defense}`,
+    for: `${guard.movement.toLocaleString("pt-BR")} m por movimento · Defesa base ${guard.defense}`,
+    int: `${2 + 2 * skills.base("int")} graus de treino iniciais`,
+    pre: `${peMax} PE máximos`,
+    vig: `${agent.pvMax} PV máximos · ${guard.limit} rodadas em Morrendo · RD não paranormal ${guard.rd}`,
+  };
   const paRemaining = Math.max(0, paMax - paSpent);
 
   const voiceState = band !== "estavel" ? "perturbado" : safeTrades.length > 0 ? "sacrificio" : "repouso";
@@ -330,6 +305,7 @@ export function LegadoPlaytest({
   }
 
   function adjustAttr(key: AttrKey, delta: number) {
+    setActiveAttr(key);
     skills.update(key, Math.max(0, Math.min(6, skills.base(key) + delta)));
     resetRoll();
   }
@@ -347,7 +323,6 @@ export function LegadoPlaytest({
 
   function newTurn() {
     setPaSpent(0);
-    setReactionUsed(false);
     setPaPulse(p => p + 1);
   }
 
@@ -514,7 +489,7 @@ export function LegadoPlaytest({
               </span>
               <div className="rlp-vitals-strip">
                 <span className="font-mono-num">PV {agent.pv}/{agent.pvMax}</span>
-                <span className="font-mono-num">PE {agent.pe}/{seed.peMax}</span>
+                <span className="font-mono-num">PE {agent.pe}/{peMax}</span>
                 <span
                   key={`san-${sanPulse}`}
                   className="font-mono-num rlp-vital-pulse"
@@ -685,7 +660,7 @@ export function LegadoPlaytest({
               >
                 <span className="rlp-check" aria-hidden="true">{originId && useCraft && <Check size={15} />}</span>
                 <span>
-                  {originId ? <>Ofício · {origin.craftName} <b className="font-mono-num">+{origin.craftBonus}</b></> : "Sem Ofício de exemplo para esta origem"}
+                  {originId ? <>Ofício · {origin.name} <b className="font-mono-num">+5</b> · com aval do Mestre</> : "Sem Ofício de exemplo para esta origem"}
                 </span>
               </button>
               {safeTrades.length > 0 && (
@@ -813,48 +788,38 @@ export function LegadoPlaytest({
 
         <section className="rlp-systems-row" aria-label="Atributos, Pontos de Ação e Sanidade">
           <div className="rlp-panel rlp-attrs-panel">
-            <h2 className="font-display rlp-panel-title">Roda de Atributos</h2>
-            <div className="rlp-wheel-layout">
-              <AttributeWheel
-                baseAttrs={attrs}
-                boostedAttr={boostedAttr}
-                san={san}
-                sanMax={sanMax}
-                activeAttr={skill.attr}
-              />
-              <div className="rlp-attr-list">
-                {ATTR_KEYS.map(key => {
-                  const eff = effectiveAttr(attrs[key], key, boostedAttr, san, sanMax);
-                  const isBoosted = boostedAttr === key && boostAmt > 0;
-                  return (
-                    <div key={key} className="rlp-attr-row" data-active={skill.attr === key}>
-                      <span className="rlp-attr-name">
-                        {ATTR_LABELS[key].full}
-                        {isBoosted && <em className="font-mono-num">+{boostAmt}</em>}
-                      </span>
-                      <div className="rlp-attr-ctrl">
-                        <button
-                          type="button"
-                          aria-label={`Diminuir ${ATTR_LABELS[key].full}`}
-                          disabled={skills.base(key) <= 0}
-                          onClick={() => adjustAttr(key, -1)}
-                        >
-                          <Minus size={14} aria-hidden="true" />
-                        </button>
-                        <strong className="font-mono-num">{eff}</strong>
-                        <button
-                          type="button"
-                          aria-label={`Aumentar ${ATTR_LABELS[key].full}`}
-                          disabled={stress === "Vazio" || skills.base(key) >= 6}
-                          onClick={() => adjustAttr(key, 1)}
-                        >
-                          <Plus size={14} aria-hidden="true" />
-                        </button>
-                      </div>
+            <div className="rlp-panel-head">
+              <h2 className="rlp-panel-title">Atributos</h2>
+              <span className="rlp-folio">Renascimento · p. 169</span>
+            </div>
+            <div className="rlp-attr-list">
+              {ATTR_KEYS.map(key => {
+                const eff = effectiveAttr(attrs[key], key, boostedAttr, san, sanMax);
+                const name = ATTR_LABELS[key].full;
+                return (
+                  <div key={key} className="rlp-attr-row" data-active={activeAttr === key}>
+                    <span className="rlp-card-art" aria-hidden="true" />
+                    <button type="button" className="rlp-attr-face" aria-label={`Ouvir ${name}`}
+                      aria-pressed={activeAttr === key} onClick={() => setActiveAttr(key)}>
+                      <span className="rlp-psyche" data-face={key} aria-hidden="true"><span className="rlp-portrait" /></span>
+                      <span>{name}</span>
+                    </button>
+                    <div className="rlp-attr-ctrl">
+                      <button type="button" aria-label={`Diminuir ${name}`} disabled={skills.base(key) <= 0}
+                        onClick={() => adjustAttr(key, -1)}><Minus size={16} aria-hidden /></button>
+                      <strong data-boosted={eff > attrs[key]}>{eff}</strong>
+                      <button type="button" aria-label={`Aumentar ${name}`} disabled={stress === "Vazio" || skills.base(key) >= 6}
+                        onClick={() => adjustAttr(key, 1)}><Plus size={16} aria-hidden /></button>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="rlp-attr-reading" aria-live="polite">
+              <blockquote className="rlp-voice">
+                <cite className="rlp-voice-who">{ATTR_LABELS[activeAttr].full} · {attrHint[activeAttr]}</cite>
+                <p>“{ATTR_VOICES[activeAttr]}”</p>
+              </blockquote>
             </div>
           </div>
 
@@ -865,9 +830,12 @@ export function LegadoPlaytest({
                 {paRemaining} / {paMax} PA
               </span>
             </div>
+            <ResourceVoice face="tempo" name="O relógio" line={!paRemaining
+              ? "O ponteiro parou. Agora é a vez deles."
+              : paSpent ? "Você ouviu o clique. Eles também." : "Dá tempo de chegar à porta. De voltar, eu já não sei."} />
             <div className="rlp-pa-seals" aria-label={`${paRemaining} de ${paMax} pontos de ação disponíveis`}>
               {Array.from({ length: paMax }, (_, i) => (
-                <span key={i} className="rlp-pa-seal" data-spent={i >= paRemaining} aria-hidden="true" />
+                <span key={i} className="rlp-pa-seal" data-spent={i >= paRemaining} aria-hidden="true">{i + 1}</span>
               ))}
             </div>
             <div className="rlp-pa-actions">
@@ -886,13 +854,16 @@ export function LegadoPlaytest({
                 disabled={reactionUsed}
                 onClick={() => setReactionUsed(true)}
               >
-                {reactionUsed ? "Reação gasta" : "Reação (1/rod.)"}
+                {reactionUsed ? "Reação gasta" : "Reação · 0 PA"}
               </button>
             </div>
-            <button type="button" className="rlp-new-turn" onClick={newTurn}>
-              <RotateCcw size={15} aria-hidden="true" />
-              Novo turno
-            </button>
+            <small>Livre · 0 PA　/　Uma reação por rodada</small>
+            <div className="rlp-turns">
+              <button type="button" className="rlp-new-turn" onClick={newTurn}>Novo turno</button>
+              <button type="button" className="rlp-new-turn" onClick={() => { newTurn(); setReactionUsed(false); }}>
+                <RotateCcw size={15} aria-hidden /> Nova rodada
+              </button>
+            </div>
           </div>
 
           <div className="rlp-panel rlp-san-panel" data-band={band}>
@@ -901,10 +872,13 @@ export function LegadoPlaytest({
               <span className="rlp-san-status font-mono-num" data-band={band}>
                 {band === "ruptura" && <ShieldAlert size={14} aria-hidden="true" />}
                 {band === "perturbado" && <AlertTriangle size={14} aria-hidden="true" />}
-                {band === "ruptura" ? "Ruptura (<5)" : band === "perturbado" ? "Perturbado" : "Estável"} · {san}/{sanMax}
+                {band === "ruptura" ? "Perturbado (<5)" : band === "perturbado" ? "Perturbado" : "Estável"} · {san}/{sanMax}
               </span>
             </div>
 
+            <ResourceVoice face="mente" name="A testemunha" line={band === "estavel"
+              ? "Repita seu nome. Se ouvir duas vozes, pare."
+              : band === "perturbado" ? "Não fui eu que respondi. A boca era minha." : "Você pode ir. Eu termino de ser você."} />
             <div className="rlp-san-bar-wrap">
               <div
                 className="chronicle-progress rlp-san-bar"
@@ -926,8 +900,8 @@ export function LegadoPlaytest({
                 )}
               </div>
               <div className="rlp-san-legend font-mono-num">
-                <span>5 SAN (+2)</span>
-                <span>50% (+1)</span>
+                <span>Abaixo de 5 (+2)</span>
+                <span>Abaixo de 50% (+1)</span>
               </div>
             </div>
 
@@ -937,6 +911,7 @@ export function LegadoPlaytest({
                   key={delta}
                   type="button"
                   aria-label={`${delta > 0 ? "Recuperar" : "Perder"} ${Math.abs(delta)} de Sanidade`}
+                  disabled={delta > 0 ? san >= sanMax : san <= 0}
                   onClick={() => adjustSan(delta)}
                 >
                   <span className="font-mono-num">{delta > 0 ? `+${delta}` : delta}</span>
@@ -952,9 +927,11 @@ export function LegadoPlaytest({
                     <button
                       key={key}
                       type="button"
+                      disabled={attrs[key] >= 6 && boostedAttr !== key}
                       aria-pressed={boostedAttr === key}
                       onClick={() => {
                         resetRoll();
+                        setActiveAttr(key);
                         setBoostedAttr(boostedAttr === key ? null : key);
                       }}
                     >
@@ -962,12 +939,12 @@ export function LegadoPlaytest({
                     </button>
                   ))}
                 </div>
-                <small>O bônus termina ao recuperar 50% de SAN.</small>
+                <small>Máximo 6. Aceitar causa Medo. Só é possível removê-lo acima de metade da SAN.</small>
               </div>
             )}
 
             <label className="rlp-phobia-field">
-              <span>Fobia (dano mental dobrado se ativada)</span>
+              <span>Fobia · na presença dela, dano mental dobrado e sem recuperação de SAN</span>
               <input
                 type="text"
                 value={phobia}
@@ -979,7 +956,21 @@ export function LegadoPlaytest({
           </div>
         </section>
 
-        <p className="rlp-sample-note">Cartas de teste · Os poderes e marcos abaixo são exemplos da bancada.</p>
+        <div className="rlp-sample-note">
+          <label>NEX
+            <select aria-label="NEX da bancada" value={agent.nex} onChange={event => {
+              updateAgent({ nex: Number(event.target.value) });
+              resetRoll();
+            }}>
+              {!LEGADO_NEX.includes(agent.nex) && <option value={agent.nex}>{agent.nex}%</option>}
+              {LEGADO_NEX.map((n, index) => <option key={n} value={n}>{n}% · Nível {index + 1}</option>)}
+            </select>
+          </label>
+          <div aria-live="polite">
+            <strong>{gain}</strong>
+            <p>Prévia de evolução · Atributos e treinos são ajustados à mão. Livro, pp. 11 e 171.</p>
+          </div>
+        </div>
         <section className="rlp-cards-section" aria-label="Cartas de Origem e Trilha">
           <article className="rlp-card rlp-card-origin">
             <OriginCorners />
@@ -998,6 +989,7 @@ export function LegadoPlaytest({
                     type="button"
                     aria-pressed={o.id === originId}
                     onClick={() => {
+                      setUseCraft(false);
                       updateAgent({ identity: { ...identity, origin: o.name } });
                       resetRoll();
                     }}
@@ -1008,14 +1000,14 @@ export function LegadoPlaytest({
               </div>
             </div>
             <div className="rlp-card-meta font-mono-num">
-              Ofício: {origin.craftName} (+{origin.craftBonus})
+              Ofício · {origin.name}　/　Livro, p. {origin.id === "investigador" ? 36 : 74}
             </div>
             <ol className="rlp-marks">
               {origin.marks.map(m => {
-                const unlocked = agent.nex >= parseInt(m.nex, 10);
+                const unlocked = agent.nex >= m.nex;
                 return (
-                  <li key={m.nex} data-unlocked={unlocked}>
-                    <span className="font-mono-num">{m.nex}</span>
+                  <li key={m.nex} data-unlocked={unlocked} aria-current={m.nex === agent.nex ? "step" : undefined}>
+                    <span className="font-mono-num">{m.nex}%</span>
                     <div>
                       <strong>{m.label}</strong>
                       <p>{m.detail}</p>
@@ -1024,6 +1016,24 @@ export function LegadoPlaytest({
                 );
               })}
             </ol>
+            <div className="rlp-training">
+              <h3>Treinamentos gerais</h3>
+              <p>Em cada nível disponível, você pode trocar um treino pelo próximo poder de {otherTrail.name}. As duas trilhas exigem Tática.</p>
+              {TRAINING_NEX.map(n => {
+                const power = choices.includes(n) && n <= agent.nex ? secondaryPowers(otherTrail, n, choices).at(-1) : undefined;
+                return <button type="button" key={n} aria-pressed={!!power}
+                  disabled={!trailId || n > agent.nex || (!power && skills.base("Tática") < 5)}
+                  onClick={() => {
+                    setChoices(power ? choices.filter(choice => choice !== n) : [...choices, n]);
+                    resetRoll();
+                  }}>
+                  <span className="font-mono-num">{n}%</span>
+                  <span>{power ? power.label : "Treinamento Geral"}</span>
+                  <span>{power ? "Desfazer" : "Multi-Trilha"}</span>
+                </button>;
+              })}
+              {!!multiTrailId && <p>Também fica proibido treinar {otherTrail.blockedSkillName}. Livro, p. 92.</p>}
+            </div>
           </article>
 
           <article className="rlp-card rlp-card-trail">
@@ -1040,11 +1050,11 @@ export function LegadoPlaytest({
                 {LEGADO_TRAILS.map(t => (
                   <button
                     key={t.id}
+                    disabled={skills.base("Tática") < 5}
                     type="button"
                     aria-pressed={t.id === trailId}
                     onClick={() => {
                       updateAgent({ identity: { ...identity, trail: t.name } });
-                      setMultiTrail(false);
                       resetRoll();
                     }}
                   >
@@ -1054,7 +1064,7 @@ export function LegadoPlaytest({
               </div>
             </div>
             <div className="rlp-card-meta">
-              <span>{trail.prerequisite}</span>
+              <span>Treino em Tática {skills.base("Tática") < 5 && "· requisito pendente"}</span>
               <span className="rlp-blocked-pill">
                 <Lock size={13} aria-hidden="true" />
                 Proibido treinar {trail.blockedSkillName}
@@ -1062,10 +1072,10 @@ export function LegadoPlaytest({
             </div>
             <ol className="rlp-marks">
               {trail.marks.map(m => {
-                const unlocked = agent.nex >= parseInt(m.nex, 10);
+                const unlocked = agent.nex >= m.nex;
                 return (
-                  <li key={m.nex} data-unlocked={unlocked}>
-                    <span className="font-mono-num">{m.nex}</span>
+                  <li key={m.nex} data-unlocked={unlocked} aria-current={m.nex === agent.nex ? "step" : undefined}>
+                    <span className="font-mono-num">{m.nex}%</span>
                     <div>
                       <strong>{m.label}</strong>
                       <p>{m.detail}</p>
@@ -1074,18 +1084,7 @@ export function LegadoPlaytest({
                 );
               })}
             </ol>
-            <div className="rlp-multi-trail">
-              <button
-                type="button"
-                aria-pressed={!!multiTrailId}
-                disabled={!trailId}
-                onClick={() => { setMultiTrail(!multiTrail); resetRoll(); }}
-              >
-                {multiTrailId
-                  ? `Remover Multi-Trilha (${LEGADO_TRAILS.find(t => t.id === multiTrailId)?.name})`
-                  : "Adicionar segunda trilha"}
-              </button>
-            </div>
+            <small>Renascimento · pp. {trail.id === "aniquilador" ? "87–88" : "90–91"}</small>
           </article>
         </section>
       </div>

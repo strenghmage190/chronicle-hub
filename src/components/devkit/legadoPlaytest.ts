@@ -1,3 +1,4 @@
+import { TRAINING_NEX } from "@/lib/systems/ordemLegado";
 import { pool } from "./ordemRoll";
 import type { Stress } from "./stress";
 
@@ -86,42 +87,36 @@ export const LEGADO_SKILLS: LegadoSkillDef[] = [
   },
 ];
 
-export interface LegadoOriginDef {
-  id: string;
-  name: string;
-  craftName: string;
-  craftBonus: number;
-  summary: string;
-  marks: { nex: string; label: string; detail: string }[];
+interface Mark {
+  nex: number;
+  label: string;
+  detail: string;
+  primaryOnly?: boolean;
 }
 
-export const LEGADO_ORIGINS: LegadoOriginDef[] = [
+export const LEGADO_ORIGINS = [
   {
     id: "investigador",
     name: "Investigador",
-    craftName: "Perícia de campo",
-    craftBonus: 5,
     summary: "Lê salas silenciosas como relatórios ainda abertos.",
     marks: [
-      { nex: "5%", label: "Pista fria", detail: "+5 com Ofício ao examinar cenas e documentos." },
-      { nex: "25%", label: "Segunda leitura", detail: "Revisa uma anotação sem perder a ação padrão." },
-      { nex: "45%", label: "Olho clínico", detail: "Identifica lacunas e adulterações com mais precisão." },
-      { nex: "75%", label: "Cadeia de custódia", detail: "Conecta dois indícios separados na mesma rodada." },
-      { nex: "95%", label: "Arquivo vivo", detail: "Sustenta a mente firme diante de revelações de Medo." },
+      { nex: 5, label: "Faro para Pistas", detail: "Uma vez por cena, 1 PE dá +5 ao procurar pistas." },
+      { nex: 25, label: "Olhar de Águia", detail: "Ao usar Faro para Pistas, pode pagar 2 PE por +10." },
+      { nex: 45, label: "Intelecto Superior", detail: "+1 em Intelecto, até 6." },
+      { nex: 75, label: "Recomeçar o Raciocínio", detail: "Revisar o Caso no interlúdio concede Olhar de Águia sem custo." },
+      { nex: 95, label: "Elementar, Meu Caro", detail: "Recebe Gatuno. Se já o tiver, os bônus de Atletismo e Crime passam a +10." },
     ],
   },
   {
     id: "politico",
     name: "Político",
-    craftName: "Retórica de gabinete",
-    craftBonus: 5,
     summary: "Transforma suspeita em concessão antes que a sala esfrie.",
     marks: [
-      { nex: "5%", label: "Acordo tácito", detail: "+5 com Ofício em negociação e leitura social." },
-      { nex: "25%", label: "Desvio limpo", detail: "Redireciona uma pergunta perigosa em interrogatório." },
-      { nex: "45%", label: "Acesso reservado", detail: "Puxa favores internos junto à agência." },
-      { nex: "75%", label: "Versão oficial", detail: "Contém boatos e reduz o impacto de infrações leves." },
-      { nex: "95%", label: "Imunidade de papel", detail: "Reverte uma ordem de afastamento uma vez por caso." },
+      { nex: 5, label: "Uma Mão Lava a Outra", detail: "+5 em Diplomacia ou Enganação contra autoridade pública." },
+      { nex: 25, label: "Propina", detail: "Contra quem aceita dinheiro, 2 PE dão +5, +8, +12 ou +16 em Diplomacia ou Enganação, conforme o crédito." },
+      { nex: 45, label: "Vigor Superior", detail: "+1 em Vigor, até 6." },
+      { nex: 75, label: "Jeitinho Brasileiro", detail: "Após falhar, cada +2 custa 1d12 de dano mental irredutível, recuperável só ao fim da missão." },
+      { nex: 95, label: "Reeleição", detail: "Uma ação completa e toda a SAN restante recuperam metade dos PV e PE máximos." },
     ],
   },
 ];
@@ -129,43 +124,61 @@ export const LEGADO_ORIGINS: LegadoOriginDef[] = [
 export interface LegadoTrailDef {
   id: string;
   name: string;
-  prerequisite: string;
   blockedSkillId: string;
   blockedSkillName: string;
   summary: string;
-  marks: { nex: string; label: string; detail: string }[];
+  marks: Mark[];
 }
+
+// Estas duas trilhas compartilham os marcos de 30 e 50% (pp. 87–91).
+const grade = { nex: 30, label: "Grau de Treinamento", detail: "Eleve em um grau cada uma das 2 + 2 × INT perícias escolhidas, até Expert.", primaryOnly: true };
+const affinity = { nex: 50, label: "Aumento de Atributo", detail: "+1 em um atributo à escolha, até 6. Escolha também a afinidade paranormal.", primaryOnly: true };
 
 export const LEGADO_TRAILS: LegadoTrailDef[] = [
   {
     id: "aniquilador",
     name: "Aniquilador",
-    prerequisite: "Treinado em Tática",
     blockedSkillId: "vontade",
     blockedSkillName: "Vontade",
     summary: "Resolve a anomalia cortando o espaço entre decisão e impacto.",
     marks: [
-      { nex: "10%", label: "Abertura de fogo", detail: "Distingue margem rápida em ataques preparados." },
-      { nex: "40%", label: "Frio na linha", detail: "Reduz o recuo ao sacrificar dados por +3." },
-      { nex: "65%", label: "Ruptura exata", detail: "Amplia a pressão sobre alvos marcados." },
-      { nex: "99%", label: "Silêncio final", detail: "Encerra o encontro com precisão cirúrgica." },
+      { nex: 10, label: "As Favoritas", detail: "Escolha uma arma favorita. Sua categoria diminui em I." },
+      { nex: 20, label: "Tática de Combate", detail: "Saque livre da favorita. Quando um ser fica desprevenido, uma reação e 1 PE permitem atacá-lo corpo a corpo." },
+      grade,
+      { nex: 40, label: "Técnica Secreta", detail: "Redução de categoria II. Ao atacar com a favorita, pague 2 PE por efeito para atingir outro alvo adjacente ao primeiro e ao alcance ou somar 1 ao multiplicador crítico." },
+      affinity,
+      { nex: 60, label: "Técnica Sublime", detail: "Novas opções da técnica. Letal amplia a margem em 2 ou em 5 se usado duas vezes. Perfurante ignora até 5 de RD." },
+      { nex: 70, label: "Técnica Superior", detail: "Por 5 PE por efeito, aumente o alcance em um passo ou conjure um ritual de 1º círculo ao acertar, pagando também o ritual." },
+      { nex: 80, label: "Sempre Equipado", detail: "Um bolso dimensional mantém a favorita sempre acessível." },
+      { nex: 90, label: "Finalizar o Serviço", detail: "Um crítico com a favorita permite outro ataque como ação livre." },
+      { nex: 99, label: "Máquina de Matar", detail: "Redução de categoria III, +2 de margem e mais um dado de dano. Por 5 PE, converta todo o dano no elemento de afinidade." },
     ],
   },
   {
-    id: "estrategista",
-    name: "Estrategista",
-    prerequisite: "Treinado em Investigação",
-    blockedSkillId: "ocultismo",
-    blockedSkillName: "Ocultismo",
-    summary: "Coordena a mesa e transforma o custo dos outros em vantagem.",
+    id: "comandante",
+    name: "Comandante de Campo",
+    blockedSkillId: "fortitude",
+    blockedSkillName: "Fortitude",
+    summary: "Ouve os passos da equipe através da parede. Falta um par.",
     marks: [
-      { nex: "10%", label: "Leitura de ritmo", detail: "Antecipa turnos e redistribui cobertura." },
-      { nex: "40%", label: "Plano de contingência", detail: "Preserva uma reação para proteger o aliado." },
-      { nex: "65%", label: "Ordem seca", detail: "Concede margem tática no primeiro teste do turno." },
-      { nex: "99%", label: "Xeque fechado", detail: "Sincroniza toda a equipe contra uma ameaça única." },
+      { nex: 10, label: "Inspirar Confiança", detail: "Uma reação e 2 PE permitem a um aliado em alcance curto repetir o teste que acabou de fazer." },
+      { nex: 20, label: "Inspirar Potencial", detail: "Ao inspirar, pague mais 2 PE para acrescentar 2d20 à nova rolagem." },
+      grade,
+      { nex: 40, label: "Estrategista", detail: "Uma ação padrão e 1 PE por aliado em alcance curto, até INT aliados. Cada um ganha um movimento no próximo turno." },
+      affinity,
+      { nex: 60, label: "Brecha na Guarda", detail: "Uma vez por rodada, após dano de aliado em inimigo próximo, uma reação e 2 PE permitem um ataque extra seu ou de aliado próximo. Inspirar Confiança e Estrategista passam a alcance médio." },
+      { nex: 70, label: "Pulmões Potentes", detail: "As duas habilidades chegam a alcance longo. Por 1 PE ignore a penalidade de terreno difícil e escalada até o fim do turno." },
+      { nex: 80, label: "Liderar em Combate", detail: "Uma ação padrão e 2 PE concedem a cada aliado em alcance longo uma padrão extra no próximo turno." },
+      { nex: 90, label: "Indicar Fraquezas", detail: "Aliados sob suas habilidades de trilha recebem +1 na margem de ameaça e +2 para acertar ataques." },
+      { nex: 99, label: "Oficial Comandante", detail: "Uma ação completa e 5 PE dão aos aliados em alcance longo uma padrão extra no próximo turno e imunidade a terreno difícil." },
     ],
   },
 ];
+
+export function secondaryPowers(trail: LegadoTrailDef, nex: number, choices: number[]) {
+  const count = TRAINING_NEX.filter(n => n <= nex && choices.includes(n)).length;
+  return trail.marks.filter(mark => !mark.primaryOnly).slice(0, count);
+}
 
 export const INFRACTION_LEVELS: { level: InfractionLevel; label: string; note: string }[] = [
   { level: 0, label: "Nenhuma", note: "Registro regular" },
@@ -173,11 +186,6 @@ export const INFRACTION_LEVELS: { level: InfractionLevel; label: string; note: s
   { level: 2, label: "Média", note: "Supervisão obrigatória em campo" },
   { level: 3, label: "Grave", note: "AGENTE EXPULSO" },
 ];
-
-export function actionPointsMax(agi: number): number {
-  const safe = Number.isFinite(agi) ? Math.floor(agi) : 0;
-  return Math.max(3, safe);
-}
 
 export function sanityBand(san: number, sanMax: number): SanityBand {
   if (!Number.isFinite(sanMax) || sanMax <= 0 || san < 5) return "ruptura";
@@ -201,7 +209,7 @@ export function effectiveAttr(
 ): number {
   const safeBase = Math.max(0, Math.floor(Number.isFinite(base) ? base : 0));
   if (boostedAttr !== attrKey) return safeBase;
-  return safeBase + madnessBoostAmount(san, sanMax);
+  return Math.min(6, safeBase + madnessBoostAmount(san, sanMax));
 }
 
 export function legadoSkillRoll(
@@ -229,11 +237,8 @@ export interface LegadoScenarioSeed {
   clueTitle: string;
   attrs: Attrs;
   pv: number;
-  pvMax: number;
   pe: number;
-  peMax: number;
   san: number;
-  sanMax: number;
   difficulty: string;
   infraction: InfractionLevel;
   nex: number;
@@ -246,13 +251,10 @@ export function scenarioSeed(stress: Stress): LegadoScenarioSeed {
       agentName: "Helena Beatriz Vasconcelos de Albuquerque e Moura",
       agencyCode: "TAU-0317-EXEMPLAR-NORDESTE",
       clueTitle: "Porta da estação de retransmissão abandonada de Santa Clara do Norte",
-      attrs: { agi: 4, for: 1, int: 4, pre: 3, vig: 2 },
+      attrs: { agi: 3, for: 1, int: 4, pre: 1, vig: 1 },
       pv: 28,
-      pvMax: 32,
       pe: 18,
-      peMax: 24,
       san: 30,
-      sanMax: 40,
       difficulty: "22",
       infraction: 1,
       nex: 45,
@@ -266,11 +268,8 @@ export function scenarioSeed(stress: Stress): LegadoScenarioSeed {
       clueTitle: "Corredor sem identificação",
       attrs: { agi: 0, for: 0, int: 0, pre: 0, vig: 0 },
       pv: 0,
-      pvMax: 12,
       pe: 0,
-      peMax: 6,
-      san: 20,
-      sanMax: 20,
+      san: 15,
       difficulty: "15",
       infraction: 0,
       nex: 5,
@@ -282,13 +281,10 @@ export function scenarioSeed(stress: Stress): LegadoScenarioSeed {
       agentName: "Helena Vasconcelos",
       agencyCode: "TAU-0317",
       clueTitle: "Porta da estação · alarme ativo",
-      attrs: { agi: 3, for: 1, int: 3, pre: 2, vig: 2 },
+      attrs: { agi: 3, for: 1, int: 4, pre: 1, vig: 2 },
       pv: 5,
-      pvMax: 28,
       pe: 2,
-      peMax: 18,
       san: 4,
-      sanMax: 40,
       difficulty: "30",
       infraction: 3,
       nex: 50,
@@ -299,13 +295,10 @@ export function scenarioSeed(stress: Stress): LegadoScenarioSeed {
     agentName: "Helena Vasconcelos",
     agencyCode: "TAU-0317",
     clueTitle: "Porta da estação",
-    attrs: { agi: 3, for: 1, int: 3, pre: 2, vig: 2 },
+    attrs: { agi: 3, for: 1, int: 3, pre: 1, vig: 1 },
     pv: 24,
-    pvMax: 28,
     pe: 14,
-    peMax: 18,
-    san: 26,
-    sanMax: 40,
+    san: 24,
     difficulty: "20",
     infraction: 0,
     nex: 30,

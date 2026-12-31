@@ -1,5 +1,6 @@
 "use client";
 
+import { legadoLimits, TRAINING_NEX } from "@/lib/systems/ordemLegado";
 import { LegadoInvestigation } from "./LegadoInvestigation";
 import { LegadoPlaytest } from "./LegadoPlaytest";
 import { scenarioSeed, LEGADO_ORIGINS, LEGADO_TRAILS } from "./legadoPlaytest";
@@ -212,7 +213,7 @@ function legadoSample(stress: Stress) {
   return {
     ...meters,
     identity: { ...meters.identity, name: seed.agentName, origin: LEGADO_ORIGINS[0].name, trail: LEGADO_TRAILS[0].name },
-    pv: seed.pv, pvMax: seed.pvMax, san: seed.san, sanMax: seed.sanMax, pe: seed.pe, nex: seed.nex,
+    pv: seed.pv, san: seed.san, pe: seed.pe, nex: seed.nex,
     danger: initialDanger(false),
   };
 }
@@ -243,6 +244,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
     vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
     legado: legadoSample(stress),
   }));
+  const [secondaryChoices, setSecondaryChoices] = useState<number[]>([]);
   const [manual, setManual] = useState<number | null>(null);
   const study = !!onScenario && edition === "arquivo";
   const [round,setRound] = useState(newRound);
@@ -255,7 +257,6 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   const day = (b: Bag, name: string) => study && Object.values(b).some(s => s.quantity && s.equipped && s.day && s.curses?.includes(name));
   const effortMax = (b: Bag) => (highEffort ? 100 : peMax) + (day(b,"Esforço Adicional") ? 5 : 0);
   const pvMax = (b: Bag) => samples[edition].pvMax + (day(b,"Vitalidade") ? 15 : 0);
-  const peLimit = study ? effortMax(bag) : highEffort ? 100 : undefined;
   const values = {...samples[edition], pvMax:pvMax(bag)};
   function updateBag(next: Bag) {
     if (study) {
@@ -266,6 +267,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
     setBags(prev => ({ ...prev, [edition]:next }));
   }
   function updateSample(patch: Partial<typeof values>) {
+    if (edition === "legado" && patch.identity && patch.identity.trail !== values.identity.trail) setSecondaryChoices([]);
     setSamples(prev => {
       const sample = prev[edition];
       return { ...prev, [edition]: { ...sample,
@@ -280,7 +282,20 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   const boosts = curseBonuses(curses, !!bag["Proteção pesada"]?.curses?.includes("Cinética") && bag["Proteção pesada"].equipped,round.sadistic);
   if (values.effects.some(e=>e.name === "Petrificado")) boosts.rd += 10;
   const powers = study ? [...values.activePowers,{name:"Maldições e condições", note:"", affinity:"",duration:"Em uso", bonuses:boosts}] : values.activePowers;
-  const skills = useSkillSample(edition, values.effects, powers, study);
+  const mainTrail = LEGADO_TRAILS.find(t => t.name === values.identity.trail);
+  const hasSecondary = TRAINING_NEX.some(n => n <= values.nex && secondaryChoices.includes(n));
+  const blocked = edition === "legado" && mainTrail
+    ? (hasSecondary ? LEGADO_TRAILS : [mainTrail]).map(t => t.blockedSkillName) : [];
+  const skills = useSkillSample(edition, values.effects, powers, study, blocked);
+  const limits = edition === "legado" ? legadoLimits(values.nex, skills.base("vig"), skills.base("pre")) : undefined;
+  const peLimit = limits?.peMax ?? (study ? effortMax(bag) : highEffort ? 100 : undefined);
+  if (limits) {
+    values.pvMax = limits.pvMax;
+    values.sanMax = limits.sanMax;
+    values.pv = Math.min(values.pv, limits.pvMax);
+    values.pe = Math.min(values.pe, limits.peMax);
+    values.san = Math.min(values.san, limits.sanMax);
+  }
 
   const effort = values.determination ? "pd" : "pe";
   const specialist: SpecialistEffort | undefined = onScenario && values.identity.role === "Especialista" ? {
@@ -435,7 +450,8 @@ export function OrdemLab({ onScenario, legadoScenario }: {
           if (next) updateSample({ manifestation: next });
         }}
         view={view} setView={setView} paper={paper} setPaper={setPaper}
-        agent={values} updateAgent={updateSample} skills={skills} />}
+        agent={values} updateAgent={updateSample} skills={skills} peMax={peLimit ?? peMax}
+        choices={secondaryChoices} setChoices={setSecondaryChoices} />}
       {edition === "legado" && !legadoScenario && view === "lab" && (
         <details className="rlp-compare">
           <summary>Comparar com a primeira investigação</summary>
@@ -474,11 +490,12 @@ export function OrdemLab({ onScenario, legadoScenario }: {
           restore={() => {
             if (onScenario) return onScenario(stress);
             if (legadoScenario) return legadoScenario(stress);
+            if (edition === "legado") setSecondaryChoices([]);
             setManual(null);
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: edition === "legado" ? legadoSample(stress) : sampleMeters(edition, false, false) }));
           }} />
-        <OrdemSkills key={edition + "-skills"} {...skills} available={available} activePowers={testPowers} specialist={specialist}
+        <OrdemSkills key={edition + "-skills"} blocked={blocked} {...skills} available={available} activePowers={testPowers} specialist={specialist}
           quickAttack={quickAttack} clearAttack={() => setQuickAttack(undefined)}
           quickSkill={quickSkill} clearQuickRoll={() => setQuickSkill(undefined)}
           combatActions={study && <div className="ordem-combat-actions" role="group" aria-label="Defesa e iniciativa">

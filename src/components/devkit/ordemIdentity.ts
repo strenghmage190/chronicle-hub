@@ -1,3 +1,4 @@
+import { TRAIL_NEX } from "@/lib/systems/ordemLegado";
 import { ORDEM_TRILHAS_BY_CLASS, type OrdemClass } from "@/lib/systems/ordem";
 
 export type Edition = "arquivo" | "legado" | "vigilia";
@@ -24,7 +25,7 @@ export function trailOptions(edition: Edition, role: string) {
 }
 
 export function milestones(edition: Edition, role: string) {
-  if (edition === "legado") return [10,20,30,40,50,60,70,80,90,99];
+  if (edition === "legado") return [...TRAIL_NEX];
   return edition === "arquivo" && role && role !== "Sobrevivente" ? [10,40,65,99] : [];
 }
 

@@ -42,6 +42,7 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  blocked?: string[];
   available?: Parameters<typeof OrdemCombat>[0]["available"];
   studyElement?: string;
   entendido?: string[];
@@ -84,7 +85,7 @@ export function ritualStyle(element: string) {
   return symbol ? { "--ritual": `url("${symbol}")` } as CSSProperties : {};
 }
 
-export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = [], study = false) {
+export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = [], study = false, blocked: string[] = []) {
   const stress = useStress();
   const [samples, setSamples] = useState<Record<Edition, Record<string, number>>>(() => ({
     arquivo: study ? { ...example, for: 2 } : example, vigilia: betaExample,
@@ -94,7 +95,7 @@ export function useSkillSample(edition: Edition, effects: Effect[], activePowers
     },
   }));
   const empty = stress === "Vazio";
-  const base = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
+  const base = (key: string) => (empty || blocked.includes(key) ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
   const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length +
     (key === "Reflexos" ? fieldReflexes(activePowers) : ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(activePowers, [key]) : 0));
   const update = (key: string, n: number) =>
@@ -121,7 +122,7 @@ export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, 
   </>;
 }
 
-function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
+function SkillIndex({ blocked, studyElement, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
@@ -175,7 +176,7 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
     const choices = beta ? dice : attribute ? (edition==="legado" ? [0,1,2,3,4,5,6] : [0,1,2,3,4,5]) : [0, 5, 10, 15];
     if(gamma?.g.vocation==="Perito" && gamma.g.specialty===key) return <strong>Perito · d{value(key)}</strong>;
     const levels = studyElement && !attribute ? trainingLevels : null;
-    return <select aria-label={label} title={levels?.[base(key) / 5]} value={base(key)} disabled={readOnly || stress === "Vazio"}
+    return <select aria-label={label} title={levels?.[base(key) / 5]} value={base(key)} disabled={readOnly || stress === "Vazio" || blocked?.includes(key)}
       onChange={e => update(key, Number(e.target.value))}>
       {choices.map(n => <option key={n} disabled={!!gamma && n>(attribute?(gamma.m.level<6?10:12):skillCap(tier(gamma.m.level),gamma.g.vocation==="Perito"&&gamma.g.specialty===key))} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}{levels && " · " + levels[n / 5]}</option>)}
     </select>;
