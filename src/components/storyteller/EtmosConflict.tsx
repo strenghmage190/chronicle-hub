@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { CharacterData, InitiativeEntry, NpcPublic } from "@/lib/v5/types";
 import { safeUuid } from "@/lib/utils";
+import { InspectorTabs } from "../live/CombatRoster";
 import { useInitiative } from "../live/useInitiative";
 import {
   actions,
@@ -16,7 +17,7 @@ import {
 } from "@/lib/systems/etmosDesk";
 import { attributes, grades, costs, thresholds, normalizeEtmos } from "@/lib/systems/etmos";
 import { EtmosModal } from "../character/etmos/EtmosModal";
-import { AttackLine, BeastMeter, BeastStats } from "./BeastCard";
+import { AttackLine, BeastAbilities, BeastMeter, BeastPortrait, BeastStats } from "./BeastCard";
 import { Stamp } from "../character/etmos/Stamp";
 
 export function SceneCount({ cid, npcs }: { cid: string; npcs: NpcPublic[] }) {
@@ -368,22 +369,84 @@ export function BeastControls({
   );
 }
 
-export function SceneCreatures({ cid, inspect }: { cid: string; inspect(id: string): void }) {
-  const { scene } = useInitiative(cid);
-  const rows = scene?.entries.filter((e) => e.kind !== "pc") ?? [];
+function SceneCreatureCard({
+  entry,
+  inspect,
+  patch,
+}: {
+  entry: InitiativeEntry;
+  inspect(id: string): void;
+  patch(change: Partial<InitiativeEntry>): void;
+}) {
+  const [tab, select] = useState("Combate");
+  const beast = profile(entry);
+  const extra = entry.sceneResources?.filter((r) => !beast || !r.id.startsWith("et-"));
   return (
-    <section className="br-paper br-desk">
-      <h2>NPCs e criaturas da cena · {rows.length}</h2>
-      {rows.map((e) => (
-        <div className="br-line" key={e.id}>
-          <button onClick={() => inspect(e.id)}>
-            <Stamp kind="chama" />
-            {e.name} · Inic. {e.initiative}
-          </button>
-          <Stats entry={e} />
-          <small>{e.sceneResources?.map((r) => r.label + " " + r.current + "/" + r.max).join(" · ")}</small>
+    <li className="encounter-inspector" data-beast={beast ? true : undefined}>
+      <header>
+        <button
+          type="button"
+          onClick={() => inspect(entry.id)}
+          aria-label={`Abrir ${entry.name} no combate · Iniciativa ${entry.initiative}`}
+        >
+          {beast ? <BeastPortrait beast={beast} /> : <Stamp kind="chama" />}
+          <span>
+            <span className="br-bestiary-label">Iniciativa {entry.initiative}</span>
+            <span className="font-display">{entry.name}</span>
+          </span>
+          <span aria-hidden="true">↗</span>
+        </button>
+      </header>
+      {!!entry.conditions?.length && <p className="text-sm">{entry.conditions.join(" · ")}</p>}
+      {beast && <InspectorTabs etmos tab={tab} select={select} powerLabel="Aptidões" />}
+      {!beast || tab === "Combate" ? (
+        <>
+          <BeastControls entry={entry} patch={patch} />
+          {extra?.map((r) => (
+            <p key={r.id}>
+              {r.label} <b className="font-mono-num">{r.current}/{r.max}</b>
+            </p>
+          ))}
+        </>
+      ) : tab === "Atributos" ? (
+        <div className="br-attribute-tests">
+          <h4>Testar atributo</h4>
+          <BeastStats beast={beast} roller={entry.name} />
         </div>
-      ))}
+      ) : (
+        <BeastAbilities beast={beast} entry={entry} combat={() => select("Combate")} />
+      )}
+    </li>
+  );
+}
+
+export function SceneCreatures({ cid, inspect }: { cid: string; inspect(id: string): void }) {
+  const { scene, save } = useInitiative(cid);
+  if (!scene) return null;
+  const rows = scene.entries.filter((e) => e.kind !== "pc");
+  return (
+    <section className="br-creatures">
+      <h2>NPCs e criaturas da cena · {rows.length}</h2>
+      {rows.length === 0 ? (
+        <p>Use “Ameaça” para adicionar uma criatura à cena.</p>
+      ) : (
+        <ul>
+          {rows.map((entry) => (
+            <SceneCreatureCard
+              key={cid + ":" + entry.id}
+              entry={entry}
+              inspect={inspect}
+              patch={(change) => {
+                const entries = scene.entries.map((e) => e.id === entry.id ? { ...e, ...change } : e);
+                if (change.initiative !== undefined) entries.sort(compareInitiative);
+                const current = scene.entries[scene.turnIndex];
+                const turnIndex = entries.findIndex((e) => e.id === current?.id);
+                save({ ...scene, entries, turnIndex: Math.max(0, turnIndex) });
+              }}
+            />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

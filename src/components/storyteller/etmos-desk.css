@@ -307,7 +307,8 @@
   }
 }
 
-.encounter-inspector[data-beast] {
+.encounter-inspector[data-beast],
+.br-creatures .encounter-inspector {
   --coal: var(--street-ink);
   --stock: var(--street-paper);
   --sun: var(--street-sun);
@@ -664,5 +665,81 @@
     .veil-worlds, .veil-safety { flex-basis: 100%; }
     .veil-worlds button, .veil-safety button { flex: 1; justify-content: center; }
     .veil-safety { padding-top: 6px; border-top: 1px dashed var(--cream); }
+  }
+}
+
+.br-creatures {
+  margin-top: 1rem;
+  padding-block: 12px;
+  border-top: 2px solid var(--street-sun);
+  color: var(--street-paper);
+  overflow-wrap: anywhere;
+  & > h2 {
+    margin-bottom: 12px;
+    font: 400 24px/1.1 var(--street-title);
+  }
+  & > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  & .encounter-inspector {
+    min-width: 0;
+    padding: 12px;
+  }
+  & header button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+    & > .et-stamp {
+      flex: none;
+      width: 44px;
+      height: 44px;
+    }
+    & > span:nth-child(2) {
+      display: grid;
+      flex: 1;
+      min-width: 0;
+      gap: 4px;
+    }
+    & .font-display {
+      font: 400 23px/1.1 var(--street-title);
+    }
+    &:hover .font-display {
+      color: var(--street-sun);
+      text-decoration: underline;
+    }
+  }
+  & .arena-switch.ws-segments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block: 10px;
+    & > button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding-inline: 2px;
+    }
+  }
+  @container beast (max-width: 350px) {
+    & .arena-switch.ws-segments > button {
+      flex-direction: column;
+    }
+  }
+  & .encounter-inspector:not([data-beast]) {
+    font: 500 14px/1.4 var(--font-inter, system-ui);
+    & label {
+      display: grid;
+      gap: 6px;
+    }
+    & select {
+      min-width: 0;
+      min-height: 44px;
+    }
   }
 }
