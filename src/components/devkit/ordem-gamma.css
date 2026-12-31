@@ -58,6 +58,62 @@
   & .om-main .om-controls button { border-radius: 0; border-color: color-mix(in srgb, var(--tint) 60%, var(--stock)); color: var(--tint);
     background: color-mix(in srgb, var(--tint) 9%, var(--stock)); }
   & .om-main .om-controls button:enabled:is(:hover,:focus-visible) { background: var(--tint); color: var(--stamp-ink); }
+  & .om-main [data-track="pv"] input[type="number"] { width: 3.75rem; }
+  & .om-main .op1-gauge {
+    position: relative;
+    grid-area: auto;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    color: var(--pulse);
+    & .op1-channel {
+      position: absolute;
+      inset: 15px 0;
+      background: color-mix(in srgb, var(--ink) 16%, var(--stock));
+      clip-path: polygon(0 50%, 5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%);
+    }
+    & .op1-channel i {
+      display: block;
+      height: 100%;
+      width: var(--level);
+      background: linear-gradient(90deg, #982938, #df4b4b 70%, #ff8980);
+      box-shadow: inset 0 1px #ffffff45;
+    }
+    & .op1-needle {
+      position: absolute;
+      top: 50%;
+      left: var(--level);
+      width: 9px;
+      height: 9px;
+      margin: 0;
+      transform: translate(-50%, -50%) rotate(45deg);
+      background: var(--ink);
+      border: 2px solid var(--stock);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+    & input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      touch-action: pan-y;
+      cursor: ew-resize;
+    }
+    &:has(:focus-visible) { outline: 2px solid var(--stamp); }
+    & output {
+      position: absolute;
+      inset: auto 0 100%;
+      color: var(--ink);
+      background: var(--stock);
+      padding: 4px;
+      font: 700 12px var(--heading);
+      text-align: center;
+      pointer-events: none;
+    }
+  }
+  & .gx-temp-pv { grid-column: 1 / -1; color: var(--stamp); text-align: right; }
   & .om-main .om-controls .om-track {
     height: 20px;
     transform: none;
@@ -99,6 +155,15 @@
   & :is(.oc-panel, .oi-panel, .og-panel) header > svg { color: var(--stamp); }
   & :is(.os-skill span, .oc-panel header small, .og-panel li small, .oi-panel li small) { color: var(--gamma-muted); }
   & .os-panel li:is(:hover,:focus-within) { background: color-mix(in srgb, var(--stamp) 9%, transparent); }
+  & .oc-panel .oc-print {
+    transform: none;
+    &::after, & svg { display: none; }
+    & > span { inset: 8%; border-radius: 0; background-color: black; mix-blend-mode: screen; }
+  }
+  &.ordem-live-skin[data-paper="manila"] .oc-panel .oc-print > span {
+    filter: grayscale(1) contrast(1.6) invert(1);
+    mix-blend-mode: multiply;
+  }
   & .oc-panel article button[aria-haspopup] {
     border: 1px solid var(--gamma-brass);
     background: color-mix(in srgb, var(--stamp) 12%, var(--stock));
