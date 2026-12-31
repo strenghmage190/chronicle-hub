@@ -200,7 +200,7 @@ import type { WizardProps } from '../../wizard';
 
 
 export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar, onCreate, onCancel, draftKey }: WizardProps) => {
-    const [summaryOpen, setSummaryOpen] = useState(false);
+    const [mobileSummary, setMobileSummary] = useState(false);
     const [act, setAct] = useState(1);
     const content = React.useRef<HTMLElement>(null);
     useEffect(() => { content.current?.focus({ preventScroll: true }); }, [act]);
@@ -1381,7 +1381,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
         true, canProceedStep2, canProceedStep3, canProceedStep6 && canProceedStep7, true, canProceedStep9][act - 1];
     const sequence = animal ? [1, 2, 4, 5, 8] : isHumanMundaneStart ? [1, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
     const position = sequence.indexOf(act);
-    useEffect(() => setSummaryOpen(false), [act]);
+    useEffect(() => setMobileSummary(false), [act]);
     const pathway = animal ? companionPathway : isHumanMundaneStart ? '' : selectedPathway;
     const medal = getPathwaySymbolSrc(pathway);
     const tarot = BEYONDERS_TAROT_DECK.find(card => card.id === clubCard);
@@ -1395,7 +1395,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(8,10,18,0.96)_95%)]" />
             </div>
             <header className="relative z-20 shrink-0 border-b border-[#d6aa5e]/15 bg-[#090b12]/90 backdrop-blur-md px-4 py-3 sm:px-8">
-                <div className="flex items-center justify-between gap-4">
+                <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
                     <div><p className="ritual-inscription text-xs uppercase tracking-[0.22em] text-[#d6aa5e]">Clube do Tarô</p>
                         <h1 className="font-display text-lg sm:text-2xl">Ritual Acima da Névoa Cinza</h1>
                         <CreationDraftStatus draft={draft} busy={isCreating || uploadingPortrait} />
@@ -1403,8 +1403,8 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                     <div className="flex shrink-0 items-center gap-2 sm:gap-4"><span className="tabular-nums text-sm text-slate-300">{position + 1} / {sequence.length}</span><button className="min-h-11 px-2 text-sm text-slate-300" disabled={isCreating} onClick={onCancel}>Sair</button></div>
                 </div>
             </header>
-            <div className="grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)]">
-                <main key={act} ref={content} tabIndex={-1} aria-label={ACTS[act - 1]} className={'min-w-0 space-y-6 overflow-y-auto focus:outline-none overscroll-contain px-4 py-6 sm:px-8 ' + (summaryOpen ? 'hidden' : '')}>
+            <div className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_320px]">
+                <main key={act} ref={content} tabIndex={-1} aria-label={ACTS[act - 1]} className={'min-w-0 space-y-6 overflow-y-auto focus:outline-none overscroll-contain px-4 py-6 sm:px-8 ' + (mobileSummary ? 'hidden lg:block' : '')}>
                     <div><p className="ritual-inscription text-xs uppercase tracking-widest text-[#d6aa5e]">Ato {roman[position]}</p>
                         <h2 className="ritual-act-title text-3xl text-[#f3e6c8] sm:text-4xl">{ACTS[act - 1]}</h2></div>
                     {act === 1 && (
@@ -1603,7 +1603,7 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
                         />
                     )}
                 </main>
-                <aside id="ritual-live-card" aria-label="Carta viva do personagem" className={(summaryOpen ? 'flex' : 'hidden') + ' mx-auto my-2 min-h-0 w-full max-w-sm flex-col overflow-hidden rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 text-center'}>
+                <aside id="ritual-live-card" aria-label="Carta viva do personagem" className={(mobileSummary ? 'flex' : 'hidden') + ' mx-3 my-2 min-h-0 flex-col overflow-hidden rounded-t-[6rem] rounded-b-xl border-4 border-double border-[#d6aa5e]/50 bg-[#111422]/95 text-center lg:ml-0 lg:mr-5 lg:flex'}>
                     <div tabIndex={0} aria-label="Resumo e etapas" className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-4 pt-3 pb-1 [scrollbar-width:thin]">
                     <LiveCardSummary portrait={portrait} characterName={characterName} characterConcept={characterConcept}
                         tarot={tarot} medal={medal} pathwayName={PATHWAY_DISPLAY_NAMES[pathway]} HP={HP} PE={PE}
@@ -1621,8 +1621,8 @@ export const CharacterCreationWizard = ({ permissions, playerName, defaultAvatar
             </div>
             <footer className="shrink-0 border-t border-amber-200/25 bg-[#0d101b] px-3 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
                 {saveError && <p role="alert" className="text-center text-rose-300">{saveError}</p>}
-                <div className="flex items-center gap-2">
-                    <button type="button" aria-expanded={summaryOpen} aria-controls="ritual-live-card" className="min-h-11 text-sm text-amber-200" onClick={() => setSummaryOpen(v => !v)}>{summaryOpen ? 'Fechar resumo' : 'Carta Viva'}</button>
+                <div className="mx-auto flex max-w-7xl items-center gap-2">
+                    <button type="button" aria-expanded={mobileSummary} aria-controls="ritual-live-card" className="ml-10 min-h-11 text-sm text-amber-200 lg:hidden" onClick={() => setMobileSummary(v => !v)}>{mobileSummary ? 'Fechar resumo' : 'Carta Viva'}</button>
                     <button className="ml-auto min-h-11 rounded-lg border border-slate-600 px-3 text-sm disabled:opacity-40" disabled={position === 0 || isCreating} onClick={() => setAct(sequence[position - 1])}>Voltar</button>
                     <button className="min-h-11 rounded-lg bg-[#d6aa5e] px-3 text-sm font-semibold text-[#15121a] disabled:bg-[#403b40] disabled:text-slate-400 enabled:shadow-[0_0_15px_#cba96035] sm:px-6" disabled={!actValid || isCreating}
                         onClick={() => act === 8 ? void createCharacter() : setAct(sequence[position + 1])}>

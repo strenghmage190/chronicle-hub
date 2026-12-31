@@ -1,3 +1,4 @@
+/* The same canvas, reading measure and 320px live card as the Beyonders ritual. */
 .ritual-studio {
   position: fixed;
   inset: 0;
@@ -656,64 +657,6 @@
   position: relative;
   z-index: auto;
   background-color: #07050a;
-  & :is(.studio-bar-inner, .studio-footer-inner, .studio-body) {
-    max-width: none;
-  }
-  & .studio-body {
-    display: flex;
-  }
-  & .studio-main {
-    flex: 1;
-    overflow-anchor: none;
-  }
-  &:not([data-street]) .studio-mobile-card {
-    display: block;
-    min-height: 44px;
-    padding-inline: .75rem;
-    color: var(--accent-muted);
-    border: 1px solid var(--border-strong);
-  }
-}
-.studio-drawer {
-  position: fixed;
-  inset: 0 0 0 auto;
-  margin: 0;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-  width: min(25rem, 100%);
-  max-width: none;
-  max-height: none;
-  height: 100dvh;
-  background: var(--bg-base);
-  color: var(--text-primary);
-  border: 0;
-  border-inline-start: 1px solid var(--border-strong);
-}
-.studio-drawer[open] {
-  display: flex;
-  flex-direction: column;
-}
-.studio-drawer::backdrop { background: rgb(0 0 0 / 60%); }
-.studio-dismiss {
-  display: grid;
-  place-items: center;
-  align-self: end;
-  flex: none;
-  width: 44px;
-  height: 44px;
-}
-.ritual-studio .studio-drawer .studio-card {
-  display: flex;
-  width: auto;
-  margin: 0 .65rem .65rem;
-  flex: 1;
-}
-@media (max-width: 600px) {
-  .studio-mobile-card span { display: none; }
-  .ritual-studio[data-presentation="page"]:not([data-street]) .studio-controls {
-    gap: .3rem;
-    flex-wrap: wrap;
-  }
-  .studio-draft:empty { display: none; }
 }
 .studio-draft {
   color: var(--text-secondary);

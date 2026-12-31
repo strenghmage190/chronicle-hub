@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>aasdasd / vvd — Protótipo Studio (Quill + Timeline)</title>
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-focus="false">
+  <!-- Atmospheric blurred backdrop -->
+  <div class="world-bg-base" aria-hidden="true">
+    <div class="world-bg-image"></div>
+    <div class="world-bg-overlay"></div>
+  </div>
+
+  <div class="studio-shell">
+    <!-- Top App Bar -->
+    <header class="top-tab-bar">
+      <div class="top-tab-bar__left">
+        <span class="studio-logo" aria-hidden="true">◎</span>
+        <button type="button" class="world-pill" id="world-pill">
+          <span>aasdasd</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        <nav class="mode-tabs" role="tablist" aria-label="Abas de módulos">
+          <button type="button" class="mode-tab" role="tab" aria-selected="true" data-view="quill">✎ Quill</button>
+          <button type="button" class="mode-tab" role="tab" aria-selected="false" data-view="timeline">⧖ Timeline</button>
+        </nav>
+      </div>
+
+      <div class="top-tab-bar__right">
+        <button type="button" class="util-btn" id="docs-drawer-btn" aria-expanded="false">Documentos</button>
+        <button type="button" class="util-btn" id="radio-btn" aria-pressed="false">Rádio</button>
+        <span class="live-clock" id="live-clock">20:43</span>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <!-- Collapsible Left Document Explorer Sidebar -->
+      <aside class="doc-rail" id="workspace-rail" data-collapsed="true" aria-label="Explorador de documentos">
+        <div class="doc-rail__top">
+          <input type="search" id="doc-search" class="doc-search" placeholder="Pesquisar documentos..." aria-label="Pesquisar documentos" />
+          <button type="button" class="icon-btn" id="rail-toggle-btn" aria-expanded="false" aria-label="Expandir/Recolher documentos">◧</button>
+        </div>
+
+        <ul class="doc-tree" id="doc-tree">
+          <li><button type="button" class="doc-item" data-jump="timeline"><span>🗺</span> <strong>New Map</strong></button></li>
+          <li><button type="button" class="doc-item" data-jump="timeline"><span>⧖</span> <strong>New Timeline</strong></button></li>
+          <li><button type="button" class="doc-item" data-jump="quill"><span>✎</span> <strong>asdsadasdsa (Quill)</strong></button></li>
+          <li><button type="button" class="doc-item" data-jump="quill"><span>📄</span> <strong>Notes</strong></button></li>
+        </ul>
+
+        <div class="quick-create-dock" aria-label="Criação rápida">
+          <button type="button" class="dock-icon" data-jump="quill" title="Novo Cartão">♟</button>
+          <button type="button" class="dock-icon" data-jump="timeline" title="Novo Mapa">🗺</button>
+          <button type="button" class="dock-icon" data-jump="timeline" title="Nova Linha do tempo">⧖</button>
+          <button type="button" class="dock-icon" data-jump="quill" title="Novo Capítulo">✎</button>
+        </div>
+      </aside>
+
+      <!-- Main Stage -->
+      <main class="workspace-stage">
+        <!-- ==================== QUILL 3-PANE ==================== -->
+        <section class="view-pane view-quill" id="view-quill" data-active="true" data-left-collapsed="false" data-right-collapsed="false" aria-label="Editor Quill">
+          <!-- Left: Project Card + Chapter List + + New chapter -->
+          <aside class="quill-chapters" id="quill-chapters">
+            <div class="quill-chapters__header">
+              <div class="story-meta">
+                <strong>asdsadasdsa</strong>
+                <span id="chapter-count">1 chapter</span>
+              </div>
+              <button type="button" class="icon-btn" id="chapters-collapse-btn" aria-expanded="true" aria-label="Recolher capítulos">◧</button>
+            </div>
+
+            <ul class="chapter-list" id="chapter-list">
+              <li><button type="button" class="chapter-btn" aria-current="true" data-chapter="1"><span class="roman">I</span> <span class="ch-name">Chapter 1</span></button></li>
+            </ul>
+
+            <button type="button" class="new-chapter-btn" id="new-chapter-btn">+ New chapter</button>
+          </aside>
+
+          <!-- Center: Manuscript Canvas -->
+          <div class="quill-canvas">
+            <div class="quill-canvas__topbar">
+              <span class="draft-pill">Draft 1 ▾</span>
+              <div class="canvas-actions">
+                <button type="button" class="pill-action" id="focus-mode-btn" aria-pressed="false">Focar</button>
+              </div>
+            </div>
+
+            <div class="manuscript-scroll">
+              <div class="manuscript-header">
+                <div class="chapter-kicker" id="chapter-kicker">CHAPTER ONE</div>
+                <h1 id="active-chapter-title">Chapter 1</h1>
+                <svg class="ornament-divider" width="140" height="14" viewBox="0 0 140 14" fill="none" aria-hidden="true">
+                  <path d="M4 7C28 2 44 12 70 7C96 2 112 12 136 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                  <circle cx="70" cy="7" r="2.2" fill="currentColor"/>
+                </svg>
+              </div>
+
+              <button type="button" class="cover-dropzone" id="header-img-btn">Add a header image</button>
+
+              <nav class="format-toolbar" role="toolbar" aria-label="Formatação">
+                <span class="fmt-btn">T</span>
+                <button type="button" class="fmt-btn" aria-label="Negrito"><strong>B</strong></button>
+                <button type="button" class="fmt-btn" aria-label="Itálico"><em>I</em></button>
+                <button type="button" class="fmt-btn" aria-label="Sublinhado"><u>U</u></button>
+                <span class="fmt-sep" aria-hidden="true"></span>
+                <button type="button" class="fmt-btn" aria-label="Alinhar">≡</button>
+                <button type="button" class="fmt-btn" aria-label="Imagem">🖼</button>
+              </nav>
+
+              <label class="sr-only" for="manuscript-editor">Editor do capítulo</label>
+              <textarea id="manuscript-editor" class="manuscript-editor" rows="9" placeholder="Begin writing your chapter...">A neblina subia pelo cais de @Redwake Harbor quando @Valeria abriu o diário.</textarea>
+            </div>
+
+            <!-- Bottom Floating Controls Dock -->
+            <nav class="chapter-controls-dock" aria-label="Controles do capítulo">
+              <span class="dock-label">Editing ▾</span>
+              <button type="button" class="dock-mode-btn" aria-pressed="true" data-cmode="Edit">Edit</button>
+              <button type="button" class="dock-mode-btn" aria-pressed="false" data-cmode="Sound">Sound</button>
+              <button type="button" class="dock-mode-btn" aria-pressed="false" data-cmode="Style">Style</button>
+              <button type="button" class="dock-mode-btn" aria-pressed="false" data-cmode="Publish">Publish</button>
+            </nav>
+          </div>
+
+          <!-- Right: Contextual Inspector -->
+          <aside class="quill-inspector" id="quill-inspector" aria-label="Inspetor">
+            <div class="inspector-topbar">
+              <span class="inspector-tabs">⌂ ▤ ☰</span>
+              <button type="button" class="icon-btn" id="inspector-collapse-btn" aria-expanded="true" aria-label="Recolher inspetor">◨</button>
+            </div>
+
+            <div class="inspector-body">
+              <div class="inspector-card">
+                <h2>In this chapter</h2>
+                <div class="mentions-list" id="mentions-list"></div>
+              </div>
+
+              <div class="inspector-card">
+                <h2>Mood board</h2>
+                <button type="button" class="moodboard-drop" id="moodboard-drop">Collect pictures and ideas here</button>
+              </div>
+
+              <div class="inspector-card">
+                <h2>Chapter notes</h2>
+                <textarea id="chapter-notes" class="notes-input" rows="3" placeholder="+ New note"></textarea>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- ==================== TIMELINE ==================== -->
+        <section class="view-pane view-timeline" id="view-timeline" data-active="false" hidden aria-label="Timeline">
+          <div class="timeline-topbar">
+            <span class="timeline-title-pill">New Timeline ▾</span>
+            <span class="timeline-meta" id="timeline-zoom-label">100%</span>
+          </div>
+
+          <!-- Pan/Zoom Transformable Dot-Grid Canvas -->
+          <div class="timeline-canvas" id="timeline-canvas" data-mode="timeline">
+            <div class="timeline-world" id="timeline-world">
+              <div class="axis-line"></div>
+              <div class="axis-ticks">
+                <span>1500</span><span>1550</span><span>1600</span><span>1650</span><span>1700</span><span>1750</span><span>1800</span><span>1850</span><span>1900</span>
+              </div>
+              <div class="timeline-events" id="timeline-events"></div>
+            </div>
+          </div>
+
+          <nav class="timeline-zoom-rail" aria-label="Controles de zoom">
+            <button type="button" class="icon-btn" id="tl-zoom-in" aria-label="Mais zoom">+</button>
+            <button type="button" class="icon-btn" id="tl-zoom-out" aria-label="Menos zoom">−</button>
+            <button type="button" class="icon-btn" id="tl-zoom-fit" aria-label="Ajustar">⊡</button>
+          </nav>
+
+          <nav class="timeline-bottom-dock" aria-label="Controles da linha do tempo">
+            <button type="button" class="seg-btn" aria-pressed="false" id="tl-cursor-select">Cursor</button>
+            <button type="button" class="seg-btn" aria-pressed="true" id="tl-cursor-pan">Pan</button>
+            <button type="button" class="dock-pill" id="tl-add-btn">+ Add</button>
+            <span class="segmented-view" role="group" aria-label="Visualização">
+              <button type="button" class="seg-btn" aria-pressed="true" data-tlmode="timeline">Timeline</button>
+              <button type="button" class="seg-btn" aria-pressed="false" data-tlmode="calendar">Calendar</button>
+            </span>
+          </nav>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

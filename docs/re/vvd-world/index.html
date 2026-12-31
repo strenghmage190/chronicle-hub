@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>vvd — Protótipo RE (vvd.world)</title>
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Internal scroll container matching vvd.world's div.h-full.overflow-y-auto architecture -->
+  <div class="vvd-scroller" id="vvd-scroller">
+    <!-- Minimal Floating Navbar (34px) -->
+    <header class="vvd-nav">
+      <div class="vvd-nav__inner">
+        <a href="#hero" class="vvd-brand">vvd</a>
+        <nav class="vvd-nav__links" aria-label="Primary">
+          <a href="#showcase">Pricing</a>
+          <a href="#explorer">Download</a>
+          <a href="#final-cta">Fellowship</a>
+        </nav>
+        <button type="button" class="vvd-mobile-btn" id="vvd-mobile-btn" aria-expanded="false" aria-label="Toggle navigation">
+          Menu
+        </button>
+      </div>
+      <div class="vvd-mobile-drawer" id="vvd-mobile-drawer" hidden>
+        <a href="#showcase">Features</a>
+        <a href="#creators">Creators</a>
+        <a href="#explorer">World Explorer</a>
+        <a href="#final-cta">Get Started</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero (min-h-screen) -->
+      <section class="vvd-hero" id="hero">
+        <div class="vvd-hero__backdrop" aria-hidden="true"></div>
+
+        <div class="vvd-emblems" aria-hidden="true">
+          <span class="vvd-emblem _glass" style="--x: 14%; --y: 24%;">Maps</span>
+          <span class="vvd-emblem _glass" style="--x: 82%; --y: 26%; animation-delay: -5s;">Lore</span>
+          <span class="vvd-emblem _glass" style="--x: 18%; --y: 74%; animation-delay: -9s;">Wiki</span>
+          <span class="vvd-emblem _glass" style="--x: 80%; --y: 72%; animation-delay: -2s;">Graph</span>
+        </div>
+
+        <div class="vvd-hero__content">
+          <h1>The modern storytelling toolkit</h1>
+          <p class="vvd-hero__sub">
+            Organize worlds, craft interactive maps, link every character, and publish a living wiki.
+          </p>
+          <a href="#showcase" class="vvd-cta-light">Start building - it's free</a>
+        </div>
+      </section>
+
+      <!-- Feature Showcase -->
+      <section class="vvd-showcase" id="showcase">
+        <div class="vvd-shell">
+          <header class="vvd-showcase__header">
+            <h2>Everything you need, in one place</h2>
+            <a href="#explorer" class="vvd-link-subtle">Compare worldbuilding tools →</a>
+          </header>
+
+          <!-- Interactive Module Pills -->
+          <div class="vvd-tool-pills" role="group" aria-label="Interactive modules">
+            <button type="button" class="vvd-pill-btn" aria-pressed="true" data-tool="timelines">Timelines</button>
+            <button type="button" class="vvd-pill-btn" aria-pressed="false" data-tool="family">Family trees</button>
+            <button type="button" class="vvd-pill-btn" aria-pressed="false" data-tool="quill">Quill</button>
+          </div>
+
+          <div class="vvd-tool-stage" id="vvd-tool-stage">
+            <h3 id="tool-title">Chronological Eras &amp; Branching Events</h3>
+            <p id="tool-desc">
+              Track centuries of history across parallel calendars, filterable by faction or region.
+            </p>
+          </div>
+
+          <!-- 4 Core Video-like Stages -->
+          <div class="vvd-stages-grid">
+            <article class="vvd-stage-card">
+              <div class="vvd-stage-card__frame"><span>01 // FOLDERS &amp; TAGS</span></div>
+              <h3>Organize Your World</h3>
+              <p>Nested vaults for factions, characters, artifacts, and session notes.</p>
+            </article>
+            <article class="vvd-stage-card">
+              <div class="vvd-stage-card__frame"><span>02 // VECTOR &amp; PIN LAYERS</span></div>
+              <h3>Create Interactive Maps</h3>
+              <p>Layered pins, fog-of-war regions, and travel distance rulers.</p>
+            </article>
+            <article class="vvd-stage-card">
+              <div class="vvd-stage-card__frame"><span>03 // NODE CANVAS</span></div>
+              <h3>Visualize Connections</h3>
+              <p>Infinite spatial board linking bloodlines, rivalries, and plot threads.</p>
+            </article>
+            <article class="vvd-stage-card">
+              <div class="vvd-stage-card__frame"><span>04 // LIVE PUBLISHING</span></div>
+              <h3>Create a Custom Wiki</h3>
+              <p>Shareable lore portals with spoiler-safe player permissions.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Social Proof & Vertical Reels -->
+      <section class="vvd-creators" id="creators">
+        <div class="vvd-shell">
+          <h2>
+            Join 300,000+ creators telling
+            <span class="vvd-genre-rotator" id="genre-rotator">Fantasy</span>
+            stories
+          </h2>
+          <div class="vvd-reels-strip" id="reels-strip">
+            <button type="button" class="vvd-reel" data-active="false"><span>@worldsmith</span><strong>Map Pins</strong></button>
+            <button type="button" class="vvd-reel" data-active="false"><span>@inklore</span><strong>Timeline</strong></button>
+            <button type="button" class="vvd-reel" data-active="true"><span>@kethvari</span><strong>Atlas 4K</strong></button>
+            <button type="button" class="vvd-reel" data-active="false"><span>@scribe</span><strong>Wiki UI</strong></button>
+            <button type="button" class="vvd-reel" data-active="false"><span>@diceguild</span><strong>5e Vault</strong></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pinned 400vh World Lore Explorer -->
+      <section class="vvd-explorer" id="explorer">
+        <div class="vvd-explorer__sticky">
+          <div class="vvd-shell vvd-explorer__grid">
+            <div class="vvd-explorer__sidebar">
+              <h3 id="explorer-loc-title">Redwake Harbor</h3>
+              <p id="explorer-loc-desc">
+                A mist-shrouded trading port built atop sunken basalt pillars where smuggler guilds barter star-charts.
+              </p>
+              <div class="vvd-explorer__coords" id="explorer-coords">42.18° N · 19.04° W · Sea Level</div>
+
+              <div class="vvd-loc-buttons" role="tablist" aria-label="Atlas locations">
+                <button type="button" class="vvd-loc-btn" aria-selected="true" data-loc="0">Redwake Harbor</button>
+                <button type="button" class="vvd-loc-btn" aria-selected="false" data-loc="1">The Larkspire</button>
+                <button type="button" class="vvd-loc-btn" aria-selected="false" data-loc="2">Harrowdeep</button>
+                <button type="button" class="vvd-loc-btn" aria-selected="false" data-loc="3">Kethvari Outlook</button>
+              </div>
+            </div>
+
+            <div class="vvd-explorer__map">
+              <div class="vvd-map-pin" data-pin="0" data-active="true" style="left: 22%; top: 62%;">Redwake</div>
+              <div class="vvd-map-pin" data-pin="1" data-active="false" style="left: 48%; top: 28%;">Larkspire</div>
+              <div class="vvd-map-pin" data-pin="2" data-active="false" style="left: 68%; top: 68%;">Harrowdeep</div>
+              <div class="vvd-map-pin" data-pin="3" data-active="false" style="left: 78%; top: 22%;">Kethvari</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final CTA -->
+      <section class="vvd-final-cta" id="final-cta">
+        <div class="vvd-final-cta__inner">
+          <div class="vvd-globe" aria-hidden="true">◎</div>
+          <h2>Ready to get to work?</h2>
+          <p class="vvd-final-cta__sub">Start with modular templates built for tabletop and fiction.</p>
+
+          <div class="vvd-widget-pills">
+            <a href="#showcase" class="widget-pill widget-pill--blue">5e Character Sheet</a>
+            <a href="#explorer" class="widget-pill widget-pill--emerald">Travel</a>
+            <a href="#showcase" class="widget-pill widget-pill--pink">File Viewer</a>
+            <a href="#creators" class="widget-pill widget-pill--orange">Spotify</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

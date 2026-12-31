@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="erpg-dark" data-accent="red">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Kraken — Protótipo RE (erpg.app/pt/)</title>
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Pular para o conteúdo principal</a>
+
+  <!-- Floating Sticky Bar (revelada após scroll > 420px) -->
+  <div class="landing-sticky-bar" id="sticky-bar" data-visible="false" aria-hidden="true">
+    <div class="landing-sticky-bar__inner">
+      <span class="sticky-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        Mini Kraken
+      </span>
+      <nav class="sticky-links" aria-label="Atalhos rápidos">
+        <a href="#campaign-journey">Jornada</a>
+        <a href="#features">Recursos</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a href="#campaign-journey" class="btn-primary btn-sm">Criar mesa</a>
+    </div>
+  </div>
+
+  <!-- Top Navbar -->
+  <header class="site-nav">
+    <div class="site-nav__inner">
+      <a href="#" class="brand">
+        <span class="brand-mark" aria-hidden="true">MK</span>
+        <span class="brand-text">
+          <strong>MINI KRAKEN</strong>
+          <small>ELECTRONIC RPG</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <div class="nav-dropdown">
+          <button type="button" class="nav-trigger" aria-expanded="false" data-menu-target="menu-jogar">
+            JOGAR <span aria-hidden="true">▾</span>
+          </button>
+          <div class="public-nav-menu" id="menu-jogar" hidden>
+            <div class="public-nav-menu__collection">
+              <a href="#campaign-journey" class="nav-tile">
+                <strong>Mesa Virtual 3D</strong>
+                <span>Mapas táteis, tokens e dados integrados.</span>
+              </a>
+              <a href="#features" class="nav-tile">
+                <strong>Fichas Online</strong>
+                <span>Cálculos automáticos para múltiplos sistemas.</span>
+              </a>
+              <a href="#campaign-journey" class="nav-tile">
+                <strong>Quadro Investigativo</strong>
+                <span>Conecte pistas, NPCs e handouts em tempo real.</span>
+              </a>
+              <a href="#discord" class="nav-tile">
+                <strong>Bot no Discord</strong>
+                <span>Sincronize rolagens direto do servidor.</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-dropdown">
+          <button type="button" class="nav-trigger" aria-expanded="false" data-menu-target="menu-ferramentas">
+            FERRAMENTAS <span aria-hidden="true">▾</span>
+          </button>
+          <div class="public-nav-menu" id="menu-ferramentas" hidden>
+            <div class="public-nav-menu__collection">
+              <a href="#features" class="nav-tile">
+                <strong>Rolador de Dados</strong>
+                <span>Fórmulas complexas e histórico compartilhado.</span>
+              </a>
+              <a href="#features" class="nav-tile">
+                <strong>Handouts &amp; Documentos</strong>
+                <span>Cartas, diários e recortes entregues na hora.</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <a href="#communities" class="nav-link">COMUNIDADE</a>
+        <a href="#faq" class="nav-link">GUIAS</a>
+      </nav>
+
+      <div class="nav-actions">
+        <span class="lang-pill">PT</span>
+        <a href="#campaign-journey" class="btn-outline">ENTRAR</a>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-label="Abrir menu">
+          ☰
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <a href="#campaign-journey">Jogar &amp; Jornada</a>
+      <a href="#features">Recursos</a>
+      <a href="#communities">Comunidade</a>
+      <a href="#discord">Discord</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero + Guided Product Stage -->
+    <section class="landing-hero">
+      <div class="hero-copy">
+        <h1>Sua mesa de RPG em qualquer lugar.</h1>
+        <p class="hero-subtitle">
+          Monte a ficha do seu sistema favorito, organize campanhas investigativas e role dados na mesa virtual ou no Discord.
+        </p>
+        <div class="landing-hero__actions">
+          <a href="#campaign-journey" class="landing-hero__primary">
+            <span>Começar gratuitamente</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 12L12 4M12 4H5.5M12 4V10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <a href="#mobile" class="landing-hero__secondary">
+            <span>Baixar aplicativo</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="landing-product-stage" id="product-stage" data-guided="true">
+        <div class="landing-product-stage__slot">
+          <figure class="landing-product-stage__table" id="stage-table">
+            <div class="stage-mock">
+              <div class="stage-mock__topbar">
+                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                <span class="stage-mock__title">mesa-ordem-paranormal.erpg — Sessão #14</span>
+              </div>
+              <div class="stage-mock__grid">
+                <aside class="stage-mock__sidebar">
+                  <div class="mock-pill active">Fichas</div>
+                  <div class="mock-pill">Mapa VTT</div>
+                  <div class="mock-pill">Pistas</div>
+                  <div class="mock-pill">Dados</div>
+                </aside>
+                <div class="stage-mock__canvas">
+                  <div class="mock-token mock-token--a">AGENTE 01</div>
+                  <div class="mock-token mock-token--b">VULTOS</div>
+                  <div class="mock-dice-toast">🎲 2d20+5 → <strong>23</strong> (Sucesso Extremo)</div>
+                </div>
+              </div>
+            </div>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comunidades -->
+    <section class="communities-section" id="communities">
+      <div class="section-shell">
+        <h2 class="section-heading">Comunidades que já jogam com a Kraken.</h2>
+        <div class="communities-grid">
+          <article class="community-card">
+            <h3>Taverna da Kraken</h3>
+            <p>Mesas abertas semanais, one-shots e mentoria para novos mestres.</p>
+          </article>
+          <article class="community-card">
+            <h3>Jambô Editora</h3>
+            <p>Fichas oficiais integradas com rolagens e compêndios rápidos.</p>
+          </article>
+          <article class="community-card">
+            <h3>Insurgentes RPG</h3>
+            <p>Campanhas narrativas com quadro investigativo compartilhado.</p>
+          </article>
+          <article class="community-card">
+            <h3>Torre Espiral</h3>
+            <p>Grids táticos 2D/3D e trilhas sonoras sincronizadas na sessão.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Campaign Journey (Tabs com Indicador Deslizante + Cards Flutuantes) -->
+    <section class="campaign-journey" id="campaign-journey">
+      <div class="campaign-journey__inner">
+        <header class="campaign-journey__header">
+          <h2 id="journey-headline">Na Mini Kraken, você cria personagens.</h2>
+        </header>
+
+        <div class="campaign-journey__navigation">
+          <div class="tabs__list-container">
+            <div class="tabs__list" role="tablist" aria-label="Etapas da campanha">
+              <div class="tabs__indicator" id="tabs-indicator" aria-hidden="true"></div>
+              <button type="button" class="tabs__tab" role="tab" aria-selected="true" data-tab="characters">Personagens</button>
+              <button type="button" class="tabs__tab" role="tab" aria-selected="false" data-tab="adventures">Aventuras</button>
+              <button type="button" class="tabs__tab" role="tab" aria-selected="false" data-tab="worlds">Mundos</button>
+              <button type="button" class="tabs__tab" role="tab" aria-selected="false" data-tab="vtt">Mesa virtual</button>
+              <button type="button" class="tabs__tab" role="tab" aria-selected="false" data-tab="board">Quadro investigativo</button>
+              <button type="button" class="tabs__tab" role="tab" aria-selected="false" data-tab="handouts">Handouts</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="campaign-journey__panel">
+          <div class="journey-copy">
+            <h3 id="journey-subhead">Fichas vivas que evoluem com a mesa.</h3>
+            <p id="journey-desc">
+              Configure atributos, perícias, inventário e recursos em segundos. Cada alteração sincroniza instantaneamente entre jogador, mestre e overlay.
+            </p>
+            <a href="#features" class="btn-primary">Explorar recursos</a>
+          </div>
+
+          <div class="campaign-journey__figure">
+            <div class="journey-character-objects" data-animated="true" aria-hidden="true">
+              <div class="journey-character-object journey-character-object--cover journey-character-object--arquivos">
+                <span>ORDEM</span>
+              </div>
+              <div class="journey-character-object journey-character-object--cover journey-character-object--5e">
+                <span>D&amp;D 5E</span>
+              </div>
+              <div class="journey-character-object journey-character-object--cover journey-character-object--pf2">
+                <span>PF2E</span>
+              </div>
+              <div class="journey-character-object journey-character-object--character">
+                <span>Retrato &amp; Token</span>
+              </div>
+            </div>
+
+            <div class="journey-preview">
+              <div class="journey-preview__header">
+                <span id="preview-title">Ficha de Investigador — Nível 4</span>
+                <span class="preview-status">Sincronizado</span>
+              </div>
+              <div class="journey-preview__body" id="preview-body">
+                <div class="stat-chip"><span>FOR</span><strong>3</strong></div>
+                <div class="stat-chip"><span>AGI</span><strong>4</strong></div>
+                <div class="stat-chip"><span>INT</span><strong>5</strong></div>
+                <div class="stat-chip accent"><span>PV</span><strong>42 / 48</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Features Grid (12 Colunas) -->
+    <section class="landing-features" id="features">
+      <header class="landing-features__header">
+        <h2>A mesma ficha na mesa virtual e no Discord.</h2>
+        <p>Construído para mesas presenciais, híbridas ou 100% online com zero atrito.</p>
+      </header>
+
+      <div class="landing-features__grid">
+        <article class="landing-feature" data-size="wide">
+          <a href="#campaign-journey" class="landing-feature__link">
+            <div class="landing-feature__media" data-fit="contain">
+              <div class="bento-art bento-art--vtt">VTT 3D &amp; 2D</div>
+            </div>
+            <div class="landing-feature__copy">
+              <h3>Mesa virtual 3D</h3>
+              <p>Iluminação dinâmica, névoa de guerra e dados físicos em tempo real.</p>
+            </div>
+          </a>
+        </article>
+
+        <article class="landing-feature" data-size="tall">
+          <a href="#campaign-journey" class="landing-feature__link">
+            <div class="landing-feature__media">
+              <div class="bento-art bento-art--sheets">Templates Modulares</div>
+            </div>
+            <div class="landing-feature__copy">
+              <h3>Fichas personalizáveis</h3>
+              <p>Blocos arrastáveis e fórmulas automáticas para qualquer sistema.</p>
+            </div>
+          </a>
+        </article>
+
+        <article class="landing-feature">
+          <a href="#campaign-journey" class="landing-feature__link">
+            <div class="landing-feature__media">
+              <div class="bento-art">Fios &amp; Pistas</div>
+            </div>
+            <div class="landing-feature__copy">
+              <h3>Quadro investigativo</h3>
+              <p>Ligue evidências, suspeitos e locais em um mural colaborativo.</p>
+            </div>
+          </a>
+        </article>
+
+        <article class="landing-feature">
+          <a href="#campaign-journey" class="landing-feature__link">
+            <div class="landing-feature__media">
+              <div class="bento-art">Cartas &amp; Recortes</div>
+            </div>
+            <div class="landing-feature__copy">
+              <h3>Pistas e documentos</h3>
+              <p>Entregue handouts estilizados diretamente para jogadores específicos.</p>
+            </div>
+          </a>
+        </article>
+
+        <article class="landing-feature">
+          <a href="#campaign-journey" class="landing-feature__link">
+            <div class="landing-feature__media">
+              <div class="bento-art">OBS / Stream</div>
+            </div>
+            <div class="landing-feature__copy">
+              <h3>Overlays para transmissões</h3>
+              <p>Mostre PV, sanidade e rolagens ao vivo no seu layout de stream.</p>
+            </div>
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Mobile Section (3D Perspective Marquee Background) -->
+    <section class="landing-mobile" id="mobile">
+      <div class="landing-mobile__panel">
+        <div class="landing-mobile-books" aria-hidden="true">
+          <div class="cover-marquee-scene">
+            <div class="cover-marquee-row">
+              <span class="marquee-cover">Vampiro V5</span>
+              <span class="marquee-cover">Ordem</span>
+              <span class="marquee-cover">D&amp;D 5e</span>
+              <span class="marquee-cover">Tormenta20</span>
+              <span class="marquee-cover">Etmos</span>
+              <span class="marquee-cover">Vampiro V5</span>
+              <span class="marquee-cover">Ordem</span>
+              <span class="marquee-cover">D&amp;D 5e</span>
+              <span class="marquee-cover">Tormenta20</span>
+              <span class="marquee-cover">Etmos</span>
+            </div>
+            <div class="cover-marquee-row" data-reverse="true">
+              <span class="marquee-cover">Pathfinder</span>
+              <span class="marquee-cover">Cthulhu</span>
+              <span class="marquee-cover">Cyberpunk</span>
+              <span class="marquee-cover">Blades</span>
+              <span class="marquee-cover">Savage</span>
+              <span class="marquee-cover">Pathfinder</span>
+              <span class="marquee-cover">Cthulhu</span>
+              <span class="marquee-cover">Cyberpunk</span>
+              <span class="marquee-cover">Blades</span>
+              <span class="marquee-cover">Savage</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="landing-mobile__copy">
+          <h2>Abra a ficha e role os dados pelo celular.</h2>
+          <p class="landing-mobile__description">
+            Ideal para mesas presenciais: consulte perícias, gaste pontos de esforço e acompanhe pistas na palma da mão.
+          </p>
+          <div class="landing-mobile__actions">
+            <a href="#faq" class="btn-primary">Baixar para Android &amp; iOS</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Discord Section -->
+    <section class="landing-discord" id="discord">
+      <div class="landing-discord__panel">
+        <div class="landing-discord__copy">
+          <h2>Jogue dentro do Discord</h2>
+          <p class="landing-discord__description">
+            Conecte sua campanha ao canal de voz e dispare testes de perícia sem sair da chamada.
+          </p>
+          <div class="landing-discord__actions">
+            <a href="#faq" class="btn-discord">Adicionar bot ao servidor</a>
+          </div>
+        </div>
+        <div class="landing-discord__preview">
+          <div class="discord-mock">
+            <div class="discord-mock__msg">
+              <strong>Mini Kraken Bot</strong> <span class="tag">APP</span>
+              <p>Rolou <code>Investigação (3d20+10)</code> → <strong>28</strong></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Accordion (CSS Grid 0fr -> 1fr) -->
+    <section class="faq-section" id="faq">
+      <div class="section-shell faq-shell">
+        <h2 class="section-heading">Perguntas frequentes</h2>
+        <div class="faq-list">
+          <article class="faq-card" data-state="closed">
+            <button type="button" class="faq-card__trigger" aria-expanded="false">
+              <span>O que posso fazer com a Mini Kraken?</span>
+              <span class="faq-card__chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="faq-card__content">
+              <div class="faq-card__answer">
+                <p>Criar fichas personalizáveis, gerenciar campanhas, usar mesa virtual 2D/3D, quadro investigativo e integrar rolagens no Discord.</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-card" data-state="closed">
+            <button type="button" class="faq-card__trigger" aria-expanded="false">
+              <span>Funciona no celular para mesas presenciais?</span>
+              <span class="faq-card__chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="faq-card__content">
+              <div class="faq-card__answer">
+                <p>Sim. A interface adapta botões, barra inferior e rolador de dados para uso com uma mão em telas de 390px.</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="faq-card" data-state="closed">
+            <button type="button" class="faq-card__trigger" aria-expanded="false">
+              <span>Posso usar sistemas próprios ou homebrew?</span>
+              <span class="faq-card__chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="faq-card__content">
+              <div class="faq-card__answer">
+                <p>Sim. O construtor modular permite definir atributos, fórmulas de dados e blocos visuais sem programar.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <section><h2>EXPLORAR</h2><a href="#">Início</a><a href="#">Blog</a><a href="#">Sistemas</a></section>
+      <section><h2>FERRAMENTAS</h2><a href="#">Handouts</a><a href="#">Rolador de Dados</a><a href="#">Quadro</a></section>
+      <section><h2>APPS E INTEGRAÇÕES</h2><a href="#">Desktop</a><a href="#">Celular</a><a href="#">Discord</a></section>
+      <section><h2>SOBRE</h2><a href="#">Equipe</a><a href="#">Missão</a><a href="#">Planos</a></section>
+      <section><h2>LEGAL</h2><a href="#">Termos</a><a href="#">Privacidade</a><a href="#">Cookies</a></section>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

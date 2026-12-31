@@ -119,7 +119,7 @@ function ClassicWizard({
   const [allowHouseRules, setAllowHouseRules] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [stampedApproved, setStampedApproved] = useState(false);
-  const [credentialOpen, setCredentialOpen] = useState(false);
+  const [mobileCredentialOpen, setMobileCredentialOpen] = useState(false);
   const [cutInPayload, setCutInPayload] = useState<{
     id: string;
     name: string;
@@ -784,14 +784,14 @@ function ClassicWizard({
       data-presentation={presentation}
       className={
         isPage
-          ? "ordem-dossier-desk flex min-h-dvh w-full items-stretch"
+          ? "ordem-dossier-desk flex min-h-dvh w-full items-stretch justify-center p-0 sm:p-4 lg:p-6"
           : "ordem-dossier-desk fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-2 sm:p-4 lg:p-6"
       }
     >
       <div
         className={
           isPage
-            ? "ordem-dossier-frame flex w-full min-w-0"
+            ? "ordem-dossier-frame flex w-full max-w-6xl min-w-0 gap-5"
             : "ordem-dossier-frame flex max-h-[94vh] w-full max-w-6xl min-w-0 gap-5"
         }
       >
@@ -1028,9 +1028,9 @@ function ClassicWizard({
             </div>
           </div>
 
-          {/* Credencial do agente */}
-          {credentialOpen ? (
-            <div className="max-h-[45dvh] overflow-y-auto border-t border-[var(--dossier-ink)]/25 bg-[var(--dossier-paper-aged)] p-3">
+          {/* Drawer Mobile de Credencial (sem sobrepor navegação) */}
+          {mobileCredentialOpen ? (
+            <div className="max-h-[45dvh] overflow-y-auto border-t border-[var(--dossier-ink)]/25 bg-[var(--dossier-paper-aged)] p-3 lg:hidden">
               {credentialCard}
             </div>
           ) : null}
@@ -1058,12 +1058,11 @@ function ClassicWizard({
 
               <button
                 type="button"
-                aria-expanded={credentialOpen}
-                onClick={() => setCredentialOpen((v) => !v)}
-                className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold"
+                onClick={() => setMobileCredentialOpen((v) => !v)}
+                className="ordem-stamp-btn ordem-typewriter inline-flex min-h-11 items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold lg:hidden"
               >
                 <FileText className="h-3.5 w-3.5 text-[var(--dossier-crimson)]" />
-                {credentialOpen ? "Ocultar Credencial" : "Credencial"}
+                {mobileCredentialOpen ? "Ocultar Credencial" : "Credencial"}
               </button>
             </div>
 
@@ -1105,6 +1104,10 @@ function ClassicWizard({
           </footer>
         </div>
 
+        {/* Sidebar Direita: Credencial do Agente (Desktop) */}
+        <aside className="hidden max-h-full w-72 shrink-0 self-start overflow-y-auto pt-4 lg:block">
+          {credentialCard}
+        </aside>
       </div>
 
       {cutInPayload ? (
