@@ -2,6 +2,9 @@
 .ordem-lab.legado-kit {
   --leaf: url("/images/ordem/papers/lab-grafite.webp");
   --cut: polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+  --rag: polygon(1% 4%,18% 2%,25% 5%,40% 0,63% 4%,91% 1%,100% 5%,98% 74%,100% 97%,80% 94%,77% 100%,54% 96%,26% 100%,18% 96%,0 99%,2% 66%,0 38%);
+  --paper-stock: url("/images/ordem/papers/lab-exposicao.webp");
+  --clock-print: url("/images/ordem/papers/lab-relogio.webp");
   --warm: #ffc977;
   --edge-line: color-mix(in srgb,var(--ink) 23%,transparent);
   --tone: #8ae1dd;
@@ -25,8 +28,11 @@
 .legado-kit .rlp-root .rlp-views button[aria-pressed="true"] { background: #28221a; color: var(--warm); border-color: var(--warm); }
 .dk .ordem-lab.legado-kit > .ol-desk[data-page] {
   background:
-    linear-gradient(108deg,#0f0c09ba,#120d0994 57%,#0c0b0be8),
-    url("/images/ordem/papers/lab-quadro.webp") center 38%/cover;
+    linear-gradient(108deg,#120e0b50,#1a100546 57%,#08080870),
+    url("/assets/legado/mesa-0317-poster.webp") right bottom / cover,
+    url("/images/ordem/papers/lab-quadro.webp") center / cover;
+  background-blend-mode: normal, screen, normal;
+  background-color: #120c08;
   gap: 12px;
   padding: clamp(8px,1cqw,16px);
   align-content: start;
@@ -44,20 +50,30 @@
 }
 .legado-kit[data-paper="slate"] :is(.ol-desk[data-page] .ol-sheet,.rlp-stats,.rpg-modal-frame.ol-sheet) {
   background:
-    linear-gradient(120deg,#211d19e6,#100f0ff2 80%),
+    linear-gradient(120deg,#221d17cf,#100e0cf5 80%),
     var(--leaf) center/cover;
 }
 
+.legado-kit .rlp-profile [data-track="pv"] { --tint: #ff9686; }
+.legado-kit .rlp-profile [data-track="san"] { --tint: #85e4e5; }
+.legado-kit .rlp-profile [data-track="pe"] { --tint: var(--warm); }
 .legado-kit .rlp-profile .om-main .om-meter { grid-template-columns: 92px minmax(0,1fr); gap: 4px; padding: 2px 0; }
 .legado-kit .rlp-profile .om-main .om-label label { font-size: 11px; gap: 0 3px; }
 .legado-kit .rlp-profile .om-main .om-value { width: 100%; margin: 0; gap: 2px; font-size: 12px; }
 .dk .ordem-lab.legado-kit .rlp-profile .om-main input[type="number"] {
   font-size: 21px;
-  background: transparent;
-  color: var(--ink);
-  border-bottom: 1px solid var(--edge-line);
+  background: color-mix(in srgb,var(--tint) 82%,white) var(--paper-stock) center/cover;
+  background-blend-mode: multiply;
+  color: #150e09;
+  clip-path: var(--rag);
 }
-.legado-kit .rlp-profile .om-main .om-controls button { background: transparent; clip-path: var(--cut); }
+.legado-kit .rlp-profile .om-main .om-controls button {
+  color: var(--ink);
+  border: none;
+  font-size: 20px;
+  background: color-mix(in srgb,var(--ink) 8%,transparent);
+  clip-path: var(--cut);
+}
 .legado-kit .rlp-profile .om-main .om-controls button:enabled:hover { background: var(--stamp); color: var(--stamp-ink); }
 .legado-kit .rlp-profile .om-index:not([data-beta="true"]) > button {
   flex: 1 1 25%;
@@ -67,7 +83,8 @@
 }
 .legado-kit .rlp-profile .om-index:not([data-beta="true"]) > button:first-child { border-left: 0; }
 .legado-kit .rlp-profile .om-index > button:nth-child(-n+2) svg { display: none; }
-.legado-kit .rlp-stats { padding: 6px; }
+.legado-kit .rlp-stats { position: relative; padding: 6px; }
+.legado-kit .rlp-stats:has(.rlp-stat-detail) { z-index: 2; }
 .legado-kit .rlp-stat-line, .legado-kit .rlp-stat-edit {
   display: grid;
   grid-template-columns: repeat(5,minmax(44px,1fr));
@@ -82,7 +99,9 @@
 .legado-kit .rlp-stat-line button {
   display: grid;
   justify-items: center;
-  padding: 4px 0 0;
+  padding: 3px 0;
+  position: relative;
+  isolation: isolate;
   border-inline-start: 1px dashed var(--edge-line);
 }
 .legado-kit .rlp-stat-line button:first-child { border: 0; }
@@ -111,7 +130,8 @@
   text-decoration: none;
 }
 .dk .ordem-lab.legado-kit .ol-desk[data-page] .op-nav button[aria-pressed="true"] {
-  background: var(--warm) url("/images/ordem/papers/lab-exposicao.webp") center/cover;
+  background: var(--warm) var(--paper-stock) center/cover;
+  clip-path: var(--rag);
   background-blend-mode: multiply;
   border-color: #ffda98;
   color: #19120c;
@@ -227,6 +247,14 @@
   }
   .dk .legado-kit.ordem-lab > .ol-desk[data-page="case"] { grid-template-rows: auto auto 1fr; }
   .legado-kit .ol-desk[data-page] > .rlp-profile { grid-area: 1 / 1 / -1 / 2; }
+  .legado-kit .rlp-stat-detail {
+    position: absolute;
+    inset: auto 0 calc(100% + 6px);
+    background: var(--stock);
+    border: 1px solid var(--stamp);
+    padding: 6px;
+    box-shadow: 0 -8px 28px #0009;
+  }
   .legado-kit .ol-desk[data-page] > .op-nav { grid-area: 1 / 2; }
   .legado-kit .ol-desk[data-page] > .os-panel {
     grid-area: 1 / 3 / -1 / 4;
@@ -242,6 +270,7 @@
 }
 @container legado-sheet (min-width: 1024px) and (max-width: 1150px) {
   .dk .ordem-lab.legado-kit[data-edition-study] .ol-desk .op-nav button { padding-inline: 2px; font-size: 12px; }
+  .legado-kit .rlp-sheet-slot .rlp-panel .rlp-resource-voice { grid-template-columns: 78px 1fr; gap: 10px; }
 }
 @container legado-sheet (max-width: 1023px) {
   .dk .ordem-lab.legado-kit > .ol-desk[data-page] { grid-template-columns: minmax(0,1fr) auto; grid-template-rows: auto; gap: 6px; }
@@ -293,7 +322,7 @@
   clip-path: var(--cut);
 }
 .legado-kit.ordem-lab[data-edition-study="legado"] :is(.ol-actions button.ol-primary,.oc-panel article .oc-fire) {
-  background: #e6c48d url("/images/ordem/papers/lab-exposicao.webp") center/cover;
+  background: #e6c48d var(--paper-stock) center/cover;
   background-blend-mode: multiply;
   color: #1a1006;
   border-color: #edcd94;
@@ -341,3 +370,155 @@
   .legado-kit .os-index .os-die:hover { background: var(--stamp); color: var(--stamp-ink); }
 }
 .legado-kit :is(.ol-desk,.rpg-modal-frame) :is(button,input,select):focus-visible { outline: 2px solid var(--stamp); outline-offset: -3px; }
+
+/* Fotografia e carimbo do caso, presentes mesmo com outra seção aberta. */
+.legado-kit[data-fx="on"] .rlp-profile .om-head {
+  position: relative;
+  isolation: isolate;
+  padding: 6px 0 10px;
+}
+.legado-kit[data-fx="on"] .rlp-profile .om-head::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  z-index: -1;
+  opacity: .24;
+  background: var(--clock-print) right 43% / 50% auto no-repeat;
+  mask-image: linear-gradient(90deg,transparent 50%,#000);
+  filter: sepia(.8);
+  pointer-events: none;
+}
+.legado-kit .rlp-profile .om-head .oi-id { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; }
+.legado-kit .rlp-profile .om-head .oi-copy { display: grid; gap: 5px; }
+.legado-kit .rlp-profile .om-head .oi-copy strong { font: 750 clamp(19px,6.4cqi,24px)/1.06 var(--sheet-title); overflow-wrap: anywhere; text-wrap: balance; }
+.legado-kit .rlp-profile .om-head .oi-copy small { font: 600 12px/1.3 var(--label); }
+.legado-kit .rlp-profile .om-head .oi-photo {
+  width: clamp(52px,19cqi,68px);
+  border: 3px solid #e8d5ae;
+  border-bottom-width: 8px;
+  transform: rotate(-5deg);
+  clip-path: none;
+  box-shadow: 2px 3px 3px #0009;
+}
+.legado-kit[data-fx="on"] .rlp-profile .oi-photo::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: -12% 8% auto;
+  width: 79%;
+  height: 20%;
+  background: #d5b583 var(--paper-stock) center/cover;
+  transform: rotate(9deg);
+  clip-path: var(--rag);
+}
+.legado-kit[data-fx="on"] .rlp-profile .oi-photo::after {
+  content: "03h17";
+  mask: none;
+  position: absolute;
+  inset: auto -6px -10px auto;
+  opacity: 1;
+  width: fit-content;
+  height: auto;
+  padding: 1px 5px;
+  background: #efe2c6;
+  color: #791b11;
+  font: 800 12px/1.2 var(--label);
+  transform: rotate(8deg);
+  clip-path: var(--rag);
+  mix-blend-mode: normal;
+}
+.legado-kit[data-paper="slate"] .rlp-profile .om-main .om-label svg { color: var(--tint); }
+.legado-kit .rlp-profile .om-head .oi-copy strong svg { display: none; }
+.legado-kit .rlp-profile .om-head .oi-copy strong { text-decoration: underline dashed var(--edge-line); text-underline-offset: 4px; }
+.legado-kit .rlp-profile .om-main .om-controls .om-track {
+  height: 24px;
+  mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100%;
+}
+.legado-kit .rlp-profile .om-main [data-track="san"] .om-fill { background-color: var(--tint); background-blend-mode: multiply; }
+.legado-kit .rlp-profile .om-main [data-track="pv"] .om-track {
+  background: #381717 url("/assets/legado/vesalio.webp") 50% 82% / cover;
+  background-blend-mode: multiply;
+}
+.legado-kit .rlp-profile .om-main [data-track="pe"] .om-track::after { background: repeating-linear-gradient(103deg,transparent 0 5px,#18110c 6px 8px); }
+.legado-kit .rlp-profile .om-main .om-value input:focus-visible { outline: 2px solid #2b1b0c; outline-offset: -5px; }
+
+/* Os cinco recortes preservam a altura da faixa. */
+.legado-kit .rlp-stat-line .rlp-psyche {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  z-index: -1;
+  background: linear-gradient(90deg,#09070515,#08050494 48%,#09070520),var(--face);
+  filter: grayscale(1) sepia(.35) contrast(1.3);
+  opacity: .61;
+  clip-path: var(--rag);
+}
+.legado-kit .rlp-stat-line .rlp-psyche::before,
+.legado-kit .rlp-stat-line .rlp-psyche::after { content: none; }
+.legado-kit[data-fx="on"] .rlp-stat-line button:not([aria-expanded="true"]) { background: #0c0906; color: #fff0ce; text-shadow: 0 1px 3px #000,0 0 5px #000; }
+.legado-kit[data-fx="on"] .rlp-stat-line button:not([aria-expanded="true"]) b { color: #adf4f2; }
+.legado-kit .rlp-stat-line [aria-expanded="true"] .rlp-psyche, .legado-kit[data-fx="off"] .rlp-stats .rlp-psyche { display: none; }
+.legado-kit .rlp-stats .rlp-resource-voice { --voice: var(--stamp); margin: 10px; grid-template-columns: 60px 1fr; gap: 10px; }
+.legado-kit .rlp-stats .rlp-resource-voice .rlp-psyche { position: relative; width: 100%; inset: auto; transform: none; }
+.legado-kit .rlp-stats .rlp-voice { min-height: auto; margin: 0; padding: 0 0 0 10px; }
+.legado-kit .rlp-stats .rlp-voice-who { font-size: 13px; margin-bottom: 3px; }
+.legado-kit .rlp-stats .rlp-voice p { font-size: 15px; color: var(--ink); }
+.legado-kit[data-fx="off"] .rlp-stats .rlp-resource-voice { display: none; }
+
+/* Os custos e títulos são recortes da mesma folha que os dados. */
+.legado-kit .rlp-sheet-slot .rlp-panel { position: relative; isolation: isolate; overflow: hidden; }
+.legado-kit[data-fx="on"] .rlp-sheet-slot .rlp-panel::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--engraving) right 46% / 55% auto no-repeat;
+  mask-image: linear-gradient(90deg, transparent 46%,#000);
+  filter: grayscale(1) sepia(.6);
+  mix-blend-mode: screen;
+  opacity: .22;
+}
+.legado-kit .rlp-sheet-slot .rlp-pa-panel { --engraving: var(--clock-print); }
+.legado-kit .rlp-sheet-slot .rlp-san-panel { --engraving: url("/assets/legado/sanidade.webp"); }
+.legado-kit .rlp-sheet-slot .rlp-san-panel:not([data-band="estavel"]) .rlp-portrait::after { transform: translateX(13%); filter: grayscale(1) contrast(2) invert(1); }
+.legado-kit .rlp-sheet-slot .rlp-san-panel[data-band="ruptura"] .rlp-portrait { transform: rotate(-10deg); }
+.legado-kit .rlp-sheet-slot :is(.rlp-panel-title,.rlp-pa-actions b),
+.legado-kit .rlp-sheet-slot .rlp-new-turn:last-child {
+  background: color-mix(in srgb,var(--voice) 84%,white) var(--paper-stock) center/cover;
+  background-blend-mode: multiply;
+  color: #180f08;
+  clip-path: var(--rag);
+  padding: 4px 10px;
+}
+.legado-kit .rlp-sheet-slot .rlp-pa-actions b { font-size: 13px; padding-inline: 5px; }
+.legado-kit .rlp-sheet-slot .rlp-pa-actions button { background: #1b140eeb; }
+.legado-kit .rlp-sheet-slot .rlp-systems-row :is(.rlp-pa-actions,.rlp-turns,.rlp-san-btns) button:enabled:hover {
+  box-shadow: inset 0 -3px var(--voice);
+  border-color: var(--voice);
+}
+.legado-kit .rlp-sheet-slot .rlp-pa-actions button:disabled { opacity: .65; text-decoration: line-through; }
+.legado-kit .rlp-sheet-slot .rlp-resource-voice { grid-template-columns: min(25%,92px) 1fr; }
+.legado-kit .rlp-sheet-slot .rlp-resource-voice .rlp-psyche { width: 100%; }
+.legado-kit .rlp-sheet-slot .rlp-san-panel .rlp-resource-voice .rlp-psyche { width: 85%; }
+.legado-kit .rlp-sheet-slot [data-fx="off"] .rlp-resource-voice { display: block; }
+.legado-kit .rlp-sheet-slot .rlp-san-bar { mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100%; }
+.legado-kit .ol-desk .os-list header strong { background: var(--stamp) var(--paper-stock) center/cover; background-blend-mode: multiply; color: var(--stamp-ink); padding: 4px 8px; clip-path: var(--rag); }
+.legado-kit .ol-desk .os-index .os-die { background: transparent; }
+.legado-kit .ol-desk .os-index .os-die i { width: 25px; height: 25px; }
+.legado-kit .ol-desk .os-index [data-trained="true"] .os-die { background: color-mix(in srgb,var(--stamp) 10%,transparent); }
+.legado-kit .rpg-modal-frame .rpg-modal-head { isolation: isolate; }
+.dk .ordem-lab.legado-kit[data-fx="on"] .rpg-modal-frame.ol-sheet .rpg-modal-head::after {
+  content: "";
+  position: absolute;
+  inset: 0 55px 0 auto;
+  width: 38%;
+  height: 100%;
+  z-index: -1;
+  mask: linear-gradient(90deg,transparent,black);
+  background: var(--clock-print) center 42%/cover;
+  opacity: .22;
+  mix-blend-mode: screen;
+}
+.legado-kit .rpg-modal-frame .ol-actions button.ol-primary { clip-path: var(--rag); }

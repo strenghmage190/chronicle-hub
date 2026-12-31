@@ -1129,24 +1129,11 @@ button.rlp-die-slot {
 .rlp-san-panel:not([data-band="estavel"]) { --voice: var(--rlp-danger); }
 .rlp-pa-panel { --voice: var(--rlp-gold); }
 .rlp-pa-count { font-size: 17px; color: var(--voice); }
-.rlp-pa-seals { display: flex; flex-wrap: wrap; gap: 9px; }
-.rlp-pa-seal {
-  display: grid;
-  place-items: center;
-  width: 27px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 4px double #20140a;
-  background: #e5bb70 url("/images/ordem/papers/lab-grafite.webp") center/cover;
-  background-blend-mode: screen;
-  color: #21160e;
-  font: 700 15px var(--font-fraunces),Georgia,serif;
-}
-.rlp-pa-seal[data-spent="true"] {
-  background: transparent;
-  color: var(--rlp-muted);
-  border-color: #796751;
-  text-decoration: line-through;
+.rlp-pa-panel .rlp-psyche .rlp-portrait { inset: 4%; }
+.rlp-dial { position: absolute; inset: 0; width: 100%; stroke: var(--voice); }
+.rlp-dial circle[data-spent="true"] { stroke: #463827; }
+@media (prefers-reduced-motion: no-preference) {
+  .rlp-root[data-fx="on"] .rlp-dial circle { transition: stroke 180ms ease-out; }
 }
 
 .rlp-pa-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
@@ -1901,8 +1888,6 @@ button.rlp-die-slot {
   .rlp-pa-panel .rlp-panel-head { display: none; }
   .rlp-resource-voice .rlp-psyche { width: min(100%,60px); }
   .rlp-systems-row .rlp-voice p { font-size: 15px; }
-  .rlp-pa-seals { gap: 5px; }
-  .rlp-pa-seal { width: 24px; }
   .rlp-pa-panel small { font-size: 12px; }
   .rlp-card-trail .rlp-marks button { grid-template-columns: 1fr; gap: 2px; }
   .rlp-card-trail .rlp-marks button span { font-size: 11px; }

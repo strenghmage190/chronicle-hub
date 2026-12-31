@@ -97,10 +97,20 @@ const ATTR_VOICES = {
   vig: "Até a escada. Depois a gente conta os ferimentos.",
 };
 
-function ResourceVoice({ face, name, line }: { face: string; name: string; line: string }) {
+function ResourceVoice({ face, name, line, clock }: {
+  face: string; name: string; line: string; clock?: { remaining: number; max: number };
+}) {
   return (
     <div className="rlp-resource-voice">
-      <div className="rlp-psyche" data-skill={face} data-face={face} aria-hidden="true"><div className="rlp-portrait" /></div>
+      <div className="rlp-psyche" data-skill={face} data-face={face} aria-hidden="true">
+        <div className="rlp-portrait" />
+        {clock && <svg className="rlp-dial" viewBox="0 0 100 100" fill="none" strokeWidth={6}>
+          {Array.from({ length: clock.max }, (_, i) =>
+            <circle key={i} cx={50} cy={50} r={46} pathLength={100} data-spent={i >= clock.remaining}
+              strokeDasharray={`${100 / clock.max - 2} 100`} transform={`rotate(${i * 360 / clock.max - 86} 50 50)`} />
+          )}
+        </svg>}
+      </div>
       <blockquote className="rlp-voice">
         <cite className="rlp-voice-who">{name}</cite>
         <p>“{line}”</p>
@@ -194,22 +204,34 @@ export function LegadoAttributes({ skills, value, roll }: {
 }) {
   const [selected, setSelected] = useState<AttrKey | null>(null);
   const empty = useStress() === "Vazio";
-  return <section className="rlp-stats" aria-label="Atributos">
+  return <section className="rlp-stats" aria-label="Atributos"
+    onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setSelected(null);
+    }}
+    onKeyDown={event => {
+      if (event.key !== "Escape" || !selected) return;
+      event.currentTarget.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
+      setSelected(null);
+    }}>
     <div className="rlp-stat-line">
       {ATTR_KEYS.map(key => <button type="button" key={key} aria-expanded={selected === key}
         aria-label={ATTR_LABELS[key].full + " " + value(key)}
         onClick={() => setSelected(selected === key ? null : key)}>
+        <span className="rlp-psyche" data-face={key} aria-hidden />
         <span>{ATTR_LABELS[key].short}</span><b>{value(key)}</b>
       </button>)}
     </div>
-    {selected && <div className="rlp-stat-edit">
-      <button type="button" aria-label={"Diminuir " + ATTR_LABELS[selected].full} disabled={empty || skills.base(selected) <= 0}
-        onClick={() => skills.update(selected, skills.base(selected) - 1)}><Minus size={16} /></button>
-      <button type="button" aria-label={"Aumentar " + ATTR_LABELS[selected].full} disabled={empty || skills.base(selected) >= 6}
-        onClick={() => skills.update(selected, skills.base(selected) + 1)}><Plus size={16} /></button>
-      <button type="button" aria-haspopup="dialog" onClick={() => roll(selected)}>
-        <Dices size={17} /> Rolar {ATTR_LABELS[selected].full}
-      </button>
+    {selected && <div className="rlp-stat-detail">
+      <ResourceVoice face={selected} name={ATTR_LABELS[selected].full} line={ATTR_VOICES[selected]} />
+      <div className="rlp-stat-edit">
+        <button type="button" aria-label={"Diminuir " + ATTR_LABELS[selected].full} disabled={empty || skills.base(selected) <= 0}
+          onClick={() => skills.update(selected, skills.base(selected) - 1)}><Minus size={16} /></button>
+        <button type="button" aria-label={"Aumentar " + ATTR_LABELS[selected].full} disabled={empty || skills.base(selected) >= 6}
+          onClick={() => skills.update(selected, skills.base(selected) + 1)}><Plus size={16} /></button>
+        <button type="button" aria-haspopup="dialog" onClick={() => { roll(selected); setSelected(null); }}>
+          <Dices size={17} /> Rolar {ATTR_LABELS[selected].full}
+        </button>
+      </div>
     </div>}
   </section>;
 }
@@ -538,18 +560,13 @@ export function LegadoPlaytest({
         <div className="rlp-panel rlp-pa-panel">
           <div className="rlp-panel-head">
             <h2 className="font-display rlp-panel-title">Pontos de Ação</h2>
-            <span className="font-mono-num rlp-pa-count">
+            <span className="font-mono-num rlp-pa-count" role="status">
               {paRemaining} / {paMax} PA
             </span>
           </div>
-          <ResourceVoice face="tempo" name="O relógio" line={!paRemaining
+          <ResourceVoice face="tempo" name="O relógio" clock={{ remaining: paRemaining, max: paMax }} line={!paRemaining
             ? "O ponteiro parou. Agora é a vez deles."
             : paSpent ? "Você ouviu o clique. Eles também." : "Dá tempo de chegar à porta. De voltar, eu já não sei."} />
-          <div className="rlp-pa-seals" aria-label={`${paRemaining} de ${paMax} pontos de ação disponíveis`}>
-            {Array.from({ length: paMax }, (_, i) => (
-              <span key={i} className="rlp-pa-seal" data-spent={i >= paRemaining} aria-hidden="true">{i + 1}</span>
-            ))}
-          </div>
           <div className="rlp-pa-actions">
             <button type="button" disabled={paRemaining < 2} onClick={() => spendPa(2)}>
               Padrão <b className="font-mono-num">−2</b>
