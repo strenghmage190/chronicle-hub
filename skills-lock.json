@@ -90,6 +90,13 @@
       "skillPath": "skills/web-design-guidelines/SKILL.md",
       "source": "vercel-labs/agent-skills",
       "sourceType": "github"
+    },
+    "svg-animations": {
+      "commit": "529d3bd632bae70651f74a75eb34eb56b6228ac2",
+      "computedHash": "83236c4e59c4b936eec6a611e66b23158a16a3eec088c7c8da630e510e26f987",
+      "skillPath": "svg-animations/SKILL.md",
+      "source": "supermemoryai/skills",
+      "sourceType": "github"
     }
   },
   "version": 2

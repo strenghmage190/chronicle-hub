@@ -20,6 +20,7 @@ Escolha até dois complementos por etapa, além das regras obrigatórias do proj
 - Bancada visual jogável e planejamento do CSS de um RPG no DevKit, dos componentes à ficha do jogador, minificha e Escudo do Mestre → [chronicle-devkit](.agents/skills/chronicle-devkit/SKILL.md).
 - UI, arte, TSX ou CSS → leia [DESIGN.md](DESIGN.md), [chronicle-craft](.agents/skills/chronicle-craft/SKILL.md) para composição e [chronicle-ui](.agents/skills/chronicle-ui/SKILL.md) para implementação antes de editar.
   - Para a direção de arte de Etmos e Vampiro V5, leia também [rpg-art-direction](.agents/skills/rpg-art-direction/SKILL.md).
+- SVG autoral, ícones, ornamentos, traçados e indicadores animados → [chronicle-svg](.agents/skills/chronicle-svg/SKILL.md).
 - Ao adicionar vídeos, loops, cutscenes pré-renderizadas, gravuras, texturas, sons, animações Rive ou modelos GLB, siga [rpg-media-pipeline](.agents/skills/rpg-media-pipeline/SKILL.md).
 - Animações táteis de Etmos e V5 (12fps, wipes, cut-ins, modais CRT) → [rpg-motion-juice](.agents/skills/rpg-motion-juice/SKILL.md).
 - Renascimento Legado → antes de alterar o DevKit, a ficha ou as regras, leia [Regras de Renascimento Legado](docs/renascimento-legado.md) e confira no PDF a página da mecânica afetada.
