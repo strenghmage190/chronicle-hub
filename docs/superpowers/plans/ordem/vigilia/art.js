@@ -62,9 +62,23 @@ function watchingDoor() {
 function drip() {
   const start = cut.hidden ? 580 : 1000;
   const gaze = M.querySelector(".gaze");
+  if (gaze.getAnimations().length) return;
   const beats = [0, 1080, 2380];
+  const cycle = 5600;
+  // Todos os movimentos repetem no mesmo relógio. A água só corre para baixo.
+  function loop(el, frames, ms = cycle, delay = start) {
+    const keys = frames.map((frame, i) => ({
+      ...frame, offset: (frame.offset ?? i / (frames.length - 1)) * ms / cycle,
+    }));
+    el.animate(keys, { id: "vigilia", duration: cycle, delay, iterations: Infinity, fill: "backwards" });
+  }
+  loop(gaze, beats.flatMap((beat) =>
+    ["0px", "-.65px", ".55px", "0px"].map((translate, i) => ({
+      translate, offset: (beat + 245 + i * 55) / cycle,
+    })),
+  ));
   // O reflexo da pálpebra permanece úmido entre as três quedas.
-  artBeat(M.querySelector(".waterline"), [
+  loop(M.querySelector(".waterline"), [
     { opacity: 0, scale: ".15 .3" },
     { opacity: .95, scale: "1 1", offset: .16 },
     { opacity: .66, offset: .33 },
@@ -72,36 +86,34 @@ function drip() {
     { opacity: .65, offset: .64 },
     { opacity: 1, offset: .79 },
     { opacity: 0, scale: ".82 .55" },
-  ], beats[2] + 1450, start, "linear");
+  ], beats[2] + 1450);
   M.querySelectorAll(".tear").forEach((tear, i) => {
     const delay = start + 245 + beats[i];
     const ms = [1510, 1370, 1580][i];
-    artBeat(gaze, { translate: ["0px", "-.65px", ".55px", "0px"] }, 165, delay);
-    artBeat(tear, [
+    loop(tear, [
       { opacity: 0 }, { opacity: 1, offset: .14 },
       { opacity: 1, offset: .88 }, { opacity: 0 },
-    ], ms, delay, "linear");
+    ], ms, delay);
     // O fio acompanha a gota até a ruptura e recua, deixando um rastro na pele.
-    artBeat(tear.querySelector(".thread"), [
+    loop(tear.querySelector(".thread"), [
       { strokeDashoffset: 1, strokeWidth: 2 },
       { strokeDashoffset: .92, strokeWidth: 2.7, offset: .22 },
       { strokeDashoffset: .53, strokeWidth: 1.55, offset: .41 },
       { strokeDashoffset: 0, strokeWidth: .5, offset: .57 },
       { strokeDashoffset: .52, strokeWidth: .8, opacity: .55, offset: .64 },
       { strokeDashoffset: .84, strokeWidth: .5, opacity: 0 },
-    ], ms, delay, "linear");
-    artBeat(tear.querySelector(".bead"), [
+    ], ms, delay);
+    loop(tear.querySelector(".bead"), [
       { transform: "scale(.3, .08)" },
       { transform: "translateY(1.4px) scale(1.65,.64)", offset: .22 },
       { transform: "translate(.5px,9px) scale(1,1.2)", offset: .41 },
       { transform: "translateY(19px) scale(.84,1.54)", offset: .57 },
       { transform: "translateY(22px) scale(1.03,.96)", offset: .64, easing: "cubic-bezier(.35,.08,.69,.4)" },
       { transform: "translateY(145px) scale(.78,1.9)" },
-    ], ms, delay, "linear");
+    ], ms, delay);
   });
   // Um só contorno se estreita no centro até coincidir com a pupila dupla da gravura.
   if (!CSS.supports("d", 'path("M0 0L1 1")')) return;
-  const duration = beats[2] + 1070;
   // x e r definem cada lóbulo, h é a metade da espessura da ligação.
   function contour(x, r, h) {
     const edge = x + r, bend = r * .56, neck = x * .53;
@@ -114,15 +126,20 @@ function drip() {
   // A íris acompanha a constrição da pupila, com a mesma inclinação da fresta.
   for (const [selector, margin] of [[".iris", 3.6], [".pupil", 0]]) {
     const shape = (x, r, h) => contour(x, r + margin, h + margin);
-    artBeat(gaze.querySelector(selector), [
+    loop(gaze.querySelector(selector), [
       { d: shape(0, 4.7, 4.7) },
-      { d: shape(3.5, 4.2, 3.9), offset: .33 },
-      { d: shape(6.1, 3.9, 1.8), offset: .65 },
-      { d: shape(8.4, 3.6, .75) },
-    ], duration, start, "linear", "backwards");
+      { d: shape(3.5, 4.2, 3.9), offset: .20 },
+      { d: shape(6.1, 3.9, 1.8), offset: .4 },
+      { d: shape(8.4, 3.6, .75), offset: .62 },
+      { d: shape(8.4, 3.6, .75), offset: .8, easing: "ease-in-out" },
+      { d: shape(0, 4.7, 4.7) },
+    ]);
   }
-  // Pular ou reduzir movimento deixa apenas a imagem original.
-  artBeat(gaze, [{ opacity: 1 }, { opacity: 1, offset: .84 }, { opacity: 0 }], duration, start, "linear", "backwards");
+  // A gravura aparece no auge da divisão. A pupila volta a se unir antes do próximo ciclo.
+  loop(gaze, [
+    { opacity: 1 }, { opacity: 1, offset: .52 }, { opacity: 0, offset: .62 },
+    { opacity: 0, offset: .72 }, { opacity: 1, offset: .8 }, { opacity: 1 },
+  ]);
 }
 
 function inkArms(delay = 0) {

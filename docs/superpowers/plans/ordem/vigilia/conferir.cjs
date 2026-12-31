@@ -30,6 +30,25 @@ async function check() {
       assert.equal(await path.count(), 1);
       assert(await path.evaluate((el) => el.getAnimations().some((a) => a.id === "vigilia")));
     }
+    const cycle = await page.evaluate(() => {
+      const pupil = document.querySelector(".pupil");
+      const tear = document.querySelector(".tear");
+      const animations = document.querySelector(".door svg").getAnimations({ subtree: true });
+      const { duration, delay, iterations } = pupil.getAnimations()[0].effect.getTiming();
+      if (iterations !== Infinity) return null;
+      const sample = (t) => {
+        for (const a of animations) {
+          a.pause();
+          a.currentTime = delay + t;
+        }
+        return [getComputedStyle(pupil).d, getComputedStyle(tear).opacity];
+      };
+      return [sample(800), sample(3000), sample(duration + 800), sample(2 * duration + 3000)];
+    });
+    assert(cycle, "A divisão deve continuar depois da terceira lágrima");
+    assert.notEqual(cycle[0][0], cycle[1][0]);
+    assert.equal(cycle[0][1], "1");
+    assert.deepEqual(cycle.slice(0, 2), cycle.slice(2));
     await skip();
     assert(await page.locator(".tear, .waterline, .gaze").evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === "0")));
     await tap(".choices button");

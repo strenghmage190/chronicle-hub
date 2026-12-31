@@ -27,7 +27,9 @@ let keyboard = false,
 // A cena já aceita gestos quando o corte abre, mas a marca ainda pode estar caindo.
 function allowSkipUntilSettled() {
   const id = ++arrivalId;
-  const beats = M.getAnimations({ subtree: true }).filter((a) => a.id === "arrival" || a.id === "vigilia");
+  const beats = M.getAnimations({ subtree: true }).filter(
+    (a) => a.id === "arrival" || (a.id === "vigilia" && a.effect.getTiming().iterations !== Infinity),
+  );
   if (cutAnim) beats.push(cutAnim);
   Promise.allSettled(beats.map((a) => a.finished)).then(() => {
     if (id === arrivalId) $("#skip").hidden = true;
@@ -216,6 +218,7 @@ function pauseMotion() {
   motionState();
 }
 function motionState() {
+  const wasStill = still;
   still = mediaMotion.matches || manualPause;
   body.classList.toggle("still", still);
   const toggle = $("#motion");
@@ -237,6 +240,7 @@ function motionState() {
     document.getAnimations().forEach((a) => a.cancel());
     ctx.clearRect(0, 0, fx.width, fx.height);
   } else {
+    if (wasStill && page === 0) drip();
     raf = requestAnimationFrame(paint);
   }
 }
