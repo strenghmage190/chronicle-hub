@@ -17,36 +17,6 @@
   stroke-linecap: round;
 }
 
-/* A sombra se inclina para longe da lanterna, ancorada pelos pés. */
-.hunt .shade {
-  animation: none;
-  left: calc(60% - 5vh);
-  bottom: 24%;
-}
-.hunt:not(.found) .shade {
-  opacity: var(--density, 0.8);
-  transform: skewX(var(--lean, -4deg)) scaleY(var(--height, 1));
-}
-body:not(.still) .hunt:not(.found) .shade {
-  transition:
-    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 160ms ease-out;
-}
-body.still .hunt:not(.found) .shade {
-  opacity: 0.85;
-  transform: none;
-}
-.hunt .secret .ink-trail {
-  position: absolute;
-  left: 50%;
-  bottom: 50%;
-  translate: -50% 0;
-  width: 180%;
-  overflow: visible;
-  filter: none;
-  stroke-linecap: round;
-  opacity: 0;
-}
 .pass strong {
   width: fit-content;
 }

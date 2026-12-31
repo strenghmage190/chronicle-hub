@@ -1,0 +1,794 @@
+.skills .plate {
+  background-image: url(@@forest@@);
+  background-position: 50% 62%;
+  mix-blend-mode: luminosity;
+}
+.skills .world:after {
+  background:
+    linear-gradient(90deg, #040506f0 5%, #040506c4 35%, #04050677 74%, #0405069c),
+    linear-gradient(#050607cc, transparent 40%, #030405cf);
+}
+.pack .plate {
+  background-image: url(@@quadro@@);
+  background-size: cover;
+  filter: grayscale(0.85);
+  opacity: 0.78;
+}
+.pack .world:after {
+  background:
+    linear-gradient(90deg, #050608e6, #060709a8 50%, #050608ef),
+    linear-gradient(#07080999, transparent, #070708ad);
+}
+.glyph {
+  width: 1em;
+  flex-shrink: 0;
+}
+.field,
+.armory {
+  --rule: color-mix(in srgb, var(--t) 32%, transparent);
+  --wash: color-mix(in srgb, var(--t) 14%, transparent);
+  width: min(89%, 1550px);
+  height: 100%;
+  margin: auto;
+  display: grid;
+  padding: clamp(68px, 10vh, 120px) 0 4vh;
+  font-size: clamp(15px, min(1.4vw, 2.3vh), 21px);
+}
+:is(.field, .armory) h1 {
+  font-size: clamp(46px, min(6.6vw, 10vh), 116px);
+}
+.field {
+  width: min(84%, 1380px);
+  grid-template-columns: 37% 1fr;
+  grid-template-rows: 1fr auto;
+  column-gap: 6vw;
+}
+.roster,
+.supply,
+.cargo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.roster {
+  grid-row: 1/3;
+  padding-top: 2vh;
+}
+.roster p {
+  color: var(--t);
+  margin: 0.5em 0 1.1em;
+}
+.training,
+.pieces,
+.manifest,
+.armory nav {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: var(--t) transparent;
+  scrollbar-width: thin;
+}
+.training h3 {
+  margin: 0;
+  color: var(--t);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font: inherit;
+  font-family: mono;
+  font-size: 0.83em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.training h3 span {
+  text-transform: none;
+  letter-spacing: 0.03em;
+}
+.training h3:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--rule), transparent);
+}
+.training section + section {
+  margin-top: 1.25em;
+}
+.training button,
+.armory nav button,
+.manifest button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  padding: 0 0.7em;
+  text-align: left;
+  min-height: clamp(44px, 6.25vh, 74px);
+}
+.training button {
+  font-size: 1.12em;
+}
+.training button b,
+.manifest span,
+.armory nav span {
+  margin-left: auto;
+  font: 500 0.93em mono;
+  color: var(--t);
+}
+.training .glyph {
+  width: 1.42em;
+}
+.training button[aria-pressed="true"],
+.armory nav button[aria-pressed="true"] {
+  background: linear-gradient(90deg, var(--wash), transparent);
+  box-shadow: inset 3px 0 var(--t);
+  color: var(--t);
+}
+.training button[aria-pressed="true"] b {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.rehearse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+}
+.insignia {
+  position: relative;
+  width: clamp(88px, min(22vh, 20vw), 280px);
+  aspect-ratio: 1;
+  margin: 0 auto 1.4vh;
+  display: grid;
+  place-items: center;
+  color: var(--t);
+}
+.insignia .dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
+  transform: none;
+  translate: none;
+}
+.insignia .glyph {
+  width: 43%;
+  filter: drop-shadow(0 0 14px var(--ink));
+}
+.pair h2 {
+  font-size: clamp(35px, min(4.6vw, 7vh), 86px);
+  color: var(--ivory);
+}
+.pair p {
+  margin: 0.6em auto 0;
+  max-width: 39ch;
+  min-height: 2.8em;
+  text-wrap: balance;
+}
+.duet {
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+  align-items: center;
+  margin: 1vh auto 1.4vh;
+}
+.duet > div {
+  width: 9em;
+  display: grid;
+  justify-items: center;
+  gap: 0.42em;
+}
+.duet i {
+  font: 2.4em titulo;
+  color: var(--t);
+  margin-bottom: 0.7em;
+}
+.duet .die {
+  font-size: clamp(48px, min(5.4vw, 8.4vh), 104px);
+}
+.duet .die + span {
+  font: 500 0.98em corpo;
+}
+.result {
+  font: 500 0.82em mono;
+  color: var(--t);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.practice {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font: 1.52em titulo;
+  letter-spacing: 0.04em;
+  margin-top: 1vh;
+}
+.practice .glyph {
+  color: var(--t);
+}
+.field > .action,
+.armory > .action {
+  font-size: clamp(21px, min(3.4vh, 2.5vw), 39px);
+  justify-self: center;
+  align-self: end;
+  margin-top: 1.75vh;
+}
+
+.armory {
+  grid-template-columns: 17% 1fr 23%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 3.2vw;
+}
+.armory header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  grid-column: 1/-1;
+  margin-bottom: 3vh;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 2.2vh;
+}
+.armory header label {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rule);
+  width: 23%;
+  padding: 0 0.45em;
+  color: var(--t);
+}
+.armory input {
+  min-width: 0;
+  width: 100%;
+  cursor: text;
+  color: var(--ivory);
+}
+.armory input::placeholder {
+  color: #dedbd1;
+}
+.armory nav,
+.supply {
+  grid-row: 2/4;
+}
+.armory nav button {
+  padding: 0 0.6em;
+  min-height: clamp(44px, 6.3vh, 78px);
+  gap: 0.35em;
+}
+.armory nav span {
+  font-size: 0.75em;
+}
+.shelfName {
+  display: none;
+}
+.supply h2,
+.weight {
+  font: 400 clamp(25px, min(2.5vw, 4vh), 44px)/1 titulo;
+  letter-spacing: 0.04em;
+  color: var(--t);
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  min-height: 44px;
+}
+.supply h2:after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--rule), transparent);
+}
+.pieces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 2vw;
+  align-content: start;
+}
+.piece {
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 1.7vh 0.25em 0.45vh;
+}
+.take {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 1.1em;
+  width: 100%;
+  min-height: clamp(65px, 10.7vh, 130px);
+  line-height: 1.15;
+}
+.take .glyph {
+  width: clamp(42px, min(4.6vw, 7.1vh), 90px);
+  color: var(--ivory);
+  filter: drop-shadow(1px 3px 3px #000);
+}
+.take b {
+  font-weight: 550;
+  font-size: 1.13em;
+  overflow-wrap: anywhere;
+}
+.take small {
+  display: block;
+  letter-spacing: 0.05em;
+  font-size: 0.73em;
+  margin-top: 0.45em;
+}
+.qty {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  align-self: flex-start;
+  margin-left: calc(clamp(42px, min(4.6vw, 7.1vh), 90px) + 1.1em - 16px);
+}
+.qty button {
+  width: 44px;
+  font-size: 1.38em;
+}
+.qty b {
+  font-family: mono;
+  min-width: 1.4em;
+  text-align: center;
+}
+.has .take,
+.has .take .glyph,
+.has .qty b,
+.take:hover .glyph {
+  color: var(--t);
+}
+.piece.has .take:disabled {
+  opacity: 1;
+}
+.piece.has {
+  background: linear-gradient(0deg, var(--wash), transparent 90%);
+  border-color: var(--t);
+}
+.pieces > p {
+  grid-column: 1/-1;
+  margin-top: 1em;
+}
+.pieces > p button {
+  color: var(--t);
+  text-decoration: underline;
+}
+.weight {
+  width: 100%;
+  text-align: left;
+}
+.weight b {
+  white-space: nowrap;
+  font: inherit;
+  margin-left: auto;
+  color: var(--ivory);
+}
+.weight:hover {
+  color: var(--ivory);
+}
+.meter {
+  height: 17px;
+  flex-shrink: 0;
+  margin: 0.65em 0;
+  background:
+    linear-gradient(to right, transparent var(--used), #191a1d 0),
+    linear-gradient(to right, var(--t) var(--limit), #f5b065 0);
+  mask-image: repeating-linear-gradient(
+    90deg,
+    black 0 calc(100% / var(--max) - 3px),
+    transparent 0 calc(100% / var(--max))
+  );
+}
+.cargo .warning {
+  margin: 0;
+  text-transform: none;
+  color: var(--ivory);
+  font: 500 0.92em/1.35 corpo;
+  letter-spacing: 0;
+}
+.cargo .over {
+  color: #ffbf72;
+}
+.manifest {
+  margin-top: 2.8vh;
+  border-top: 1px solid var(--rule);
+  font-size: 0.94em;
+}
+.manifest p {
+  color: #dad6ce;
+  margin-top: 1.1em;
+}
+.manifest button {
+  gap: 0.6em;
+  min-height: 44px;
+  padding: 0 0.2em;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.manifest span {
+  margin: 0;
+}
+.manifest b {
+  font-size: 1.3em;
+  color: var(--t);
+  margin-left: auto;
+}
+:is(.training, .armory) button:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .piece:hover,
+  .training button:hover,
+  .armory nav button:hover,
+  .manifest button:hover {
+    background-color: var(--wash);
+  }
+  body:not(.still) .take .glyph {
+    transition: transform 0.19s ease-out;
+  }
+  body:not(.still) .take:hover .glyph {
+    transform: rotate(-6deg) scale(1.09);
+  }
+}
+
+@media (max-width: 1050px) {
+  .field,
+  .armory {
+    width: 92%;
+  }
+  .armory {
+    grid-template-columns: 1fr 31%;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 4vw;
+  }
+  .armory nav,
+  .supply h2 {
+    display: none;
+  }
+  .armory header {
+    margin-bottom: 1.8vh;
+  }
+  .armory header label {
+    width: 31%;
+  }
+  .shelfName {
+    display: block;
+    background: #0a0b0dc9;
+    border: none;
+    border-bottom: 1px solid var(--rule);
+    color: var(--t);
+    font: 26px titulo;
+    min-height: 44px;
+    text-indent: 6px;
+    width: 100%;
+  }
+  .supply {
+    grid-row: 3/5;
+  }
+  .cargo {
+    grid-row: 2/4;
+  }
+  .take {
+    gap: 0.7em;
+  }
+}
+@media (max-width: 760px) {
+  .field {
+    column-gap: 3vw;
+    grid-template-columns: 42% 1fr;
+  }
+  .training button {
+    font-size: 1em;
+    padding: 0 0.4em;
+    gap: 0.45em;
+  }
+  .duet {
+    gap: 0.4em;
+  }
+  .duet > div {
+    width: 8em;
+  }
+  .pieces {
+    grid-template-columns: 1fr;
+  }
+  .piece {
+    flex-direction: row;
+    padding: 0.25em;
+  }
+  .take {
+    min-height: 66px;
+  }
+  .qty {
+    margin: 0;
+    align-self: center;
+    gap: 0;
+  }
+  .take b {
+    font-size: 1em;
+  }
+  .armory {
+    grid-template-columns: 1fr 34%;
+  }
+  .weight {
+    font-size: 22px;
+  }
+  .armory header label {
+    width: 38%;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  .field,
+  .armory {
+    padding: 58px 0 12px;
+  }
+  .field {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, auto) minmax(auto, 1fr) auto;
+  }
+  .roster {
+    grid-row: auto;
+  }
+  .roster h1,
+  .armory h1 {
+    font-size: clamp(34px, 10vw, 58px);
+  }
+  .roster p {
+    font-size: 14px;
+    margin: 0.28em 0 0.75em;
+  }
+  .training {
+    padding-bottom: 4px;
+  }
+  .training section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 0.6em;
+  }
+  .training section + section {
+    margin-top: 0.45em;
+  }
+  .training h3 {
+    grid-column: 1/-1;
+    font-size: 12px;
+  }
+  .training button {
+    font-size: clamp(13px, 3.52vw, 17px);
+    min-height: 44px;
+  }
+  .training button b {
+    font-size: 12px;
+  }
+
+  .pair {
+    width: 100%;
+    margin-top: 1.5vh;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    text-align: left;
+  }
+  .pair h2 {
+    font-size: clamp(26px, 7.7vw, 40px);
+    align-self: end;
+  }
+  .pair p {
+    font-size: 14px;
+    line-height: 1.25;
+    margin: 0.35em 0 0;
+    max-width: none;
+    min-height: 2.5em;
+  }
+  .insignia {
+    grid-row: 1/3;
+    width: clamp(56px, 10vh, 88px);
+    margin: 0;
+  }
+  .duet,
+  .result {
+    grid-column: 1/-1;
+    text-align: center;
+  }
+  .duet .die {
+    font-size: clamp(33px, 5vh, 46px);
+  }
+  .duet {
+    margin: 0.65vh auto;
+  }
+  .duet > div {
+    gap: 0.1em;
+  }
+  .duet .die + span {
+    font-size: 14px;
+  }
+  .practice {
+    margin: 0;
+    font-size: 20px;
+  }
+  .field > .action,
+  .armory > .action {
+    margin: 0;
+    min-height: 44px;
+    padding-block: 6px;
+  }
+  .armory {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  }
+  .armory header {
+    margin: 0;
+    padding-bottom: 1vh;
+    border: 0;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .armory header label {
+    width: 100%;
+  }
+  .armory input {
+    font-size: 16px;
+  }
+  .supply,
+  .cargo {
+    grid-row: auto;
+  }
+  .cargo {
+    padding-bottom: 1.2vh;
+  }
+  .manifest {
+    display: none;
+  }
+  .meter {
+    height: 11px;
+    margin: 0 0 5px;
+  }
+  .weight {
+    font-size: 24px;
+  }
+  .weight .glyph {
+    width: 23px;
+  }
+  .warning {
+    font-size: 14px;
+  }
+  .piece .qty b {
+    font-size: 14px;
+    min-width: 1em;
+  }
+  .take {
+    gap: 8px;
+  }
+  .take .glyph {
+    width: 38px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .armory,
+  .field {
+    padding: 46px 0 8px;
+  }
+  .field {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .field h1,
+  .armory h1 {
+    font-size: 34px;
+  }
+  .roster {
+    padding: 0;
+  }
+  .roster p {
+    margin: 0.3em 0 0.5em;
+  }
+  .rehearse {
+    overflow: auto;
+    justify-content: flex-start;
+    min-height: 0;
+  }
+  .insignia {
+    display: none;
+  }
+  .pair h2 {
+    font-size: 27px;
+  }
+  .pair p {
+    margin: 0.25em auto;
+    line-height: 1.22;
+    font-size: 14px;
+    min-height: 0;
+  }
+  .duet .die {
+    font-size: 30px;
+  }
+  .duet > div {
+    gap: 0;
+  }
+  .duet .die + span {
+    font-size: 13px;
+  }
+  .practice {
+    font-size: 19px;
+    margin: 0;
+  }
+  .field > .action,
+  .armory > .action {
+    margin: 0;
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  .armory header {
+    padding: 0;
+    margin-bottom: 4px;
+  }
+  .shelfName {
+    font-size: 22px;
+  }
+  .manifest {
+    margin-top: 6px;
+  }
+  .meter {
+    margin: 4px 0;
+    height: 10px;
+  }
+  .cargo .warning {
+    font-size: 13px;
+  }
+  .weight {
+    font-size: 19px;
+  }
+  .armory .action {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 650px) and (orientation: portrait) and (max-height: 745px) {
+  .field {
+    padding-top: 55px;
+  }
+  .roster {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 6px 12px;
+  }
+  .roster h1 {
+    font-size: 32px;
+  }
+  .roster p {
+    margin: 0;
+    align-self: center;
+    text-align: right;
+    font-size: 13px;
+  }
+  .training {
+    grid-column: 1/-1;
+  }
+  .training section + section {
+    margin-top: 3px;
+  }
+  .training h3 {
+    font-size: 11px;
+  }
+  .pair {
+    margin-top: 6px;
+  }
+  .pair h2 {
+    font-size: 26px;
+  }
+  .insignia {
+    width: 54px;
+  }
+}
+@media (max-width: 650px) and (min-width: 510px) and (orientation: portrait) {
+  .training section {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .training button {
+    font-size: 14px;
+  }
+  .pair p {
+    min-height: 0;
+  }
+}

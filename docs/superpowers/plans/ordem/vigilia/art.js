@@ -12,7 +12,6 @@ function finishArt() {
   for (const a of M.getAnimations({ subtree: true })) {
     if (a.id === "vigilia") a.cancel();
   }
-  M.querySelector(".ink-trail")?.remove();
 }
 
 function sceneArt() {
@@ -91,54 +90,6 @@ function inkArms(delay = 0) {
     );
     artBeat(dice[i], { scale: [1, 1.08, 1] }, 160, start + 180);
   });
-}
-
-function shineShadow(x, y) {
-  if (still || keyboard || found || page !== 4) return;
-  const shape = M.querySelector(".shade");
-  const dx = x - 0.6;
-  const beam = Math.max(0, 1 - 3 * Math.hypot(dx, y - 0.53));
-  shape.style.setProperty("--lean", dx * 45 * (0.5 + beam) + "deg");
-  shape.style.setProperty("--height", 0.9 + 0.34 * beam);
-  shape.style.setProperty("--density", 0.64 + 0.36 * beam);
-}
-
-function revealTrail() {
-  if (still || keyboard) return;
-  const target = M.querySelector(".secret");
-  const watch = target.querySelector("svg");
-  target.insertAdjacentHTML(
-    "afterbegin",
-    '<svg aria-hidden="true" class="ink-trail" viewBox="0 0 100 100" fill="none" stroke="currentColor">' +
-      '<path pathLength="1" stroke-width="1.8" d="M24 6C43 24 12 41 38 54S64 66 50 91"/>' +
-      '<path pathLength="1" stroke-width=".8" d="M40 2C45 25 17 39 41 51S61 72 50 91"/>' +
-      '<path pathLength="1" stroke-width=".8" d="M72 31C72 57 43 49 50 91"/>' +
-      "</svg>",
-  );
-  const trail = target.querySelector(".ink-trail");
-  artBeat(
-    trail,
-    [
-      { opacity: 0, strokeDasharray: "1 1", strokeDashoffset: "1" },
-      { opacity: 0.95, strokeDasharray: "1 1", strokeDashoffset: "0", offset: 0.65 },
-      { opacity: 0, strokeDasharray: "1 1", strokeDashoffset: "0" },
-    ],
-    630,
-    0,
-    "linear",
-  ).onfinish = () => trail.remove();
-  artBeat(
-    watch,
-    [
-      { opacity: 0, transform: "translateY(-12%) rotate(-12deg) scale(.95)" },
-      { opacity: 1, transform: "none" },
-    ],
-    250,
-    320,
-    artEase,
-    "backwards",
-  );
-  artBeat(M.querySelector(".shade"), { scale: [1, 1.1, 1] }, 330);
 }
 
 function impressPass() {

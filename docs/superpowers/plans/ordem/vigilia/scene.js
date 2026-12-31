@@ -203,13 +203,7 @@ const voc = [
   ["Robusto", "Seus PV máximos aumentam em 3."],
   ["Talentoso", "Escolha um poder."],
 ];
-const attrs = ["Físico", "Mente", "Emoção"],
-  skills = [
-    ["Acrobacia", "Atletismo", "Crime", "Furtividade", "Luta", "Pontaria", "Vigor"],
-    ["Aptidão", "Inspecionar", "Máquinas", "Medicina", "Ocultismo", "Percepção", "Sobrevivência", "Tecnologia"],
-    ["Carisma", "Disciplina", "Enganação", "Intimidar", "Intuição"],
-  ];
-
+const attrs = Object.values(R.attributes);
 function icon(i) {
   return (
     '<svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="' +
@@ -231,14 +225,13 @@ const chapters = [
   "I · Instinto",
   "I · Vocação",
   "II · Ocupação",
-  "III · A quarta sombra",
+  "III · Perícias",
   "III · Arsenal",
   "IV · Água parada",
   "IV · Credencial",
 ];
 const mediaMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let found = false,
-  page = 0,
+let page = 0,
   role = 0,
   v = 5,
   at = 1,
@@ -290,7 +283,13 @@ function engrave() {
           opts
             .map(
               (s, i) =>
-                "<button " + press(choices[v] === s) + ' onclick="setSpecialty(' + i + ')">' + s + "</button>",
+                "<button " +
+                press(choices[v] === s) +
+                ' onclick="setSpecialty(' +
+                i +
+                ')">' +
+                s +
+                "</button>",
             )
             .join("") +
           "</div>"
@@ -358,184 +357,6 @@ function showJobs() {
   M.append(d);
   d.onclose = () => d.remove();
   d.showModal();
-}
-function training() {
-  const trained = Object.keys(sheet.skills).filter((s) => sheet.skills[s] >= 6);
-  return (
-    '<div class="training">' +
-    trained
-      .map(
-        (s) =>
-          '<button onclick="showPair(this)" data-s="' +
-          s +
-          '">' +
-          die(sheet.skills[s]) +
-          s.replace("Aptidão (", "").replace(")", "") +
-          "</button>",
-      )
-      .join("") +
-    "</div>"
-  );
-}
-function showPair(el) {
-  const name = el.dataset.s,
-    i = skills.findIndex((list) => list.includes(name.startsWith("Aptidão") ? "Aptidão" : name));
-  $(".pair").textContent = attrs[i] + " d" + values[i] + " + " + name + " d" + sheet.skills[name];
-  if (!keyboard) burst = performance.now();
-}
-const inventory = {
-  Espada: "@@sword@@",
-  Corda: "@@rope@@",
-  Besta: "@@cross@@",
-  Mochila: "@@bag@@",
-  Pistola: "@@gun@@",
-  Espingarda: "@@shot@@",
-  Lanterna: "@@lamp@@",
-  Binóculos: "@@binos@@",
-  Arco: "@@arc@@",
-  Revólver: "@@revolver@@",
-  Martelo: "@@hammer@@",
-  Marreta: "@@mallet@@",
-  "Faca Militar": "@@knife@@",
-  Submetralhadora: "@@sub@@",
-  "Machado de bombeiro": "@@axe@@",
-  Lança: "@@spear@@",
-};
-const compartments = [
-  ["À mão", "Mochila", "Espingarda", "Corda", "Lanterna"],
-  ["Armas simples", ...R.van[0].items.map((s) => s.name), "Besta"],
-  ["Táticas e históricas", ...R.van[1].items.slice(1).map((s) => s.name), ...R.van[2].items.map((s) => s.name)],
-  ...R.van
-    .slice(3)
-    .filter((s) => s.name !== "Mochila")
-    .map((s) => [s.name, ...s.items.map((x) => x.name)]),
-];
-function slot(n, delta) {
-  const copy = { ...bag, [n]: (bag[n] || 0) + delta };
-  if (!copy[n]) delete copy[n];
-  return copy;
-}
-function equip(i, delta) {
-  const { name } = byName[i],
-    next = slot(name, delta);
-  if (next[name] < 0) return;
-  if (!R.loadout(values[0], next).valid && (delta > 0 || name === "Mochila")) {
-    M.querySelector(".warning").textContent = "Falta espaço. Retire outra peça primeiro.";
-    return;
-  }
-  const list = M.querySelector(".pieces"),
-    top = list.scrollTop;
-  const piece = list.querySelector('[data-add="' + i + '"]').closest(".piece");
-  const focused = document.activeElement;
-  const near = piece.nextElementSibling || piece.previousElementSibling;
-  bag = next;
-  // A carga pode encolher até ficar vazia. Mantenha os demais controles estáveis.
-  if (tray === -1 && !bag[name]) {
-    piece.remove();
-    if (!list.children.length) list.innerHTML = emptyBag;
-  }
-  updateCargo();
-  if (focused.disabled || !focused.isConnected) {
-    const target = piece.isConnected ? piece : near;
-    const fallback = target?.querySelector("button:enabled") || M.querySelector(".weight");
-    fallback.focus({ preventScroll: true });
-  }
-  list.scrollTop = top;
-}
-const emptyBag = "<p>Sua carga está vazia.</p>";
-function pieces() {
-  const names = tray === -1 ? Object.keys(bag) : compartments[tray].slice(1);
-  if (!names.length) return emptyBag;
-  return names
-    .map((name) => {
-      const i = byName.findIndex((x) => x.name === name);
-      const image = inventory[name] ? '<img src="' + inventory[name] + '" alt="">' : "";
-      return (
-        '<div class="piece"><button class="take" data-add="' +
-        i +
-        '" aria-label="Levar ' +
-        name +
-        '" onclick="equip(' +
-        i +
-        ',1)">' +
-        image +
-        "<b>" +
-        name +
-        '</b><small></small></button><div class="qty"><button aria-label="Retirar ' +
-        name +
-        '" onclick="equip(' +
-        i +
-        ',-1)">−</button><b></b><button aria-label="Somar ' +
-        name +
-        '" onclick="equip(' +
-        i +
-        ',1)">+</button></div></div>'
-      );
-    })
-    .join("");
-}
-function updateCargo() {
-  const c = cargo(),
-    list = M.querySelector(".pieces");
-  list.classList.toggle("dense", list.children.length > 4);
-  for (const el of list.querySelectorAll(".piece")) {
-    const add = el.querySelector(".take");
-    const { name, cost } = byName[add.dataset.add],
-      count = bag[name] || 0;
-    const blocked = !R.loadout(values[0], slot(name, 1)).valid;
-    add.disabled = blocked;
-    el.querySelector(".qty button:last-child").disabled = blocked;
-    el.querySelector(".qty button:first-child").disabled = !count;
-    el.classList.toggle("has", !!count);
-    const qty = el.querySelector(".qty b");
-    if (qty.textContent !== String(count)) {
-      qty.textContent = count;
-      el.querySelector("small").textContent =
-        name === "Mochila"
-          ? count
-            ? "Vestida · +2"
-            : "Vestir · +2"
-          : N(cost) + (cost === 1 ? " espaço" : " espaços");
-    }
-  }
-  M.querySelector(".weight").textContent =
-    (tray === -1 ? "Ver arsenal" : "Minha carga") + " · " + N(c.used) + " / " + c.normal + " ◆";
-  M.querySelector(".warning").textContent = !c.valid
-    ? "Excesso de carga. Retire " + N(c.used - c.max) + " antes de seguir."
-    : (c.slow ? "Lento · " : "") + "Até " + c.normal + " sem penalidade · máximo " + c.max;
-  M.querySelector(".action").disabled = !c.valid;
-}
-function slide(i) {
-  const list = M.querySelector(".pieces");
-  tray = i;
-  M.querySelector(".shelfName").value = tray;
-  list.innerHTML = pieces();
-  list.scrollTop = 0;
-  updateCargo();
-}
-function pack() {
-  const options = [[-1, "Minha carga"], ...compartments.map((s, i) => [i, s[0]])];
-  const select =
-    '<select aria-label="Compartimento" class="shelfName" onchange="slide(+this.value)">' +
-    options
-      .map(([i, s]) => '<option value="' + i + '" ' + (i === tray ? "selected" : "") + ">" + s + "</option>")
-      .join("") +
-    "</select>";
-  const sort =
-    mini("‹", "slide(tray>0?tray-1:compartments.length-1)") +
-    select +
-    mini("›", "slide((tray+1)%compartments.length)");
-  return (
-    world() +
-    '<div class="headline"><h1>Arsenal da van</h1><div class="sort">' +
-    sort +
-    '</div></div><div class="pieces mid">' +
-    pieces() +
-    "</div>" +
-    '<div class="foot"><button class="weight" onclick="slide(tray===-1?0:-1)"></button><p class="warning" role="status"></p>' +
-    action("Ir até o rio", "if(cargo().valid)go(6)") +
-    "</div>"
-  );
 }
 function sign() {
   return (
@@ -654,7 +475,8 @@ function dial() {
       .join("") +
     each(
       120,
-      (i) => '<path transform="rotate(' + 3 * i + ')" d="M0 -222V-' + (i % 6 ? 213 : 197) + '" opacity=".7"/>',
+      (i) =>
+        '<path transform="rotate(' + 3 * i + ')" d="M0 -222V-' + (i % 6 ? 213 : 197) + '" opacity=".7"/>',
     ) +
     each(
       10,
@@ -797,7 +619,9 @@ function reveal() {
     "<small>Exemplo · " +
     r[1] +
     " &nbsp; " +
-    (tried ? ["1 marcador restante", "0 de 3", "−2 PD"][role] : ["2 de 4", "1 de 3", "1 vez por rodada"][role]) +
+    (tried
+      ? ["1 marcador restante", "0 de 3", "−2 PD"][role]
+      : ["2 de 4", "1 de 3", "1 vez por rodada"][role]) +
     '</small></div><div class="testimony"><h1>' +
     r[0] +
     "</h1><p>" +
@@ -893,7 +717,8 @@ function selectV(i, angle = i * 36) {
   M.querySelector(".reading p").textContent = voc[v][1];
   M.querySelector(".prev small").textContent = voc[(v + 9) % 10][0];
   M.querySelector(".after small").textContent = voc[(v + 1) % 10][0];
-  if (keyboard && document.activeElement.classList.contains("station")) stations[i].focus({ preventScroll: true });
+  if (keyboard && document.activeElement.classList.contains("station"))
+    stations[i].focus({ preventScroll: true });
 }
 function triad() {
   return (
@@ -940,79 +765,13 @@ function triad() {
     "</button>" +
     mini("›", "updateJob(job+1)") +
     '</div><button class="rollJob" onclick="rollJob()">Rolar d12</button></div></div><div class="foot"><p class="instruction">' +
-    sheet.trained.length +
+    trained().length +
     " treinos · " +
     sheet.pv +
     " PV · " +
     sheet.pd +
     " PD</p>" +
-    action("Seguir a sombra") +
+    action("Ver perícias") +
     "</div>"
   );
-}
-const clockMark =
-  '<svg viewBox="0 0 64 64" fill="#0b0b09" stroke="currentColor" stroke-width="2"><circle cx="32" cy="7" r="5"/><circle cx="32" cy="36" r="23"/><circle cx="32" cy="36" r="19" stroke-dasharray="1 4"/><path d="M32 21v15l13 3" stroke-width="3"/></svg>';
-function discover() {
-  if (found || page !== 4 || M.inert) return;
-  found = true;
-  M.classList.add("found");
-  $(".secret").innerHTML = clockMark;
-  $(".hintLight").textContent = "A sombra segura um relógio. Ele marca 03:17.";
-  revealTrail();
-}
-const clues = [
-  "As pegadas saem da água. A lama ainda está morna.",
-  "Marcas de unhas na pedra, acima dos seus olhos.",
-  "Uma voz imita a sua. Até quando você se cala.",
-];
-function hunt() {
-  return (
-    world(
-      '<svg class="shade" viewBox="0 0 100 320" aria-hidden="true"><path fill="#020204" d="M48 0q27 2 17 37l-6 9 28 21 10 103-18-68-7 80-12 138-5-111-24 105 4-132-7-78-23 76 9-113 28-21Q19 16 48 0Z"/></svg><div class="torch" style="--x:' +
-        [20, 50, 80][at] +
-        "%;--y:" +
-        [46, 36, 46][at] +
-        '%"></div>',
-    ) +
-    '<div class="headline"><h1>A quarta sombra</h1><p>Vocês param. Uma sombra continua até o rio.</p><div class="hintLight" aria-live="polite">' +
-    (found ? "A sombra segura um relógio. Ele marca 03:17." : "Passe a luz pela sombra.") +
-    '</div></div><svg class="thread" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M20 46L50 36L80 46" stroke="currentColor" stroke-dasharray=".2 .63" stroke-width=".15" fill="none"/></svg>' +
-    ["Margem", "Marco", "Sussurro"]
-      .map(
-        (s, i) =>
-          '<button class="trace" style="--x:' +
-          [20, 50, 80][i] +
-          "%;--y:" +
-          [46, 36, 46][i] +
-          '%" ' +
-          press(i === at) +
-          ' onclick="inspect(' +
-          i +
-          ')"><span>' +
-          ["I", "II", "III"][i] +
-          "</span><b>" +
-          s +
-          "</b></button>",
-      )
-      .join("") +
-    '<button class="secret" aria-label="Iluminar a sombra" onclick="discover()">' +
-    (found ? clockMark : "Ⅳ") +
-    '</button><div class="foot"><p class="script">' +
-    clues[at] +
-    '</p><small class="pair" aria-live="polite">' +
-    sheet.name +
-    " · consulte os dados de treino</small>" +
-    training() +
-    action("Abrir o arsenal") +
-    "</div>"
-  );
-}
-function inspect(i) {
-  at = i;
-  const traces = M.querySelectorAll(".trace");
-  traces.forEach((node, n) => node.setAttribute("aria-pressed", n === i));
-  traces[i].focus({ preventScroll: true });
-  M.querySelector(".script").textContent = clues[i];
-  M.querySelector(".pair").textContent = sheet.name + " · consulte os dados de treino";
-  if (!found) torchAt([0.2, 0.5, 0.8][i], [0.46, 0.36, 0.46][i]);
 }

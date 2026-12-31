@@ -8,7 +8,10 @@ async function check() {
   const browser = await chromium.launch();
   try {
     const errors = [];
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "no-preference" });
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 720 },
+      reducedMotion: "no-preference",
+    });
     page.on("pageerror", (e) => errors.push(e.message));
     page.setDefaultTimeout(4000);
     await page.goto(local("Atos"));
@@ -53,13 +56,44 @@ async function check() {
       () => document.getAnimations().length === 0 && document.body.classList.contains("still"),
     );
     await next();
-    await tap(".secret");
+    assert.equal(await page.innerText("main h1").then((s) => s.toLowerCase()), "perícias");
+    await tap('[data-s="Intimidar"]');
+    assert.equal(await page.locator(".pair .die").count(), 2);
+    const before = await page.evaluate(() => JSON.stringify(sheet));
+    await tap(".practice");
+    const values = await page.locator(".duet .die span").allTextContents();
+    assert.equal(values.length, 2);
+    assert.equal(parseInt(await page.innerText(".result b")), Number(values[0]) + Number(values[1]));
+    await tap(".training button");
+    assert.equal(await page.evaluate(() => JSON.stringify(sheet)), before);
+    assert.equal(await page.locator('.training [aria-pressed="true"]').count(), 1);
     await next();
+    await page.fill(".lookup", "protecao");
+    assert.equal(await page.locator(".piece").count(), 9);
+    await page.fill(".lookup", "radio mo");
+    assert.equal(await page.locator(".piece").count(), 1);
+    await page.fill(".lookup", "");
+    const furnished = await page.evaluate(() => {
+      const seen = new Set();
+      compartments.forEach((_, i) => {
+        slide(i);
+        for (const el of M.querySelectorAll(".take")) {
+          if (!el.querySelector("svg path")) throw Error(el.textContent);
+          seen.add(el.dataset.add);
+        }
+      });
+      slide(0);
+      return seen.size;
+    });
+    assert.equal(furnished, 67);
     const first = page.locator(".pieces .piece:nth-child(2) .take");
     const old = await first.elementHandle();
     await first.focus();
     await page.keyboard.press("Enter");
-    assert(await old.evaluate((el) => el.isConnected && document.activeElement === el), "A carga trocou o foco");
+    assert(
+      await old.evaluate((el) => el.isConnected && document.activeElement === el),
+      "A carga trocou o foco",
+    );
     await next();
     await page.fill("main input", "Lia Moura");
     await next();
@@ -92,37 +126,39 @@ async function check() {
     );
     const phone = await browser.newPage({ hasTouch: true, isMobile: true, reducedMotion: "reduce" });
     phone.on("pageerror", (e) => errors.push(e.message));
-    const cdp = await phone.context().newCDPSession(phone);
+    phone.setDefaultTimeout(5000);
+
     for (const [width, height] of [
       [375, 812],
+      [360, 640],
+      [630, 630],
       [844, 390],
       [667, 375],
       [568, 320],
     ]) {
       await phone.setViewportSize({ width, height });
-      await phone.goto(local("Atos"));
-      await phone.evaluate(() => {
-        go(4);
-        return document.fonts.ready;
-      });
-      const action = phone.locator("main .action");
-      if ((await action.boundingBox()).y + 40 > height) {
-        const touch = (type, y) =>
-          cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y ? [{ x: 170, y, id: 1 }] : [] });
-        await touch("touchStart", height - 30);
-        for (let y = height - 40; y > 22; y -= 10) await touch("touchMove", y);
-        await touch("touchEnd", 0);
-        await phone.waitForFunction(
-          () => document.querySelector("main .action").getBoundingClientRect().bottom <= innerHeight + 1,
+      await phone.goto(local("Atos") + "?largura=" + width + "#pericias");
+      await phone.evaluate(() => document.fonts.ready);
+      for (const selector of [
+        ".training button:last-child",
+        ".practice",
+        "main .action",
+        ".pieces .take",
+        ".weight",
+      ]) {
+        await phone.locator(selector).last().tap();
+        assert(
+          await phone.evaluate(() => document.querySelector("main").scrollWidth <= innerWidth + 1),
+          selector,
         );
       }
-      const rect = await action.boundingBox();
-      assert(rect.y >= 0 && rect.y + rect.height <= height + 1, "Arsenal inacessível");
-      await action.tap();
       assert(await phone.locator("main.pack").isVisible());
+      assert((await phone.locator(".piece.has").count()) > 0);
     }
     assert.deepEqual(errors, []);
-    console.log("OK · cortes, disco, foco, carga, credencial, Pavor, movimento reduzido e toque");
+    console.log(
+      "OK · cortes, disco, perícias, simulação, busca, 67 gravuras, foco, carga, credencial, Pavor, movimento reduzido e toque",
+    );
   } finally {
     await browser.close();
   }

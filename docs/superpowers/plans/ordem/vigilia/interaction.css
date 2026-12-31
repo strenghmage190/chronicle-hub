@@ -9,9 +9,6 @@
 .keyboard .station {
   transition: none;
 }
-.pieces.dense .take img {
-  display: none;
-}
 main[inert] {
   pointer-events: none;
 }

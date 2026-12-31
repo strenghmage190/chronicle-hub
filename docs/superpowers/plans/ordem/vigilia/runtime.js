@@ -5,17 +5,16 @@ function draw(focus) {
   r.setProperty("--deep", c[2]);
   r.setProperty("--haze", c[4]);
   r.setProperty("--ink", c[1]);
-  M.className = ["intro", "reveal", "orbit", "triad", "hunt", "pack", "sign", "final"][page];
-  M.innerHTML = [intro, reveal, orbit, triad, hunt, pack, sign, final][page]();
+  M.className = ["intro", "reveal", "orbit", "triad", "skills", "pack", "sign", "final"][page];
+  M.innerHTML = [intro, reveal, orbit, triad, trainingScene, pack, sign, final][page]();
   $("#act").textContent = "Ato " + chapters[page];
   $("#back").hidden = !page;
   if (page === 5) updateCargo();
-  if (page === 4 && found) M.classList.add("found");
+
   if (page === 6) $("input").value = agent;
   if (page === 7) {
     $(".pass strong").textContent = agent.trim();
-    $("#echo").textContent =
-      "“" + agent.trim() + "?” " + (found ? "A quarta sombra chama da cabana." : "A voz vem de trás da porta.");
+    $("#echo").textContent = "“" + agent.trim() + "?” " + "A voz vem de trás da porta.";
   }
   M.setAttribute("aria-label", chapters[page]);
   (focus ? $(focus) : M)?.focus({ preventScroll: true });
@@ -36,7 +35,8 @@ function allowSkipUntilSettled() {
 function releaseScene() {
   if (!M.inert) return;
   M.inert = false;
-  if (document.activeElement === body || document.activeElement === $("#skip")) M.focus({ preventScroll: true });
+  if (document.activeElement === body || document.activeElement === $("#skip"))
+    M.focus({ preventScroll: true });
 }
 function stopCut() {
   arrivalId++;
@@ -86,10 +86,9 @@ function go(n) {
     }).onfinish = () => prior.remove();
   }
   page = n;
-  if (n === 4 && old < 4) at = 1;
+  if (n === 4 && old < 4) selectedSkill = "";
   if (n === 1 && old === 0) {
     tried = false;
-    found = false;
   }
   turn = v * 36;
   M.inert = animate;
@@ -166,7 +165,7 @@ function go(n) {
     340,
   );
   arrive(
-    $(".apparition,.instrument,.pieces,.pass,.radio,.choices,.thread"),
+    $(".apparition,.instrument,.pieces,.pass,.radio,.choices,.pair"),
     [
       {
         transform: [
@@ -200,11 +199,12 @@ function go(n) {
   allowSkipUntilSettled();
 }
 function fullView() {
-  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
-    () => {
-      $("#full").title = "Use F11 no navegador";
-    },
-  );
+  (document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen()
+  ).catch(() => {
+    $("#full").title = "Use F11 no navegador";
+  });
 }
 function pauseMotion() {
   if (mediaMotion.matches) return;
@@ -219,7 +219,11 @@ function motionState() {
   toggle.setAttribute("aria-pressed", still);
   toggle.setAttribute(
     "aria-label",
-    mediaMotion.matches ? "Movimento reduzido pelo sistema" : still ? "Ativar movimento" : "Reduzir movimento",
+    mediaMotion.matches
+      ? "Movimento reduzido pelo sistema"
+      : still
+        ? "Ativar movimento"
+        : "Reduzir movimento",
   );
   $("#motion span").textContent = mediaMotion.matches ? "Reduzido" : still ? "Animar" : "Movimento";
   $("#motion path").setAttribute("d", still ? "M7 5L19 12L7 19Z" : "M8 5V19M16 5V19");
@@ -257,7 +261,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (M.inert) return;
   if (e.target.tagName === "INPUT") {
-    if (e.key === "Enter") finish();
+    if (page === 6 && e.key === "Enter") finish();
     return;
   }
   const dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
@@ -268,7 +272,7 @@ document.addEventListener("keydown", (e) => {
     moveV(dir);
   }
   if (page === 3) updateJob(job + dir);
-  if (page === 4) inspect((at + dir + 3) % 3);
+  if (page === 4) moveSkill(dir);
   if (page === 5) slide((tray + dir + compartments.length) % compartments.length);
 });
 let mx = 0.5,
@@ -297,12 +301,6 @@ function completeDrag(e) {
     selectV(v);
   }
 }
-function torchAt(x, y) {
-  const torch = M.querySelector(".torch");
-  torch.style.setProperty("--x", x * 100 + "%");
-  torch.style.setProperty("--y", y * 100 + "%");
-  if (!found && !still && !keyboard) shineShadow(x, y);
-}
 frame.addEventListener("pointermove", (e) => {
   if (M.inert) return;
   if (drag && page === 2 && drag.id === e.pointerId) {
@@ -327,12 +325,6 @@ frame.addEventListener("pointermove", (e) => {
   }
   mx = e.clientX / frame.clientWidth;
   my = (e.clientY + $("#film").scrollTop) / frame.clientHeight;
-  if (page === 4 && !found) {
-    const r = M.querySelector(".secret").getBoundingClientRect();
-    torchAt(mx, my);
-    if (Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) < Math.max(r.width * 0.84, 38))
-      discover();
-  }
 });
 for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
   frame.addEventListener(event, completeDrag);
@@ -365,10 +357,7 @@ function paint(t) {
   }
   if (q) {
     ctx.save();
-    ctx.translate(
-      w * (page === 4 ? [0.2, 0.5, 0.8][at] : 0.5),
-      h * (page === 1 ? 0.33 : page === 4 ? [0.46, 0.36, 0.46][at] : 0.5),
-    );
+    ctx.translate(w * 0.5, h * (page === 1 ? 0.33 : 0.5));
     for (let i = 0; i < 96; i++) {
       ctx.rotate(Math.PI / 48);
       let d = (0.22 + Math.sin(i * 142) * 0.08 + dt * 0.67) * Math.max(h, w);
@@ -389,9 +378,14 @@ function paint(t) {
     }
   }
 }
+// Atalhos da prévia para revisar o ato III com o perfil Executor.
+if (location.hash === "#pericias" || location.hash === "#arsenal") {
+  page = location.hash === "#pericias" ? 4 : 5;
+  role = 1;
+}
 draw();
 motionState();
-if (!still) {
+if (!still && page === 0) {
   M.inert = true;
   $("#skip").hidden = false;
   arrive(
