@@ -17,7 +17,7 @@ const art = new Map(
     paper: "/assets/ordem-gamma/carvao.webp",
     abyss: "/assets/ordem-gamma/abismo.webp",
     manila: "/assets/ordem-gamma/manila.webp",
-    door: "/images/ordem/papers/lab-porta.webp",
+    door: "/assets/ordem-gamma/porta.webp",
     mata: "/images/ordem/papers/lab-bosque.webp",
     artCI: "/images/ordem/papers/lab-mata.webp",
     quadro: "/images/ordem/papers/lab-quadro.webp",
