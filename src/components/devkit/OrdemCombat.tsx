@@ -17,7 +17,7 @@ import { equippedWeapons, specialAttacks, arsenal, ammoChanges, remainingAmmo, m
 import { lethalRecoveryDice } from "./ordemCombat";
 import { safeUuid } from "@/lib/utils";
 import { OrdemTraces } from "./OrdemTraces";
-import { DiceTrade, RollStage, type OrdemRollRecord } from "./OrdemRollModal";
+import { DiceTrade, RollStage, type LegadoCheck, type OrdemRollRecord } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import { adjustPool, type Edition } from "./ordemRoll";
 import { bonus, bonusDamage, checkBonus, type BonusSource } from "./ordemBonuses";
@@ -28,7 +28,7 @@ import "./ordem-combat.css";
 type ArsenalInspiration = (test: OrdemRollRecord, receive: (result: OrdemRollRecord) => void) => ReactNode;
 import type { MartialFollowUp } from "@/lib/systems/ordemMartial";
 
-type Sample = { aim?:string; studyElement?: string; martial?: boolean; followUp?: MartialFollowUp; savedShot?: ArsenalShot; inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number; weakness?:boolean }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
+type Sample = { legadoCheck?: LegadoCheck; aim?:string; studyElement?: string; martial?: boolean; followUp?: MartialFollowUp; savedShot?: ArsenalShot; inspiration?: ArsenalInspiration; inspirationPending?: boolean; order?: { target:string; defense:number; weakness?:boolean }; traits?: AttackTraits; persist?: ArsenalCommit; secret?: boolean; cursed?: boolean; effort?: { balance: number; unit: string; spend?: (cost: number) => void; recover?: (amount: number) => void }; activePowers?: ActivePower[]; onRoll?: (record: CombatRecord) => void; edition: Edition; value: (key: string) => number; consumeCurse?: () => void };
 const curseCost = grimoire.legado.find(a => a.curse)!.forms[0].cost;
 const fearCosts = {
   normal: 0,
@@ -67,7 +67,7 @@ function criticalLabel(w: Weapon, edition: Edition) {
   return "threat" in w ? `${edition === "legado" ? "Defesa +10" : w.threat} / ×${w.multiplier}` : null;
 }
 
-export function OrdemCombat({ aim, studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ legadoCheck, aim, studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
   actions?: ReactNode;
   available?: Weapon[];
   bag: Bag;
@@ -155,7 +155,7 @@ export function OrdemCombat({ aim, studyElement, martial, followUp, savedShot, i
     {active && host && createPortal(<div {...skin} className={studyElement ? skin.className + " op1-state" : skin.className}>
       {gamma && "highBonus" in active && remaining(active) !== 0 && (quickAttack || !selected?.inspect)
         ? <GammaTest weapon={active} rounds={remaining(active)} skill={active.skill} close={() => { setActive(null); clearAttack?.(); }} />
-        : <AttackModal aim={aim} studyElement={studyElement} savedShot={resumed || undefined} inspiration={inspiration} inspirationPending={inspirationPending} order={quickAttack ? order : undefined} onAttack={gamma && remaining(active) !== 0 ? () => setActive({ key: active.key ?? active.name, inspect: false }) : undefined}
+        : <AttackModal legadoCheck={legadoCheck} aim={aim} studyElement={studyElement} savedShot={resumed || undefined} inspiration={inspiration} inspirationPending={inspirationPending} order={quickAttack ? order : undefined} onAttack={gamma && remaining(active) !== 0 ? () => setActive({ key: active.key ?? active.name, inspect: false }) : undefined}
          key={edition + ":" + (resumed ? resumed.id : active.key ?? active.name)} inspect={!resumed && !quickAttack && selected?.inspect}
         martial={martial} followUp={!resumed && quickAttack ? followUp : undefined}
         traits={traits} persist={persist} secret={secret} cursed={cursed} effort={effort} onRoll={onRoll} consumeCurse={consumeCurse} activePowers={activePowers} weapon={resumed ? active : modifiedWeapon(active, activePowers)} edition={edition} value={value}
@@ -192,7 +192,7 @@ function SpecialAttack({ options, selected, balance, unit, disabled, choose }: {
   </section>;
 }
 
-export function AttackModal({ aim, studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon: heldWeapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
+export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, onAttack, traits, persist, secret = false, cursed, inspect = false, effort, activePowers = [], onRoll, target, weapon: heldWeapon, edition, value, rounds, change, close, consumeCurse }: Sample & {
   onAttack?: () => void;
   inspect?: boolean;
   weapon: Weapon;
@@ -211,7 +211,8 @@ export function AttackModal({ aim, studyElement, martial, followUp, savedShot, i
   const n = value(attr);
   const [aimed,setAimed]=useState(savedShot?.impact ?? {...emptyImpact,type:impactType(heldWeapon.detail)});
   const [defense, setDefense] = useState(beta ? "7" : String(savedShot?.defense ?? followUp?.defense ?? order?.defense ?? target?.defense ?? 15));
-  const [trade, setTrade] = useState(0);
+  const [traded, setTraded] = useState<number[]>([]);
+  const trade = traded.length;
   const lastPublished = useRef(savedShot ? performance.now() : 0);
   const [shot, setShot] = useState<ArsenalShot | undefined>(savedShot);
   const rolls = shot?.rolls ?? [];
@@ -465,15 +466,20 @@ export function AttackModal({ aim, studyElement, martial, followUp, savedShot, i
       </div>
     </details>}
     {!valid && <small role="alert">Use um valor inteiro de 1 a 999.</small>}
-    {edition === "legado" && n > 1 && !result && !busy && <DiceTrade count={n} trade={trade} change={setTrade} />}
-    <div className={studyElement ? "op1-check oc-ritual" : undefined} data-impact={impact} data-critical={result?.critical}>
+    {legadoCheck && !result && !reload && !busy && <>
+      {legadoCheck.voice(attr, skill, trade)}
+      <legadoCheck.Hand count={dice.low ? 0 : dice.faces.length + trade} traded={traded} change={setTraded} />
+    </>}
+    {!legadoCheck && edition === "legado" && n > 1 && !result && !busy && <DiceTrade count={n} trade={trade}
+      change={next => setTraded(Array.from({ length: next }, (_, i) => i + 2))} />}
+    {(!legadoCheck || result) && <div className={studyElement ? "op1-check oc-ritual" : undefined} data-impact={impact} data-critical={result?.critical}>
       {studyElement && impact && <svg className="oc-strike" aria-hidden viewBox="0 0 400 200" fill="none" stroke="currentColor">
         <path pathLength="1" d={impactLines[studyElement]} />
       </svg>}
       <MasterDice element={master}><RollStage sources={toss.sources} onTotal={toss.onTotal} studyElement={visual} faceted={!!visual} key={impact ? "damage" : result ? "hit" : "ready"} edition={edition} attr={attr}
         faces={impact && !beta ? harm.faces : dice.faces} rolls={beta ? rolls : wounds ?? rolls}
         result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...result!.used)) : null } : result} /></MasterDice>
-    </div>
+    </div>}
     <div className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={studyElement && result ? !result.success : undefined}>
       <strong>{impact ? "Dano" : outcome}</strong>
       <span>{impact ? harm.formula : dice.formula}{result && ` = ${total ?? result.total}`}</span>

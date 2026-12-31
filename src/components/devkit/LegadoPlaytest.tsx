@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
+  Dices,
   ArrowLeft,
   Clock3,
   Eye,
@@ -99,13 +100,118 @@ const ATTR_VOICES = {
 function ResourceVoice({ face, name, line }: { face: string; name: string; line: string }) {
   return (
     <div className="rlp-resource-voice">
-      <div className="rlp-psyche" data-face={face} aria-hidden="true"><div className="rlp-portrait" /></div>
+      <div className="rlp-psyche" data-skill={face} data-face={face} aria-hidden="true"><div className="rlp-portrait" /></div>
       <blockquote className="rlp-voice">
         <cite className="rlp-voice-who">{name}</cite>
         <p>“{line}”</p>
       </blockquote>
     </div>
   );
+}
+
+export function LegadoHand({ count, traded: safeTrades, change, lab, rolls = [], result, rollingFaces, motionOff }: {
+  count: number; traded: number[]; change: (slots: number[]) => void;
+  lab?: boolean; rolls?: number[]; result?: ReturnType<typeof resolve> | null;
+  rollingFaces?: number[] | null; motionOff?: boolean;
+}) {
+  const slotIds = Array.from({ length: count || 2 }, (_, i) => i + 1);
+  const displayedFaces = rollingFaces ?? rolls;
+  return <div className={lab ? "rlp-dice-tray" : "rlp-check-hand"} role="group" aria-label="Dados da rolagem">
+    {slotIds.map((id, slotIdx) => {
+      const traded = safeTrades.includes(id);
+      const dieIndex = id - 1 - safeTrades.filter(n => n < id).length;
+      const kept = !rollingFaces && result?.keptIndex === dieIndex;
+      const face = traded ? undefined : displayedFaces[dieIndex];
+      const canToggle = !result && !rollingFaces && count > 1 && id > 1;
+      const landingAngle = LANDING_ANGLES[slotIdx % LANDING_ANGLES.length];
+      const tile = traded ? (
+        <span className="rlp-mark-plus3 font-mono-num">+3</span>
+      ) : (
+        <DiePolygon face={face} low={count === 0} />
+      );
+      return canToggle ? (
+        <button
+          key={id}
+          type="button"
+          className="rlp-die-slot"
+          aria-pressed={traded}
+          data-traded={traded}
+          aria-label={traded ? `Devolver dado ${id}` : `Sacrificar dado ${id} por +3`}
+          onClick={() =>
+            change(traded ? safeTrades.filter(n => n !== id) : [...safeTrades, id])
+          }
+        >
+          <span className="rlp-card-art" aria-hidden="true" />
+          {tile}
+          <span className="rlp-die-tag">{traded ? "Devolver" : "Trocar +3"}</span>
+        </button>
+      ) : (
+        <div
+          key={id}
+          className="rlp-die-slot rlp-die-static"
+          data-traded={traded}
+          data-kept={!traded && kept}
+          data-rolling={Boolean(rollingFaces && !traded)}
+          data-discarded={Boolean(result && !traded && !kept)}
+          style={{ "--rlp-land-rot": `${result && !motionOff ? landingAngle : 0}deg` } as CSSProperties}
+        >
+          <span className="rlp-card-art" aria-hidden="true" />
+          {tile}
+          <span className="rlp-die-tag">
+            {traded
+              ? "Trocado"
+              : rollingFaces
+              ? "Rolando"
+              : result
+              ? kept
+                ? "Usado"
+                : "Descartado"
+              : count === 0
+              ? `Dado ${id}`
+              : "Base"}
+          </span>
+        </div>
+      );
+    })}
+  </div>;
+}
+
+export function LegadoCheckVoice({ attr, name, trade, san, sanMax }: {
+  attr: string; name?: string; trade: number; san: number; sanMax: number;
+}) {
+  const key = ATTR_KEYS.find(k => k === attr);
+  if (!key) return null;
+  const skill = LEGADO_SKILLS.find(s => s.name === name);
+  const state = sanityBand(san, sanMax) !== "estavel" ? "perturbado" : trade > 0 ? "sacrificio" : "repouso";
+  return <div className="rlp-check-voice" data-state={state}>
+    <ResourceVoice face={skill?.id ?? key} name={skill?.name ?? ATTR_LABELS[key].full}
+      line={skill?.voices[state] ?? ATTR_VOICES[key]} />
+  </div>;
+}
+
+export function LegadoAttributes({ skills, value, roll }: {
+  skills: LegadoProps["skills"]; value: (key: string) => number; roll: (key: AttrKey) => void;
+}) {
+  const [selected, setSelected] = useState<AttrKey | null>(null);
+  const empty = useStress() === "Vazio";
+  return <section className="rlp-stats" aria-label="Atributos">
+    <div className="rlp-stat-line">
+      {ATTR_KEYS.map(key => <button type="button" key={key} aria-expanded={selected === key}
+        aria-label={ATTR_LABELS[key].full + " " + value(key)}
+        onClick={() => setSelected(selected === key ? null : key)}>
+        <span>{ATTR_LABELS[key].short}</span><b>{value(key)}</b>
+      </button>)}
+    </div>
+    {selected && <div className="rlp-stat-edit">
+      <button type="button" aria-label={"Diminuir " + ATTR_LABELS[selected].full} disabled={empty || skills.base(selected) <= 0}
+        onClick={() => skills.update(selected, skills.base(selected) - 1)}><Minus size={16} /></button>
+      <button type="button" aria-label={"Aumentar " + ATTR_LABELS[selected].full} disabled={empty || skills.base(selected) >= 6}
+        onClick={() => skills.update(selected, skills.base(selected) + 1)}><Plus size={16} /></button>
+      <button type="button" aria-haspopup="dialog" onClick={() => roll(selected)}>
+        <Dices size={17} /> Rolar {ATTR_LABELS[selected].full}
+      </button>
+    </div>}
+  </section>;
 }
 
 function PowerList({ marks, nex }: { marks: typeof LEGADO_ORIGINS[number]["marks"]; nex: number }) {
@@ -166,6 +272,8 @@ interface LegadoProps {
   setPaper: (surface: string) => void;
   sheetSlot: HTMLDivElement | null;
   sheetPage: string;
+  boostedAttr: AttrKey | null;
+  setBoostedAttr: (attr: AttrKey | null) => void;
   agent: Agent;
   peMax: number;
   choices: number[];
@@ -175,7 +283,7 @@ interface LegadoProps {
 }
 
 export function LegadoPlaytest({
-  onScenario, focus, toggleFocus, element, setElement, view, setView, paper, setPaper, agent, updateAgent, skills, peMax, choices, setChoices, sheetSlot, sheetPage,
+  onScenario, focus, toggleFocus, element, setElement, view, setView, paper, setPaper, agent, updateAgent, skills, peMax, choices, setChoices, sheetSlot, sheetPage, boostedAttr, setBoostedAttr,
 }: LegadoProps) {
   const stress = useStress();
   const seed = scenarioSeed(stress);
@@ -192,7 +300,6 @@ export function LegadoPlaytest({
 
   const { san, sanMax, identity } = agent;
   const attrs = Object.fromEntries(ATTR_KEYS.map(key => [key, skills.value(key)])) as Attrs;
-  const [boostedAttr, setBoostedAttr] = useState<AttrKey | null>(null);
   const [showSanity, setShowSanity] = useState(false);
   const [showOrigin, setShowOrigin] = useState(false);
   const [activeAttr, setActiveAttr] = useState<AttrKey>("int");
@@ -378,9 +485,7 @@ export function LegadoPlaytest({
     }, 340);
   }
 
-  const slotIds = attrValue === 0 ? [1, 2] : Array.from({ length: attrValue }, (_, i) => i + 1);
   const tradeBonus = safeTrades.length * 3;
-  const displayedFaces = rollingFaces ?? rolls;
 
   const appearance = (
     <select className="rlp-appearance" aria-label="Aparência da cena" value={element} onChange={e => selectElement(e.target.value)}>
@@ -392,7 +497,7 @@ export function LegadoPlaytest({
   const panels = (
     <>
       <section className="rlp-systems-row" data-sanity-open={showSanity} aria-label="Atributos, Pontos de Ação e Sanidade">
-        <div className="rlp-panel rlp-attrs-panel">
+        {!sheetSlot && <div className="rlp-panel rlp-attrs-panel">
           <div className="rlp-attr-list" role="group" aria-label="Atributos">
             {ATTR_KEYS.map(key => {
               const eff = effectiveAttr(attrs[key], key, boostedAttr, san, sanMax);
@@ -424,7 +529,7 @@ export function LegadoPlaytest({
               <p>“{ATTR_VOICES[activeAttr]}”</p>
             </blockquote>
           </div>
-        </div>
+        </div>}
 
         <div className="rlp-switch" role="group" aria-label="Recurso em uso">
           <button type="button" aria-pressed={!showSanity} onClick={() => setShowSanity(false)}>Ações · {paRemaining}/{paMax}</button>
@@ -995,64 +1100,8 @@ export function LegadoPlaytest({
               )}
             </div>
 
-            <div className="rlp-dice-tray" role="group" aria-label="Dados da rolagem">
-              {slotIds.map((id, slotIdx) => {
-                const traded = safeTrades.includes(id);
-                const dieIndex = id - 1 - safeTrades.filter(n => n < id).length;
-                const kept = !rollingFaces && result?.keptIndex === dieIndex;
-                const face = traded ? undefined : displayedFaces[dieIndex];
-                const canToggle = !result && !rollingFaces && attrValue > 1 && id > 1;
-                const landingAngle = LANDING_ANGLES[slotIdx % LANDING_ANGLES.length];
-                const tile = traded ? (
-                  <span className="rlp-mark-plus3 font-mono-num">+3</span>
-                ) : (
-                  <DiePolygon face={face} low={attrValue === 0} />
-                );
-                return canToggle ? (
-                  <button
-                    key={id}
-                    type="button"
-                    className="rlp-die-slot"
-                    aria-pressed={traded}
-                    data-traded={traded}
-                    aria-label={traded ? `Devolver dado ${id}` : `Sacrificar dado ${id} por +3`}
-                    onClick={() =>
-                      setTrades(traded ? safeTrades.filter(n => n !== id) : [...safeTrades, id])
-                    }
-                  >
-                    <span className="rlp-card-art" aria-hidden="true" />
-                    {tile}
-                    <span className="rlp-die-tag">{traded ? "Devolver" : "Trocar +3"}</span>
-                  </button>
-                ) : (
-                  <div
-                    key={id}
-                    className="rlp-die-slot rlp-die-static"
-                    data-traded={traded}
-                    data-kept={!traded && kept}
-                    data-rolling={Boolean(rollingFaces && !traded)}
-                    data-discarded={Boolean(result && !traded && !kept)}
-                    style={{ "--rlp-land-rot": `${result && !motionOff ? landingAngle : 0}deg` } as CSSProperties}
-                  >
-                    <span className="rlp-card-art" aria-hidden="true" />
-                    {tile}
-                    <span className="rlp-die-tag">
-                      {traded
-                        ? "Trocado"
-                        : rollingFaces
-                        ? "Rolando"
-                        : result
-                        ? kept
-                          ? "Usado"
-                          : "Descartado"
-                        : attrValue === 0
-                        ? `Dado ${id}`
-                        : "Base"}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            <LegadoHand count={attrValue} traded={safeTrades} change={setTrades} lab
+              rolls={rolls} result={result} rollingFaces={rollingFaces} motionOff={motionOff} />
 
             <div
               className="rlp-slip"

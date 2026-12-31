@@ -82,7 +82,13 @@ export type SpecialistEffort = {
   unit: string; spend: (cost: number, minimum: number) => Promise<void>;
 };
 
+export type LegadoCheck = {
+  voice: (attr: string, skill: string | undefined, trade: number) => React.ReactNode;
+  Hand: React.ComponentType<{ count: number; traded: number[]; change: (slots: number[]) => void }>;
+};
+
 type Props = {
+  legadoCheck?: LegadoCheck;
   studyElement?: string;
   empenho?: SkillEffort;
   specialist?: SpecialistEffort;
@@ -111,7 +117,7 @@ type Props = {
   onRoll?: (roll: OrdemRollRecord) => void;
 };
 
-export function OrdemRollModal({ studyElement, specialist, empenho, entendido = [], scarDanger, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
+export function OrdemRollModal({ legadoCheck, studyElement, specialist, empenho, entendido = [], scarDanger, lastRoll, activePowers = [], edition, attribute: initial, skill, skills, attrs, value: sheetValue, onRoll, close, table }: Props) {
   const beta = edition === "vigilia";
   const [localActor, setActor] = useState(0);
   const actor = table?.selected ?? localActor;
@@ -129,7 +135,8 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
   const search = normalizeSkill(query);
   const matches = skills.filter(s => normalizeSkill(s.name).includes(search));
   const groups = [...attrs].sort((a, b) => Number(b.key === attribute.key) - Number(a.key === attribute.key));
-  const [trade, setTrade] = useState(0);
+  const [traded, setTraded] = useState<number[]>([]);
+  const trade = traded.length;
   const [dt, setDt] = useState(beta ? "7" : "15");
   const master = table ? masterElement(edition, table.element) : undefined;
   const visual = master ?? studyElement;
@@ -252,14 +259,15 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
         const selected = skills.find(s => s.name === name);
         setBase(attrs.find(a => a.key === selected?.attr) ?? base);
       }
-      setTrade(0);
+      setTraded([]);
       reset();
     }
     back();
   }
 
-  const title = table ? (table.secret ? "Teste secreto" : "Teste público") : studyElement && paired ? paired : attribute.label;
+  const title = table ? (table.secret ? "Teste secreto" : "Teste público") : (studyElement || legadoCheck) && paired ? paired : attribute.label;
   const eyebrow = choosing ? (skill ? "Atributo-base" : "Atributo fixo · " + initial.label)
+    : legadoCheck && paired ? attribute.label + " " + n + " · Treino +" + training
     : paired ? "Teste de perícia" : "Teste de atributo";
   const label = table ? (table.secret ? "Rolar em segredo" : "Rolar para a mesa") : result ? "Rolar de novo" : "Rolar dados";
   return <Modal open onClose={close} title={choosing ? "Escolher perícia" : title}
@@ -301,14 +309,14 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
         </div>
       )}
       {table && <div className="ot-select">
-        <label>Quem rola<select aria-label="Quem rola" value={actor} onChange={e => { (table.select ?? setActor)(Number(e.target.value)); setTrade(0); reset(); }}>
+        <label>Quem rola<select aria-label="Quem rola" value={actor} onChange={e => { (table.select ?? setActor)(Number(e.target.value)); setTraded([]); reset(); }}>
           {table.actors.map((name, index) => <option disabled={!table.secret && table.privateActors?.[index]} key={index} value={index}>{name}{table.privateActors?.[index] ? " · privada" : ""}</option>)}
         </select></label>
         <label>Atributo<select aria-label="Atributo" value={base.key} onChange={e => {
           const key = e.target.value;
           setBase(attrs.find(a => a.key === key) ?? initial);
           setPaired(beta ? skills.find(s => s.attr === key)?.name : undefined);
-          setTrade(0);
+          setTraded([]);
           reset();
         }}>
           {attrs.map(a => <option key={a.key} value={a.key}>{a.label} · {beta && "d"}{value(a.key)}</option>)}
@@ -327,9 +335,10 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
       {studyElement && attribute.key !== defaultAttribute.key && <small role="status">
         Só neste teste. A base continua {defaultAttribute.label}.
       </small>}
+      {legadoCheck?.voice(attribute.key, paired, trade)}
       <div className="or-options">
         <button type="button" ref={trigger} className="or-choose" aria-label={`Escolher perícia, ${paired ?? "só atributo"}`} onClick={() => setChoosing(true)}>
-          {studyElement ? paired ? "Trocar perícia" : "Incluir perícia" : paired ?? "Só atributo"}<ChevronDown size={16} />
+          {studyElement || legadoCheck ? paired ? "Trocar perícia" : "Incluir perícia" : paired ?? "Só atributo"}<ChevronDown size={16} />
         </button>
         <label title="Modificador temporário">{studyElement ? "Mod." : "±"}<input type="number" aria-label="Modificador temporário" step="1"
           value={modifier} onFocus={e => e.currentTarget.select()} onChange={e => { setModifier(e.target.value); if (!Number(e.target.value)) setFromItem(false); reset(); }} /></label>
@@ -397,14 +406,18 @@ export function OrdemRollModal({ studyElement, specialist, empenho, entendido = 
         <input type="checkbox" checked={resisting} onChange={e => { setResisting(e.target.checked); reset(); }} />
         Resistir a ritual ou habilidade paranormal
       </label>}
-      {edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade} change={next => { setTrade(next); reset(); }} />}
+      {legadoCheck && !result
+        ? <legadoCheck.Hand count={dice.low ? 0 : dice.faces.length + trade} traded={traded}
+            change={slots => { setTraded(slots); reset(); }} />
+        : edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade}
+            change={next => { setTraded(Array.from({ length: next }, (_, i) => i + 2)); reset(); }} />}
       {noReflex ? <small role="alert">Indefeso · sem teste de Reflexos.</small> : !valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
-      <div className="or-check-dice">
+      {(!legadoCheck || result) && <div className="or-check-dice">
         <MasterDice element={master}><RollStage key={attempt.id} studyElement={visual} edition={edition} attr={attribute.key} faces={dice.faces}
           rolls={attempt.rolls} result={result} sources={toss.sources} onTotal={toss.onTotal} faceted /></MasterDice>
         {result && !visual && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
         {result && !visual && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
-      </div>
+      </div>}
       <div ref={showResult} className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={result?.outcome.startsWith("Falha")}>
         <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>
         {result ? <>

@@ -42,6 +42,7 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  legadoCheck?: Parameters<typeof OrdemRollModal>[0]["legadoCheck"];
   blocked?: string[];
   available?: Parameters<typeof OrdemCombat>[0]["available"];
   studyElement?: string;
@@ -103,9 +104,9 @@ export function useSkillSample(edition: Edition, effects: Effect[], activePowers
   return { value, update, base, activePowers };
 }
 
-export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
+export function OrdemSkills({ includeCombat, combatActions, quickAttack, clearAttack, edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
   Surface & ReturnType<typeof useSkillSample> & IndexOptions & {
-    combatActions?: React.ReactNode; quickAttack?: string; clearAttack?: () => void;
+    includeCombat?: boolean; combatActions?: React.ReactNode; quickAttack?: string; clearAttack?: () => void;
     edition: Edition; element: string; bag: Bag; consumeCurse?: () => void;
   }) {
   const { part } = options;
@@ -118,11 +119,11 @@ export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, 
       <SkillIndex {...options} showEmblem={!("--ritual" in style)} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    {!part && <OrdemCombat available={options.available} studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
+    {(!part || includeCombat) && <OrdemCombat legadoCheck={options.legadoCheck} available={options.available} studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
   </>;
 }
 
-function SkillIndex({ blocked, studyElement, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
+function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
@@ -163,7 +164,8 @@ function SkillIndex({ blocked, studyElement, specialist, entendido, scarDanger, 
   const initial = beta ? betaExample : example;
   const ordered = studyElement ? orderStudySkills(matching, base, recentOnly ? recent : undefined)
     : gamma ? matching.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-    : favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name)))
+    : favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))
+      || (legadoCheck ? base(b.name) - base(a.name) : 0))
     : matching;
   const grouped = !gamma && beta && part === "skills";
   const canCollapse = !part && !selected && !q && !trained && !recentOnly && !favoriteOnly;
@@ -380,7 +382,7 @@ function SkillIndex({ blocked, studyElement, specialist, entendido, scarDanger, 
     </div>}
     {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
-        {gamma?<GammaTest field={aptitude} attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal studyElement={studyElement} specialist={specialist} entendido={entendido} scarDanger={scarDanger} empenho={empenho} activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
+        {gamma?<GammaTest field={aptitude} attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal legadoCheck={legadoCheck} studyElement={studyElement} specialist={specialist} entendido={entendido} scarDanger={scarDanger} empenho={empenho} activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
           setLocalLastRoll(roll);
           onRoll?.(roll);
         }} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}
