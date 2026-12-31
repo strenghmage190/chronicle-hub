@@ -18,7 +18,7 @@ function draw(focus) {
     $("#echo").textContent = "“" + agent.trim() + "?” " + "A voz vem de trás da porta.";
   }
   M.setAttribute("aria-label", chapters[page]);
-  (focus ? $(focus) : M)?.focus({ preventScroll: true });
+  if (focus || document.hasFocus()) (focus ? $(focus) : M)?.focus({ preventScroll: true });
 }
 let keyboard = false,
   manualPause = false,

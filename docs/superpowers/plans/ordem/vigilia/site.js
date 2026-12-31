@@ -33,7 +33,9 @@ for (const event of ["click", "input", "keydown", "pointerup"]) {
 }
 
 window.addEventListener("message", (e) => {
-  if (e.source !== parent || e.origin !== originSite || e.data?.type !== "resume") return;
+  if (e.source !== parent || e.origin !== originSite) return;
+  if (e.data?.type === "start") return sendActs("ready");
+  if (e.data?.type !== "resume") return;
   const s = e.data.state;
   if (!s || !Number.isInteger(s.page) || s.page < 0 || s.page > 7) return;
   const profile = profiles.indexOf(s.profile),

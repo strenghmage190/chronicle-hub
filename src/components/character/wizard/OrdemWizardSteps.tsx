@@ -53,7 +53,7 @@ import { OrdemStepTrainingGear } from "./ordem/OrdemStepTrainingGear";
 import { OrdemCredentialCutIn } from "./ordem/OrdemCredentialCutIn";
 import { getOrdemNexExposureTier } from "./ordem/ordemWizardMotion";
 import { quickArquivoPreset } from "./ordemCreation";
-import { VigiliaActs } from "./ordem/VigiliaActs";
+import { VigiliaActs } from "./ordem/VigiliaScenes";
 import { LegadoWizard } from "./ordem/LegadoWizard";
 import "./ordem-dossier.css";
 

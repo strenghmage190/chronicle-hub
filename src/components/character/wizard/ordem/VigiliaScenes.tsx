@@ -16,7 +16,7 @@ import { prepareVigilia } from "./vigiliaActs";
 export function VigiliaActs(props: OrdemWizardStepsProps) {
   const { campaign, userId, onCreated, onClose, defaultPlayerName } = props;
   const [manual, setManual] = useState(false);
-  const [scene, setScene] = useState("");
+  const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [state, setState] = useState<Record<string, unknown>>({});
   const [player, setPlayer] = useState("");
@@ -35,19 +35,10 @@ export function VigiliaActs(props: OrdemWizardStepsProps) {
   });
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/vigilia-atos.html", { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw Error();
-        const html = await res.text();
-        if (!html.includes('id="film"')) throw Error();
-        setScene(html);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, []);
+    if (ready || manual) return;
+    const timeout = window.setTimeout(() => setFailed(true), 15000);
+    return () => window.clearTimeout(timeout);
+  }, [ready, manual]);
 
   useEffect(() => {
     const dialog = host.current;
@@ -68,6 +59,12 @@ export function VigiliaActs(props: OrdemWizardStepsProps) {
       )
         return;
       const { type, state: next } = e.data;
+      if (type === "ready") {
+        setReady(true);
+        if (state.page !== undefined)
+          frame.current.contentWindow?.postMessage({ type: "resume", state }, "*");
+        return;
+      }
       if (type === "exit") return onClose();
       if (type === "manual") return setManual(true);
       if (!next || typeof next !== "object" || Array.isArray(next)) return;
@@ -85,7 +82,7 @@ export function VigiliaActs(props: OrdemWizardStepsProps) {
     }
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [agent, onClose, pushToast]);
+  }, [agent, onClose, pushToast, state]);
 
   async function submit() {
     if (!agent || lock.current) return;
@@ -125,22 +122,18 @@ export function VigiliaActs(props: OrdemWizardStepsProps) {
         }
       }}
     >
-      {scene ? (
-        <iframe
-          ref={frame}
-          title="Três batidas · Contos da Vigília"
-          className="block h-full w-full border-0"
-          inert={!!agent}
-          sandbox="allow-scripts"
-          allow="fullscreen *"
-          srcDoc={scene}
-          onLoad={() => {
-            if (state.page !== undefined)
-              frame.current?.contentWindow?.postMessage({ type: "resume", state }, "*");
-          }}
-        />
-      ) : (
-        <div className="grid h-full place-content-center gap-6 text-center">
+      <iframe
+        ref={frame}
+        title="Três batidas · Contos da Vigília"
+        className="block h-full w-full border-0"
+        inert={!!agent || !ready}
+        sandbox="allow-scripts"
+        allow="fullscreen *"
+        src="/vigilia-atos.html"
+        onLoad={() => frame.current?.contentWindow?.postMessage({ type: "start" }, "*")}
+      />
+      {!ready && (
+        <div className="absolute inset-0 grid place-content-center gap-6 bg-black text-center">
           <p role="status">{failed ? "A cena não carregou." : "Abrindo a cabana…"}</p>
           {failed && <button onClick={() => setManual(true)}>Abrir ficha manual</button>}
           <button onClick={onClose}>Voltar</button>

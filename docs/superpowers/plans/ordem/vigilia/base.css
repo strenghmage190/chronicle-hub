@@ -1722,3 +1722,14 @@ button:disabled {
     overflow-wrap: anywhere;
   }
 }
+
+.top #manual {
+  width: auto;
+  white-space: nowrap;
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  .top:has(#manual:not([hidden])) #act { display: none; }
+  .tools:has(button[aria-label="Sair da criação"]) #skip { font-size: 10px; }
+  .top:has(#manual) #act { max-width: calc(100vw - 262px); }
+}

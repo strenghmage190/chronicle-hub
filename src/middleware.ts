@@ -12,7 +12,7 @@ export function middleware(request: NextRequest) {
     "worker-src 'self' blob:",
     "media-src 'self' blob: https:",
     "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net https://challenges.cloudflare.com" + (dev ? " ws://localhost:* http://localhost:* http://127.0.0.1:*" : ""),
-    "frame-src https:",
+    "frame-src 'self' https:",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'",

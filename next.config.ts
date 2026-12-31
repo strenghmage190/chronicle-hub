@@ -37,6 +37,11 @@ const nextConfig: NextConfig = {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ] },
+    // A criação só pode ser incorporada pelo próprio site e roda sem acesso à origem.
+    { source: "/vigilia-atos.html", headers: [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" },
     ] }];
   },
   poweredByHeader: false,
