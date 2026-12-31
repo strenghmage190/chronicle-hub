@@ -476,6 +476,9 @@
   pointer-events: none;
 }
 
+:where(.rlp-skill-roll,.rlp-check-voice) .rlp-psyche:not([data-skill="investigacao"]) {
+  --exposure: grayscale(1) contrast(1.13) brightness(1.04);
+}
 .rlp-psyche[data-skill="ocultismo"] {
   --face: url("/assets/legado/fludd.webp") 51% 13% / 190% auto;
   --exposure: grayscale(1) contrast(1.45);
@@ -490,7 +493,7 @@
 }
 .rlp-psyche[data-skill="vontade"] {
   --face: url("/assets/legado/alquimia.webp") 50% 38% / 370% auto;
-  --exposure: grayscale(1) invert(1) contrast(2);
+  --exposure: grayscale(1) contrast(1.45);
 }
 
 .rlp-psyche::before, .rlp-psyche::after {
@@ -1864,7 +1867,6 @@ button.rlp-die-slot {
 .rlp-root[data-compact="true"] .rlp-content { padding-top: 0; }
 .rlp-root[data-compact="true"] .rlp-groups button { flex: 1; padding-inline: 2px; }
 .rlp-sheet-slot .rlp-root { padding: 0; --rlp-sacrifice-ratio: 0; }
-.rlp-sheet-slot .rlp-systems-row { margin: 0; }
 .rlp-sheet-slot .rlp-card-head p { display: none; }
 .rlp-sheet-slot .rlp-card-head h2 { font-size: 18px; }
 .rlp-sheet-slot .rlp-engraving { flex-basis: 52px; }

@@ -207,7 +207,7 @@ function CaseCards({ identity, edition, element, tape, host, skin }: {
   );
 }
 
-const legadoPages = { ...pages, resources: "Recursos", cards: "Evolução" };
+const legadoPages = { ...pages, cards: "Evolução" };
 const pageIcons = { os: ScanSearch, oc: Swords, og: BookOpen, oi: Backpack, case: FileSearch };
 
 function legadoSample(stress: Stress) {
@@ -237,11 +237,13 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   const [edition, setEdition] = useState<keyof typeof studies>(legadoScenario ? "legado" : "arquivo");
   const [view, setView] = useState(onScenario ? "sheet" : "lab");
   const assembled = view === "sheet";
-  const [page, setPage] = useState(legadoScenario ? "resources" : "os");
+  const [page, setPage] = useState(legadoScenario ? "oc" : "os");
   const [quickAttr, setQuickAttr] = useState<string>();
   const [boostedAttr, setBoostedAttr] = useState<AttrKey | null>(null);
   const [sheetSlot, setSheetSlot] = useState<HTMLDivElement | null>(null);
-  const extraPage = legadoScenario && assembled && ["resources", "cards", "os"].includes(page);
+  const [sanityOpen, setSanityOpen] = useState(false);
+  const [sanitySlot, setSanitySlot] = useState<HTMLDivElement | null>(null);
+  const extraPage = legadoScenario && assembled && ["oc", "cards", "os"].includes(page);
   const [paper, setPaper] = useState(onScenario || legadoScenario ? "slate" : "manila");
   const highEffort = onScenario && stress === "Texto Longo";
 
@@ -404,7 +406,12 @@ export function OrdemLab({ onScenario, legadoScenario }: {
     else setDialog(null);
   }
   const meterPanel = <OrdemMeters
-    vitalMark={legadoScenario ? track => <LegadoVitalMark track={track} /> : undefined}
+    vitalMark={legadoScenario ? track => track === "san"
+      ? <button type="button" className="rlp-open-sanity" aria-label="Abrir Sanidade e fobia" aria-haspopup="dialog"
+          title="Sanidade e fobia" onClick={() => setSanityOpen(true)}>
+          <LegadoVitalMark track={track} />
+        </button>
+      : <LegadoVitalMark track={track} /> : undefined}
     rest={edition==="arquivo"?restGear(bag,items??catalog[edition]):undefined} nextTurn={study ? field.advance : undefined} protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
           skin={onScenario ? {
             ...skin,
@@ -481,7 +488,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
         }}
         view={view} setView={setView} paper={paper} setPaper={setPaper}
         agent={values} updateAgent={updateSample} skills={skills} peMax={peLimit ?? peMax}
-        choices={secondaryChoices} setChoices={setSecondaryChoices} sheetSlot={extraPage ? sheetSlot : null} sheetPage={page === "os" ? "resources" : page} boostedAttr={boostedAttr} setBoostedAttr={setBoostedAttr} />}
+        choices={secondaryChoices} setChoices={setSecondaryChoices} sheetSlot={extraPage ? sheetSlot : null} sheetPage={page} sanitySlot={sanitySlot} boostedAttr={boostedAttr} setBoostedAttr={setBoostedAttr} />}
       {edition === "legado" && !legadoScenario && view === "lab" && (
         <details className="rlp-compare">
           <summary>Comparar com a primeira investigação</summary>
@@ -507,17 +514,17 @@ export function OrdemLab({ onScenario, legadoScenario }: {
           {Object.entries(legadoScenario ? legadoPages : pages).map(([id, name]) => {
             const Icon = pageIcons[id as keyof typeof pages];
             if (legadoScenario && id === "os") return null;
-            return <button type="button" key={id} aria-pressed={page === id || (!!legadoScenario && page === "os" && id === "resources")} onClick={() => { setPage(id); setMonitor(false); }}>
+            return <button type="button" key={id} aria-pressed={page === id || (!!legadoScenario && page === "os" && id === "oc")} onClick={() => { setPage(id); setMonitor(false); }}>
               {onScenario && <Icon size={17} aria-hidden />}
               {onScenario && id === "os" ? <><span className="op1-compact-tab">{name}</span><span className="op1-wide-tab">Atributos</span></> : name}
             </button>;
           })}
         </div>}
-        {extraPage && <div ref={setSheetSlot} className="rlp-sheet-slot" />}
         {legadoScenario && assembled ? <aside className="rlp-profile" aria-label="Agente e atributos">
           {meterPanel}
           <LegadoAttributes skills={skills} value={sheetValue} roll={setQuickAttr} />
         </aside> : meterPanel}
+        {extraPage && <div ref={setSheetSlot} className="rlp-sheet-slot" />}
         <OrdemSkills key={edition + "-skills"} blocked={blocked} {...skills} value={sheetValue}
           part={legadoScenario ? "skills" : undefined} includeCombat={!!legadoScenario}
           quickRoll={quickAttr}
@@ -585,6 +592,13 @@ export function OrdemLab({ onScenario, legadoScenario }: {
         {title && <CaseCards identity={values.identity} edition={edition} tape={title} element={element}
           host={host} skin={skin} />}
       </div>
+      {host && sanityOpen && createPortal(
+        <div {...skin}>
+          <Modal open onClose={() => setSanityOpen(false)} title="Sanidade e fobia" frameClassName="ol-sheet">
+            <div ref={setSanitySlot} className="rlp-sheet-slot" />
+          </Modal>
+        </div>, host
+      )}
       {host && dialog && createPortal(
         <div {...skin}>
           <Modal open onClose={close} frameClassName="ol-sheet" eyebrow={title || "Fita sem identificação"}

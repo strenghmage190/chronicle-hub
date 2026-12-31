@@ -296,6 +296,7 @@ interface LegadoProps {
   setPaper: (surface: string) => void;
   sheetSlot: HTMLDivElement | null;
   sheetPage: string;
+  sanitySlot: HTMLDivElement | null;
   boostedAttr: AttrKey | null;
   setBoostedAttr: (attr: AttrKey | null) => void;
   agent: Agent;
@@ -307,7 +308,7 @@ interface LegadoProps {
 }
 
 export function LegadoPlaytest({
-  onScenario, focus, toggleFocus, element, setElement, view, setView, paper, setPaper, agent, updateAgent, skills, peMax, choices, setChoices, sheetSlot, sheetPage, boostedAttr, setBoostedAttr,
+  onScenario, focus, toggleFocus, element, setElement, view, setView, paper, setPaper, agent, updateAgent, skills, peMax, choices, setChoices, sheetSlot, sheetPage, sanitySlot, boostedAttr, setBoostedAttr,
 }: LegadoProps) {
   const stress = useStress();
   const seed = scenarioSeed(stress);
@@ -518,178 +519,187 @@ export function LegadoPlaytest({
     </select>
   );
 
-  const panels = (
-    <>
-      <section className="rlp-systems-row" data-sanity-open={showSanity} aria-label="Atributos, Pontos de Ação e Sanidade">
-        {!sheetSlot && <div className="rlp-panel rlp-attrs-panel">
-          <div className="rlp-attr-list" role="group" aria-label="Atributos">
-            {ATTR_KEYS.map(key => {
-              const eff = effectiveAttr(attrs[key], key, boostedAttr, san, sanMax);
-              const name = ATTR_LABELS[key].full;
-              return (
-                <div key={key} className="rlp-attr-row" data-active={activeAttr === key}>
-                  <span className="rlp-card-art" aria-hidden="true" />
-                  <button type="button" className="rlp-attr-face" aria-label={`${name} ${eff}`}
-                    aria-pressed={activeAttr === key} onClick={() => setActiveAttr(key)}>
-                    <span className="rlp-psyche" data-face={key} aria-hidden="true"><span className="rlp-portrait" /></span>
-                    <span className="rlp-attr-name">{name}</span>
-                    <span className="rlp-attr-abbr">{ATTR_LABELS[key].short}</span>
-                    <strong data-boosted={eff > attrs[key]}>{eff}</strong>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          <div className="rlp-attr-reading" aria-live="polite">
-            <div className="rlp-attr-ctrl">
-              <button type="button" aria-label={`Diminuir ${ATTR_LABELS[activeAttr].full}`} disabled={skills.base(activeAttr) <= 0}
-                onClick={() => adjustAttr(activeAttr, -1)}><Minus size={16} aria-hidden /></button>
-              <strong>{ATTR_LABELS[activeAttr].short}</strong>
-              <button type="button" aria-label={`Aumentar ${ATTR_LABELS[activeAttr].full}`} disabled={stress === "Vazio" || skills.base(activeAttr) >= 6}
-                onClick={() => adjustAttr(activeAttr, 1)}><Plus size={16} aria-hidden /></button>
-            </div>
-            <blockquote className="rlp-voice">
-              <cite className="rlp-voice-who">{ATTR_LABELS[activeAttr].full} · {attrHint[activeAttr]}</cite>
-              <p>“{ATTR_VOICES[activeAttr]}”</p>
-            </blockquote>
-          </div>
-        </div>}
+  const actions = (
+    <div className="rlp-panel rlp-pa-panel">
+      <div className="rlp-panel-head">
+        <h2 className="font-display rlp-panel-title">Pontos de Ação</h2>
+        <span className="font-mono-num rlp-pa-count" role="status">
+          {paRemaining} / {paMax} PA
+        </span>
+      </div>
+      <ResourceVoice face="tempo" name="O relógio" clock={{ remaining: paRemaining, max: paMax }} line={!paRemaining
+        ? "O ponteiro parou. Agora é a vez deles."
+        : paSpent ? "Você ouviu o clique. Eles também." : "Dá tempo de chegar à porta. De voltar, eu já não sei."} />
+      <div className="rlp-pa-actions">
+        <button type="button" disabled={paRemaining < 2} onClick={() => spendPa(2)}>
+          Padrão <b className="font-mono-num">−2</b>
+        </button>
+        <button type="button" disabled={paRemaining < 1} onClick={() => spendPa(1)}>
+          Movimento <b className="font-mono-num">−1</b>
+        </button>
+        <button type="button" disabled={paRemaining < 3} onClick={() => spendPa(3)}>
+          Completa <b className="font-mono-num">−3</b>
+        </button>
+        <button
+          type="button"
+          aria-pressed={reactionUsed}
+          disabled={reactionUsed}
+          onClick={() => setReactionUsed(true)}
+        >
+          {reactionUsed ? "Reação gasta" : "Reação · 0 PA"}
+        </button>
+      </div>
+      <small>Livre · 0 PA　/　Uma reação por rodada</small>
+      <div className="rlp-turns">
+        <button type="button" className="rlp-new-turn" onClick={newTurn}>Novo turno</button>
+        <button type="button" className="rlp-new-turn" onClick={() => { newTurn(); setReactionUsed(false); }}>
+          <RotateCcw size={15} aria-hidden /> Nova rodada
+        </button>
+      </div>
+    </div>
+  );
 
-        <div className="rlp-switch" role="group" aria-label="Recurso em uso">
-          <button type="button" aria-pressed={!showSanity} onClick={() => setShowSanity(false)}>Ações · {paRemaining}/{paMax}</button>
-          <button type="button" aria-pressed={showSanity} onClick={() => setShowSanity(true)}>Sanidade · {san}/{sanMax}</button>
+  const sanity = (
+    <div className="rlp-panel rlp-san-panel" data-band={band}>
+      <div className="rlp-panel-head">
+        <h2 className="font-display rlp-panel-title">Sanidade</h2>
+        <span className="rlp-san-status font-mono-num" data-band={band}>
+          {band === "ruptura" && <ShieldAlert size={14} aria-hidden="true" />}
+          {band === "perturbado" && <AlertTriangle size={14} aria-hidden="true" />}
+          {band === "ruptura" ? "Perturbado (<5)" : band === "perturbado" ? "Perturbado" : "Estável"} · {san}/{sanMax}
+        </span>
+      </div>
+
+      <ResourceVoice face="mente" name="A testemunha" line={band === "estavel"
+        ? "Repita seu nome. Se ouvir duas vozes, pare."
+        : band === "perturbado" ? "Não fui eu que respondi. A boca era minha." : "Você pode ir. Eu termino de ser você."} />
+      <div className="rlp-san-bar-wrap">
+        <div
+          className="chronicle-progress rlp-san-bar"
+          role="progressbar"
+          aria-label="Sanidade"
+          aria-valuemin={0}
+          aria-valuemax={sanMax}
+          aria-valuenow={san}
+        >
+          <span className="rlp-san-fill" style={{ width: `${sanPct}%` }} />
+          <span className="rlp-san-mark rlp-mark-50" title="Limiar Perturbado (50%)" aria-hidden="true" />
+          {sanMax > 0 && (
+            <span
+              className="rlp-san-mark rlp-mark-5"
+              style={{ left: `${Math.min(100, (5 / sanMax) * 100)}%` }}
+              title="Limiar Crítico (5 SAN)"
+              aria-hidden="true"
+            />
+          )}
         </div>
-        <div className="rlp-panel rlp-pa-panel">
-          <div className="rlp-panel-head">
-            <h2 className="font-display rlp-panel-title">Pontos de Ação</h2>
-            <span className="font-mono-num rlp-pa-count" role="status">
-              {paRemaining} / {paMax} PA
-            </span>
-          </div>
-          <ResourceVoice face="tempo" name="O relógio" clock={{ remaining: paRemaining, max: paMax }} line={!paRemaining
-            ? "O ponteiro parou. Agora é a vez deles."
-            : paSpent ? "Você ouviu o clique. Eles também." : "Dá tempo de chegar à porta. De voltar, eu já não sei."} />
-          <div className="rlp-pa-actions">
-            <button type="button" disabled={paRemaining < 2} onClick={() => spendPa(2)}>
-              Padrão <b className="font-mono-num">−2</b>
-            </button>
-            <button type="button" disabled={paRemaining < 1} onClick={() => spendPa(1)}>
-              Movimento <b className="font-mono-num">−1</b>
-            </button>
-            <button type="button" disabled={paRemaining < 3} onClick={() => spendPa(3)}>
-              Completa <b className="font-mono-num">−3</b>
-            </button>
-            <button
-              type="button"
-              aria-pressed={reactionUsed}
-              disabled={reactionUsed}
-              onClick={() => setReactionUsed(true)}
-            >
-              {reactionUsed ? "Reação gasta" : "Reação · 0 PA"}
-            </button>
-          </div>
-          <small>Livre · 0 PA　/　Uma reação por rodada</small>
-          <div className="rlp-turns">
-            <button type="button" className="rlp-new-turn" onClick={newTurn}>Novo turno</button>
-            <button type="button" className="rlp-new-turn" onClick={() => { newTurn(); setReactionUsed(false); }}>
-              <RotateCcw size={15} aria-hidden /> Nova rodada
-            </button>
-          </div>
+        <div className="rlp-san-legend font-mono-num">
+          <span>Abaixo de 5 (+2)</span>
+          <span>Abaixo de 50% (+1)</span>
         </div>
+      </div>
 
-        <div className="rlp-panel rlp-san-panel" data-band={band}>
-          <div className="rlp-panel-head">
-            <h2 className="font-display rlp-panel-title">Sanidade</h2>
-            <span className="rlp-san-status font-mono-num" data-band={band}>
-              {band === "ruptura" && <ShieldAlert size={14} aria-hidden="true" />}
-              {band === "perturbado" && <AlertTriangle size={14} aria-hidden="true" />}
-              {band === "ruptura" ? "Perturbado (<5)" : band === "perturbado" ? "Perturbado" : "Estável"} · {san}/{sanMax}
-            </span>
-          </div>
+      <div className="rlp-san-btns">
+        {[-5, -1, 1, 5].map(delta => (
+          <button
+            key={delta}
+            type="button"
+            aria-label={`${delta > 0 ? "Recuperar" : "Perder"} ${Math.abs(delta)} de Sanidade`}
+            disabled={delta > 0 ? san >= sanMax : san <= 0}
+            onClick={() => adjustSan(delta)}
+          >
+            <span className="font-mono-num">{delta > 0 ? `+${delta}` : delta}</span>
+          </button>
+        ))}
+      </div>
 
-          <ResourceVoice face="mente" name="A testemunha" line={band === "estavel"
-            ? "Repita seu nome. Se ouvir duas vozes, pare."
-            : band === "perturbado" ? "Não fui eu que respondi. A boca era minha." : "Você pode ir. Eu termino de ser você."} />
-          <div className="rlp-san-bar-wrap">
-            <div
-              className="chronicle-progress rlp-san-bar"
-              role="progressbar"
-              aria-label="Sanidade"
-              aria-valuemin={0}
-              aria-valuemax={sanMax}
-              aria-valuenow={san}
-            >
-              <span className="rlp-san-fill" style={{ width: `${sanPct}%` }} />
-              <span className="rlp-san-mark rlp-mark-50" title="Limiar Perturbado (50%)" aria-hidden="true" />
-              {sanMax > 0 && (
-                <span
-                  className="rlp-san-mark rlp-mark-5"
-                  style={{ left: `${Math.min(100, (5 / sanMax) * 100)}%` }}
-                  title="Limiar Crítico (5 SAN)"
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-            <div className="rlp-san-legend font-mono-num">
-              <span>Abaixo de 5 (+2)</span>
-              <span>Abaixo de 50% (+1)</span>
-            </div>
-          </div>
-
-          <div className="rlp-san-btns">
-            {[-5, -1, 1, 5].map(delta => (
+      {band !== "estavel" && (
+        <div className="rlp-madness-box" role="region" aria-label="Enlouquecendo por Poder">
+          <strong>Apoiar-se no Outro Lado (+{boostAmt} Atributo)</strong>
+          <div className="rlp-madness-attrs">
+            {ATTR_KEYS.map(key => (
               <button
-                key={delta}
+                key={key}
                 type="button"
-                aria-label={`${delta > 0 ? "Recuperar" : "Perder"} ${Math.abs(delta)} de Sanidade`}
-                disabled={delta > 0 ? san >= sanMax : san <= 0}
-                onClick={() => adjustSan(delta)}
+                disabled={attrs[key] >= 6 && boostedAttr !== key}
+                aria-pressed={boostedAttr === key}
+                onClick={() => {
+                  resetRoll();
+                  setActiveAttr(key);
+                  setBoostedAttr(boostedAttr === key ? null : key);
+                }}
               >
-                <span className="font-mono-num">{delta > 0 ? `+${delta}` : delta}</span>
+                {ATTR_LABELS[key].short}
               </button>
             ))}
           </div>
-
-          {band !== "estavel" && (
-            <div className="rlp-madness-box" role="region" aria-label="Enlouquecendo por Poder">
-              <strong>Apoiar-se no Outro Lado (+{boostAmt} Atributo)</strong>
-              <div className="rlp-madness-attrs">
-                {ATTR_KEYS.map(key => (
-                  <button
-                    key={key}
-                    type="button"
-                    disabled={attrs[key] >= 6 && boostedAttr !== key}
-                    aria-pressed={boostedAttr === key}
-                    onClick={() => {
-                      resetRoll();
-                      setActiveAttr(key);
-                      setBoostedAttr(boostedAttr === key ? null : key);
-                    }}
-                  >
-                    {ATTR_LABELS[key].short}
-                  </button>
-                ))}
-              </div>
-              <small>Máximo 6. Aceitar causa Medo. Só é possível removê-lo acima de metade da SAN.</small>
-            </div>
-          )}
-
-          <details className="rlp-phobia">
-            <summary>Fobia · {phobia || "Definir"}</summary>
-            <label className="rlp-phobia-field">
-              <span>Fobia · na presença dela, dano mental dobrado e sem recuperação de SAN</span>
-              <input
-                type="text"
-                value={phobia}
-                placeholder="Ex.: relógios parados, espelhos…"
-                maxLength={120}
-                onChange={e => setPhobia(e.target.value)}
-              />
-            </label>
-          </details>
+          <small>Máximo 6. Aceitar causa Medo. Só é possível removê-lo acima de metade da SAN.</small>
         </div>
-      </section>
+      )}
 
+      <details className="rlp-phobia">
+        <summary>Fobia · {phobia || "Definir"}</summary>
+        <label className="rlp-phobia-field">
+          <span>Fobia · na presença dela, dano mental dobrado e sem recuperação de SAN</span>
+          <input
+            type="text"
+            value={phobia}
+            placeholder="Ex.: relógios parados, espelhos…"
+            maxLength={120}
+            onChange={e => setPhobia(e.target.value)}
+          />
+        </label>
+      </details>
+    </div>
+  );
+
+  const systems = (
+    <section className="rlp-systems-row" data-sanity-open={showSanity} aria-label="Atributos, Pontos de Ação e Sanidade">
+      <div className="rlp-panel rlp-attrs-panel">
+        <div className="rlp-attr-list" role="group" aria-label="Atributos">
+          {ATTR_KEYS.map(key => {
+            const eff = effectiveAttr(attrs[key], key, boostedAttr, san, sanMax);
+            const name = ATTR_LABELS[key].full;
+            return (
+              <div key={key} className="rlp-attr-row" data-active={activeAttr === key}>
+                <span className="rlp-card-art" aria-hidden="true" />
+                <button type="button" className="rlp-attr-face" aria-label={`${name} ${eff}`}
+                  aria-pressed={activeAttr === key} onClick={() => setActiveAttr(key)}>
+                  <span className="rlp-psyche" data-face={key} aria-hidden="true"><span className="rlp-portrait" /></span>
+                  <span className="rlp-attr-name">{name}</span>
+                  <span className="rlp-attr-abbr">{ATTR_LABELS[key].short}</span>
+                  <strong data-boosted={eff > attrs[key]}>{eff}</strong>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="rlp-attr-reading" aria-live="polite">
+          <div className="rlp-attr-ctrl">
+            <button type="button" aria-label={`Diminuir ${ATTR_LABELS[activeAttr].full}`} disabled={skills.base(activeAttr) <= 0}
+              onClick={() => adjustAttr(activeAttr, -1)}><Minus size={16} aria-hidden /></button>
+            <strong>{ATTR_LABELS[activeAttr].short}</strong>
+            <button type="button" aria-label={`Aumentar ${ATTR_LABELS[activeAttr].full}`} disabled={stress === "Vazio" || skills.base(activeAttr) >= 6}
+              onClick={() => adjustAttr(activeAttr, 1)}><Plus size={16} aria-hidden /></button>
+          </div>
+          <blockquote className="rlp-voice">
+            <cite className="rlp-voice-who">{ATTR_LABELS[activeAttr].full} · {attrHint[activeAttr]}</cite>
+            <p>“{ATTR_VOICES[activeAttr]}”</p>
+          </blockquote>
+        </div>
+      </div>
+
+      <div className="rlp-switch" role="group" aria-label="Recurso em uso">
+        <button type="button" aria-pressed={!showSanity} onClick={() => setShowSanity(false)}>Ações · {paRemaining}/{paMax}</button>
+        <button type="button" aria-pressed={showSanity} onClick={() => setShowSanity(true)}>Sanidade · {san}/{sanMax}</button>
+      </div>
+      {actions}
+      {sanity}
+    </section>
+  );
+
+  const evolution = (
+    <>
       <div className="rlp-sample-note">
         <label>NEX
           <select aria-label="NEX da bancada" value={agent.nex} onChange={event => {
@@ -1179,11 +1189,17 @@ export function LegadoPlaytest({
           </div>
         </section>
 
-        {sheetSlot ? createPortal(
-          <div className="rlp-root" data-view="lab" data-group={sheetPage} data-reveal={element} data-fx={focus ? "off" : "on"}>
-            {panels}
+        {view === "lab" && <>{systems}{evolution}</>}
+        {sheetSlot && createPortal(
+          <div className="rlp-root" data-view="lab" data-reveal={element} data-fx={focus ? "off" : "on"}>
+            {sheetPage === "cards" ? evolution : actions}
           </div>, sheetSlot
-        ) : panels}
+        )}
+        {sanitySlot && createPortal(
+          <div className="rlp-root" data-view="lab" data-reveal={element} data-fx={focus ? "off" : "on"}>
+            {sanity}
+          </div>, sanitySlot
+        )}
       </div>
 
       {reelOpen && (
