@@ -1,0 +1,202 @@
+/* ==========================================================================
+   Mini Kraken (erpg.app/pt/) — Design Tokens & Keyframes
+   Extracted via Chrome DevTools Protocol (CDP)
+   ========================================================================== */
+
+:root,
+[data-theme="erpg-dark"] {
+  /* Surfaces (Dark-first locked palette) */
+  --surface-0: #08070d;
+  --surface-1: #0d0c16;
+  --surface-2: #15131f;
+  --surface-3: #1d1a2a;
+  --surface-4: #272337;
+  --surface-hover: #343047;
+
+  /* Ink / Text */
+  --ink: #f4f7fc;
+  --ink-muted: #bcc6d6;
+  --ink-placeholder: #95a3b8;
+  --ink-inverse: #08070d;
+
+  /* Lines & Borders */
+  --line-subtle: rgb(255 255 255 / 0.08);
+  --line: #2c2a34;
+  --line-strong: #76727d;
+
+  /* Brand & Accent */
+  --accent: #e60049;
+  --accent-hover: #ea0a51;
+  --accent-strong: #bd003c;
+  --accent-text: #ff5c8a; /* >= 4.5:1 AA on surface-0/1/2 */
+  --accent-fg: #ffffff;
+  --accent-rgb: 230 0 73;
+  --accent-soft: color-mix(in oklab, #e60049 15%, transparent);
+
+  /* Discord & Semantic Colors */
+  --discord: #5865f2;
+  --discord-hover: #4752c4;
+  --discord-surface-deep: #111214;
+  --discord-text-muted: #b5bac1;
+  --discord-link-strong: #00b0f4;
+
+  --success: #22c55e;
+  --success-soft: color-mix(in oklab, #22c55e 15%, transparent);
+  --warning: #f59e0b;
+  --danger: #fb3b53;
+  --info: #38bdf8;
+
+  /* Typography */
+  --font-display: "Space Grotesk", "Hanken Grotesk", "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-sans: "Hanken Grotesk", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Space Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* Type Scale */
+  --text-3xs: 0.625rem;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-hero: clamp(2.6rem, 4.3vw, 3.87rem);
+  --text-h2: clamp(2rem, 3.7vw, 3.25rem);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-4xl: 28px;
+  --radius-pill: 999px;
+
+  /* Blur & Layout */
+  --blur-lg: 16px;
+  --blur-2xl: 40px;
+  --container-max: 78rem;
+  --nav-height: 76px;
+
+  /* Elevation & Shadows */
+  --shadow-glow: 0 0 32px rgb(230 0 73 / 0.35);
+  --shadow-raised: 0 18px 40px rgb(0 0 0 / 0.45);
+  --shadow-popover: 0 24px 64px rgb(0 0 0 / 0.65);
+
+  /* Motion */
+  --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-view-transition: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 240ms;
+  --motion-duration-slow: 480ms;
+}
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+
+@keyframes hero-action-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(0) skewX(-15deg);
+  }
+  25% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(400%) skewX(-15deg);
+  }
+}
+
+@keyframes journey-character-object-drift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--object-rotation, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(calc(var(--object-rotation, 0deg) + 2deg));
+  }
+}
+
+@keyframes cover-marquee-loop {
+  0% {
+    transform: translate3d(var(--cover-marquee-start, 0%), 0, 0);
+  }
+  100% {
+    transform: translate3d(var(--cover-marquee-end, -50%), 0, 0);
+  }
+}
+
+@keyframes landing-leaf-wind {
+  0% {
+    transform: rotate(var(--wind-from, -2deg));
+  }
+  38% {
+    transform: rotate(calc(var(--wind-to, 2deg) * 0.65));
+  }
+  67% {
+    transform: rotate(calc(var(--wind-from, -2deg) * 0.4));
+  }
+  100% {
+    transform: rotate(var(--wind-to, 2deg));
+  }
+}
+
+@keyframes landing-plant-wind {
+  0% {
+    transform: rotate(var(--wind-from, -1.5deg));
+  }
+  42% {
+    transform: rotate(var(--wind-to, 1.5deg));
+  }
+  68% {
+    transform: rotate(calc(var(--wind-from, -1.5deg) * 0.3));
+  }
+  100% {
+    transform: rotate(calc(var(--wind-to, 1.5deg) * 0.75));
+  }
+}
+
+@keyframes sheet-created-entry {
+  0% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   Accessibility & Motion Guards
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cover-marquee-row,
+  .journey-character-object {
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .landing-mobile-books,
+  .journey-character-objects {
+    display: none;
+  }
+
+  .faq-card,
+  .faq-card:hover,
+  .faq-card[data-state="open"] {
+    background: Canvas;
+    border-color: ButtonText;
+  }
+}

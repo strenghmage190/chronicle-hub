@@ -1,0 +1,146 @@
+/* ==========================================================================
+   vvd (vvd.world/) — Design Tokens & Keyframes
+   Extracted via Chrome DevTools Protocol (CDP)
+   ========================================================================== */
+
+:root {
+  /* Surfaces, Hairlines & Glass */
+  --bg-void: #09090b;
+  --surface-panel: #18181b;
+  --surface-raised: #222328;
+  --card: #18181b;
+  --popover: #26262a;
+  --muted: #27272a;
+  --item-hover: #37373d;
+
+  /* Ink */
+  --fg: #fafafa;
+  --fg-muted: color-mix(in oklab, #fafafa 72%, transparent);
+  --fg-subtle: color-mix(in oklab, #fafafa 48%, transparent);
+
+  /* Borders & Neutral Alphas */
+  --border: color-mix(in oklab, #fafafa 8%, transparent);
+  --hairline-strong: color-mix(in oklab, #fafafa 14%, transparent);
+  --neutral-a3: color-mix(in oklab, #fafafa 7%, transparent);
+  --neutral-a5: color-mix(in oklab, #fafafa 14%, transparent);
+
+  /* Glassmorphism */
+  --glass-fallback-bg: #000c;
+  --glass-edge-panel: color-mix(in oklab, #fafafa 14%, transparent);
+  --glass-density-panel: 60%;
+  --glass-saturate: 180%;
+  --bg-blur: 12px;
+  --blur-lg: 16px;
+  --blur-2xl: 40px;
+
+  /* Frosted CTA & Outline */
+  --cta-light-bg: oklab(0.965 0 0 / 0.94);
+  --cta-light-fg: #141416;
+  --accent-outline: #6b7fd7;
+
+  /* Semantic Widget Tints (Final CTA pills) */
+  --tint-blue-bg: rgb(96 165 250 / 0.08);
+  --tint-blue-border: rgb(96 165 250 / 0.3);
+  --tint-emerald-bg: rgb(52 211 153 / 0.08);
+  --tint-emerald-border: rgb(52 211 153 / 0.3);
+  --tint-pink-bg: rgb(244 114 182 / 0.08);
+  --tint-pink-border: rgb(244 114 182 / 0.3);
+  --tint-orange-bg: rgb(251 146 60 / 0.08);
+  --tint-orange-border: rgb(251 146 60 / 0.3);
+
+  /* Typography
+     Observed literary/map/journal stacks on vvd.world:
+     - Map stacks: "IM Fell English", "Cinzel", "EB Garamond", "Crimson Text"
+     - Journal stacks: "Alegreya", "Alegreya Sans", "Caveat", "Reenie Beanie"
+  */
+  --font-display: "Arizona Flare", "Fraunces", "Cormorant Garamond", Georgia, serif;
+  --font-body: "Space Grotesk", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-ui: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  /* Type Scale */
+  --text-h1: clamp(1.97rem, 3.5vw, 3.15rem); /* 31.5px -> 50.4px */
+  --text-h2: clamp(1.75rem, 2.6vw, 2.36rem); /* ~37.8px */
+  --text-h3: 1.3125rem; /* 21px */
+  --text-explorer-h3: 1.575rem; /* 25.2px */
+
+  /* Radii */
+  --radius-pill-widget: 8.6px;
+  --radius-cta: 12.6px;
+  --radius-lg: 12px;
+  --radius-dialog: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-control: 0 1px 2px -1px #00000073;
+  --shadow-panel-drops: 0 4px 12px -8px #0009;
+  --shadow-pill: 0 6px 16px #00000047;
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+
+@keyframes emblem-shimmer {
+  0%,
+  94% {
+    opacity: 0;
+    transform: translate(-110%);
+  }
+  95%,
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(110%);
+  }
+}
+
+@keyframes cohort-gradient-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes boot-reveal {
+  0% {
+    opacity: 0;
+    visibility: hidden;
+  }
+  100% {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@keyframes globe-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   Accessibility & Motion Guards
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

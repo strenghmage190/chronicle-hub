@@ -1,0 +1,73 @@
+/* ==========================================================================
+   vvd Studio Workspace — Exact Extracted Tokens
+   Source: Authenticated vvd.world <head>/<body> inline CSS variables
+   ========================================================================== */
+
+:root {
+  /* Atmospheric Wallpaper & Base */
+  --bg-color: #09090b;
+  --background: #000000;
+  --foreground: #fafafa;
+  --muted-foreground: rgba(250, 250, 250, 0.8);
+
+  /* Translucent Glass Panels */
+  --color-panel-bg: color-mix(in oklch, #020100 60%, transparent);
+  --color-popover-bg: color-mix(in oklch, #020100 60%, transparent);
+  --card: #050200;
+  --popover: #2f2110;
+  --secondary: #443423;
+  --accent: #281a09;
+  --item-hover: #443423;
+  --item-selected: #281a09;
+
+  /* Neutral Alphas */
+  --neutral-a1: color-mix(in oklab, var(--foreground) 3%, transparent);
+  --neutral-a2: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --neutral-a3: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --neutral-a4: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --neutral-a5: color-mix(in oklab, var(--foreground) 14%, transparent);
+  --neutral-a6: color-mix(in oklab, var(--foreground) 18%, transparent);
+
+  /* Borders & Hairlines */
+  --border: var(--neutral-a4);
+  --border-strong: var(--neutral-a5);
+  --divider: var(--neutral-a4);
+
+  /* Warm Buttons & Accents */
+  --btn-default-bg: #c7aa8a;
+  --btn-default-text: #000000;
+  --btn-default-bg-hover: #a27f57;
+  --accent-ochre: #d4a459;
+  --accent-ochre-ink: #1b130c;
+
+  /* Shadows & Top Inset Highlights */
+  --shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 4px 12px -8px rgb(0 0 0 / 0.6);
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 8px 20px -10px rgb(0 0 0 / 0.65), 0 2px 6px -4px rgb(0 0 0 / 0.5);
+  --shadow-control: 0 1px 2px -1px rgb(0 0 0 / 0.45);
+
+  /* Shell & Tab Bar Scale */
+  --tab-bar-height: 2rem;
+  --rail-w: 2.5rem;
+  --rail-expanded: 16rem;
+  --radius-frame: 14px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-heading: "EB Garamond", "Newsreader", Georgia, serif;
+  --font-body: "Eczar", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-ui: "DM Sans", "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Motion */
+  --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
