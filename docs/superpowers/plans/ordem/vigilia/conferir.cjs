@@ -59,6 +59,11 @@ async function check() {
     assert.equal(await page.innerText("main h1").then((s) => s.toLowerCase()), "perícias");
     await tap('[data-s="Intimidar"]');
     assert.equal(await page.locator(".pair .die").count(), 2);
+    assert.equal(await page.locator(".star [aria-pressed=true]").count(), 1);
+    assert.match(await page.innerText(".insignia"), /Emoção/i);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await page.textContent(".pair h2"), "Intimidar");
     const before = await page.evaluate(() => JSON.stringify(sheet));
     await tap(".practice");
     const values = await page.locator(".duet .die span").allTextContents();
@@ -68,17 +73,27 @@ async function check() {
     assert.equal(await page.evaluate(() => JSON.stringify(sheet)), before);
     assert.equal(await page.locator('.training [aria-pressed="true"]').count(), 1);
     await next();
+    assert(await page.locator(".exhibit img").isVisible());
+    await tap(".nextItem");
+    assert.equal(await page.evaluate(() => cargo().used), 0);
+    await page.fill(".lookup", "inexistente");
+    assert.equal(await page.locator(".exhibit .subject").count(), 0);
     await page.fill(".lookup", "protecao");
     assert.equal(await page.locator(".piece").count(), 9);
     await page.fill(".lookup", "radio mo");
     assert.equal(await page.locator(".piece").count(), 1);
     await page.fill(".lookup", "");
+    await page.evaluate(() => slide(8));
+    for (let i = 0; i < 10; i++) {
+      await page.locator(".exhibit img").evaluate((img) => img.decode());
+      await tap(".nextItem");
+    }
     const furnished = await page.evaluate(() => {
       const seen = new Set();
       compartments.forEach((_, i) => {
         slide(i);
         for (const el of M.querySelectorAll(".take")) {
-          if (!el.querySelector("svg path")) throw Error(el.textContent);
+          if (!el.closest(".piece").querySelector("svg path")) throw Error(el.textContent);
           seen.add(el.dataset.add);
         }
       });
@@ -101,6 +116,21 @@ async function check() {
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.waitForFunction(() => !document.body.classList.contains("still"));
+    await page.goto(local("Atos") + "?teste=portas#pericias");
+    await tap("main .action");
+    assert.equal(await page.locator(".van-door").count(), 2);
+    await skip();
+    assert.equal(await page.locator(".van-door").count(), 0);
+    await page.evaluate(() => {
+      stepItem(1);
+      stepItem(-1);
+    });
+    assert.equal(await page.textContent(".caption h2"), "Rádio Modificado");
+    await tap(".stow");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForFunction(() => !document.querySelector(".carry") && !document.getAnimations().length);
+    assert.equal(await page.evaluate(() => cargo().used), 1);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto(local("Ficha"));
     await page.getByRole("button", { name: "Ver dados", exact: true }).click();
     for (let i = 0; i < 3; i++) {

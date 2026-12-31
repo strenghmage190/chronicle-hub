@@ -30,29 +30,47 @@ const trained = () => Object.keys(sheet.skills).filter((s) => sheet.skills[s] >=
 const baseSkill = (name) => name.split(" (")[0];
 const skillAttr = (name) => R.attributes[R.skills.find((s) => s.name === baseSkill(name)).attr];
 let selectedSkill = "";
+function constellation(list) {
+  const points = list.map((_, i) => {
+    const theta = (2 * Math.PI * i) / list.length;
+    return [50 + 38 * Math.sin(theta), 50 - 38 * Math.cos(theta)];
+  });
+  const paths = points
+    .map((p, i) => `M${p}L${points[(i + 2) % list.length]} M${p}L${points[(i + 3) % list.length]}`)
+    .join(" ");
+  return `<div class="training star">
+  <svg class="map" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width=".25" aria-hidden="true">
+    <circle cx="50" cy="50" r="38" stroke-dasharray=".25 1.2" stroke-width=".65"/>
+    <circle cx="50" cy="50" r="40" opacity=".55"/>
+    <path d="${paths}" opacity=".37"/>
+    <circle cx="50" cy="50" r="23" stroke-dasharray=".45 1.6" stroke-width="1"/>
+    <circle cx="50" cy="50" r="21.4"/>
+    <path class="ray" pathLength="1" d="M${points[list.indexOf(selectedSkill)]}L50 50"/>
+  </svg>
+  <div class="insignia" aria-hidden="true">${emblem()}</div>
+  ${list
+    .map((name, i) => {
+      const short = name.replace(/^Aptidão \((.+)\)$/, "$1");
+      const d = sheet.skills[name];
+      return `<button data-s="${name}" data-pt="${points[i]}" style="--aside:${Math.sign(points[i][0] - 50) * (points[i][1] > 76 ? 2.6 : points[i][1] < 38 ? 2 : 0)}cqw;left:${points[i][0]}%;top:${points[i][1]}%" aria-label="${name}, ${skillAttr(name)}, d${d}" ${press(name === selectedSkill)} onclick="selectSkill(this)">
+      <span class="sigil">${glyph(situations[baseSkill(name)][0])}</span>
+      <span class="starname">${short}${d === 8 ? "<sup>✦</sup>" : ""}</span></button>`;
+    })
+    .join("")}</div>`;
+}
+function emblem() {
+  const attribute = skillAttr(selectedSkill);
+  return `${glyph(situations[baseSkill(selectedSkill)][0])}<span>${attribute} · d${values[attrs.indexOf(attribute)]}</span>`;
+}
 function trainingScene() {
   const list = trained();
   if (!list.includes(selectedSkill))
     selectedSkill = [sheet.specialty, "Inspecionar", "Percepção"].find((s) => list.includes(s)) || list[0];
-  const groups = attrs
-    .map((a, i) => {
-      const rows = list.filter((name) => skillAttr(name) === a);
-      if (!rows.length) return "";
-      return `<section><h3>${a} <span>d${values[i]}</span></h3>${rows
-        .map(
-          (name) =>
-            `<button data-s="${name}" ${press(name === selectedSkill)} onclick="selectSkill(this)">
-        ${glyph(situations[baseSkill(name)][0])}<span>${name.replace(/^Aptidão \((.+)\)$/, "$1")}</span><b>d${sheet.skills[name]}</b>
-      </button>`,
-        )
-        .join("")}</section>`;
-    })
-    .join("");
   return (
     world() +
     `<div class="field">
-    <div class="roster"><h1>Perícias</h1><p>${sheet.name} · ${list.length} treinos</p>
-    <div class="training">${groups}</div></div>
+    <header><h1>Perícias</h1><p class="mono">${sheet.name} · ${list.length} treinos</p></header>
+    ${constellation(list)}
     <div class="rehearse"><div class="pair" aria-live="polite">${pair()}</div>
     <button class="practice" onclick="practice()">${glyph("gi:perspective-dice-six-faces-random")}Rolar exemplo</button></div>
     ${action("Abrir o arsenal")}
@@ -66,23 +84,31 @@ function pair(rolls) {
     k = sheet.skills[name];
   const result = rolls && R.evaluate(rolls, 0, 0, 7);
   const dieLabel = (label, face, index) =>
-    `<div>${die(face, rolls?.[index] ?? face)}<span>${label} · d${face}</span></div>`;
-  return `<div class="insignia">${dial()}${glyph(situations[baseSkill(name)][0])}</div>
-    <h2>${name}</h2><p>${situations[baseSkill(name)][1]}</p>
-    <div class="duet">${dieLabel(a, d, 0)}<i>+</i>${dieLabel(k === 8 ? "Especialista" : "Treino", k, 1)}</div>
-    <div class="result">${result ? `<b>${result.total} · ${result.outcome}</b> · DT 7` : "Simulação · DT 7 · sem Pavor"}</div>`;
+    `<div>${die(face, rolls?.[index] ?? "d" + face)}<span>${label}${rolls ? " · d" + face : ""}</span></div>`;
+  return `<h2>${name}</h2><p>${situations[baseSkill(name)][1]}</p>
+  <div class="duet">${dieLabel(a, d, 0)}<i>+</i>${dieLabel(k === 8 ? "Especialista" : "Treino", k, 1)}</div>
+  <div class="result">${result ? `<b>${result.total} · ${result.outcome}</b> · DT 7` : "Simulação · DT 7 · sem Pavor"}</div>`;
 }
 function selectSkill(el) {
   selectedSkill = el.dataset.s;
   for (const b of M.querySelectorAll(".training button")) b.setAttribute("aria-pressed", b === el);
+  const ray = M.querySelector(".ray");
+  ray.setAttribute("d", "M" + el.dataset.pt + "L50 50");
+  M.querySelector(".insignia").innerHTML = emblem();
   M.querySelector(".pair").innerHTML = pair();
   M.querySelector(".practice").lastChild.textContent = "Rolar exemplo";
-  if (!still && !keyboard)
-    artBeat(
-      M.querySelector(".insignia .glyph"),
-      { opacity: [0.25, 1], transform: ["scale(.72)", "none"] },
-      240,
-    );
+  if (still || keyboard) return;
+  ray.getAnimations().forEach((a) => a.cancel());
+  artBeat(ray, { strokeDashoffset: [1, 0] }, 220);
+  artBeat(
+    M.querySelector(".insignia .glyph"),
+    { opacity: [0.2, 1], transform: ["scale(.67)", "none"] },
+    210,
+    80,
+    artEase,
+    "backwards",
+  );
+  artBeat(M.querySelector(".duet"), { opacity: [0.45, 1], transform: ["translateY(-7px)", "none"] }, 220);
 }
 function moveSkill(dir) {
   const buttons = [...M.querySelectorAll(".training button")];
@@ -110,7 +136,19 @@ function practice() {
       "backwards",
     ),
   );
-  artBeat(M.querySelector(".result"), { opacity: [0, 1] }, 180, 280, artEase, "backwards");
+  artBeat(
+    M.querySelector(".result"),
+    { opacity: [0, 1], transform: ["scale(1.5)", "none"] },
+    180,
+    280,
+    artEase,
+    "backwards",
+  );
+  artBeat(
+    M.querySelector(".insignia .glyph"),
+    { filter: ["brightness(2.3)", "brightness(1)"], scale: [1.26, 1] },
+    410,
+  );
 }
 
 const marks = {
@@ -186,7 +224,7 @@ const marks = {
 const shelfItems = (...groups) =>
   R.van.filter((group) => groups.includes(group.name)).flatMap((g) => g.items.map((item) => item.name));
 const compartments = [
-  ["À mão", "Mochila", "Espingarda", "Corda", "Lanterna", "Kit de Primeiros Socorros", "Rádio Modificado"],
+  ["À mão", "Rádio Modificado", "Espingarda", "Mochila", "Lanterna", "Corda", "Câmera Modificada"],
   ["Armas", ...shelfItems("Simples", "Armas de dois espaços", "Táticas e históricas")],
   ["Munição", ...shelfItems("Munição")],
   ["Vestuário", ...shelfItems("Mochila", "Acessórios", "Vestuário")],
@@ -204,21 +242,43 @@ const normalize = (s) =>
     .trim();
 let previousTray = 0,
   query = "";
+// Recortes da pasta Imagens do material Gamma. Os outros objetos usam as gravuras.
+const props = {
+  "Câmera Modificada": "@@artCA@@",
+  "Compêndio da Ordem": "@@artCO@@",
+  "Lanterna de Estouro Ultravioleta": "@@artLU@@",
+  "Leitor Infravermelho": "@@artLE@@",
+  "Medidor EMF": "@@artME@@",
+  "Pó Revelador": "@@artPO@@",
+  "Rádio Modificado": "@@artRA@@",
+  "Termômetro Diferencial": "@@artTE@@",
+  "Laboratório Portátil": "@@artLB@@",
+  "Laser de Varredura": "@@artLA@@",
+};
+let inspected = byName.findIndex((x) => x.name === "Rádio Modificado");
 function pack() {
   return (
-    world() +
+    world('<div class="beam"></div>') +
     `<div class="armory">
-    <header><h1>Arsenal da van</h1>
-    <label>${glyph("gi:magnifying-glass")}<input class="lookup" aria-label="Buscar em todo o arsenal" value="${html(query)}" type="search" placeholder="Buscar nos ${byName.length} itens" oninput="searchItems(this.value)"></label></header>
-    <nav aria-label="Compartimentos">${compartments.map(([label, ...items], i) => `<button onclick="slide(${i})">${label}<span>${items.length}</span></button>`).join("")}</nav>
-    <select class="shelfName" aria-label="Compartimento" onchange="slide(+this.value)">
-    <option value="-2" disabled>Busca geral</option>${compartments.map(([label], i) => `<option value="${i}">${label}</option>`).join("")}<option value="-1">Minha carga</option></select>
-    <div class="supply"><h2></h2><div class="pieces">${pieces()}</div></div>
-    <div class="cargo"><button class="weight" onclick="slide(tray===-1?previousTray:-1)"></button>
-    <div class="meter" aria-hidden="true"></div>
-    <p class="warning" role="status"></p>
-    <div class="manifest"></div></div>
-    ${action("Ir até o rio", "if(cargo().valid)go(6)")}
+  <header><h1>Arsenal da van</h1>
+  <label>${glyph("gi:magnifying-glass")}<input class="lookup" aria-label="Buscar em todo o arsenal" value="${html(query)}" type="search" placeholder="Buscar item" oninput="searchItems(this.value)"></label></header>
+  <nav aria-label="Compartimentos">${compartments.map(([label, ...items], i) => `<button onclick="slide(${i})">${label}<span>${items.length}</span></button>`).join("")}</nav>
+  <select class="shelfName" aria-label="Compartimento" onchange="slide(+this.value)"><option value="-2" disabled>Busca geral</option>${compartments.map(([label], i) => `<option value="${i}">${label}</option>`).join("")}<option value="-1">Minha carga</option></select>
+  <div class="supply">
+    <div class="exhibit">
+     <button class="prevItem" aria-label="Item anterior" onclick="stepItem(-1)">‹</button>
+     <div class="picture"></div>
+     <button class="nextItem" aria-label="Próximo item" onclick="stepItem(1)">›</button>
+     <div class="caption" aria-live="polite"></div>
+     <div class="handling"><button class="give" onclick="equip(inspected,-1)">−</button>
+       <button class="stow" onclick="equip(inspected,1)">Levar</button></div>
+    </div>
+    <div class="pieces">${pieces()}</div>
+  </div>
+  <div class="cargo"><button class="weight" onclick="slide(tray===-1?previousTray:-1)"></button>
+  <div class="meter" aria-hidden="true"></div>
+  <p class="warning" role="status"></p><div class="manifest"></div></div>
+  ${action("Ir até o rio", "if(cargo().valid)go(6)")}
  </div>`
   );
 }
@@ -231,8 +291,10 @@ function slide(i, search = false) {
   tray = i;
   if (i !== -1) previousTray = i;
   const list = M.querySelector(".pieces");
+  delete M.querySelector(".picture").dataset.item;
   list.innerHTML = pieces();
-  list.scrollTop = 0;
+  list.scrollLeft = 0;
+  inspected = -1;
   updateCargo();
 }
 function pieces() {
@@ -249,13 +311,77 @@ function pieces() {
   return names
     .map((name) => {
       const i = byName.findIndex((x) => x.name === name);
-      const { cost } = byName[i];
       return `<div class="piece">
- <button class="take" data-add="${i}" aria-label="Levar ${name}" onclick="equip(${i},1)">
- ${glyph(marks[name])}<span><b>${name}</b><small>${name === "Mochila" ? "+2 espaços" : N(cost) + (cost === 1 ? " espaço" : " espaços")}</small></span></button>
- <div class="qty"><button aria-label="Retirar ${name}" onclick="equip(${i},-1)">−</button><b></b><button aria-label="Somar ${name}" onclick="equip(${i},1)">+</button></div></div>`;
+   <button class="inspect" aria-label="Examinar ${name}" onclick="examine(${i})">${glyph(marks[name])}<span>${name}</span></button>
+   <div class="qty"><button aria-label="Retirar ${name}" onclick="equip(${i},-1)">−</button><b></b>
+   <button class="take" data-add="${i}" aria-label="Levar ${name}" onclick="equip(${i},1)">+</button></div>
+ </div>`;
     })
     .join("");
+}
+function stepItem(delta) {
+  const buttons = [...M.querySelectorAll(".take")];
+  if (!buttons.length) return;
+  const index = buttons.findIndex((b) => +b.dataset.add === inspected);
+  examine(+buttons[(index + delta + buttons.length) % buttons.length].dataset.add, delta);
+}
+function examine(i, dir = 1) {
+  const list = M.querySelector(".pieces");
+  const selected = list.querySelector(`[data-add="${i}"]`) || list.querySelector(".take");
+  const exhibit = M.querySelector(".exhibit"),
+    picture = exhibit.querySelector(".picture");
+  exhibit.hidden = !selected;
+  if (!selected) {
+    picture.replaceChildren();
+    delete picture.dataset.item;
+    inspected = -1;
+    return;
+  }
+  inspected = +selected.dataset.add;
+  const { name, cost } = byName[inspected],
+    count = bag[name] || 0;
+  const item = selected.closest(".piece");
+  for (const el of list.children) el.querySelector(".inspect").setAttribute("aria-pressed", el === item);
+  const pos = item.offsetLeft + item.offsetWidth / 2 - list.clientWidth / 2;
+  list.scrollTo({ left: pos, behavior: still || keyboard || M.inert ? "instant" : "smooth" });
+  if (picture.dataset.item !== name) {
+    picture.dataset.item = name;
+    picture.innerHTML = props[name]
+      ? `<img class="subject" src="${props[name]}" alt="">`
+      : `<div class="subject print">${glyph(marks[name])}</div>`;
+    const position = [...list.children].indexOf(item) + 1;
+    exhibit.querySelector(".caption").innerHTML =
+      `<h2>${name}</h2><small>${position} / ${list.children.length} &nbsp; · &nbsp; ${name === "Mochila" ? "Vestir · +2 espaços" : N(cost) + (cost === 1 ? " espaço" : " espaços")}</small>`;
+    if (!still && !keyboard && !M.inert) {
+      const beam = M.querySelector(".beam");
+      beam.getAnimations().forEach((a) => a.cancel());
+      artBeat(beam, { opacity: [0.55, 1], translate: [dir * 7 + "%", "0%"] }, 340);
+      artBeat(
+        picture.firstChild,
+        {
+          transform: [`translateX(${dir * 14}%) rotate(${dir * 7}deg) scale(.86)`, "none"],
+          opacity: [0.18, 1],
+        },
+        290,
+      );
+    }
+  }
+  exhibit.querySelectorAll(".nextItem,.prevItem").forEach((b) => (b.disabled = list.children.length === 1));
+  const stow = exhibit.querySelector(".stow"),
+    give = exhibit.querySelector(".give");
+  give.disabled = !count;
+  give.setAttribute("aria-label", "Devolver uma unidade de " + name);
+  stow.disabled = selected.disabled;
+  stow.textContent =
+    count && name === "Mochila"
+      ? "Vestida"
+      : selected.disabled
+        ? "Sem espaço"
+        : count
+          ? "Levar mais · " + count + " na carga"
+          : name === "Mochila"
+            ? "Vestir mochila"
+            : "Adicionar à carga";
 }
 function slot(name, delta) {
   const next = { ...bag, [name]: (bag[name] || 0) + delta };
@@ -274,20 +400,29 @@ function equip(i, delta) {
   const focused = document.activeElement;
   const side = focused.closest(".manifest");
   const near = piece?.nextElementSibling || piece?.previousElementSibling;
+  const origin = (
+    focused.closest(".handling") || side ? M.querySelector(".subject") : piece?.querySelector(".glyph")
+  )?.getBoundingClientRect();
+  if (piece) inspected = i;
   bag = next;
   if (tray === -1 && !bag[name]) {
     piece.remove();
+    if (near) inspected = +near.querySelector(".take").dataset.add;
     if (!near) M.querySelector(".pieces").innerHTML = pieces();
   }
   updateCargo();
-  if (focused.disabled || !focused.isConnected) {
+  if (focused.disabled || !focused.isConnected || focused.closest("[hidden]")) {
     const target = piece?.isConnected ? piece : near;
-    const fallback = side
-      ? side.querySelector(`[data-id="${i}"]`) || side.querySelector("button")
-      : target?.querySelector("button:enabled");
+    const fallback = focused.closest("[hidden]")
+      ? M.querySelector(".weight")
+      : focused.closest(".handling")
+        ? M.querySelector(".handling button:enabled")
+        : side
+          ? side.querySelector(`[data-id="${i}"]`) || side.querySelector("button")
+          : target?.querySelector("button:enabled");
     (fallback || M.querySelector(".weight")).focus({ preventScroll: true });
   }
-  if (!still && !keyboard) artBeat(M.querySelector(".weight b"), { transform: ["scale(1.12)", "none"] }, 190);
+  transfer(name, delta, origin);
 }
 function updateCargo() {
   const c = cargo(),
@@ -295,22 +430,17 @@ function updateCargo() {
   const current = searching ? -2 : tray;
   M.querySelector(".shelfName").value = current;
   M.querySelectorAll("nav button").forEach((b, i) => b.setAttribute("aria-pressed", i === current));
-  M.querySelector(".supply h2").textContent = searching
-    ? "Resultados"
-    : tray === -1
-      ? "Minha carga"
-      : compartments[tray][0];
   for (const el of M.querySelectorAll(".piece")) {
     const add = el.querySelector(".take");
     const { name } = byName[add.dataset.add],
       count = bag[name] || 0;
     const blocked = !R.loadout(values[0], slot(name, 1)).valid;
     add.disabled = blocked;
-    el.querySelector(".qty button:last-child").disabled = blocked;
     el.querySelector(".qty button:first-child").disabled = !count;
     el.classList.toggle("has", !!count);
     el.querySelector(".qty b").textContent = count;
   }
+  examine(inspected);
   const weight = M.querySelector(".weight");
   weight.innerHTML = `${glyph("gi:backpack")}${tray === -1 ? "Ver arsenal" : "Minha carga"}<b>${N(c.used)} / ${c.max}</b>`;
   weight.setAttribute("aria-pressed", tray === -1);
@@ -336,4 +466,29 @@ function updateCargo() {
       .join("") || `<p>Selecione um item para levar.</p>`;
   manifest.scrollTop = scroll;
   M.querySelector(".action").disabled = !c.valid;
+}
+
+// A carga muda imediatamente. A silhueta só indica o destino da peça.
+function transfer(name, delta, origin) {
+  if (still || keyboard || !origin) return;
+  const weight = M.querySelector(".weight .glyph").getBoundingClientRect();
+  const base = M.getBoundingClientRect();
+  const sprite = document.createElement("div");
+  sprite.className = "carry";
+  sprite.setAttribute("aria-hidden", "true");
+  sprite.innerHTML = glyph(marks[name]);
+  M.append(sprite);
+  const x = (box) => box.left + box.width / 2 - base.left;
+  const y = (box) => box.top + box.height / 2 - base.top;
+  const place = (a, b, s) => `translate(${a}px,${b}px) translate(-50%,-50%) scale(${s})`;
+  const route = [
+    { transform: place(x(origin), y(origin), 1), opacity: 1 },
+    { transform: place((x(origin) + x(weight)) / 2, (y(origin) + y(weight)) / 2 - 45, 0.95), opacity: 0.95 },
+    { transform: place(x(weight), y(weight), 0.42), opacity: 0 },
+  ];
+  artBeat(sprite, delta > 0 ? route : route.reverse(), 380, 0, "ease-in-out").finished.then(
+    () => sprite.remove(),
+    () => sprite.remove(),
+  );
+  artBeat(M.querySelector(".weight b"), { transform: ["scale(1.12)", "none"] }, 185, delta > 0 ? 275 : 0);
 }

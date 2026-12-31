@@ -114,29 +114,32 @@ function go(n) {
   ][gesture];
   cut.hidden = false;
   $("#skip").hidden = false;
-  cut.innerHTML =
-    '<div class="layer" style="background:radial-gradient(ellipse,var(--haze),var(--deep) 48%,#030303 95%)"></div><div class="mid" style="color:var(--ivory);width:110vmax;opacity:.6">' +
-    vision(role) +
-    '</div><div class="mid" style="width:52vmin;color:var(--ivory)">' +
-    seal(role) +
-    "</div>";
-  cutAnim = cut.animate(
-    [
-      { clipPath: close, opacity: 0.9 },
-      { clipPath: shape, opacity: 1, offset: 0.28 },
-      { clipPath: shape, opacity: 1, offset: 0.47 },
-      { clipPath: close, opacity: 0 },
-    ],
-    { duration: 950, easing: "ease-in-out" },
-  );
-  cut.lastChild.animate(
-    [
-      { transform: "scale(.15) rotate(-28deg)" },
-      { transform: "scale(1) rotate(0deg)", offset: 0.48 },
-      { transform: "scale(5) rotate(14deg)" },
-    ],
-    950,
-  );
+  if (page === 5 && old === 4) cutAnim = openVan();
+  else {
+    cut.innerHTML =
+      '<div class="layer" style="background:radial-gradient(ellipse,var(--haze),var(--deep) 48%,#030303 95%)"></div><div class="mid" style="color:var(--ivory);width:110vmax;opacity:.6">' +
+      vision(role) +
+      '</div><div class="mid" style="width:52vmin;color:var(--ivory)">' +
+      seal(role) +
+      "</div>";
+    cutAnim = cut.animate(
+      [
+        { clipPath: close, opacity: 0.9 },
+        { clipPath: shape, opacity: 1, offset: 0.28 },
+        { clipPath: shape, opacity: 1, offset: 0.47 },
+        { clipPath: close, opacity: 0 },
+      ],
+      { duration: 950, easing: "ease-in-out" },
+    );
+    cut.lastChild.animate(
+      [
+        { transform: "scale(.15) rotate(-28deg)" },
+        { transform: "scale(1) rotate(0deg)", offset: 0.48 },
+        { transform: "scale(5) rotate(14deg)" },
+      ],
+      950,
+    );
+  }
   cutAnim.onfinish = () => {
     cut.hidden = true;
     cut.replaceChildren();
@@ -165,7 +168,7 @@ function go(n) {
     340,
   );
   arrive(
-    $(".apparition,.instrument,.pieces,.pass,.radio,.choices,.pair"),
+    $(".apparition,.instrument,.picture,.pass,.radio,.choices,.star"),
     [
       {
         transform: [
@@ -174,7 +177,7 @@ function go(n) {
           "rotate(-91deg) scale(2.9)",
           "rotate(145deg) scale(.08)",
           "scale(2.3)",
-          "translateY(-70%) rotate(11deg)",
+          "translateY(-12%) scale(.55)",
           "rotate(-10deg) scale(.7)",
           "rotate(17deg) scale(2.6)",
         ][page],
@@ -273,7 +276,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (page === 3) updateJob(job + dir);
   if (page === 4) moveSkill(dir);
-  if (page === 5) slide((tray + dir + compartments.length) % compartments.length);
+  if (page === 5) stepItem(dir);
 });
 let mx = 0.5,
   my = 0.44,
@@ -380,7 +383,7 @@ function paint(t) {
 }
 // Atalhos da prévia para revisar o ato III com o perfil Executor.
 if (location.hash === "#pericias" || location.hash === "#arsenal") {
-  page = location.hash === "#pericias" ? 4 : 5;
+  page = 4;
   role = 1;
 }
 draw();
@@ -419,5 +422,19 @@ if (!still && page === 0) {
     releaseScene();
   };
 }
-sceneArt();
-if (!still) allowSkipUntilSettled();
+if (location.hash === "#arsenal") go(5);
+else {
+  if (page === 4 && !still) {
+    arrive(
+      M.querySelector(".map"),
+      [
+        { opacity: 0, transform: "rotate(-23deg) scale(.65)" },
+        { opacity: 1, transform: "none" },
+      ],
+      610,
+    );
+    arrive(M.querySelector(".plate"), [{ scale: 1.18 }, { scale: 1 }], 1400);
+  }
+  sceneArt();
+  if (!still) allowSkipUntilSettled();
+}

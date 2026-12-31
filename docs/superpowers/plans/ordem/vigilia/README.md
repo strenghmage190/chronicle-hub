@@ -13,4 +13,6 @@ A montagem sobrescreve as duas cópias. Reutiliza as mídias identificadas por `
 
 Use `Atos.html#pericias` ou `Atos.html#arsenal` para abrir o ato III com Executor e Estudante. A rolagem segue a função de avaliação Gamma, com DT 7 e sem Pavor nesta simulação local.
 
-Gravuras de [Game Icons](https://game-icons.net/), via Iconify, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloridas por perfil. Para a primeira montagem com a versão anterior da prévia, passe como segundo argumento de `montar.cjs` o caminho para `icons.json` de `@iconify-json/game-icons@1.2.4`.
+Gravuras de [Game Icons](https://game-icons.net/), via Iconify, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recoloridas por perfil.
+
+A mata e os dez objetos de investigação vêm de Imagens nos extras do Playtest Gamma. As versões WebP ficam incorporadas à prévia no acervo local. Use a cópia atual de Atos.html como fonte das mídias. Para acrescentar gravuras novas, passe o caminho de `icons.json` de `@iconify-json/game-icons@1.2.4` como segundo argumento de `montar.cjs`.

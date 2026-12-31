@@ -64,7 +64,15 @@ function knockRings(ctx, t, w, h) {
     ctx.globalAlpha = 0.61 * (1 - f) ** 2;
     ctx.lineWidth = 2.5 - 2 * f;
     ctx.beginPath();
-    ctx.ellipse(w * (narrow ? 0.59 : 0.64), h * (narrow ? 0.46 : 0.44), radius, radius * 0.94, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      w * (narrow ? 0.59 : 0.64),
+      h * (narrow ? 0.46 : 0.44),
+      radius,
+      radius * 0.94,
+      0,
+      0,
+      Math.PI * 2,
+    );
     ctx.stroke();
   }
   ctx.restore();
@@ -135,5 +143,37 @@ function impressPass() {
     },
     330,
     contact,
+  );
+}
+
+// Duas portas articuladas sobre a cena. O controle Pular continua acima do corte.
+function openVan() {
+  cut.innerHTML = ["left", "right"]
+    .map(
+      (side) =>
+        `<div class="van-door ${side}"><div class="vent"></div><div class="stripe"></div><div class="latch"></div>${seal(role)}</div>`,
+    )
+    .join("");
+  [...cut.children].forEach((door, i) => {
+    const sign = i ? -1 : 1;
+    door.animate(
+      [
+        { transform: "none" },
+        { transform: "none", offset: 0.32 },
+        { transform: `perspective(160vw) rotateY(${sign * 6}deg)`, offset: 0.41 },
+        { transform: `perspective(160vw) rotateY(${sign * 92}deg)`, offset: 0.94 },
+        { transform: `perspective(160vw) rotateY(${sign * 94}deg)` },
+      ],
+      { duration: 1000, easing: "ease-in-out" },
+    );
+  });
+  return cut.animate(
+    [
+      { opacity: 0, transform: "scale(1.24)" },
+      { opacity: 1, transform: "none", offset: 0.19 },
+      { opacity: 1, offset: 0.87 },
+      { opacity: 0 },
+    ],
+    1000,
   );
 }
