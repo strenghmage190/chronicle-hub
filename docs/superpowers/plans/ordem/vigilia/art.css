@@ -129,3 +129,28 @@
 @media (max-width: 365px) {
   .tools:has(#sound:not([hidden])) #skip { position: absolute; top: 42px; right: 0; }
 }
+#cut .crossing {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  width: min(86vw, 36em);
+  position: relative;
+  left: 50%;
+  translate: -50% 0;
+  gap: 4vh;
+  text-shadow: 0 3px 5px #080707, 0 0 14px #070607;
+}
+#cut .crossing .seal { width: 24vmin; }
+#cut .crossing p { font: 600 clamp(26px, 5vmin, 52px)/1.1 mao; text-wrap: balance; }
+.witness {
+  position: absolute;
+  top: 12%;
+  left: 8%;
+  width: min(16%, 12vh);
+  aspect-ratio: 1;
+  opacity: 0;
+  pointer-events: none;
+  background: url(@@door@@) 63% 42% / 1000% auto;
+  mask-image: radial-gradient(ellipse, #000 13%, transparent 62%);
+  mix-blend-mode: multiply;
+}

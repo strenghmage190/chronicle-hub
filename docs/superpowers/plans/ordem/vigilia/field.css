@@ -1149,3 +1149,10 @@
     margin-bottom: 1.5vh;
   }
 }
+.insignia .trace {
+  position: absolute;
+  width: 154%;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px var(--t));
+}

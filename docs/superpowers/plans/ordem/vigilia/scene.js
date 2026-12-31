@@ -397,7 +397,7 @@ function final() {
     started = v === 0 && bond.trim();
   return (
     world() +
-    '<div class="pass"><div class="mono">Contos da Vigília · Nível 1</div><div class="stamp">' +
+    '<div class="pass"><i class="witness" aria-hidden="true"></i><div class="mono">Contos da Vigília · Nível 1</div><div class="stamp">' +
     seal(role) +
     icon(v) +
     "</div><strong></strong><h2>" +

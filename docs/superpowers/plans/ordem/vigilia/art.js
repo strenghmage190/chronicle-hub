@@ -280,6 +280,10 @@ function impressPass() {
   const pass = M.querySelector(".pass");
   const name = pass.querySelector("strong");
   const stamp = pass.querySelector(".stamp");
+  artBeat(pass.querySelector(".witness"), [
+    {opacity: 0, scale: ".9 .08"}, {opacity: .44, scale: "1", offset: .28},
+    {opacity: .24, scale: "1.1", offset: .76}, {opacity: 0, scale: "1 .08"},
+  ], 1650, 1480, "ease-in-out");
   // A assinatura percorre cada linha já composta pela tipografia da ficha.
   const lines = Math.max(1, Math.round(name.offsetHeight / parseFloat(getComputedStyle(name).lineHeight)));
   const strokes = [];

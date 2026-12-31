@@ -131,28 +131,33 @@ function go(n) {
   $("#skip").hidden = false;
   if (page === 5 && old === 4) cutAnim = openVan();
   else {
+    const bridge = n > old && [
+      "", "", "As gotas desenham um mapa no teto.", "Alguém riscou seu nome do arquivo.",
+      "Você reconhece as marcas no chão.", "", "O rádio chia. Há água correndo.", "Do outro lado, alguém responde.",
+    ][n];
+    const duration = bridge ? 1550 : 950;
     cut.innerHTML =
-      '<div class="layer" style="background:radial-gradient(ellipse,var(--haze),var(--deep) 48%,#030303 95%)"></div><div class="mid" style="color:var(--ivory);width:110vmax;opacity:.6">' +
+      '<div class="layer" style="background:radial-gradient(ellipse,var(--haze),var(--deep) 48%,#030303 95%)"></div><div class="mid" style="color:var(--ivory);width:110vmax;opacity:' + (bridge ? .21 : .6) + '">' +
       vision(role) +
       '</div><div class="mid" style="width:52vmin;color:var(--ivory)">' +
-      seal(role) +
+      (bridge ? `<div class="crossing">${seal(role)}<p class="script">${bridge}</p></div>` : seal(role)) +
       "</div>";
     cutAnim = cut.animate(
       [
         { clipPath: close, opacity: 0.9 },
-        { clipPath: shape, opacity: 1, offset: 0.28 },
-        { clipPath: shape, opacity: 1, offset: 0.47 },
+        { clipPath: shape, opacity: 1, offset: bridge ? .17 : .28 },
+        { clipPath: shape, opacity: 1, offset: bridge ? .72 : .47 },
         { clipPath: close, opacity: 0 },
       ],
-      { duration: 950, delay: blink ? 205 : 0, easing: "ease-in-out" },
+      { duration, delay: blink ? 205 : 0, easing: "ease-in-out", fill: "backwards" },
     );
     cut.lastChild.animate(
-      [
+      bridge ? [{opacity:0, scale:".83"}, {opacity:1,scale:"1",offset:.2}, {opacity:1,scale:"1.05",offset:.73}, {opacity:0,scale:"1.2"}] : [
         { transform: "scale(.15) rotate(-28deg)" },
         { transform: "scale(1) rotate(0deg)", offset: 0.48 },
         { transform: "scale(5) rotate(14deg)" },
       ],
-      {duration: 950, delay: blink ? 205 : 0},
+      {duration, delay: blink ? 205 : 0},
     );
   }
   cutAnim.onfinish = () => {

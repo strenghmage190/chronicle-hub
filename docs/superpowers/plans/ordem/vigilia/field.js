@@ -98,6 +98,24 @@ function selectSkill(el) {
   M.querySelector(".pair").innerHTML = pair();
   M.querySelector(".practice").lastChild.textContent = "Rolar exemplo";
   if (still || keyboard) return;
+  const mark = M.querySelector(".insignia");
+  const attribute = skillAttr(selectedSkill);
+  const lines = {
+    Físico: "M50 24L54 11 50 13 53 0M68 36L83 25 80 33 99 18M72 62L86 64 83 59 100 70M50 74L46 88 53 86 49 100M30 64L13 78 17 70 0 80M30 35L14 30 17 37 1 23",
+    Mente: "M50 4L90 73H10ZM50 96L10 27H90ZM50 3L97 50 50 97 3 50Z",
+    Emoção: "M0 50Q50 -8 100 50Q50 108 0 50ZM8 50Q50 4 92 50Q50 96 8 50ZM50 22a28 28 0 1 0 .01 0",
+  };
+  mark.insertAdjacentHTML("afterbegin", `<svg class="trace" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+    <path d="${lines[attribute]}" pathLength="1" stroke-dasharray="1 1"/></svg>`);
+  const trace = mark.firstElementChild;
+  artBeat(trace.firstElementChild, {strokeDashoffset: [1, 0]}, 360, 30, "ease-out", "backwards");
+  artBeat(trace, [
+    {scale: ".62", rotate: attribute === "Mente" ? "-40deg" : "0deg", opacity: .8},
+    {scale: "1", rotate: "0deg", opacity: 1, offset: .54},
+    {scale: "1.13", opacity: 0},
+  ], attribute === "Físico" ? 490 : 740, 0, "ease-out").finished.then(
+    () => trace.remove(), () => trace.remove(),
+  );
   ray.getAnimations().forEach((a) => a.cancel());
   artBeat(ray, { strokeDashoffset: [1, 0] }, 220);
   artBeat(
@@ -480,15 +498,23 @@ function transfer(name, delta, origin) {
   M.append(sprite);
   const x = (box) => box.left + box.width / 2 - base.left;
   const y = (box) => box.top + box.height / 2 - base.top;
-  const place = (a, b, s) => `translate(${a}px,${b}px) translate(-50%,-50%) scale(${s})`;
+  const place = (a, b, s, angle) =>
+    `translate(${a}px,${b}px) translate(-50%,-50%) rotate(${angle}deg) scale(${s})`;
+  const lift = Math.min(88, Math.max(20, y(weight) - 32));
   const route = [
-    { transform: place(x(origin), y(origin), 1), opacity: 1 },
-    { transform: place((x(origin) + x(weight)) / 2, (y(origin) + y(weight)) / 2 - 45, 0.95), opacity: 0.95 },
-    { transform: place(x(weight), y(weight), 0.42), opacity: 0 },
+    { transform: place(x(origin), y(origin), 1, 0), opacity: 1 },
+    { transform: place((x(origin)+x(weight))/2, Math.min(y(origin),y(weight)) - lift, 1.08, -24), offset: .46 },
+    { transform: place(x(weight), y(weight) - 24, .58, 9), clipPath: "inset(0 0 0% 0)", opacity: 1, offset: .8 },
+    { transform: place(x(weight), y(weight) + 6, .42, 0), clipPath: "inset(0 0 100% 0)", opacity: 0 },
   ];
-  artBeat(sprite, delta > 0 ? route : route.reverse(), 380, 0, "ease-in-out").finished.then(
+  const pack = [
+    { scale:"1", rotate:"0deg" }, { scale:"1.32 1.08", rotate:"-8deg", offset: .52 },
+    { scale:"1.23 .8", rotate:"5deg", offset: .75 }, { scale:"1", rotate:"0deg" },
+  ];
+  artBeat(M.querySelector(".weight .glyph"), delta > 0 ? pack : pack.reverse(), 390, delta > 0 ? 205 : 0, "ease-in-out");
+  artBeat(sprite, delta > 0 ? route : route.reverse(), 480, 0, "ease-in-out").finished.then(
     () => sprite.remove(),
     () => sprite.remove(),
   );
-  artBeat(M.querySelector(".weight b"), { transform: ["scale(1.12)", "none"] }, 185, delta > 0 ? 275 : 0);
+  artBeat(M.querySelector(".weight b"), { transform: ["scale(1.12)", "none"] }, 185, delta > 0 ? 410 : 0);
 }
