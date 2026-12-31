@@ -23,7 +23,6 @@ import {
 import { CAMPAIGN_SYSTEMS, CAMPAIGN_THEMES } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { OrdemLab } from "./OrdemLab";
-import { LegadoPlaytest } from "./LegadoPlaytest";
 import { Signature } from "./Signature";
 import { Trackers } from "./Trackers";
 import { DiceTray, Collection } from "./Collection";
@@ -523,8 +522,8 @@ export function ChronicleDevKit({
   );
   if (studyRoute === "legado") return (
     <StressContext.Provider value={stress}>
-      <main className="dk rlp-host" data-system="ordem_paranormal" data-theme="terminal-ecdise" aria-label="Playtest de Renascimento Legado">
-        <LegadoPlaytest key={sampleId} onScenario={mode => {
+      <main className="dk rlp-host" data-system="ordem_paranormal" data-theme="terminal-ecdise" aria-label="Ficha de Renascimento Legado">
+        <OrdemLab key={`legado-${sampleId}`} legadoScenario={mode => {
           setStress(mode);
           setSampleId(id => id + 1);
         }} />

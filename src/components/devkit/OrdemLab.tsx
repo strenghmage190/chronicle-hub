@@ -1,6 +1,8 @@
 "use client";
 
 import { LegadoInvestigation } from "./LegadoInvestigation";
+import { LegadoPlaytest } from "./LegadoPlaytest";
+import { scenarioSeed, LEGADO_ORIGINS, LEGADO_TRAILS } from "./legadoPlaytest";
 import { bondGear, curseBonuses, wornCurses } from "@/lib/systems/ordemCurses";
 import { restGear } from "./ordemArchiveRest";
 import { peMax } from "./ordemRest";
@@ -204,7 +206,21 @@ function CaseCards({ identity, edition, element, tape, host, skin }: {
 
 const pageIcons = { os: ScanSearch, oc: Swords, og: BookOpen, oi: Backpack, case: FileSearch };
 
-export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => void } = {}) {
+function legadoSample(stress: Stress) {
+  const seed = scenarioSeed(stress);
+  const meters = sampleMeters("legado", false, stress === "Vazio", stress === "Texto Longo");
+  return {
+    ...meters,
+    identity: { ...meters.identity, name: seed.agentName, origin: LEGADO_ORIGINS[0].name, trail: LEGADO_TRAILS[0].name },
+    pv: seed.pv, pvMax: seed.pvMax, san: seed.san, sanMax: seed.sanMax, pe: seed.pe, nex: seed.nex,
+    danger: initialDanger(false),
+  };
+}
+
+export function OrdemLab({ onScenario, legadoScenario }: {
+  onScenario?: (scenario: Stress) => void;
+  legadoScenario?: (scenario: Stress) => void;
+} = {}) {
   const [credentialHost, setCredentialHost] = useState<HTMLDivElement | null>(null);
   const [combatBar, setCombatBar] = useState<HTMLDivElement | null>(null);
   const [quickAttack, setQuickAttack] = useState<string>();
@@ -214,18 +230,18 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   const [recentSkills, setRecentSkills] = useState<string[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const stress = useStress();
-  const [edition, setEdition] = useState<keyof typeof studies>("arquivo");
+  const [edition, setEdition] = useState<keyof typeof studies>(legadoScenario ? "legado" : "arquivo");
   const [view, setView] = useState(onScenario ? "sheet" : "lab");
   const assembled = view === "sheet";
   const [page, setPage] = useState("os");
-  const [paper, setPaper] = useState(onScenario ? "slate" : "manila");
+  const [paper, setPaper] = useState(onScenario || legadoScenario ? "slate" : "manila");
   const highEffort = onScenario && stress === "Texto Longo";
 
   const [samples, setSamples] = useState(() => ({
     arquivo: { ...sampleMeters("arquivo", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
       ...(highEffort && { pe: 100 }) },
     vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
-    legado: sampleMeters("legado", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
+    legado: legadoSample(stress),
   }));
   const [manual, setManual] = useState<number | null>(null);
   const study = !!onScenario && edition === "arquivo";
@@ -315,6 +331,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
   const damage = manual ?? wear.stage;
   const element = onScenario ? studyElement(values) : values.manifestation;
   const [focus, setFocus] = useState(false);
+  const [ink, setInk] = useState("");
   const [scar, setScar] = useState(false);
   const [record, setRecord] = useState({
     title: stress === "Vazio" ? "" : stress === "Texto Longo"
@@ -339,7 +356,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
     "data-paper": paper,
     "data-fx": focus ? "off" : "on",
     "data-scar": scar,
-    "data-element": element,
+    "data-element": legadoScenario ? ink : element,
     style: {
       "--wear": damage / 4,
       "--physical": manual === null ? wear.physical : damage / 4,
@@ -362,7 +379,8 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
     else setDialog(null);
   }
   return (
-    <FieldContext.Provider value={study ? field : null}><div {...skin}>
+    <FieldContext.Provider value={study ? field : null}>
+      <div {...skin} data-legado-kit={legadoScenario ? "true" : undefined}>
       {onScenario ? <>
         <header className="op1-tools">
           <a href="#ordem"><ArrowLeft size={17} />DevKit</a>
@@ -377,9 +395,9 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           </button>
         </header>
         <div className="op1-cover" ref={setCredentialHost} inert={stress === "Desabilitado"} />
-      </> : <div className="ol-controls">
+      </> : !legadoScenario && <div className="ol-controls">
         {edition === "arquivo" && <a className="op-toggle" href="#ordem-1">Ficha de Ordem 1 <ArrowUpRight size={16} /></a>}
-        {edition === "legado" && <a className="op-toggle" href="#renascimento-legado">Playtest Renascimento Legado <ArrowUpRight size={16} /></a>}
+        {edition !== "vigilia" && <a className="op-toggle" href="#renascimento-legado">Ficha de Renascimento Legado <ArrowUpRight size={16} /></a>}
         <button className="op-toggle" aria-pressed={assembled} onClick={() => setView(assembled ? "lab" : "sheet")}>
           {assembled ? "Voltar à bancada" : "Prévia da ficha"}
         </button>
@@ -403,19 +421,32 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           </select>
         </label>}
         <label>Manifestação
-          <select value={element} onChange={e => updateSample({ manifestation: e.target.value })}>
+          <select value={element} onChange={e => { updateSample({ manifestation: e.target.value }); if (edition === "legado") setInk(e.target.value); }}>
             {Object.keys(ORDEM_ELEMENT_SYMBOLS).map(name => <option key={name}>{name}</option>)}
           </select>
         </label>
         <label><input type="checkbox" checked={scar} onChange={e => setScar(e.target.checked)} />Cicatriz</label>
         <label><input type="checkbox" checked={focus} onChange={e => setFocus(e.target.checked)} />Modo foco</label>
       </div>}
-      {edition === "legado" && view === "lab" && <LegadoInvestigation key={stress} />}
-      {!onScenario && <div hidden={view !== "shield"}>
+      {edition === "legado" && <LegadoPlaytest key={stress} onScenario={legadoScenario}
+        focus={focus} toggleFocus={() => setFocus(!focus)}
+        element={ink} setElement={next => {
+          setInk(next);
+          if (next) updateSample({ manifestation: next });
+        }}
+        view={view} setView={setView} paper={paper} setPaper={setPaper}
+        agent={values} updateAgent={updateSample} skills={skills} />}
+      {edition === "legado" && !legadoScenario && view === "lab" && (
+        <details className="rlp-compare">
+          <summary>Comparar com a primeira investigação</summary>
+          <LegadoInvestigation key={stress} />
+        </details>
+      )}
+      {!onScenario && <div hidden={view !== "shield"} inert={!!legadoScenario && stress === "Desabilitado"}>
         <OrdemShield edition={edition} stats={values} host={host} skin={skin} updateSample={updateSample} value={skills.value} armor={load.armor} tape={<Cassette />} />
       </div>}
-      <div className="ol-desk" hidden={view === "shield"} data-page={assembled ? page : undefined}
-        data-monitor={onScenario && monitor} inert={!!onScenario && stress === "Desabilitado"}>
+      <div className="ol-desk" hidden={view === "shield" || (!!legadoScenario && !assembled)} data-page={assembled ? page : undefined}
+        data-monitor={onScenario && monitor} inert={!!(onScenario || legadoScenario) && stress === "Desabilitado"}>
         {onScenario && <button type="button" className="op1-vitals" aria-expanded={monitor} onClick={() => setMonitor(!monitor)}>
           {vitalRows(values, edition, peLimit).map(row => <span key={row.id} data-track={row.id} data-alert={!!row.status}
             style={{ "--level": row.value / Math.max(1, row.max) * 100 + "%" } as CSSProperties}>
@@ -442,9 +473,10 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           update={updateSample}
           restore={() => {
             if (onScenario) return onScenario(stress);
+            if (legadoScenario) return legadoScenario(stress);
             setManual(null);
             updateBag(initialBag(edition));
-            setSamples(prev => ({ ...prev, [edition]: sampleMeters(edition, false, false) }));
+            setSamples(prev => ({ ...prev, [edition]: edition === "legado" ? legadoSample(stress) : sampleMeters(edition, false, false) }));
           }} />
         <OrdemSkills key={edition + "-skills"} {...skills} available={available} activePowers={testPowers} specialist={specialist}
           quickAttack={quickAttack} clearAttack={() => setQuickAttack(undefined)}

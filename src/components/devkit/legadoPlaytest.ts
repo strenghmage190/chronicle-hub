@@ -237,7 +237,6 @@ export interface LegadoScenarioSeed {
   difficulty: string;
   infraction: InfractionLevel;
   nex: number;
-  trainingScale: 0 | 1;
   phobia: string;
 }
 
@@ -257,7 +256,6 @@ export function scenarioSeed(stress: Stress): LegadoScenarioSeed {
       difficulty: "22",
       infraction: 1,
       nex: 45,
-      trainingScale: 1,
       phobia: "Ecos metálicos e relógios parados em ambientes fechados",
     };
   }
@@ -276,7 +274,6 @@ export function scenarioSeed(stress: Stress): LegadoScenarioSeed {
       difficulty: "15",
       infraction: 0,
       nex: 5,
-      trainingScale: 0,
       phobia: "",
     };
   }
@@ -295,7 +292,6 @@ export function scenarioSeed(stress: Stress): LegadoScenarioSeed {
       difficulty: "30",
       infraction: 3,
       nex: 50,
-      trainingScale: 1,
       phobia: "Relógios parados às 03h17",
     };
   }
@@ -313,7 +309,6 @@ export function scenarioSeed(stress: Stress): LegadoScenarioSeed {
     difficulty: "20",
     infraction: 0,
     nex: 30,
-    trainingScale: 1,
     phobia: "Silêncio repentino após ruído mecânico",
   };
 }

@@ -21,6 +21,7 @@ import {
 import { ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
+import { LEGADO_SKILLS, scenarioSeed } from "./legadoPlaytest";
 import "./ordem-skills.css";
 
 type Surface = {
@@ -84,10 +85,15 @@ export function ritualStyle(element: string) {
 }
 
 export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = [], study = false) {
-  const [samples, setSamples] = useState(() => ({
-    arquivo: study ? { ...example, for: 2 } : example, vigilia: betaExample, legado: example,
+  const stress = useStress();
+  const [samples, setSamples] = useState<Record<Edition, Record<string, number>>>(() => ({
+    arquivo: study ? { ...example, for: 2 } : example, vigilia: betaExample,
+    legado: {
+      ...example, ...scenarioSeed(stress).attrs,
+      ...Object.fromEntries(LEGADO_SKILLS.map(skill => [skill.name, skill.training])),
+    },
   }));
-  const empty = useStress() === "Vazio";
+  const empty = stress === "Vazio";
   const base = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
   const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length +
     (key === "Reflexos" ? fieldReflexes(activePowers) : ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(activePowers, [key]) : 0));

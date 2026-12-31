@@ -23,11 +23,11 @@
   --rlp-tear: polygon(0 4%, 7% 2%, 14% 5%, 26% 1%, 38% 4%, 49% 0, 62% 4%, 75% 1%, 88% 4%, 100% 2%, 99% 96%, 90% 99%, 78% 95%, 64% 100%, 51% 96%, 37% 100%, 23% 95%, 10% 99%, 0 96%);
 
   position: relative;
-  min-height: 100vh;
+  container: legado / inline-size;
   background: #090a0c url("/images/ordem/papers/lab-grafite.webp") center top / 100% auto;
   color: var(--rlp-text);
   font: 500 15px/1.45 var(--font-inter), sans-serif;
-  padding-bottom: 56px;
+  padding-bottom: 16px;
 }
 
 .rlp-root[data-reveal="Sangue"] { --rlp-light: #ff7a70; }
@@ -240,7 +240,7 @@
 
 .rlp-polaroid {
   position: relative;
-  flex: 0 0 67px;
+  flex: 0 0 70px;
   background: var(--rlp-paper);
   color: var(--rlp-ink);
   padding: 6px 6px 8px;
@@ -481,7 +481,7 @@
   --exposure: grayscale(1) contrast(1.45);
 }
 .rlp-psyche[data-skill="percepcao"] {
-  --face: url("/assets/legado/leitora.webp") 17% 18% / 305% auto;
+  --face: url("/assets/legado/leitora.webp") 26% 23% / 270% auto;
   --exposure: grayscale(1) invert(1) contrast(2.8);
 }
 .rlp-psyche[data-skill="tatica"] {
@@ -1530,7 +1530,7 @@ button.rlp-die-slot {
   }
 }
 
-@media (max-width: 1080px) {
+@container legado (max-width: 1080px) {
   .rlp-dossier {
     grid-template-columns: 1.35fr 1fr;
   }
@@ -1544,7 +1544,7 @@ button.rlp-die-slot {
   }
 }
 
-@media (max-width: 860px) {
+@container legado (max-width: 860px) {
   .rlp-dossier,
   .rlp-table,
   .rlp-cards-section,
@@ -1601,7 +1601,7 @@ button.rlp-die-slot {
   }
 }
 
-@media (max-width: 600px) {
+@container legado (max-width: 600px) {
   .rlp-top-title, .rlp-scenario-label span, .rlp-focus-btn span, .rlp-reel-btn span { display: none; }
   .rlp-topbar { justify-content: space-between; gap: 4px; padding-inline: 2%; }
   .rlp-scenario-label select { max-width: 32vw; padding: 0 4px; }
@@ -1859,4 +1859,118 @@ button.rlp-die-slot {
 .rlp-root[data-fx="off"] :is(.rlp-infractions, .rlp-die-slot, .rlp-photo-frame) {
   transform: none;
   transition: none;
+}
+
+/* Mesmo shell do laboratório de Ordem, inclusive nos previews estreitos. */
+.rlp-root .rlp-scenario-label,
+.rlp-root .rlp-dt-field,
+.rlp-root .rlp-views label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rlp-root :is(.rlp-views, .rlp-groups) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  background: #100f0f;
+  border-bottom: 1px solid var(--rlp-line);
+}
+
+.rlp-views { padding: 0 2%; }
+.rlp-root .rlp-views label { margin-left: auto; }
+.rlp-root .rlp-scenario-label select, .rlp-root .rlp-views select { width: auto; }
+.rlp-root .rlp-scenario-label span { white-space: nowrap; }
+.rlp-views select { background: #191a1d; padding: 0 8px; }
+.rlp-views button, .rlp-groups button, .rlp-compare summary {
+  padding: 6px 16px;
+  font: 600 14px/1.2 var(--font-space-grotesk), sans-serif;
+  color: var(--rlp-paper, var(--ink));
+  border-bottom: 2px solid transparent;
+}
+
+.rlp-views button[aria-pressed="true"] {
+  color: #0c0c0c;
+  background: var(--rlp-light);
+}
+
+.rlp-groups button[aria-pressed="true"] {
+  color: var(--rlp-gold);
+  border-bottom-color: currentColor;
+}
+
+.rlp-root[data-group="test"] .rlp-agent-id { grid-column: 2 / -1; }
+@container legado (max-width: 1080px) {
+  .rlp-root[data-group="test"] .rlp-agent-id { grid-column: 1 / -1; }
+}
+.rlp-compare summary { cursor: pointer; min-height: 44px; padding-block: 13px; }
+.rlp-root:not([data-view="lab"]) { padding: 0; }
+.rlp-root:not([data-view="lab"]) .rlp-content { padding: 0; }
+.rlp-root:not([data-view="lab"]) .rlp-dossier { padding: 0; }
+.rlp-root:not([data-view="lab"]) .rlp-inks { margin: 0; }
+
+.rlp-root[data-group="test"] .rlp-infractions,
+.rlp-root:not([data-view="lab"]) .rlp-content > :not(.rlp-dossier),
+.rlp-root:not([data-view="lab"]) .rlp-dossier > :not(.rlp-inks),
+.rlp-root:is([data-group="cards"],[data-group="resources"]) .rlp-table,
+.rlp-root:is([data-group="test"],[data-group="cards"]) .rlp-systems-row,
+.rlp-root:is([data-group="test"],[data-group="resources"]) :is(.rlp-cards-section,.rlp-sample-note),
+.ordem-lab[data-legado-kit="true"] > [hidden] { display: none; }
+
+@container legado (max-width: 640px) {
+  .rlp-views button, .rlp-groups button { flex: 1; font-size: 13px; padding-inline: 4px; }
+  .rlp-groups button { flex-basis: 46%; }
+  .rlp-root .rlp-views label { width: 100%; justify-content: center; }
+  .rlp-views select { max-width: 150px; }
+  .rlp-content { width: 100%; }
+  .rlp-root .rlp-photo-frame { width: 96%; }
+  .rlp-root .rlp-dt-field { gap: 4px; }
+}
+
+.dk .ordem-lab[data-edition-study="legado"] {
+  --heading: var(--font-fraunces), Georgia, serif;
+  --label: var(--font-typewriter), monospace;
+  --lg-chamfer: none;
+  --lg-chamfer-tab: none;
+  --lg-tape: url("/images/ordem/papers/lab-rasgo.webp") center/cover;
+  --lg-chamfer-sm: none;
+  --line-strong: color-mix(in srgb, var(--stamp) 42%, transparent);
+}
+
+.dk .ordem-lab[data-edition-study="legado"][data-paper="slate"] {
+  --stamp: #82f4ff;
+  --stamp-ink: #091214;
+  --stamp-text: var(--stamp);
+  --accent: var(--stamp);
+  --accent-foreground: var(--stamp-ink);
+  --lg-input-border: #5a8186;
+  --lg-tab-bg: #151617;
+  --lg-tab-edge: #504736;
+  --stock: #141416;
+  --ink: #eee3cc;
+  --meter-ink: #ffc45b;
+  --signal: #82f4ff;
+}
+
+.dk .ordem-lab[data-edition-study="legado"] :is(.ol-desk, .osh-desk) {
+  background: #0b0a0b url("/images/ordem/papers/lab-grafite.webp") center/cover;
+}
+
+.dk .ordem-lab[data-edition-study="legado"] .ol-file {
+  border-image: none;
+  border-bottom: 1px dashed var(--line-strong);
+}
+
+.dk .ordem-lab[data-edition-study="legado"] :is(.ol-sheet h2, .ol-sheet h4, .osh-title) {
+  text-transform: none;
+  font-family: var(--heading);
+  letter-spacing: -.015em;
+}
+
+.dk .ordem-lab[data-edition-study="legado"] .ol-desk .op-nav button {
+  min-height: 44px;
+  font: 700 14px var(--font-space-grotesk), sans-serif;
+  text-transform: none;
 }
