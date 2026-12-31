@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useReducedMotion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowLeft,
   Clock3,
   Eye,
+  Film,
   Lock,
   Minus,
   Plus,
@@ -14,7 +16,8 @@ import {
   Sparkles,
   Stamp,
 } from "lucide-react";
-import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_INK_SYMBOLS } from "@/lib/systems/ordemAssets";
+import { Modal } from "@/components/ui/Modal";
+import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_INK_SYMBOLS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import { resolve } from "./ordemRoll";
 import { modes, useStress, type Stress } from "./stress";
 import {
@@ -36,6 +39,31 @@ import {
   type InfractionLevel,
 } from "./legadoPlaytest";
 import "./legado-playtest.css";
+
+interface EvidencePhoto {
+  id: string;
+  title: string;
+  time: string;
+  src: string;
+  note: string;
+}
+
+const EVIDENCE_PHOTOS: EvidencePhoto[] = [
+  { id: "porta", title: "Porta da estação", time: "03h17", src: "/images/ordem/papers/lab-porta.webp", note: "Fresta aberta por dentro" },
+  { id: "relogio", title: "Relógio parado", time: "03h17", src: "/images/ordem/papers/lab-relogio.webp", note: "Ponteiros ainda batem" },
+  { id: "mata", title: "Floresta Invertida", time: "03h24", src: "/images/ordem/papers/lab-mata.webp", note: "Clareira sem som de vento" },
+  { id: "quadro", title: "Quadro da Agência", time: "Arquivo", src: "/images/ordem/papers/lab-quadro.webp", note: "Vínculos e recortes" },
+];
+
+const ELEMENT_TEXTURES: Record<string, string> = {
+  Sangue: ORDEM_SCENES.affinitySangue,
+  Morte: ORDEM_SCENES.affinityMorte,
+  Conhecimento: ORDEM_SCENES.affinityConhecimento,
+  Energia: ORDEM_SCENES.affinityEnergia,
+  Medo: "/images/ordem/papers/lab-medo.webp",
+};
+
+const LANDING_ANGLES = [-6, 5, -3, 7, -4];
 
 function DiePolygon({ face, low }: { face?: number; low?: boolean }) {
   return (
@@ -142,9 +170,13 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   const stress = useStress();
   const seed = scenarioSeed(stress);
   const disabled = stress === "Desabilitado";
+  const prefersReduced = useReducedMotion();
 
   const [focus, setFocus] = useState(false);
+  const [reelOpen, setReelOpen] = useState(false);
   const [element, setElement] = useState("");
+  const [photoId, setPhotoId] = useState(EVIDENCE_PHOTOS[0].id);
+  const [photoTick, setPhotoTick] = useState(0);
   const [infraction, setInfraction] = useState<InfractionLevel>(seed.infraction);
 
   const [attrs, setAttrs] = useState<Attrs>(seed.attrs);
@@ -161,6 +193,16 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   const [difficulty, setDifficulty] = useState(seed.difficulty);
   const [trades, setTrades] = useState<number[]>([]);
   const [rolls, setRolls] = useState<number[]>([]);
+  const [rollingFaces, setRollingFaces] = useState<number[] | null>(null);
+  const [cutInText, setCutInText] = useState<string | null>(null);
+  const [sanPulse, setSanPulse] = useState(0);
+  const [paPulse, setPaPulse] = useState(0);
+
+  const rollTimerRef = useRef<number | null>(null);
+  const rollIntervalRef = useRef<number | null>(null);
+  const cutInTimerRef = useRef<number | null>(null);
+
+  const motionOff = focus || Boolean(prefersReduced);
 
   const paMax = actionPointsMax(effectiveAttr(attrs.agi, "agi", boostedAttr, san, seed.sanMax));
   const [paSpent, setPaSpent] = useState(0);
@@ -169,6 +211,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   const origin = LEGADO_ORIGINS.find(o => o.id === originId) ?? LEGADO_ORIGINS[0];
   const trail = LEGADO_TRAILS.find(t => t.id === trailId) ?? LEGADO_TRAILS[0];
   const skill = LEGADO_SKILLS.find(s => s.id === skillId) ?? LEGADO_SKILLS[0];
+  const activePhoto = EVIDENCE_PHOTOS.find(p => p.id === photoId) ?? EVIDENCE_PHOTOS[0];
 
   const band = sanityBand(san, seed.sanMax);
   const boostAmt = madnessBoostAmount(san, seed.sanMax);
@@ -189,6 +232,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   const isCritical = result?.outcome === "Sucesso crítico" || result?.outcome === "Falha crítica";
 
   const toneMask = getOrdemElementCutoutSrc(element, "light");
+  const elementTexture = ELEMENT_TEXTURES[element] ?? null;
   const paRemaining = Math.max(0, paMax - paSpent);
 
   const voiceState = band !== "estavel" ? "perturbado" : safeTrades.length > 0 ? "sacrificio" : "repouso";
@@ -197,7 +241,33 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   const infractionMeta = INFRACTION_LEVELS[infraction];
   const sanPct = seed.sanMax > 0 ? Math.max(0, Math.min(100, (san / seed.sanMax) * 100)) : 0;
 
+  useEffect(() => {
+    return () => {
+      if (rollIntervalRef.current) window.clearInterval(rollIntervalRef.current);
+      if (rollTimerRef.current) window.clearTimeout(rollTimerRef.current);
+      if (cutInTimerRef.current) window.clearTimeout(cutInTimerRef.current);
+    };
+  }, []);
+
+  function clearRollTimers() {
+    if (rollIntervalRef.current) {
+      window.clearInterval(rollIntervalRef.current);
+      rollIntervalRef.current = null;
+    }
+    if (rollTimerRef.current) {
+      window.clearTimeout(rollTimerRef.current);
+      rollTimerRef.current = null;
+    }
+    if (cutInTimerRef.current) {
+      window.clearTimeout(cutInTimerRef.current);
+      cutInTimerRef.current = null;
+    }
+  }
+
   function resetRoll() {
+    clearRollTimers();
+    setRollingFaces(null);
+    setCutInText(null);
     setTrades([]);
     setRolls([]);
   }
@@ -205,6 +275,16 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   function changeSkill(nextId: string) {
     setSkillId(nextId);
     resetRoll();
+  }
+
+  function selectPhoto(nextId: string) {
+    setPhotoId(nextId);
+    setPhotoTick(t => t + 1);
+  }
+
+  function selectElement(nextEl: string) {
+    setElement(nextEl);
+    setPhotoTick(t => t + 1);
   }
 
   function adjustAttr(key: AttrKey, delta: number) {
@@ -220,20 +300,46 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
       }
       return next;
     });
+    setSanPulse(p => p + 1);
   }
 
   function spendPa(cost: number) {
     setPaSpent(prev => Math.min(paMax, prev + cost));
+    setPaPulse(p => p + 1);
   }
 
   function newTurn() {
     setPaSpent(0);
     setReactionUsed(false);
+    setPaPulse(p => p + 1);
+  }
+
+  function finalizeRoll(finalFaces: number[]) {
+    setRollingFaces(null);
+    setRolls(finalFaces);
+    const outcome = resolve(dice, finalFaces, dt).outcome;
+    if (!motionOff && (outcome === "Sucesso crítico" || outcome === "Falha crítica")) {
+      setCutInText(`${outcome.toUpperCase()} · ${skill.name.toUpperCase()}`);
+      cutInTimerRef.current = window.setTimeout(() => setCutInText(null), 1100);
+    }
   }
 
   function rollDice() {
-    if (!validDt) return;
-    setRolls(dice.faces.map(sides => 1 + Math.floor(Math.random() * sides)));
+    if (!validDt || rollingFaces) return;
+    const finalFaces = dice.faces.map(sides => 1 + Math.floor(Math.random() * sides));
+    if (motionOff) {
+      finalizeRoll(finalFaces);
+      return;
+    }
+    setRollingFaces(dice.faces.map(sides => 1 + Math.floor(Math.random() * sides)));
+    rollIntervalRef.current = window.setInterval(() => {
+      setRollingFaces(dice.faces.map(sides => 1 + Math.floor(Math.random() * sides)));
+    }, 75);
+    rollTimerRef.current = window.setTimeout(() => {
+      if (rollIntervalRef.current) window.clearInterval(rollIntervalRef.current);
+      rollIntervalRef.current = null;
+      finalizeRoll(finalFaces);
+    }, 340);
   }
 
   function toggleMultiTrail() {
@@ -247,6 +353,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
 
   const slotIds = attrValue === 0 ? [1, 2] : Array.from({ length: attrValue }, (_, i) => i + 1);
   const tradeBonus = safeTrades.length * 3;
+  const displayedFaces = rollingFaces ?? rolls;
 
   return (
     <div
@@ -256,6 +363,17 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
       data-sanity={band}
       style={{ "--rlp-sacrifice-ratio": attrValue > 1 ? safeTrades.length / (attrValue - 1) : 0 } as CSSProperties}
     >
+      {cutInText && (
+        <button
+          type="button"
+          className="rlp-cutin"
+          aria-label={`${cutInText}. Clique para fechar`}
+          onClick={() => setCutInText(null)}
+        >
+          <span>{cutInText}</span>
+        </button>
+      )}
+
       <header className="rlp-topbar">
         <a href="#ordem" className="rlp-back">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -278,6 +396,14 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
         </label>
         <button
           type="button"
+          className="rlp-reel-btn"
+          onClick={() => setReelOpen(true)}
+        >
+          <Film size={16} aria-hidden="true" />
+          <span>Reel Remotion</span>
+        </button>
+        <button
+          type="button"
           className="rlp-focus-btn"
           aria-pressed={focus}
           onClick={() => setFocus(f => !f)}
@@ -289,6 +415,29 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
 
       <div className="rlp-content" inert={disabled}>
         <section className="rlp-dossier" aria-label="Dossiê do Agente — Arquivo de Taurus">
+          {!motionOff ? (
+            <video
+              className="rlp-ambient-video"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              poster="/assets/legado/mesa-0317-poster.webp"
+              aria-hidden="true"
+            >
+              <source src="/assets/legado/mesa-0317-loop.webm" type="video/webm" />
+              <source src="/assets/legado/mesa-0317-loop.mp4" type="video/mp4" />
+            </video>
+          ) : (
+            <img
+              src="/assets/legado/mesa-0317-poster.webp"
+              alt=""
+              className="rlp-ambient-video"
+              aria-hidden="true"
+            />
+          )}
+
           <div className="rlp-title-block">
             <h1 className="rlp-cutout" aria-label="Renascimento Legado">
               <span aria-hidden="true">
@@ -315,10 +464,16 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                 <div className="rlp-vitals-strip">
                   <span className="font-mono-num">PV {seed.pv}/{seed.pvMax}</span>
                   <span className="font-mono-num">PE {seed.pe}/{seed.peMax}</span>
-                  <span className="font-mono-num" data-alert={band !== "estavel"}>
+                  <span
+                    key={`san-${sanPulse}`}
+                    className="font-mono-num rlp-vital-pulse"
+                    data-alert={band !== "estavel"}
+                  >
                     SAN {san}/{seed.sanMax}
                   </span>
-                  <span className="font-mono-num">PA {paRemaining}/{paMax}</span>
+                  <span key={`pa-${paPulse}`} className="font-mono-num rlp-vital-pulse">
+                    PA {paRemaining}/{paMax}
+                  </span>
                 </div>
               </div>
             </div>
@@ -358,7 +513,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                 type="button"
                 key={name || "original"}
                 aria-pressed={element === name}
-                onClick={() => setElement(name)}
+                onClick={() => selectElement(name)}
               >
                 {src ? <i style={{ maskImage: `url("${src}")` }} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
                 <span>{name || "Original"}</span>
@@ -370,14 +525,45 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
         <section className="rlp-table" aria-label="Mesa de Investigação e Sacrifício de Dados">
           <div className="rlp-scene-col">
             <div className="rlp-photo-frame">
-              <div className="rlp-photo" aria-hidden="true">
-                {toneMask && <i key={element} style={{ maskImage: `url("${toneMask}")` }} />}
+              <div
+                key={`${activePhoto.id}-${photoTick}`}
+                className="rlp-photo"
+                data-develop={!motionOff && photoTick > 0}
+              >
+                <img
+                  src={activePhoto.src}
+                  alt={`${activePhoto.title} · ${activePhoto.note}`}
+                  className="rlp-photo-base"
+                />
+                {elementTexture && (
+                  <img src={elementTexture} alt="" className="rlp-photo-affinity" aria-hidden="true" />
+                )}
+                {toneMask && <i key={element} style={{ maskImage: `url("${toneMask}")` }} aria-hidden="true" />}
+                {!motionOff && photoTick > 0 && <span className="rlp-photo-flash" aria-hidden="true" />}
               </div>
               <div className="rlp-photo-caption">
-                <span>{seed.clueTitle}</span>
-                <span className="font-mono-num">03h17</span>
+                <span>
+                  {activePhoto.id === "porta" ? seed.clueTitle : `${activePhoto.title} — ${activePhoto.note}`}
+                </span>
+                <span className="font-mono-num">{activePhoto.time}</span>
               </div>
             </div>
+
+            <div className="rlp-evidence-strip" role="group" aria-label="Fotos de evidência">
+              {EVIDENCE_PHOTOS.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="rlp-ev-thumb"
+                  aria-pressed={p.id === activePhoto.id}
+                  onClick={() => selectPhoto(p.id)}
+                >
+                  <img src={p.src} alt="" loading="lazy" />
+                  <span>{p.title}</span>
+                </button>
+              ))}
+            </div>
+
             <blockquote className="rlp-voice" data-state={voiceState}>
               <cite className="rlp-voice-who">{skill.name}</cite>
               <p className="rpg-prose">“{voiceLine}”</p>
@@ -419,7 +605,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                   min={0}
                   max={999}
                   value={difficulty}
-                  readOnly={!!result}
+                  readOnly={!!result || !!rollingFaces}
                   aria-invalid={!validDt}
                   onChange={e => setDifficulty(e.target.value)}
                 />
@@ -431,7 +617,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                 type="button"
                 className="rlp-craft-chip"
                 aria-pressed={useCraft}
-                disabled={!!result}
+                disabled={!!result || !!rollingFaces}
                 onClick={() => setUseCraft(c => !c)}
               >
                 <Sparkles size={15} aria-hidden="true" />
@@ -447,12 +633,13 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
             </div>
 
             <div className="rlp-dice-tray" role="group" aria-label="Dados da rolagem">
-              {slotIds.map(id => {
+              {slotIds.map((id, slotIdx) => {
                 const traded = safeTrades.includes(id);
                 const dieIndex = id - 1 - safeTrades.filter(n => n < id).length;
-                const kept = result?.keptIndex === dieIndex;
-                const face = traded ? undefined : rolls[dieIndex];
-                const canToggle = !result && attrValue > 1 && id > 1;
+                const kept = !rollingFaces && result?.keptIndex === dieIndex;
+                const face = traded ? undefined : displayedFaces[dieIndex];
+                const canToggle = !result && !rollingFaces && attrValue > 1 && id > 1;
+                const landingAngle = LANDING_ANGLES[slotIdx % LANDING_ANGLES.length];
                 const tile = traded ? (
                   <span className="rlp-mark-plus3 font-mono-num">+3</span>
                 ) : (
@@ -478,11 +665,23 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                     key={id}
                     className="rlp-die-slot rlp-die-static"
                     data-kept={!traded && kept}
+                    data-rolling={Boolean(rollingFaces && !traded)}
                     data-discarded={Boolean(result && !traded && !kept)}
+                    style={{ "--rlp-land-rot": `${result && !motionOff ? landingAngle : 0}deg` } as CSSProperties}
                   >
                     {tile}
                     <span className="rlp-die-tag">
-                      {traded ? "Trocado" : result ? (kept ? "Usado" : "Descartado") : attrValue === 0 ? `Dado ${id}` : "Base"}
+                      {traded
+                        ? "Trocado"
+                        : rollingFaces
+                        ? "Rolando"
+                        : result
+                        ? kept
+                          ? "Usado"
+                          : "Descartado"
+                        : attrValue === 0
+                        ? `Dado ${id}`
+                        : "Base"}
                     </span>
                   </div>
                 );
@@ -496,7 +695,15 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
               data-critical={isCritical}
             >
               <div className="rlp-slip-left">
-                <strong>{result ? result.outcome : attrValue === 0 ? "Menor dado (0 no atributo)" : "Maior dado"}</strong>
+                <strong>
+                  {rollingFaces
+                    ? "Rolando reserva…"
+                    : result
+                    ? result.outcome
+                    : attrValue === 0
+                    ? "Menor dado (0 no atributo)"
+                    : "Maior dado"}
+                </strong>
                 <small className="font-mono-num">
                   Treino +{effectiveTraining} · Trocas +{tradeBonus} · Ofício +{craftApplied}
                   {result ? ` · Margem ${margin >= 0 ? "+" : ""}${margin}` : ""}
@@ -511,17 +718,23 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
               <button
                 type="button"
                 className="rlp-roll-primary"
-                disabled={!validDt}
+                disabled={!validDt || !!rollingFaces}
                 onClick={() => (result ? resetRoll() : rollDice())}
               >
-                {!validDt ? "Informe a DT de 0 a 999" : result ? "Novo teste" : `Rolar ${skill.name}`}
+                {!validDt
+                  ? "Informe a DT de 0 a 999"
+                  : rollingFaces
+                  ? "Rolando…"
+                  : result
+                  ? "Novo teste"
+                  : `Rolar ${skill.name}`}
               </button>
               {!result && (
                 <button
                   type="button"
                   className="rlp-undo-btn"
                   aria-label="Desfazer trocas"
-                  disabled={!safeTrades.length}
+                  disabled={!safeTrades.length || !!rollingFaces}
                   onClick={resetRoll}
                 >
                   <RotateCcw size={18} aria-hidden="true" />
@@ -701,9 +914,12 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
           <article className="rlp-card rlp-card-origin">
             <OriginCorners />
             <div className="rlp-card-head">
-              <div>
-                <h2 className="font-display">Origem · {origin.name}</h2>
-                <p>{origin.summary}</p>
+              <div className="rlp-card-title-row">
+                <img src="/images/ordem/legado-seal.svg" alt="" className="rlp-card-seal" aria-hidden="true" />
+                <div>
+                  <h2 className="font-display">Origem · {origin.name}</h2>
+                  <p>{origin.summary}</p>
+                </div>
               </div>
               <div className="rlp-card-switch" role="group" aria-label="Alternar Origem">
                 {LEGADO_ORIGINS.map(o => (
@@ -743,9 +959,12 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
           <article className="rlp-card rlp-card-trail">
             <TrailCorners />
             <div className="rlp-card-head">
-              <div>
-                <h2 className="font-display">Trilha · {trail.name}</h2>
-                <p>{trail.summary}</p>
+              <div className="rlp-card-title-row">
+                <img src="/images/ordem/legado-seal.svg" alt="" className="rlp-card-seal" aria-hidden="true" />
+                <div>
+                  <h2 className="font-display">Trilha · {trail.name}</h2>
+                  <p>{trail.summary}</p>
+                </div>
               </div>
               <div className="rlp-card-switch" role="group" aria-label="Alternar Trilha">
                 {LEGADO_TRAILS.map(t => (
@@ -799,6 +1018,38 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
           </article>
         </section>
       </div>
+
+      {reelOpen && (
+        <Modal
+          open
+          onClose={() => setReelOpen(false)}
+          frameClassName="rlp-reel-modal"
+          maxWidthClass="max-w-3xl"
+          title="Reel Remotion · Renascimento Legado"
+          footer={
+            <div className="rlp-reel-foot">
+              <button type="button" className="rlp-back" onClick={() => setReelOpen(false)}>
+                Fechar
+              </button>
+            </div>
+          }
+        >
+          <div className="rlp-reel-body">
+            <video
+              controls
+              autoPlay={!motionOff}
+              playsInline
+              poster="/assets/legado/legado-reel-poster.webp"
+              className="rlp-reel-player"
+            >
+              <source src="/assets/legado/legado-reel.mp4" type="video/mp4" />
+            </video>
+            <p className="rlp-reel-caption">
+              Renderizado em Remotion (4 atos: recorte, revelação química + d20→+3, corte crítico e cartas com carimbo).
+            </p>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
