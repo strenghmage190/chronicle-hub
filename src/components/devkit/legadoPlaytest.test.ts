@@ -4,6 +4,7 @@ import { resolve } from "./ordemRoll";
 import {
   LEGADO_ORIGINS, LEGADO_TRAILS, secondaryPowers, scenarioSeed,
   skillVoice,
+  skillFace,
   effectiveAttr,
   isSkillBlocked,
   legadoSkillRoll,
@@ -96,6 +97,12 @@ describe("legadoPlaytest", () => {
 });
 
 describe("vozes da ficha de Legado", () => {
+  it("mantém um retrato distinto para cada perícia, mesmo sem treino", () => {
+    const skills = skillCatalog("legado").list;
+    const faces = skills.map(({ name, attr }) => skillFace(name, attr));
+    expect(new Set(faces).size).toBe(skills.length);
+  });
+
   it("dá uma fala diferente a cada perícia em cada estado, inclusive às três pilotagens", () => {
     const lines = skillCatalog("legado").list.flatMap(({ name }) => {
       const voice = skillVoice(name);

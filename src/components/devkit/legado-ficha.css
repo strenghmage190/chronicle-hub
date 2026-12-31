@@ -303,7 +303,6 @@
   width: 36px;
   display: block;
 }
-.legado-kit .rlp-skill-roll > svg { justify-self: center; color: var(--ink); opacity: .72; }
 .legado-kit .os-index .rlp-skill-roll strong {
   font: 600 15px/1.12 var(--sheet-title);
   text-transform: none;

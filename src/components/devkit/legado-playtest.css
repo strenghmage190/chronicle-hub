@@ -1102,6 +1102,26 @@ button.rlp-die-slot {
   margin: 3px auto;
 }
 
+.rlp-psyche[data-face="acrobacia"] { --face: url("/assets/legado/acrobacia.webp") center/cover; }
+.rlp-psyche[data-face="adestramento"] { --face: url("/assets/legado/adestramento.webp") center/cover; }
+.rlp-psyche[data-face="artes"] { --face: url("/assets/legado/artes.webp") center/cover; }
+.rlp-psyche[data-face="atletismo"] { --face: url("/assets/legado/atletismo.webp") center/cover; }
+.rlp-psyche[data-face="atualidades"] { --face: url("/assets/legado/atualidades.webp") center/cover; }
+.rlp-psyche[data-face="ciencias"] { --face: url("/assets/legado/ciencias.webp") center/cover; }
+.rlp-psyche[data-face="crime"] { --face: url("/assets/legado/crime.webp") center/cover; }
+.rlp-psyche[data-face="diplomacia"] { --face: url("/assets/legado/diplomacia.webp") center/cover; }
+.rlp-psyche[data-face="enganacao"] { --face: url("/assets/legado/enganacao.webp") center/cover; }
+.rlp-psyche[data-face="fortitude"] { --face: url("/assets/legado/fortitude.webp") center/cover; }
+.rlp-psyche[data-face="furtividade"] { --face: url("/assets/legado/furtividade.webp") center/cover; }
+.rlp-psyche[data-face="iniciativa"] { --face: url("/assets/legado/iniciativa.webp") center/cover; }
+.rlp-psyche[data-face="intimidacao"] { --face: url("/assets/legado/intimidacao.webp") center/cover; }
+.rlp-psyche[data-face="intuicao"] { --face: url("/assets/legado/intuicao.webp") center/cover; }
+.rlp-psyche[data-face="aquatica"] { --face: url("/assets/legado/aquatica.webp") center/cover; }
+.rlp-psyche[data-face="terrestre"] { --face: url("/assets/legado/terrestre.webp") center/cover; }
+.rlp-psyche[data-face="profissao"] { --face: url("/assets/legado/profissao.webp") center/cover; }
+.rlp-psyche[data-face="religiao"] { --face: url("/assets/legado/religiao.webp") center/cover; }
+.rlp-psyche[data-face="sobrevivencia"] { --face: url("/assets/legado/sobrevivencia.webp") center/cover; }
+.rlp-psyche[data-face="tecnologia"] { --face: url("/assets/legado/tecnologia.webp") center/cover; }
 .rlp-psyche[data-face="agi"] { --face: url("/assets/legado/agilidade.webp") center/cover; }
 .rlp-psyche[data-face="for"] { --face: url("/assets/legado/forca.webp") center/cover; }
 .rlp-psyche[data-face="int"] { --face: url("/assets/legado/intelecto.webp") center/cover; }

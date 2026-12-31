@@ -334,9 +334,7 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
             return <li key={name} data-open={open} data-trained={base(name) > 0}>
               <button type="button" className="rlp-skill-roll" aria-label={"Rolar " + name} aria-haspopup="dialog"
                 aria-description={formula} title={name + " · " + formula} disabled={readOnly} onClick={() => setTarget({ name, attr: chosen })}>
-                {base(name) || face !== chosen
-                  ? <span className="rlp-psyche" data-skill={face} data-face={face} aria-hidden><span className="rlp-portrait" /></span>
-                  : <Icon size={19} aria-hidden />}
+                <span className="rlp-psyche" data-skill={face} data-face={face} aria-hidden><span className="rlp-portrait" /></span>
                 <strong>{favorite && <Star size={12} fill="currentColor" aria-label="Favorita" />}{name}</strong>
                 <small>{short}</small>
                 <span className="rlp-skill-dice">{faces.length}d20{low && "↓"}</span>
