@@ -93,5 +93,10 @@ export function LegadoInvestigation() {
           {name || "Original"}
         </button>)}
     </div>
+    <div style={{ display: "flex", justifyContent: "flex-end", padding: "10px 16px", borderTop: "1px solid #2d2b28" }}>
+      <a href="#renascimento-legado" style={{ color: "var(--rl-light)", fontWeight: 700, fontSize: 14, textUnderlineOffset: 4 }}>
+        Abrir playtest completo
+      </a>
+    </div>
   </section>;
 }

@@ -379,6 +379,7 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
         <div className="op1-cover" ref={setCredentialHost} inert={stress === "Desabilitado"} />
       </> : <div className="ol-controls">
         {edition === "arquivo" && <a className="op-toggle" href="#ordem-1">Ficha de Ordem 1 <ArrowUpRight size={16} /></a>}
+        {edition === "legado" && <a className="op-toggle" href="#renascimento-legado">Playtest Renascimento Legado <ArrowUpRight size={16} /></a>}
         <button className="op-toggle" aria-pressed={assembled} onClick={() => setView(assembled ? "lab" : "sheet")}>
           {assembled ? "Voltar à bancada" : "Prévia da ficha"}
         </button>

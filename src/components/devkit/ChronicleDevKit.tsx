@@ -23,6 +23,7 @@ import {
 import { CAMPAIGN_SYSTEMS, CAMPAIGN_THEMES } from "@/lib/systems/catalog";
 import type { CampaignSystem, CampaignTheme } from "@/lib/systems/types";
 import { OrdemLab } from "./OrdemLab";
+import { LegadoPlaytest } from "./LegadoPlaytest";
 import { Signature } from "./Signature";
 import { Trackers } from "./Trackers";
 import { DiceTray, Collection } from "./Collection";
@@ -467,7 +468,7 @@ export function ChronicleDevKit({
     }
   }
   const [sampleId, setSampleId] = useState(0);
-  const [agentSheet, setAgentSheet] = useState(false);
+  const [studyRoute, setStudyRoute] = useState<"none" | "ordem-1" | "legado">("none");
   const [assetFolder, setAssetFolder] = useState("");
   const showPreviewControls = Boolean(query) || (section !== 6 && section !== 7);
   function selectSection(index: number) {
@@ -479,16 +480,17 @@ export function ChronicleDevKit({
   }
   useEffect(() => {
     function openStudy() {
-      const agent = window.location.hash === "#ordem-1";
-      setAgentSheet(agent);
-      if (agent) {
+      const hash = window.location.hash;
+      const route = hash === "#ordem-1" ? "ordem-1" : hash === "#renascimento-legado" ? "legado" : "none";
+      setStudyRoute(route);
+      if (route !== "none") {
         setSystem("ordem_paranormal");
         setTheme("terminal-ecdise");
         setSection(0);
         setQuery("");
         window.scrollTo(0, 0);
       }
-      if (window.location.hash === "#botoes") {
+      if (hash === "#botoes") {
         setQuery("");
         setSection(4);
         document.getElementById("botoes")?.scrollIntoView();
@@ -509,10 +511,20 @@ export function ChronicleDevKit({
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
-  if (agentSheet) return (
+  if (studyRoute === "ordem-1") return (
     <StressContext.Provider value={stress}>
       <main className="dk op1" data-system="ordem_paranormal" data-theme="terminal-ecdise" aria-label="Ficha de Ordem 1">
         <OrdemLab key={sampleId} onScenario={mode => {
+          setStress(mode);
+          setSampleId(id => id + 1);
+        }} />
+      </main>
+    </StressContext.Provider>
+  );
+  if (studyRoute === "legado") return (
+    <StressContext.Provider value={stress}>
+      <main className="dk rlp-host" data-system="ordem_paranormal" data-theme="terminal-ecdise" aria-label="Playtest de Renascimento Legado">
+        <LegadoPlaytest key={sampleId} onScenario={mode => {
           setStress(mode);
           setSampleId(id => id + 1);
         }} />
