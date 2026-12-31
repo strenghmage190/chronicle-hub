@@ -13,7 +13,8 @@ import {
   Plus,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
+  Check,
+  FlipHorizontal2,
   Stamp,
 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
@@ -46,13 +47,14 @@ interface EvidencePhoto {
   time: string;
   src: string;
   note: string;
+  back: string;
 }
 
 const EVIDENCE_PHOTOS: EvidencePhoto[] = [
-  { id: "porta", title: "Porta da estação", time: "03h17", src: "/images/ordem/papers/lab-porta.webp", note: "Fresta aberta por dentro" },
-  { id: "relogio", title: "Relógio parado", time: "03h17", src: "/images/ordem/papers/lab-relogio.webp", note: "Ponteiros ainda batem" },
-  { id: "mata", title: "Floresta Invertida", time: "03h24", src: "/images/ordem/papers/lab-mata.webp", note: "Clareira sem som de vento" },
-  { id: "quadro", title: "Quadro da Agência", time: "Arquivo", src: "/images/ordem/papers/lab-quadro.webp", note: "Vínculos e recortes" },
+  { id: "porta", title: "Porta da estação", time: "03h17", src: "/images/ordem/papers/lab-porta.webp", note: "Fresta aberta por dentro", back: "A maçaneta está do lado errado. Saí por aqui ontem." },
+  { id: "relogio", title: "Relógio parado", time: "03h17", src: "/images/ordem/papers/lab-relogio.webp", note: "Ponteiros ainda batem", back: "Tirei a pilha. Agora só ouço os segundos quando prendo a respiração." },
+  { id: "mata", title: "Floresta Invertida", time: "03h24", src: "/images/ordem/papers/lab-mata.webp", note: "Clareira sem som de vento", back: "Revelei o negativo duas vezes. Na primeira, eu estava entre as árvores." },
+  { id: "quadro", title: "Quadro da Agência", time: "Arquivo", src: "/images/ordem/papers/lab-quadro.webp", note: "Vínculos e recortes", back: "A linha termina numa fotografia minha. A data é de amanhã." },
 ];
 
 const ELEMENT_TEXTURES: Record<string, string> = {
@@ -68,6 +70,10 @@ const LANDING_ANGLES = [-6, 5, -3, 7, -4];
 function DiePolygon({ face, low }: { face?: number; low?: boolean }) {
   return (
     <svg viewBox="0 0 90 92" className="rlp-die-svg" role="img" aria-label={face ? `Face ${face}` : "d20"}>
+      <g fill="currentColor" stroke="none">
+        <path d="M7 24 45 16 45 3Z M7 24 18 67 7 68Z M72 67 45 89 83 68Z" opacity=".62" />
+        <path d="M7 24 45 16 18 67Z M45 16 83 24 83 68 72 67Z M18 67 45 89 7 68Z" opacity=".22" />
+      </g>
       <path d="M45 3 83 24V68L45 89 7 68V24Z" strokeWidth="2.4" />
       <path d="M7 24 45 16 83 24 72 67 45 89 18 67Z M7 68 18 67 45 16 72 67H18 M72 67 83 68 M45 3V16" strokeWidth="1.2" />
       <text x="45" y="57" textAnchor="middle" className="font-mono-num" style={{ fontSize: face ? 25 : 17 }}>
@@ -176,6 +182,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   const [reelOpen, setReelOpen] = useState(false);
   const [element, setElement] = useState("");
   const [photoId, setPhotoId] = useState(EVIDENCE_PHOTOS[0].id);
+  const [showBack, setShowBack] = useState(false);
   const [photoTick, setPhotoTick] = useState(0);
   const [infraction, setInfraction] = useState<InfractionLevel>(seed.infraction);
 
@@ -278,6 +285,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   }
 
   function selectPhoto(nextId: string) {
+    setShowBack(false);
     setPhotoId(nextId);
     setPhotoTick(t => t + 1);
   }
@@ -293,13 +301,10 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   }
 
   function adjustSan(delta: number) {
-    setSan(prev => {
-      const next = Math.max(0, Math.min(seed.sanMax, prev + delta));
-      if (sanityBand(next, seed.sanMax) === "estavel") {
-        setBoostedAttr(null);
-      }
-      return next;
-    });
+    const next = Math.max(0, Math.min(seed.sanMax, san + delta));
+    if (boostedAttr === skill.attr && madnessBoostAmount(next, seed.sanMax) !== boostAmt) resetRoll();
+    if (sanityBand(next, seed.sanMax) === "estavel") setBoostedAttr(null);
+    setSan(next);
     setSanPulse(p => p + 1);
   }
 
@@ -343,6 +348,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
   }
 
   function toggleMultiTrail() {
+    resetRoll();
     if (multiTrailId) {
       setMultiTrailId(null);
       return;
@@ -363,7 +369,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
       data-sanity={band}
       style={{ "--rlp-sacrifice-ratio": attrValue > 1 ? safeTrades.length / (attrValue - 1) : 0 } as CSSProperties}
     >
-      {cutInText && (
+      {cutInText && !motionOff && (
         <button
           type="button"
           className="rlp-cutin"
@@ -379,9 +385,9 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
           <ArrowLeft size={16} aria-hidden="true" />
           DevKit
         </a>
-        <span className="rlp-top-title">Renascimento Legado · Playtest</span>
+        <span className="rlp-top-title">Renascimento Legado · Mesa de teste</span>
         <label className="rlp-scenario-label">
-          Agente de teste
+          <span>Agente de teste</span>
           <select
             value={stress}
             aria-label="Agente de teste"
@@ -396,14 +402,16 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
         </label>
         <button
           type="button"
+          aria-label="Ver filme"
           className="rlp-reel-btn"
           onClick={() => setReelOpen(true)}
         >
           <Film size={16} aria-hidden="true" />
-          <span>Reel Remotion</span>
+          <span>Ver filme</span>
         </button>
         <button
           type="button"
+          aria-label="Modo foco"
           className="rlp-focus-btn"
           aria-pressed={focus}
           onClick={() => setFocus(f => !f)}
@@ -447,34 +455,34 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
               </span>
               <em aria-hidden="true">Legado</em>
             </h1>
-            <div className="rlp-agent-id">
-              <div className="rlp-polaroid" aria-hidden="true">
-                <div className="rlp-polaroid-img">
-                  {toneMask && <i style={{ maskImage: `url("${toneMask}")` }} />}
-                </div>
-                <span className="font-mono-num">{seed.agencyCode}</span>
+          </div>
+          <div className="rlp-agent-id">
+            <div className="rlp-polaroid" aria-hidden="true">
+              <div className="rlp-polaroid-img">
+                {toneMask && <i style={{ maskImage: `url("${toneMask}")` }} />}
               </div>
-              <div className="rlp-agent-meta">
-                <strong className="font-display rlp-agent-name">{seed.agentName}</strong>
-                <span className="rlp-agent-sub">
-                  Origem: <b>{origin.name}</b> · Trilha: <b>{trail.name}</b>
-                  {multiTrailId ? ` + ${LEGADO_TRAILS.find(t => t.id === multiTrailId)?.name}` : ""} · NEX{" "}
-                  <span className="font-mono-num">{seed.nex}%</span>
+              <span className="font-mono-num">{seed.agencyCode}</span>
+            </div>
+            <div className="rlp-agent-meta">
+              <strong className="font-display rlp-agent-name">{seed.agentName}</strong>
+              <span className="rlp-agent-sub">
+                Origem: <b>{origin.name}</b> · Trilha: <b>{trail.name}</b>
+                {multiTrailId ? ` + ${LEGADO_TRAILS.find(t => t.id === multiTrailId)?.name}` : ""} · NEX{" "}
+                <span className="font-mono-num">{seed.nex}%</span>
+              </span>
+              <div className="rlp-vitals-strip">
+                <span className="font-mono-num">PV {seed.pv}/{seed.pvMax}</span>
+                <span className="font-mono-num">PE {seed.pe}/{seed.peMax}</span>
+                <span
+                  key={`san-${sanPulse}`}
+                  className="font-mono-num rlp-vital-pulse"
+                  data-alert={band !== "estavel"}
+                >
+                  SAN {san}/{seed.sanMax}
                 </span>
-                <div className="rlp-vitals-strip">
-                  <span className="font-mono-num">PV {seed.pv}/{seed.pvMax}</span>
-                  <span className="font-mono-num">PE {seed.pe}/{seed.peMax}</span>
-                  <span
-                    key={`san-${sanPulse}`}
-                    className="font-mono-num rlp-vital-pulse"
-                    data-alert={band !== "estavel"}
-                  >
-                    SAN {san}/{seed.sanMax}
-                  </span>
-                  <span key={`pa-${paPulse}`} className="font-mono-num rlp-vital-pulse">
-                    PA {paRemaining}/{paMax}
-                  </span>
-                </div>
+                <span key={`pa-${paPulse}`} className="font-mono-num rlp-vital-pulse">
+                  PA {paRemaining}/{paMax}
+                </span>
               </div>
             </div>
           </div>
@@ -482,7 +490,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
           <div className="rlp-infractions" role="group" aria-label="Infrações da Família Taurus">
             <div className="rlp-inf-head">
               <span>Infrações · Família Taurus</span>
-              <span className="rlp-inf-note" data-expelled={infraction === 3}>
+              <span role="status" className="rlp-inf-note" data-expelled={infraction === 3}>
                 {infraction === 3 && <Stamp size={14} aria-hidden="true" />}
                 {infractionMeta.note}
               </span>
@@ -500,11 +508,6 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                 </button>
               ))}
             </div>
-            {infraction === 3 && (
-              <div className="rlp-stamp-expelled" role="status">
-                [AGENTE EXPULSO]
-              </div>
-            )}
           </div>
 
           <div className="rlp-inks" role="group" aria-label="Aparência da cena (visual)">
@@ -523,32 +526,48 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
         </section>
 
         <section className="rlp-table" aria-label="Mesa de Investigação e Sacrifício de Dados">
-          <div className="rlp-scene-col">
-            <div className="rlp-photo-frame">
-              <div
-                key={`${activePhoto.id}-${photoTick}`}
-                className="rlp-photo"
-                data-develop={!motionOff && photoTick > 0}
+          <div className="rlp-scene-col" data-state={voiceState}>
+            <div className="rlp-collage">
+              <div className="rlp-psyche" data-skill={skillId} aria-hidden="true">
+                <div className="rlp-portrait" key={skillId + voiceState} />
+              </div>
+              <button
+                type="button"
+                className="rlp-photo-frame"
+                aria-label={showBack ? "Ver frente da fotografia" : "Virar fotografia"}
+                aria-describedby="rlp-photo-description"
+                aria-pressed={showBack}
+                onClick={() => setShowBack(!showBack)}
               >
-                <img
-                  src={activePhoto.src}
-                  alt={`${activePhoto.title} · ${activePhoto.note}`}
-                  className="rlp-photo-base"
-                />
-                {elementTexture && (
-                  <img src={elementTexture} alt="" className="rlp-photo-affinity" aria-hidden="true" />
-                )}
-                {toneMask && <i key={element} style={{ maskImage: `url("${toneMask}")` }} aria-hidden="true" />}
-                {!motionOff && photoTick > 0 && <span className="rlp-photo-flash" aria-hidden="true" />}
-              </div>
-              <div className="rlp-photo-caption">
-                <span>
-                  {activePhoto.id === "porta" ? seed.clueTitle : `${activePhoto.title} — ${activePhoto.note}`}
+                <span id="rlp-photo-description" className="rlp-photo" key={photoTick} data-develop={!motionOff && photoTick > 0}>
+                  {showBack ? (
+                    <span className="rlp-photo-back" aria-live="polite">{activePhoto.back}</span>
+                  ) : (
+                    <>
+                      <img
+                        src={activePhoto.src}
+                        alt={`${activePhoto.title} · ${activePhoto.note}`}
+                        className="rlp-photo-base"
+                      />
+                      {elementTexture && (
+                        <img src={elementTexture} alt="" className="rlp-photo-affinity" aria-hidden="true" />
+                      )}
+                      {toneMask && <i key={element} style={{ maskImage: `url("${toneMask}")` }} aria-hidden="true" />}
+                      {!motionOff && photoTick > 0 && <span className="rlp-photo-flash" aria-hidden="true" />}
+                    </>
+                  )}
                 </span>
-                <span className="font-mono-num">{activePhoto.time}</span>
-              </div>
+                <span className="rlp-photo-caption">
+                  <span>{showBack ? activePhoto.note : activePhoto.id === "porta" ? seed.clueTitle : activePhoto.title}</span>
+                  <span className="font-mono-num">{activePhoto.time}</span>
+                  <FlipHorizontal2 size={17} aria-hidden="true" />
+                </span>
+              </button>
             </div>
-
+            <blockquote className="rlp-voice" aria-live="polite">
+              <cite className="rlp-voice-who">{skill.name}</cite>
+              <p className="rpg-prose">“{voiceLine}”</p>
+            </blockquote>
             <div className="rlp-evidence-strip" role="group" aria-label="Fotos de evidência">
               {EVIDENCE_PHOTOS.map(p => (
                 <button
@@ -563,11 +582,6 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                 </button>
               ))}
             </div>
-
-            <blockquote className="rlp-voice" data-state={voiceState}>
-              <cite className="rlp-voice-who">{skill.name}</cite>
-              <p className="rpg-prose">“{voiceLine}”</p>
-            </blockquote>
           </div>
 
           <div className="rlp-roll-col">
@@ -594,7 +608,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                 <h2 className="font-display rlp-skill-heading">{skill.name}</h2>
                 <span className="rlp-skill-sub font-mono-num">
                   {ATTR_LABELS[skill.attr].full} {attrValue} ·{" "}
-                  {skillBlocked ? "Proibida pela Trilha (+0)" : `Treino +${effectiveTraining}`}
+                  {skillBlocked ? "Sem treino pela trilha (+0)" : `Treino +${effectiveTraining}`}
                 </span>
               </div>
               <label className="rlp-dt-field">
@@ -620,9 +634,9 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                 disabled={!!result || !!rollingFaces}
                 onClick={() => setUseCraft(c => !c)}
               >
-                <Sparkles size={15} aria-hidden="true" />
+                <span className="rlp-check" aria-hidden="true">{useCraft && <Check size={15} />}</span>
                 <span>
-                  Ofício: {origin.craftName} <b className="font-mono-num">+{origin.craftBonus}</b>
+                  Ofício · {origin.craftName} <b className="font-mono-num">+{origin.craftBonus}</b>
                 </span>
               </button>
               {safeTrades.length > 0 && (
@@ -657,6 +671,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                       setTrades(traded ? safeTrades.filter(n => n !== id) : [...safeTrades, id])
                     }
                   >
+                    <span className="rlp-card-art" aria-hidden="true" />
                     {tile}
                     <span className="rlp-die-tag">{traded ? "Devolver" : "Trocar +3"}</span>
                   </button>
@@ -664,11 +679,13 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                   <div
                     key={id}
                     className="rlp-die-slot rlp-die-static"
+                    data-traded={traded}
                     data-kept={!traded && kept}
                     data-rolling={Boolean(rollingFaces && !traded)}
                     data-discarded={Boolean(result && !traded && !kept)}
                     style={{ "--rlp-land-rot": `${result && !motionOff ? landingAngle : 0}deg` } as CSSProperties}
                   >
+                    <span className="rlp-card-art" aria-hidden="true" />
                     {tile}
                     <span className="rlp-die-tag">
                       {traded
@@ -887,13 +904,16 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
                       key={key}
                       type="button"
                       aria-pressed={boostedAttr === key}
-                      onClick={() => setBoostedAttr(boostedAttr === key ? null : key)}
+                      onClick={() => {
+                        resetRoll();
+                        setBoostedAttr(boostedAttr === key ? null : key);
+                      }}
                     >
                       {ATTR_LABELS[key].short}
                     </button>
                   ))}
                 </div>
-                <small>Efeito de Medo ativo até recuperar acima de 50% de SAN.</small>
+                <small>O bônus termina ao recuperar 50% de SAN.</small>
               </div>
             )}
 
@@ -910,12 +930,13 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
           </div>
         </section>
 
+        <p className="rlp-sample-note">Cartas de teste · Os poderes e marcos abaixo são exemplos da bancada.</p>
         <section className="rlp-cards-section" aria-label="Cartas de Origem e Trilha">
           <article className="rlp-card rlp-card-origin">
             <OriginCorners />
             <div className="rlp-card-head">
               <div className="rlp-card-title-row">
-                <img src="/images/ordem/legado-seal.svg" alt="" className="rlp-card-seal" aria-hidden="true" />
+                <span className="rlp-engraving" aria-hidden="true" />
                 <div>
                   <h2 className="font-display">Origem · {origin.name}</h2>
                   <p>{origin.summary}</p>
@@ -960,7 +981,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
             <TrailCorners />
             <div className="rlp-card-head">
               <div className="rlp-card-title-row">
-                <img src="/images/ordem/legado-seal.svg" alt="" className="rlp-card-seal" aria-hidden="true" />
+                <span className="rlp-engraving" aria-hidden="true" />
                 <div>
                   <h2 className="font-display">Trilha · {trail.name}</h2>
                   <p>{trail.summary}</p>
@@ -1012,7 +1033,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
               >
                 {multiTrailId
                   ? `Remover Multi-Trilha (${LEGADO_TRAILS.find(t => t.id === multiTrailId)?.name})`
-                  : "Ativar slot Multi-Trilha"}
+                  : "Adicionar segunda trilha"}
               </button>
             </div>
           </article>
@@ -1025,7 +1046,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
           onClose={() => setReelOpen(false)}
           frameClassName="rlp-reel-modal"
           maxWidthClass="max-w-3xl"
-          title="Reel Remotion · Renascimento Legado"
+          title="Renascimento Legado · 03h17"
           footer={
             <div className="rlp-reel-foot">
               <button type="button" className="rlp-back" onClick={() => setReelOpen(false)}>
@@ -1045,7 +1066,7 @@ export function LegadoPlaytest({ onScenario }: { onScenario: (mode: Stress) => v
               <source src="/assets/legado/legado-reel.mp4" type="video/mp4" />
             </video>
             <p className="rlp-reel-caption">
-              Renderizado em Remotion (4 atos: recorte, revelação química + d20→+3, corte crítico e cartas com carimbo).
+              Estudo de movimento em quatro atos. A rolagem do filme é uma demonstração.
             </p>
           </div>
         </Modal>

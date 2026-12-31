@@ -35,8 +35,8 @@ export const LEGADO_SKILLS: LegadoSkillDef[] = [
     attr: "int",
     training: 5,
     voices: {
-      repouso: "O relógio parou às 03h17. O ruído vem de trás do vidro — não de dentro da caixa.",
-      sacrificio: "Troque a sorte pela certeza. Cada dado entregue é um palpite a menos no escuro.",
+      repouso: "O relógio parou às 03h17. Então por que ainda ouço o ponteiro?",
+      sacrificio: "Pronto. Uma possibilidade a menos. Viu o que se mexeu na fresta?",
       perturbado: "Você já viu essas letras na parede antes. Elas mudam de lugar quando você pisca.",
     },
   },
@@ -168,7 +168,7 @@ export const LEGADO_TRAILS: LegadoTrailDef[] = [
 ];
 
 export const INFRACTION_LEVELS: { level: InfractionLevel; label: string; note: string }[] = [
-  { level: 0, label: "Nenhuma", note: "Registro regular · Família Taurus" },
+  { level: 0, label: "Nenhuma", note: "Registro regular" },
   { level: 1, label: "Leve", note: "Advertência arquivada no dossiê" },
   { level: 2, label: "Média", note: "Supervisão obrigatória em campo" },
   { level: 3, label: "Grave", note: "AGENTE EXPULSO" },
