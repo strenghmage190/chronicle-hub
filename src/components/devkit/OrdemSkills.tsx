@@ -15,12 +15,13 @@ import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
 import {
   Anvil, Atom, BadgeCheck, BicepsFlexed, BookOpen, Brain, BriefcaseBusiness, Car, ChevronDown,
   Compass, Crosshair, Dices, Drama, Eye, EyeOff, Feather, Flame, Footprints, Handshake,
-  HeartPulse, KeyRound, Laptop, List, Pentagon, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
+  HeartPulse, History, KeyRound, Laptop, List, Pentagon, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
   Shield, Ship, Sparkles, Star, Swords, Target, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
 import { ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
+import { LEGADO_SKILLS, scenarioSeed, skillFace } from "./legadoPlaytest";
 import "./ordem-skills.css";
 
 type Surface = {
@@ -41,6 +42,8 @@ export const skillIcons: Record<string, LucideIcon> = {
 };
 
 type IndexOptions = {
+  legadoCheck?: Parameters<typeof OrdemRollModal>[0]["legadoCheck"];
+  blocked?: string[];
   available?: Parameters<typeof OrdemCombat>[0]["available"];
   studyElement?: string;
   entendido?: string[];
@@ -84,12 +87,17 @@ export function ritualStyle(element: string) {
   return symbol ? { "--ritual": `url("${symbol}")` } as CSSProperties : {};
 }
 
-export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = [], study = false) {
-  const [samples, setSamples] = useState(() => ({
-    arquivo: study ? { ...example, for: 2 } : example, vigilia: betaExample, legado: example,
+export function useSkillSample(edition: Edition, effects: Effect[], activePowers: ActivePower[] = [], study = false, blocked: string[] = []) {
+  const stress = useStress();
+  const [samples, setSamples] = useState<Record<Edition, Record<string, number>>>(() => ({
+    arquivo: study ? { ...example, for: 2 } : example, vigilia: betaExample,
+    legado: {
+      ...example, ...scenarioSeed(stress).attrs,
+      ...Object.fromEntries(LEGADO_SKILLS.map(skill => [skill.name, skill.training])),
+    },
   }));
-  const empty = useStress() === "Vazio";
-  const base = (key: string) => (empty ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
+  const empty = stress === "Vazio";
+  const base = (key: string) => (empty || blocked.includes(key) ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
   const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length +
     (key === "Reflexos" ? fieldReflexes(activePowers) : ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(activePowers, [key]) : 0));
   const update = (key: string, n: number) =>
@@ -97,9 +105,9 @@ export function useSkillSample(edition: Edition, effects: Effect[], activePowers
   return { value, update, base, activePowers };
 }
 
-export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
+export function OrdemSkills({ includeCombat, combatActions, quickAttack, clearAttack, edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
   Surface & ReturnType<typeof useSkillSample> & IndexOptions & {
-    combatActions?: React.ReactNode; quickAttack?: string; clearAttack?: () => void;
+    includeCombat?: boolean; combatActions?: React.ReactNode; quickAttack?: string; clearAttack?: () => void;
     edition: Edition; element: string; bag: Bag; consumeCurse?: () => void;
   }) {
   const { part } = options;
@@ -112,11 +120,11 @@ export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, 
       <SkillIndex {...options} showEmblem={!("--ritual" in style)} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    {!part && <OrdemCombat available={options.available} studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
+    {(!part || includeCombat) && <OrdemCombat legadoCheck={options.legadoCheck} available={options.available} studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
   </>;
 }
 
-function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
+function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido, scarDanger, empenho, activePowers = [], showEmblem, edition, value, base, update, compact, toggle, host, skin,
   part, readOnly, recent, quickRoll, clearQuickRoll, quickSkill, onRoll, lastRoll, favorites, toggleFavorite, attributeFilter, changeFilter }: Surface & IndexOptions & {
   showEmblem: boolean;
   compact: boolean;
@@ -155,9 +163,12 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
     setFilter(""); setQuery(""); setFavoriteOnly(false); setRecentOnly(false); setTrained(false);
   }
   const initial = beta ? betaExample : example;
-  const ordered = studyElement ? orderStudySkills(matching, base, recentOnly ? recent : undefined)
+  const legadoList = !!legadoCheck && part === "skills";
+  const ordered = legadoList && recentOnly ? orderStudySkills(matching, base, recent)
+    : studyElement ? orderStudySkills(matching, base, recentOnly ? recent : undefined)
     : gamma ? matching.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-    : favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name)))
+    : favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))
+      || (legadoCheck ? base(b.name) - base(a.name) : 0))
     : matching;
   const grouped = !gamma && beta && part === "skills";
   const canCollapse = !part && !selected && !q && !trained && !recentOnly && !favoriteOnly;
@@ -170,7 +181,7 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
     const choices = beta ? dice : attribute ? (edition==="legado" ? [0,1,2,3,4,5,6] : [0,1,2,3,4,5]) : [0, 5, 10, 15];
     if(gamma?.g.vocation==="Perito" && gamma.g.specialty===key) return <strong>Perito · d{value(key)}</strong>;
     const levels = studyElement && !attribute ? trainingLevels : null;
-    return <select aria-label={label} title={levels?.[base(key) / 5]} value={base(key)} disabled={readOnly || stress === "Vazio"}
+    return <select aria-label={label} title={levels?.[base(key) / 5]} value={base(key)} disabled={readOnly || stress === "Vazio" || blocked?.includes(key)}
       onChange={e => update(key, Number(e.target.value))}>
       {choices.map(n => <option key={n} disabled={!!gamma && n>(attribute?(gamma.m.level<6?10:12):skillCap(tier(gamma.m.level),gamma.g.vocation==="Perito"&&gamma.g.specialty===key))} value={n}>{beta ? "d" : attribute ? "" : "+"}{n}{levels && " · " + levels[n / 5]}</option>)}
     </select>;
@@ -181,7 +192,7 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
   const index = useRef<HTMLUListElement>(null);
   const gammaList = !!gamma && part === "skills";
   useEffect(() => {
-    if (!gammaList && !studyElement) return;
+    if (!gammaList && !studyElement && !legadoList) return;
     const input = search.current!, ul = index.current!;
     const focus = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey ||
@@ -202,7 +213,7 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
       ul.removeEventListener("scroll", measure);
       window.removeEventListener("keydown", focus);
     };
-  }, [gammaList, studyElement, visible.length, expanded]);
+  }, [gammaList, studyElement, legadoList, visible.length, expanded]);
   const requested = list.find(s => s.name === quickSkill);
   const attribute = attrs.find(a => a.key === (quickRoll || requested?.attr || target?.attr));
 
@@ -245,11 +256,11 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
       </div>}
     </div>}
     {part !== "attributes" && <div className="os-list">
-      <header><strong>Perícias{studyElement && <small aria-live="polite"> {matching.length}</small>}</strong>
+      <header><strong>Perícias{(studyElement || legadoList) && <small aria-live="polite"> {matching.length}</small>}</strong>
         <label><Search size={16} aria-hidden /><input ref={search} type="search" aria-label="Buscar perícia"
-          placeholder={gammaList || studyElement ? "Buscar  /" : "Buscar"} value={query} onChange={e => setQuery(e.target.value)}
-          onKeyDown={studyElement ? e => {
-            if (e.key === "Enter" && visible.length === 1) {
+          placeholder={gammaList || studyElement || legadoList ? "Buscar  /" : "Buscar"} value={query} onChange={e => setQuery(e.target.value)}
+          onKeyDown={studyElement || legadoList ? e => {
+            if (e.key === "Enter" && visible.length === 1 && !readOnly && !e.nativeEvent.isComposing) {
               e.preventDefault();
               setTarget(visible[0]);
             }
@@ -276,9 +287,11 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
         <button type="button" aria-pressed={trained} onClick={() => setTrained(!trained)}>{beta ? "Acima de d4" : "Treinadas"}</button>
         <button type="button" aria-label="Somente favoritas" aria-pressed={!!favoriteOnly}
           onClick={() => setFavoriteOnly(!favoriteOnly)}><Star size={17} /></button>
+        {legadoList && <button type="button" aria-label="Recentes" title="Perícias recentes" aria-pressed={recentOnly}
+          onClick={() => setRecentOnly(!recentOnly)}><History size={17} aria-hidden /></button>}
       </div>}
-      {part && (!!filters || !!recent?.length) && <div className="os-filter-summary">
-        {!!recent?.length && <button type="button" aria-pressed={recentOnly}
+      {part && (!!filters || (!legadoList && !!recent?.length)) && <div className="os-filter-summary">
+        {!legadoList && !!recent?.length && <button type="button" aria-pressed={recentOnly}
           onClick={() => setRecentOnly(!recentOnly)}>Recentes</button>}
         {!!filters && <button type="button" onClick={clearFilters}>Limpar filtros ({filters})</button>}
       </div>}
@@ -316,6 +329,33 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
               <b aria-hidden>+{base(name)}</b><ChevronDown size={13} aria-hidden />{picker(name, name)}
             </div>
           </li>;
+          if (legadoList) {
+            const face = skillFace(name, chosen);
+            const locked = blocked?.includes(name);
+            return <li key={name} data-open={open} data-trained={base(name) > 0}>
+              <button type="button" className="rlp-skill-roll" aria-label={"Rolar " + name} aria-haspopup="dialog"
+                aria-description={formula} title={name + " · " + formula} disabled={readOnly} onClick={() => setTarget({ name, attr: chosen })}>
+                {base(name) || face !== chosen
+                  ? <span className="rlp-psyche" data-skill={face} data-face={face} aria-hidden><span className="rlp-portrait" /></span>
+                  : <Icon size={19} aria-hidden />}
+                <strong>{favorite && <Star size={12} fill="currentColor" aria-label="Favorita" />}{name}</strong>
+                <small>{short}</small>
+                <span className="rlp-skill-dice">{faces.length}d20{low && "↓"}</span>
+              </button>
+              <button type="button" className="rlp-skill-rank" aria-label={"Ajustar " + name} title="Treino e favorita"
+                aria-expanded={open} onClick={() => setExpanded(open ? "" : name)}>
+                <b>{bonus >= 0 && "+"}{bonus}</b><ChevronDown size={14} aria-hidden />
+              </button>
+              {open && <div className="os-training">
+                <label>Treino {picker(name, name)}</label>
+                <span>{locked ? "Vedado pela trilha" : formula}</span>
+                <button type="button" aria-label={"Favoritar " + name} title="Favoritar" aria-pressed={!!favorite}
+                  onClick={() => toggleFavorite?.(name)}>
+                  <Star size={17} fill={favorite ? "currentColor" : "none"} aria-hidden />
+                </button>
+              </div>}
+            </li>;
+          }
           if (part) return <li key={name} data-step={gamma?skillValue(name):undefined} data-open={open} data-trained={base(name) > (beta ? 4 : 0)}>
             {grouped && visible[index - 1]?.attr !== attr && <h3 className="gamma-group">
               {attrs.find(a => a.key === attr)?.label}<b data-step={value(attr)}>{value(attr)}</b>
@@ -364,7 +404,7 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
           </li>;
         })}
       </ul>
-      {!visible.length && <p role="status">{studyElement && !q && !selected && (favoriteOnly || recentOnly)
+      {!visible.length && <p role="status">{(studyElement || legadoList) && !q && !selected && !trained && (favoriteOnly || recentOnly)
         ? favoriteOnly ? "Marque a estrela de uma perícia para encontrá-la aqui." : "As perícias testadas nesta sessão aparecem aqui."
         : "Nenhuma perícia encontrada."}</p>}
       {studyElement && !visible.length && <button className="os-more" type="button" onClick={clearFilters}>Limpar filtros</button>}
@@ -374,7 +414,7 @@ function SkillIndex({ studyElement, specialist, entendido, scarDanger, empenho, 
     </div>}
     {host && (target || quickRoll || requested) && attribute && createPortal(
       <div {...skin}>
-        {gamma?<GammaTest field={aptitude} attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal studyElement={studyElement} specialist={specialist} entendido={entendido} scarDanger={scarDanger} empenho={empenho} activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
+        {gamma?<GammaTest field={aptitude} attribute={attribute.key} skill={requested?.name??target?.name} close={()=>{setTarget(null);clearQuickRoll?.()}}/>:<OrdemRollModal legadoCheck={legadoCheck} studyElement={studyElement} specialist={specialist} entendido={entendido} scarDanger={scarDanger} empenho={empenho} activePowers={activePowers} lastRoll={lastRoll ?? localLastRoll} onRoll={roll => {
           setLocalLastRoll(roll);
           onRoll?.(roll);
         }} edition={edition} attribute={attribute} skill={requested?.name ?? target?.name}

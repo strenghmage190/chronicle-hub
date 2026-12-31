@@ -1,3 +1,4 @@
+import { LegadoHand } from "./LegadoPlaytest";
 import { LegadoInvestigation } from "./LegadoInvestigation";
 import OrdemRecordedRoll from "./OrdemRecordedRoll";
 import { powerInfo } from "./ordemPowers";
@@ -312,4 +313,19 @@ it("abre a investigação de Legado sem pacto e preserva um dado na troca (PDF 1
   expect(html.match(/Sacrificar dado/g)).toHaveLength(2);
   expect(html).toContain('data-reveal=""');
   expect(pool("legado", 3, 5, 2).formula).toBe("1d20 +11");
+});
+
+it("reserva o dado base de Legado e só permite devolver as cartas sacrificadas", () => {
+  const hand = (count: number, traded: number[]) => renderToStaticMarkup(
+    createElement(LegadoHand, { count, traded, change() {} })
+  );
+  const zero = hand(0, []);
+  expect(zero.match(/aria-label="d20"/g)).toHaveLength(2);
+  expect(zero).not.toContain("<button");
+  const cards = hand(3, [3]);
+  expect(cards).toContain(">Base<");
+  expect(cards).not.toContain("Sacrificar dado 1");
+  expect(cards).toContain("Sacrificar dado 2 por +3");
+  expect(cards).toContain("Devolver dado 3");
+  expect(cards.match(/aria-label="d20"/g)).toHaveLength(2);
 });

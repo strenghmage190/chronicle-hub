@@ -21,6 +21,7 @@ Escolha até dois complementos por etapa, além das regras obrigatórias do proj
   - Para a direção de arte de Etmos e Vampiro V5, leia também [rpg-art-direction](.agents/skills/rpg-art-direction/SKILL.md).
 - Ao adicionar vídeos, loops, cutscenes pré-renderizadas, gravuras, texturas, sons, animações Rive ou modelos GLB, siga [rpg-media-pipeline](.agents/skills/rpg-media-pipeline/SKILL.md).
 - Animações táteis de Etmos e V5 (12fps, wipes, cut-ins, modais CRT) → [rpg-motion-juice](.agents/skills/rpg-motion-juice/SKILL.md).
+- Renascimento Legado → antes de alterar o DevKit, a ficha ou as regras, leia [Regras de Renascimento Legado](docs/renascimento-legado.md) e confira no PDF a página da mecânica afetada.
 - Mecânicas, fichas e cálculos → [chronicle-rules](.agents/skills/chronicle-rules/SKILL.md).
 - Firebase e APIs → [chronicle-security](.agents/skills/chronicle-security/SKILL.md) para acesso e privacidade + [chronicle-data](.agents/skills/chronicle-data/SKILL.md) para sincronização e custo.
 - Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).

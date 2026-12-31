@@ -84,7 +84,7 @@
 .ordem-lab[data-edition-study="vigilia"]:has(> .ol-desk[data-page]) {
   container-name: vigilia;
 }
-.op-nav .op-wide { display: none; }
+.ordem-lab[data-edition-study="vigilia"] .op-nav .op1-wide-tab { display: none; }
 @container vigilia (width >= 55rem) {
   .ordem-lab > .ol-desk[data-page] {
     grid-template-columns: minmax(16rem, 27%) minmax(0, 1fr) minmax(17rem, 29%);
@@ -114,8 +114,8 @@
     & .os-list header { position: sticky; top: -12px; background: var(--stock); }
     & .os-list .os-skill { display: grid; grid-template-columns: auto minmax(0, 1fr); }
     & .os-skill span { grid-area: 2 / 2; margin-left: 0; white-space: nowrap; }
-    & .op-nav .op-narrow { display: none; }
-    & .op-nav .op-wide { display: inline; }
+    & .op-nav .op1-compact-tab { display: none; }
+    & .op-nav .op1-wide-tab { display: inline; }
     & .op-nav button { flex: 1 0 auto; padding-inline: 4px; white-space: nowrap; }
     & .oc-fire::before { content: none; }
   }
