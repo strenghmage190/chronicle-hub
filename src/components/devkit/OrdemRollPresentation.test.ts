@@ -3,7 +3,8 @@ import { LegadoInvestigation } from "./LegadoInvestigation";
 import OrdemRecordedRoll from "./OrdemRecordedRoll";
 import { powerInfo } from "./ordemPowers";
 import { OrdemPath, OrdemPowerDetails } from "./OrdemPowerDetails";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
+import { jsx } from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { OrdemConjurationResult, OrdemRitualOverview } from "./OrdemGrimoireDetails";
@@ -292,10 +293,10 @@ it("usa Medo nos testes da mesa do Arquivo sem ativar as regras da ficha", () =>
 
 it("anima os dados já sorteados da ameaça e preserva o recibo para fórmulas sem animação", () => {
   const render = (faces: number[], rolls: number[], total: number) => renderToStaticMarkup(
-    createElement(OrdemRecordedRoll, {
+    jsx(OrdemRecordedRoll, {
       roll: { faces, rolls, total, keptIndex: null, bonus: 6, sources: [["Dano fixo", 6]] },
       element: "Energia", children: "Recibo",
-    })
+    } satisfies ComponentProps<typeof OrdemRecordedRoll>)
   );
   const damage = render([8, 8], [2, 4], 12);
   expect(damage).toContain('data-throw="Energia"');
