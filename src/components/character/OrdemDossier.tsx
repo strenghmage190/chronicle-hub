@@ -259,7 +259,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   if(vigilia)load.limit=value("fis");
   else if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
   const gammaCombat = vigilia && tab === "combat";
-  const centeredProfile=gammaCombat;
+  const groupAttributes = vigilia && wide;
   const sheetPowers = allRecords.filter(e=>e.section==="powers");
   const powers = tab === "powers" || gammaCombat;
   const section = tab === "inventory" ? "inventory" : powers ? "powers" : "grimoire";
@@ -555,6 +555,9 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
       saveFields({ [path + key]: next, ...((key==="fis"||key==="emo") && progressionFields(meters.level, {...values,[key]:next})) });
     },
   };
+  const attributes = <OrdemSkills key={rollScope + "-attributes"} {...skillProps} part="attributes"
+    startCompact={groupAttributes} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined}
+    quickRoll={quickRoll} clearQuickRoll={() => setQuickRoll("")} />;
   const healingBonus=vigilia?vocation.heal:0;
   const inventory = <OrdemInventory
     attackKeys={equipped.map(w => w.key ?? w.name)} attack={key => { navigate("combat"); setQuickAttack(key); }}
@@ -745,7 +748,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             setChanges(previous => previous.slice(1));
           }}>Desfazer último ajuste</button>}
         </details>}
-        <OrdemSkills key={rollScope} {...skillProps} lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined} part="attributes" quickRoll={quickRoll} clearQuickRoll={() => setQuickRoll("")} />
+        {!groupAttributes && attributes}
       </fieldset>}
       centerColumn={<div className="ordem-live-column">
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
@@ -787,8 +790,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                 pv={meters.pv} pvMax={meters.pvMax} weapons={equipped} attack={(key, followUp) => {
                   setBreachAttack(undefined); setMartialFollowUp(followUp); setQuickAttack(key);
                 }} />}
-            {centeredProfile&&<GammaProfile/>}
             {vigilia && <GammaCombat key={rollScope + ":" + g.scene} />}
+            {gammaCombat && <GammaProfile />}
             {(!!attacks.length || bag.Cicatrizante?.quantity > 0) && <section className="ol-sheet ordem-encounter">
               {bag.Cicatrizante?.quantity > 0 && <button type="button" onClick={() => setHealing(true)}>
                 Cicatrizante ×{bag.Cicatrizante.quantity}</button>}
@@ -920,6 +923,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         </div>
       </div>}
       rightColumn={<fieldset className="ordem-live-skill-column">
+        {groupAttributes && <fieldset disabled={!canEdit}>{attributes}</fieldset>}
         {vigilia&&!wide&&page==="skills"&&<details className="gp-quick">
           <summary>{meters.identity.role==="Analista"?"Análise · "+g.analysis+"/4":meters.identity.role==="Executor"?"Ímpeto · "+g.impulse+"/3":meters.identity.role==="Vigilante"?"Prontidão · "+(g.readyUsed?"usada":meters.pd+g.tempPD<2?"PD insuficientes":"disponível"):"Perfil"}{g.fear>0&&" · Pavor d"+g.fear}</summary>
           <GammaProfile/>

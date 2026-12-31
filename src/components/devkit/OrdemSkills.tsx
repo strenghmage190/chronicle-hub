@@ -54,6 +54,7 @@ type IndexOptions = {
   clearQuickRoll?: () => void;
   quickSkill?: string;
   part?: "attributes" | "skills";
+  startCompact?: boolean;
   favorites?: string[];
   toggleFavorite?: (skill: string) => void;
   onRoll?: Parameters<typeof OrdemRollModal>[0]["onRoll"];
@@ -102,7 +103,7 @@ export function OrdemSkills({ combatActions, quickAttack, clearAttack, edition, 
     edition: Edition; element: string; bag: Bag; consumeCurse?: () => void;
   }) {
   const { part } = options;
-  const [compact, setCompact] = useState(false);
+  const [compact, setCompact] = useState(options.startCompact ?? false);
   const style = options.studyElement ? { "--ritual": "var(--seal)" } as CSSProperties : ritualStyle(element);
   const surface = { host, skin: { ...skin, style: { ...skin.style, ...style } } };
   return <>

@@ -425,7 +425,8 @@ export function OrdemLab({ onScenario }: { onScenario?: (scenario: Stress) => vo
           {Object.entries(pages).map(([id, name]) => {
             const Icon = pageIcons[id as keyof typeof pages];
             return <button type="button" key={id} aria-pressed={page === id} onClick={() => { setPage(id); setMonitor(false); }}>
-              {onScenario && <Icon size={17} aria-hidden />}{name}
+              {onScenario && <Icon size={17} aria-hidden />}
+              {edition === "vigilia" && id === "os" ? <><span className="op-narrow">{name}</span><span className="op-wide">Atributos</span></> : name}
             </button>;
           })}
         </div>}

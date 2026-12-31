@@ -79,3 +79,47 @@
   .op-nav button { flex-basis: 28%; }
   .op-nav button:nth-child(n+4) { flex-basis: 42%; }
 }
+
+/* Vigília: a lista de perícias continua disponível ao trocar de seção. */
+.ordem-lab[data-edition-study="vigilia"]:has(> .ol-desk[data-page]) {
+  container-name: vigilia;
+}
+.op-nav .op-wide { display: none; }
+@container vigilia (width >= 55rem) {
+  .ordem-lab > .ol-desk[data-page] {
+    grid-template-columns: minmax(16rem, 27%) minmax(0, 1fr) minmax(17rem, 29%);
+    gap: 10px;
+
+    & > .ol-sheet { padding: 12px; }
+    & > .os-panel, & .os-grid { display: contents; }
+    & > .os-panel::before, & > .os-panel::after { content: none; }
+    & :is(.os-diagram, .os-list) {
+      min-width: 0;
+      padding: 12px;
+      background: var(--stock);
+      border: 1px solid var(--gamma-brass);
+      outline: 1px solid var(--line);
+      outline-offset: -6px;
+    }
+    & .os-diagram { grid-area: 2 / 2; }
+    &:not([data-page="os"]) .os-diagram { display: none; }
+    & .os-list {
+      grid-area: 1 / 3 / -1 / 4;
+      position: sticky;
+      top: 5rem;
+      max-height: max(24rem, 100dvh - 6rem);
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    & .os-list header { position: sticky; top: -12px; background: var(--stock); }
+    & .os-list .os-skill { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+    & .os-skill span { grid-area: 2 / 2; margin-left: 0; white-space: nowrap; }
+    & .op-nav .op-narrow { display: none; }
+    & .op-nav .op-wide { display: inline; }
+    & .op-nav button { flex: 1 0 auto; padding-inline: 4px; white-space: nowrap; }
+    & .oc-fire::before { content: none; }
+  }
+}
+@container vigilia (55rem <= width < 62rem) {
+  .ordem-lab > .ol-desk[data-page] .op-nav button { flex-basis: 30%; }
+}
