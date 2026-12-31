@@ -434,7 +434,7 @@ function final() {
     "/" +
     sheet.relations +
     ' PR</div></div><div class="foot"><p class="script" id="echo"></p>' +
-    action("Voltar à cabana", "go(0)") +
+    (typeof sendActs === "function" ? action("Registrar agente", "sendActs('confirm')") : action("Voltar à cabana", "go(0)")) +
     "</div>"
   );
 }

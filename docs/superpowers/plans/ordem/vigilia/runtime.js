@@ -9,6 +9,7 @@ function draw(focus) {
   M.innerHTML = [intro, reveal, orbit, triad, trainingScene, pack, sign, final][page]();
   $("#act").textContent = "Ato " + chapters[page];
   $("#back").hidden = !page;
+  if (typeof sendActs === "function") $("#manual").hidden = !!page;
   if (page === 5) updateCargo();
 
   if (page === 6) $("input").value = agent;
@@ -260,6 +261,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!$("#skip").hidden) stopCut();
     else if (page) go(page - 1);
+    else if (typeof sendActs === "function") sendActs("exit");
     return;
   }
   if (M.inert) return;

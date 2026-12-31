@@ -53,7 +53,7 @@ import { OrdemStepTrainingGear } from "./ordem/OrdemStepTrainingGear";
 import { OrdemCredentialCutIn } from "./ordem/OrdemCredentialCutIn";
 import { getOrdemNexExposureTier } from "./ordem/ordemWizardMotion";
 import { quickArquivoPreset } from "./ordemCreation";
-import { VigiliaWizard } from "./ordem/VigiliaWizard";
+import { VigiliaActs } from "./ordem/VigiliaActs";
 import { LegadoWizard } from "./ordem/LegadoWizard";
 import "./ordem-dossier.css";
 
@@ -91,7 +91,7 @@ export function OrdemWizardSteps(props: OrdemWizardStepsProps) {
   const edition = ordemEdition(props.campaign.ordemEdition);
   const presentation = resolveOrdemWizardPresentation(props.presentation);
   if (edition === "vigilia") {
-    return <VigiliaWizard {...props} presentation={presentation} />;
+    return props.open ? <VigiliaActs key={JSON.stringify([props.campaign.id,props.userId])} {...props} presentation={presentation} /> : null;
   }
   if (edition === "legado") {
     return <LegadoWizard {...props} presentation={presentation} />;

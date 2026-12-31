@@ -64,3 +64,6 @@ compendio/.venv/
 /playwright-report/
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# Cena gerada por scripts/build-vigilia.cjs
+/public/vigilia-atos.html

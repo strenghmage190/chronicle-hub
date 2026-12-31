@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/build-vigilia.cjs",
+    "predev:webpack": "node scripts/build-vigilia.cjs",
+    "prebuild": "node scripts/build-vigilia.cjs",
     "dev": "next dev --turbopack",
     "dev:webpack": "next dev",
     "build": "next build",
