@@ -1215,3 +1215,114 @@
     & .gp .gp-seal { width: min(14cqi, 72px); }
   }
 }
+
+/* Só a borda da ficha reage ao Pavor. O centro e os campos permanecem estáveis. */
+@media (prefers-reduced-motion: no-preference) {
+  .ordem-live-root[data-edition-study=vigilia][data-fx=on]:not([data-reduced=true],[data-pavor=""]) {
+    --mist-depth: 12px;
+    --mist-time: 7s;
+    &[data-pavor="8"] { --mist-depth: 18px; --mist-time: 6s; }
+    &[data-pavor="10"] { --mist-depth: 25px; --mist-time: 5s; }
+    &[data-pavor="12"] { --mist-depth: 34px; --mist-time: 4s; }
+    &[data-pavor="20"] { --mist-depth: 46px; --mist-time: 3.2s; }
+    &[data-pavor] .ol-desk::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      box-shadow: inset 0 0 var(--mist-depth) #a267db88;
+      background: repeating-linear-gradient(172deg, transparent 0 8px, #bc82f02e 9px, transparent 10px 16px);
+      mask-image: linear-gradient(90deg, black, transparent var(--mist-depth), transparent calc(100% - var(--mist-depth)), black);
+      animation: gamma-static var(--mist-time) ease-in-out infinite;
+    }
+  }
+
+  .ordem-live-skin[data-edition-study=vigilia][data-fx=on]:not([data-reduced=true]) {
+    & .gx-dialog .gx-show:not([data-fx=off]) .or-stage[data-gamma] [data-fate=kept] {
+      --lag: 0ms;
+      &:nth-child(even) { --lag: 75ms; }
+      &::before, &:not([data-pair])::after {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        inset: 0 5% 16%;
+        opacity: 0;
+      }
+      & b[data-step] { animation: var(--arrival) var(--lag) backwards; }
+    }
+    &[data-role=Analista] .gx-show:not([data-fx=off]) [data-fate=kept] {
+      --arrival: gamma-assemble 460ms ease-out;
+      &::before, &:not([data-pair])::after {
+        background: linear-gradient(120deg, #f8fdff, var(--stamp) 60%, var(--profile-base));
+        clip-path: polygon(50% 0, 48% 48%, 6% 24%, 50% 0, 95% 24%, 52% 48%, 50% 0);
+        animation: gamma-prism 530ms var(--lag) cubic-bezier(.18,.75,.25,1);
+      }
+      &::after { rotate: 180deg; }
+    }
+    &[data-role=Executor] .gx-show:not([data-fx=off]) [data-fate=kept] {
+      --arrival: gamma-slam 380ms ease-in;
+      &::before {
+        background: #ffd2ac;
+        clip-path: polygon(50% 50%, 19% 44%, 21% 38%, 0 29%, 25% 37%, 23% 42%, 50% 50%, 67% 14%, 77% 19%, 90% 0, 78% 23%, 68% 19%, 50% 50%, 80% 59%, 77% 68%, 100% 83%, 73% 69%, 76% 61%, 50% 50%, 39% 82%, 30% 79%, 16% 100%, 28% 75%, 37% 78%);
+        animation: gamma-fissure 540ms calc(190ms + var(--lag)) ease-out;
+      }
+      &:not([data-pair])::after {
+        inset: 42% auto auto 50%;
+        width: 2px; height: 3px;
+        box-shadow: 19px 8px #ffa166, -13px -11px #ffe199, 12px -16px white, -18px 9px #ff6345, 7px 15px #ffd095, -6px -23px #ff6d44;
+        animation: gamma-sparks 470ms calc(180ms + var(--lag)) ease-out;
+      }
+    }
+    &[data-role=Vigilante] .gx-show:not([data-fx=off]) [data-fate=kept] {
+      --arrival: gamma-suspend 690ms ease-in-out;
+      &::before, &:not([data-pair])::after {
+        border-radius: 50%;
+        border: 1px solid var(--stamp);
+        box-shadow: 0 0 8px var(--stamp), inset 0 0 12px var(--profile-glow);
+        animation: gamma-ward 900ms var(--lag) ease-out;
+      }
+      &:not([data-pair])::after { animation-delay: calc(160ms + var(--lag)); }
+    }
+  }
+}
+@keyframes gamma-static {
+  0%,100% { opacity: .35; }
+  49% { opacity: .84; }
+  54% { opacity: .6; }
+  62% { opacity: .92; }
+}
+@keyframes gamma-prism {
+  from { transform: translateY(-28%) rotate(-54deg) scale(1.5); opacity: 0; }
+  32%,62% { opacity: 1; }
+  80% { transform: none; }
+  to { opacity: 0; }
+}
+@keyframes gamma-assemble {
+  0%,22% { opacity: 0; transform: rotate(45deg) scale(.28); }
+  75% { transform: rotate(-4deg) scale(1.05); }
+}
+@keyframes gamma-slam {
+  from { opacity: 0; transform: translateY(-55%) scale(1.6) rotate(-18deg); }
+  48% { opacity: 1; transform: translateY(5%) scale(1.08,.8); }
+  72% { transform: translateY(-4%) rotate(3deg); }
+}
+@keyframes gamma-fissure {
+  from { scale: .65; opacity: 1; }
+  35% { scale: 1.6; opacity: 1; }
+  to { scale: 1.72; opacity: 0; }
+}
+@keyframes gamma-sparks {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(12px) rotate(22deg) scale(3.6); }
+}
+@keyframes gamma-suspend {
+  from { opacity: 0; transform: translateY(-25%) rotate(32deg); }
+  30% { transform: translateY(-11%) rotate(7deg); opacity: 1; }
+  62% { transform: translateY(-9%) rotate(5deg); }
+}
+@keyframes gamma-ward {
+  from { opacity: 0; scale: .33; }
+  36% { opacity: .9; }
+  to { opacity: 0; scale: 1.62; }
+}

@@ -313,6 +313,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const skin: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> = {
     className: "ordem-lab ordem-live-skin",
     "data-edition-study": edition, "data-role":vigilia?meters.identity.role:"",
+    "data-pavor": vigilia && g.fear ? String(g.fear) : "",
     "data-paper": paper,
     "data-fx": focus ? "off" : "on",
     "data-element": element,
