@@ -86,7 +86,8 @@ export function meterWear(values: Values, peLimit = tracks.pe.max, pdLimit = tra
   return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
 }
 
-export function Meter({ id, value, max, status, change, vitalElement }: {
+export function Meter({ id, value, max, status, change, vitalElement, mark }: {
+  mark?: ReactNode;
   vitalElement?: string;
   id: Track;
   value: number;
@@ -103,10 +104,11 @@ export function Meter({ id, value, max, status, change, vitalElement }: {
   const deltas = [-1, 1];
   return (
     <div className="om-meter" data-track={id} data-empty={value === 0}
-      style={{ "--points": max, "--depletion": 1 - value / max } as CSSProperties}>
+      style={{ "--points": max, "--depletion": 1 - value / Math.max(1, max) } as CSSProperties}>
+      {mark}
       <div className="om-label">
         <label>
-          {vitalElement ? <>
+          {mark ? label : vitalElement ? <>
             <span className="op1-badge" aria-hidden><VitalFrame element={vitalElement} />
               <Icon key={value} size={24} />
             </span>
@@ -182,7 +184,8 @@ export function Meter({ id, value, max, status, change, vitalElement }: {
   );
 }
 
-export function OrdemMeters({ restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ vitalMark, restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+  vitalMark?: (track: Track) => ReactNode;
   restControl?: ReactNode;
   rest?: Partial<RestContext>;
   startScene: () => void;
@@ -296,7 +299,7 @@ export function OrdemMeters({ restControl, rest, autoMassive, protection, vitalE
       </header>
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
-        <Meter key={row.id} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
+        <Meter key={row.id} mark={vitalMark?.(row.id)} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {values.determination && !!values.tempPD && <small className="om-turn-effort">{values.tempPD} PD temporários · até o fim da cena</small>}
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}

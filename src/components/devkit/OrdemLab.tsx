@@ -1,6 +1,7 @@
 "use client";
 
 import { legadoLimits, TRAINING_NEX } from "@/lib/systems/ordemLegado";
+import { LegadoVitalMark } from "./LegadoVitalMark";
 import { LegadoInvestigation } from "./LegadoInvestigation";
 import { LegadoPlaytest, LegadoAttributes, LegadoCheckVoice, LegadoHand } from "./LegadoPlaytest";
 import { effectiveAttr, scenarioSeed, LEGADO_ORIGINS, LEGADO_TRAILS, type AttrKey } from "./legadoPlaytest";
@@ -402,7 +403,9 @@ export function OrdemLab({ onScenario, legadoScenario }: {
     else if (dialog === "discard") setDialog("edit");
     else setDialog(null);
   }
-  const meterPanel = <OrdemMeters rest={edition==="arquivo"?restGear(bag,items??catalog[edition]):undefined} nextTurn={study ? field.advance : undefined} protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
+  const meterPanel = <OrdemMeters
+    vitalMark={legadoScenario ? track => <LegadoVitalMark track={track} /> : undefined}
+    rest={edition==="arquivo"?restGear(bag,items??catalog[edition]):undefined} nextTurn={study ? field.advance : undefined} protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
           skin={onScenario ? {
             ...skin,
             className: "ordem-lab op1-state",

@@ -15,13 +15,13 @@ import { pool, normalizeSkill as normalize, type Edition } from "./ordemRoll";
 import {
   Anvil, Atom, BadgeCheck, BicepsFlexed, BookOpen, Brain, BriefcaseBusiness, Car, ChevronDown,
   Compass, Crosshair, Dices, Drama, Eye, EyeOff, Feather, Flame, Footprints, Handshake,
-  HeartPulse, KeyRound, Laptop, List, Pentagon, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
+  HeartPulse, History, KeyRound, Laptop, List, Pentagon, Newspaper, Palette, PawPrint, Plane, ScanEye, Search,
   Shield, Ship, Sparkles, Star, Swords, Target, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
 import { ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
-import { LEGADO_SKILLS, scenarioSeed } from "./legadoPlaytest";
+import { LEGADO_SKILLS, scenarioSeed, skillFace } from "./legadoPlaytest";
 import "./ordem-skills.css";
 
 type Surface = {
@@ -162,7 +162,9 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
     setFilter(""); setQuery(""); setFavoriteOnly(false); setRecentOnly(false); setTrained(false);
   }
   const initial = beta ? betaExample : example;
-  const ordered = studyElement ? orderStudySkills(matching, base, recentOnly ? recent : undefined)
+  const legadoList = !!legadoCheck && part === "skills";
+  const ordered = legadoList && recentOnly ? orderStudySkills(matching, base, recent)
+    : studyElement ? orderStudySkills(matching, base, recentOnly ? recent : undefined)
     : gamma ? matching.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
     : favorites ? [...matching].sort((a, b) => Number(favorites.includes(b.name)) - Number(favorites.includes(a.name))
       || (legadoCheck ? base(b.name) - base(a.name) : 0))
@@ -189,7 +191,7 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
   const index = useRef<HTMLUListElement>(null);
   const gammaList = !!gamma && part === "skills";
   useEffect(() => {
-    if (!gammaList && !studyElement) return;
+    if (!gammaList && !studyElement && !legadoList) return;
     const input = search.current!, ul = index.current!;
     const focus = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey ||
@@ -210,7 +212,7 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
       ul.removeEventListener("scroll", measure);
       window.removeEventListener("keydown", focus);
     };
-  }, [gammaList, studyElement, visible.length, expanded]);
+  }, [gammaList, studyElement, legadoList, visible.length, expanded]);
   const requested = list.find(s => s.name === quickSkill);
   const attribute = attrs.find(a => a.key === (quickRoll || requested?.attr || target?.attr));
 
@@ -253,11 +255,11 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
       </div>}
     </div>}
     {part !== "attributes" && <div className="os-list">
-      <header><strong>Perícias{studyElement && <small aria-live="polite"> {matching.length}</small>}</strong>
+      <header><strong>Perícias{(studyElement || legadoList) && <small aria-live="polite"> {matching.length}</small>}</strong>
         <label><Search size={16} aria-hidden /><input ref={search} type="search" aria-label="Buscar perícia"
-          placeholder={gammaList || studyElement ? "Buscar  /" : "Buscar"} value={query} onChange={e => setQuery(e.target.value)}
-          onKeyDown={studyElement ? e => {
-            if (e.key === "Enter" && visible.length === 1) {
+          placeholder={gammaList || studyElement || legadoList ? "Buscar  /" : "Buscar"} value={query} onChange={e => setQuery(e.target.value)}
+          onKeyDown={studyElement || legadoList ? e => {
+            if (e.key === "Enter" && visible.length === 1 && !readOnly && !e.nativeEvent.isComposing) {
               e.preventDefault();
               setTarget(visible[0]);
             }
@@ -284,9 +286,11 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
         <button type="button" aria-pressed={trained} onClick={() => setTrained(!trained)}>{beta ? "Acima de d4" : "Treinadas"}</button>
         <button type="button" aria-label="Somente favoritas" aria-pressed={!!favoriteOnly}
           onClick={() => setFavoriteOnly(!favoriteOnly)}><Star size={17} /></button>
+        {legadoList && <button type="button" aria-label="Recentes" title="Perícias recentes" aria-pressed={recentOnly}
+          onClick={() => setRecentOnly(!recentOnly)}><History size={17} aria-hidden /></button>}
       </div>}
-      {part && (!!filters || !!recent?.length) && <div className="os-filter-summary">
-        {!!recent?.length && <button type="button" aria-pressed={recentOnly}
+      {part && (!!filters || (!legadoList && !!recent?.length)) && <div className="os-filter-summary">
+        {!legadoList && !!recent?.length && <button type="button" aria-pressed={recentOnly}
           onClick={() => setRecentOnly(!recentOnly)}>Recentes</button>}
         {!!filters && <button type="button" onClick={clearFilters}>Limpar filtros ({filters})</button>}
       </div>}
@@ -324,6 +328,33 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
               <b aria-hidden>+{base(name)}</b><ChevronDown size={13} aria-hidden />{picker(name, name)}
             </div>
           </li>;
+          if (legadoList) {
+            const face = skillFace(name, chosen);
+            const locked = blocked?.includes(name);
+            return <li key={name} data-open={open} data-trained={base(name) > 0}>
+              <button type="button" className="rlp-skill-roll" aria-label={"Rolar " + name} aria-haspopup="dialog"
+                aria-description={formula} title={name + " · " + formula} disabled={readOnly} onClick={() => setTarget({ name, attr: chosen })}>
+                {base(name) || face !== chosen
+                  ? <span className="rlp-psyche" data-skill={face} data-face={face} aria-hidden><span className="rlp-portrait" /></span>
+                  : <Icon size={19} aria-hidden />}
+                <strong>{favorite && <Star size={12} fill="currentColor" aria-label="Favorita" />}{name}</strong>
+                <small>{short}</small>
+                <span className="rlp-skill-dice">{faces.length}d20{low && "↓"}</span>
+              </button>
+              <button type="button" className="rlp-skill-rank" aria-label={"Ajustar " + name} title="Treino e favorita"
+                aria-expanded={open} onClick={() => setExpanded(open ? "" : name)}>
+                <b>{bonus >= 0 && "+"}{bonus}</b><ChevronDown size={14} aria-hidden />
+              </button>
+              {open && <div className="os-training">
+                <label>Treino {picker(name, name)}</label>
+                <span>{locked ? "Vedado pela trilha" : formula}</span>
+                <button type="button" aria-label={"Favoritar " + name} title="Favoritar" aria-pressed={!!favorite}
+                  onClick={() => toggleFavorite?.(name)}>
+                  <Star size={17} fill={favorite ? "currentColor" : "none"} aria-hidden />
+                </button>
+              </div>}
+            </li>;
+          }
           if (part) return <li key={name} data-step={gamma?skillValue(name):undefined} data-open={open} data-trained={base(name) > (beta ? 4 : 0)}>
             {grouped && visible[index - 1]?.attr !== attr && <h3 className="gamma-group">
               {attrs.find(a => a.key === attr)?.label}<b data-step={value(attr)}>{value(attr)}</b>
@@ -372,7 +403,7 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
           </li>;
         })}
       </ul>
-      {!visible.length && <p role="status">{studyElement && !q && !selected && (favoriteOnly || recentOnly)
+      {!visible.length && <p role="status">{(studyElement || legadoList) && !q && !selected && !trained && (favoriteOnly || recentOnly)
         ? favoriteOnly ? "Marque a estrela de uma perícia para encontrá-la aqui." : "As perícias testadas nesta sessão aparecem aqui."
         : "Nenhuma perícia encontrada."}</p>}
       {studyElement && !visible.length && <button className="os-more" type="button" onClick={clearFilters}>Limpar filtros</button>}

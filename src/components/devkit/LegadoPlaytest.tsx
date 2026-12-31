@@ -33,6 +33,8 @@ import {
   INFRACTION_LEVELS,
   LEGADO_ORIGINS,
   LEGADO_SKILLS,
+  skillVoice,
+  skillFace,
   LEGADO_TRAILS,
   secondaryPowers,
   effectiveAttr,
@@ -191,11 +193,11 @@ export function LegadoCheckVoice({ attr, name, trade, san, sanMax }: {
 }) {
   const key = ATTR_KEYS.find(k => k === attr);
   if (!key) return null;
-  const skill = LEGADO_SKILLS.find(s => s.name === name);
+  const voice = name ? skillVoice(name) : undefined;
   const state = sanityBand(san, sanMax) !== "estavel" ? "perturbado" : trade > 0 ? "sacrificio" : "repouso";
   return <div className="rlp-check-voice" data-state={state}>
-    <ResourceVoice face={skill?.id ?? key} name={skill?.name ?? ATTR_LABELS[key].full}
-      line={skill?.voices[state] ?? ATTR_VOICES[key]} />
+    <ResourceVoice face={name ? skillFace(name, key) : key} name={name ?? ATTR_LABELS[key].full}
+      line={voice?.[state] ?? ATTR_VOICES[key]} />
   </div>;
 }
 

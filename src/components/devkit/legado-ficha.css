@@ -54,27 +54,90 @@
     var(--leaf) center/cover;
 }
 
-.legado-kit .rlp-profile [data-track="pv"] { --tint: #ff9686; }
-.legado-kit .rlp-profile [data-track="san"] { --tint: #85e4e5; }
-.legado-kit .rlp-profile [data-track="pe"] { --tint: var(--warm); }
-.legado-kit .rlp-profile .om-main .om-meter { grid-template-columns: 92px minmax(0,1fr); gap: 4px; padding: 2px 0; }
-.legado-kit .rlp-profile .om-main .om-label label { font-size: 11px; gap: 0 3px; }
-.legado-kit .rlp-profile .om-main .om-value { width: 100%; margin: 0; gap: 2px; font-size: 12px; }
+.legado-kit :is(.rlp-profile,.rlp-monitor) [data-track="pv"] { --tint: #ff9686; }
+.legado-kit :is(.rlp-profile,.rlp-monitor) [data-track="san"] { --tint: #85e4e5; }
+.legado-kit :is(.rlp-profile,.rlp-monitor) [data-track="pe"] { --tint: var(--warm); }
+.legado-kit .rlp-monitor span {
+  padding-bottom: 4px;
+  background: linear-gradient(to right,var(--tint) var(--level),var(--edge-line) var(--level)) bottom / 100% 3px no-repeat;
+}
+.legado-kit .rlp-monitor [data-alert="true"] b { color: var(--tint); text-decoration: underline; }
+.legado-kit .rlp-profile .om-main { container-type: inline-size; }
+.legado-kit .rlp-profile .om-main .om-meter {
+  grid-template-columns: clamp(46px,19cqi,64px) minmax(0,1fr) 44px 44px;
+  grid-template-rows: 44px 17px;
+  gap: 0;
+  padding: 1px 0 6px;
+  background: linear-gradient(100deg,color-mix(in srgb,var(--tint) 10%,transparent),transparent 83%);
+}
+.legado-kit .rlp-vital-mark {
+  grid-area: 1 / 1 / 3;
+  width: 100%;
+  color: var(--tint);
+  align-self: end;
+}
+.legado-kit[data-paper="manila"] .rlp-vital-mark { color: var(--ink); }
+.legado-kit .rlp-profile .om-main .om-label { grid-area: 1 / 2; }
+.legado-kit .rlp-profile .om-main .om-label label {
+  font: 700 clamp(12px,5cqi,17px)/1 var(--sheet-title);
+  text-transform: none;
+  letter-spacing: 0;
+  padding-inline: 3px;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.legado-kit .rlp-profile .om-main .om-value { width: auto; gap: 1px; font-size: 13px; white-space: nowrap; }
+.legado-kit .rlp-profile .om-main .om-value small { display: none; }
 .dk .ordem-lab.legado-kit .rlp-profile .om-main input[type="number"] {
-  font-size: 21px;
-  background: color-mix(in srgb,var(--tint) 82%,white) var(--paper-stock) center/cover;
+  font-size: 22px;
+  background: color-mix(in srgb,var(--tint) 88%,white) var(--paper-stock) center/cover;
   background-blend-mode: multiply;
   color: #150e09;
-  clip-path: var(--rag);
+  clip-path: polygon(0 16%,29% 9%,67% 13%,100% 8%,97% 88%,80% 93%,59% 89%,0 94%,4% 72%);
 }
+.legado-kit .rlp-profile .om-main .om-controls { display: contents; }
 .legado-kit .rlp-profile .om-main .om-controls button {
+  grid-area: 1 / 4 / 3;
+  position: relative;
   color: var(--ink);
-  border: none;
-  font-size: 20px;
-  background: color-mix(in srgb,var(--ink) 8%,transparent);
-  clip-path: var(--cut);
+  border: 0;
+  font-size: 21px;
+  background: transparent;
+  clip-path: none;
 }
-.legado-kit .rlp-profile .om-main .om-controls button:enabled:hover { background: var(--stamp); color: var(--stamp-ink); }
+.legado-kit .rlp-profile .om-main .om-controls button:first-child { grid-area: 1 / 3 / 3; }
+.legado-kit .rlp-profile .om-main .om-controls button::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb,var(--ink) 50%,transparent);
+  border-radius: 50%;
+  outline: 1px dashed var(--edge-line);
+  outline-offset: 2px;
+  background: color-mix(in srgb,var(--tint) 8%,transparent);
+}
+.legado-kit .rlp-profile .om-main .om-controls button:enabled:is(:hover,:focus-visible) {
+  color: #140e09;
+  background: var(--tint);
+  border-radius: 50%;
+}
+.legado-kit .rlp-profile .om-main .om-controls .om-track {
+  grid-area: 2 / 2;
+  margin: 0 3px;
+  height: 20px;
+  mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100%;
+}
+.legado-kit .rlp-profile .om-main .om-warning {
+  color: #190d09;
+  background: var(--tint);
+  clip-path: var(--rag);
+  margin-left: 19%;
+}
+@container (max-width: 282px) {
+  .legado-kit .rlp-profile .om-main .om-meter { grid-template-columns: 42px minmax(0,1fr) 44px 44px; }
+  .legado-kit .rlp-profile .om-main .om-label label { padding: 0; font-size: 12px; white-space: nowrap; }
+  .legado-kit .rlp-profile .om-main .om-value { font-size: 11px; }
+}
 .legado-kit .rlp-profile .om-index:not([data-beta="true"]) > button {
   flex: 1 1 25%;
   min-width: 0;
@@ -151,7 +214,15 @@
 .legado-kit .rlp-sheet-slot .rlp-san-bar { height: 12px; }
 .legado-kit .rlp-sheet-slot .rlp-san-legend { font-size: 12px; }
 .legado-kit .rlp-sheet-slot :is(.rlp-pa-actions,.rlp-turns,.rlp-san-btns) button { clip-path: var(--cut); }
-.legado-kit .rlp-sheet-slot .rlp-san-btns button { background: #191d1c; border-color: #9dcfc45e; }
+.legado-kit .rlp-sheet-slot .rlp-san-btns button {
+  --change: var(--voice);
+  background: color-mix(in srgb,var(--change) 9%,#100e0c) var(--leaf) center/cover;
+  background-blend-mode: multiply;
+  border-color: color-mix(in srgb,var(--change) 50%,transparent);
+  color: var(--change);
+  font-size: 16px;
+}
+.legado-kit .rlp-sheet-slot .rlp-san-btns button:nth-child(-n+2) { --change: #ffac98; }
 .legado-kit .rlp-sheet-slot .rlp-sample-note { padding: 9px; gap: 8px; margin-bottom: 6px; }
 .legado-kit .rlp-sheet-slot .rlp-sample-note strong { font-size: 17px; }
 .legado-kit .rlp-sheet-slot .rlp-sample-note p { display: none; }
@@ -166,7 +237,7 @@
 
 .legado-kit .ol-desk[data-page] > .os-panel { padding: 8px 12px; margin: 0; }
 .legado-kit .os-panel .os-grid { display: block; }
-.legado-kit .os-panel .os-list { display: flex; flex-direction: column; min-height: 0; }
+.legado-kit .os-panel .os-list { container-type: inline-size; display: flex; flex-direction: column; min-height: 0; }
 .legado-kit .os-panel header strong {
   font: 700 20px/1.15 var(--sheet-title);
   text-transform: none;
@@ -204,26 +275,78 @@
 }
 .legado-kit .os-panel .os-index li {
   display: grid;
-  grid-template-columns: minmax(0,1fr) 44px;
+  grid-template-columns: minmax(0,1fr) 52px;
   padding: 0;
   gap: 0;
   border-bottom: 1px solid var(--edge-line);
 }
 .ordem-lab.legado-kit .os-panel .os-index li[data-trained="true"]::before { content: none; }
-.legado-kit .os-index .os-entry {
+.legado-kit .ol-desk .os-list header strong small { color: inherit; font: 700 13px var(--label); }
+.legado-kit .ol-desk .os-list header strong { white-space: nowrap; }
+.legado-kit[data-paper="manila"] .os-index [data-trained="true"] .rlp-skill-rank { color: #764006; }
+.legado-kit .os-panel .omob-filter select { min-width: 0; }
+.legado-kit .os-index .rlp-skill-roll {
   display: grid;
-  grid-template-columns: 18px minmax(0,1fr) 30px 28px;
+  grid-template-columns: 38px minmax(0,1fr) 29px 44px;
   gap: 4px;
   align-items: center;
   text-align: left;
-  font-size: 13px;
+  min-height: 47px;
+  padding: 0;
 }
-.legado-kit .os-index .os-entry small { font: 600 11px var(--font-space-grotesk),sans-serif; min-width: 0; color: var(--ink); opacity: .8; }
-.legado-kit .os-entry b { text-align: center; }
-.legado-kit .os-index [data-trained="true"] .os-entry { color: var(--stamp); font-weight: 650; }
-.legado-kit .os-index .os-die { display: grid; place-items: center; color: var(--stamp); }
-.legado-kit .os-die i { width: 22px; height: 22px; mask: center/contain no-repeat; background: currentColor; }
+.legado-kit .rlp-skill-roll .rlp-psyche {
+  --voice: #fbecd3;
+  --rlp-sacrifice-ratio: 0;
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: 36px;
+  display: block;
+}
+.legado-kit .rlp-skill-roll > svg { justify-self: center; color: var(--ink); opacity: .72; }
+.legado-kit .os-index .rlp-skill-roll strong {
+  font: 600 15px/1.12 var(--sheet-title);
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.legado-kit .rlp-skill-roll strong svg { display: inline; margin-right: 4px; color: var(--stamp); }
+.legado-kit .os-index .rlp-skill-roll small { font: 600 11px var(--label); color: var(--ink); opacity: .8; }
+.legado-kit .rlp-skill-dice { font: 700 13px var(--label); text-align: center; }
+.legado-kit .os-index .rlp-skill-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: 700 14px var(--label);
+  color: var(--ink);
+  padding: 0;
+}
+.legado-kit .os-index [data-trained="true"] .rlp-skill-rank { color: var(--stamp); }
+.legado-kit .os-index [data-trained="true"] .rlp-skill-dice {
+  background: var(--tone) var(--paper-stock) center/cover;
+  background-blend-mode: multiply;
+  color: #0c1414;
+  padding-block: 4px;
+  clip-path: var(--rag);
+}
+.legado-kit .os-index .rlp-skill-rank[aria-expanded="true"] svg { transform: rotate(180deg); }
+.legado-kit .os-index li[data-open="true"] { background: color-mix(in srgb,var(--stamp) 9%,transparent); }
 .legado-kit .os-index button:focus-visible { outline-offset: -2px; }
+@container (max-width: 306px) {
+  .legado-kit .ol-desk .os-panel header label { width: 46%; }
+  .legado-kit .os-index .rlp-skill-roll {
+    grid-template-columns: 36px minmax(0,1fr) 44px;
+    grid-template-rows: auto auto;
+    gap: 1px 4px;
+    padding-block: 4px;
+  }
+  .legado-kit .rlp-skill-roll > :first-child { grid-area: 1 / 1 / 3; }
+  .legado-kit .os-index .rlp-skill-roll strong { align-self: end; font-size: 14px; }
+  .legado-kit .os-index .rlp-skill-roll small { grid-area: 2 / 2; align-self: start; }
+  .legado-kit .rlp-skill-dice { grid-area: 1 / 3 / 3; }
+}
 .legado-kit .os-training {
   grid-column: 1/-1;
   display: grid;
@@ -367,7 +490,7 @@
 .legado-kit[data-fx="off"] .rlp-check-hand .rlp-die-slot { transform: none; background-image: none; }
 @media (hover:hover) {
   .legado-kit :is(.os-index li,.rlp-stat-line button,.rlp-stat-edit button,.ol-actions button,.op-nav button,.rpg-modal-close):hover { box-shadow: inset 0 -2px var(--stamp); }
-  .legado-kit .os-index .os-die:hover { background: var(--stamp); color: var(--stamp-ink); }
+  .legado-kit .os-index .rlp-skill-rank:hover { background: var(--stamp); color: var(--stamp-ink); }
 }
 .legado-kit :is(.ol-desk,.rpg-modal-frame) :is(button,input,select):focus-visible { outline: 2px solid var(--stamp); outline-offset: -3px; }
 
@@ -427,13 +550,8 @@
   clip-path: var(--rag);
   mix-blend-mode: normal;
 }
-.legado-kit[data-paper="slate"] .rlp-profile .om-main .om-label svg { color: var(--tint); }
 .legado-kit .rlp-profile .om-head .oi-copy strong svg { display: none; }
 .legado-kit .rlp-profile .om-head .oi-copy strong { text-decoration: underline dashed var(--edge-line); text-underline-offset: 4px; }
-.legado-kit .rlp-profile .om-main .om-controls .om-track {
-  height: 24px;
-  mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100%;
-}
 .legado-kit .rlp-profile .om-main [data-track="san"] .om-fill { background-color: var(--tint); background-blend-mode: multiply; }
 .legado-kit .rlp-profile .om-main [data-track="pv"] .om-track {
   background: #381717 url("/assets/legado/vesalio.webp") 50% 82% / cover;
@@ -505,9 +623,6 @@
 .legado-kit .rlp-sheet-slot [data-fx="off"] .rlp-resource-voice { display: block; }
 .legado-kit .rlp-sheet-slot .rlp-san-bar { mask: url("/images/ordem/papers/lab-faixa.webp") center / 100% 100%; }
 .legado-kit .ol-desk .os-list header strong { background: var(--stamp) var(--paper-stock) center/cover; background-blend-mode: multiply; color: var(--stamp-ink); padding: 4px 8px; clip-path: var(--rag); }
-.legado-kit .ol-desk .os-index .os-die { background: transparent; }
-.legado-kit .ol-desk .os-index .os-die i { width: 25px; height: 25px; }
-.legado-kit .ol-desk .os-index [data-trained="true"] .os-die { background: color-mix(in srgb,var(--stamp) 10%,transparent); }
 .legado-kit .rpg-modal-frame .rpg-modal-head { isolation: isolate; }
 .dk .ordem-lab.legado-kit[data-fx="on"] .rpg-modal-frame.ol-sheet .rpg-modal-head::after {
   content: "";

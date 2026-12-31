@@ -482,7 +482,7 @@
 }
 .rlp-psyche[data-skill="percepcao"] {
   --face: url("/assets/legado/leitora.webp") 26% 23% / 270% auto;
-  --exposure: grayscale(1) invert(1) contrast(2.8);
+  --exposure: grayscale(1) contrast(1.5);
 }
 .rlp-psyche[data-skill="tatica"] {
   --face: url("/assets/legado/fludd-oleo.webp") 47% 2% / 200% auto;

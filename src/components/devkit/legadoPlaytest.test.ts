@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { skillCatalog } from "./ordemSkillCatalog";
 import { resolve } from "./ordemRoll";
 import {
   LEGADO_ORIGINS, LEGADO_TRAILS, secondaryPowers, scenarioSeed,
+  skillVoice,
   effectiveAttr,
   isSkillBlocked,
   legadoSkillRoll,
@@ -90,5 +92,17 @@ describe("legadoPlaytest", () => {
     expect(isSkillBlocked("ocultismo", "aniquilador", null)).toBe(false);
     expect(isSkillBlocked("fortitude", "comandante", null)).toBe(true);
     expect(isSkillBlocked("fortitude", "aniquilador", "comandante")).toBe(true);
+  });
+});
+
+describe("vozes da ficha de Legado", () => {
+  it("dá uma fala diferente a cada perícia em cada estado, inclusive às três pilotagens", () => {
+    const lines = skillCatalog("legado").list.flatMap(({ name }) => {
+      const voice = skillVoice(name);
+      expect(voice, name).toBeDefined();
+      return [voice?.repouso, voice?.sacrificio, voice?.perturbado];
+    });
+    expect(lines.every(line => line?.trim())).toBe(true);
+    expect(new Set(lines).size).toBe(lines.length);
   });
 });

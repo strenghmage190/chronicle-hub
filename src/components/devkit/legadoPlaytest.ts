@@ -87,6 +87,144 @@ export const LEGADO_SKILLS: LegadoSkillDef[] = [
   },
 ];
 
+// As outras perícias do catálogo também falam, sem entrar na amostra de treinos da bancada.
+const fieldVoices: Record<string, LegadoSkillDef["voices"]> = {
+  Acrobacia: {
+    repouso: "O vitral já está quebrado. Passe pelo buraco onde ficava o rosto do santo.",
+    sacrificio: "Deixe o casaco no prego. Você passa.",
+    perturbado: "Por um instante o chão ficou em cima. Por um instante você soube voar.",
+  },
+  Adestramento: {
+    repouso: "Ele parou de latir quando você disse o nome da desaparecida.",
+    sacrificio: "Solte a guia. Ele sabe o caminho de volta.",
+    perturbado: "O cão trouxe outra aliança. Quantas vezes ela se casou?",
+  },
+  Artes: {
+    repouso: "Olhe a tinta sob a unha do retratado. Foi ele quem pintou o próprio enterro.",
+    sacrificio: "Raspe o verniz. A assinatura está por baixo.",
+    perturbado: "Você pintou a porta fechada. Alguém acabou de abrir.",
+  },
+  Atletismo: {
+    repouso: "A janela da enfermaria fica a um salto da calha. Já fez pior de sapato social.",
+    sacrificio: "Largue a mala. Agora corra.",
+    perturbado: "Três andares de escada e a mesma mancha de café no patamar.",
+  },
+  Atualidades: {
+    repouso: "Lembra da foto no jornal de ontem? A ponte caiu antes da ambulância passar.",
+    sacrificio: "Esqueça a manchete. Quem pagou o anúncio ao lado?",
+    perturbado: "A edição de amanhã traz uma foto sua. Escolheram bem.",
+  },
+  Ciências: {
+    repouso: "A água no copo está congelada. O café na mesma bandeja ainda ferve.",
+    sacrificio: "Gaste a última amostra. Uma gota basta.",
+    perturbado: "As células sob a lente se juntaram para formar um olho.",
+  },
+  Crime: {
+    repouso: "Duas voltas na fechadura. Quem saiu daqui tinha tempo e uma cópia da chave.",
+    sacrificio: "Quebre a gazua lá dentro. Isso compra um minuto.",
+    perturbado: "Tem alguém do outro lado ajudando a girar a chave.",
+  },
+  Diplomacia: {
+    repouso: "Ofereça café e puxe uma cadeira. Ele ensaiou o depoimento de pé.",
+    sacrificio: "Conte uma verdade sua. Espere a dele.",
+    perturbado: "Os dois concordaram com você. Só há um homem na sala.",
+  },
+  Enganação: {
+    repouso: "A recepcionista já chamou você de doutora duas vezes. Assine.",
+    sacrificio: "Dê seu nome verdadeiro. O resto ela inventa sozinha.",
+    perturbado: "Essa infância que você inventou cheira a pão quente. Que saudade.",
+  },
+  Fortitude: {
+    repouso: "O gosto de cobre chegou à língua. Ainda dá pra ficar de pé.",
+    sacrificio: "Um segundo de dor. Um segundo é seu.",
+    perturbado: "Você parou de respirar há cinco minutos. Por que ainda dói?",
+  },
+  Furtividade: {
+    repouso: "O relógio bate a cada segundo. Pise junto.",
+    sacrificio: "Fique no escuro. Deixe a lanterna seguir sozinha pelo corredor.",
+    perturbado: "Você prendeu a respiração. A sombra continuou ofegando.",
+  },
+  Iniciativa: {
+    repouso: "Olhe o ombro. A mão vai se mexer depois.",
+    sacrificio: "Pule a contagem. Vá no dois.",
+    perturbado: "Você já viu esse instante. Da última vez esperou demais.",
+  },
+  Intimidação: {
+    repouso: "Ponha o gravador quebrado na mesa. Deixe que ele peça pra desligar.",
+    sacrificio: "Diga o endereço. Só o número da casa.",
+    perturbado: "Ele está olhando por cima do seu ombro. É de lá que vem a sua voz.",
+  },
+  Intuição: {
+    repouso: "Ele sorriu ao falar da morte dela. Chorou quando você perguntou das chaves.",
+    sacrificio: "Guarde a pergunta. Veja o que ele faz com o silêncio.",
+    perturbado: "Você sabe o que ele vai dizer. Ele também sabe.",
+  },
+  Luta: {
+    repouso: "O punho dele está fechado desde que entrou. Abra.",
+    sacrificio: "Aceite o primeiro golpe. Fique com o braço.",
+    perturbado: "Cada golpe deixa uma marca no seu lado do espelho.",
+  },
+  Medicina: {
+    repouso: "Dois dedos no pulso. O coração dela falha toda vez que o relógio bate.",
+    sacrificio: "Corte a manga. Precisamos ver até onde o preto subiu.",
+    perturbado: "O pulso que você está contando vem da mão amputada.",
+  },
+  "Pilotagem · Aérea": {
+    repouso: "A pista sumiu na neblina. Conte as luzes da estrada à esquerda.",
+    sacrificio: "Desligue o rádio. Escute o motor da direita.",
+    perturbado: "A torre pediu licença pra pousar.",
+  },
+  "Pilotagem · Aquática": {
+    repouso: "A boia de bombordo está seca. Veja até onde o rio recuou.",
+    sacrificio: "Corte a amarra. O cais já está afundando.",
+    perturbado: "A esteira do barco se estende à sua frente.",
+  },
+  "Pilotagem · Terrestre": {
+    repouso: "Marcas de pneu na curva. Alguém já tentou fugir por aqui.",
+    sacrificio: "Deixe o retrovisor no portão. Cabe.",
+    perturbado: "O mesmo carona, pela quarta vez. Agora está no banco de trás.",
+  },
+  Pontaria: {
+    repouso: "O vidro da mira embaça a cada suspiro. Espere o intervalo.",
+    sacrificio: "Feche um olho. Deixe o mundo do tamanho da moeda.",
+    perturbado: "Tem um olho olhando de volta pelo cano.",
+  },
+  Profissão: {
+    repouso: "Você conhece esse carimbo. A repartição fechou há doze anos.",
+    sacrificio: "Puxe a via carbonada. O original pode queimar.",
+    perturbado: "No livro de ponto, sua assinatura às 03h17. Todos os dias desde 1912.",
+  },
+  Reflexos: {
+    repouso: "A lâmpada balançou. Abaixe a cabeça antes que o vidro chegue.",
+    sacrificio: "Solte o que está segurando. Use as duas mãos.",
+    perturbado: "Sua mão já estava no ar quando você ouviu o disparo.",
+  },
+  Religião: {
+    repouso: "A ladainha está certa até o último verso. Ali trocaram o nome do santo.",
+    sacrificio: "Pule a bênção. Leia o nome sob a cera.",
+    perturbado: "Você conhece a oração inteira. Só hoje ouviu a resposta.",
+  },
+  Sobrevivência: {
+    repouso: "Musgo arrancado das pedras. Arrastaram alguma coisa até o poço.",
+    sacrificio: "Apague a fogueira. O vento traz o cheiro da trilha.",
+    perturbado: "Suas pegadas saem da mata seis horas antes de você entrar.",
+  },
+  Tecnologia: {
+    repouso: "A câmera perdeu dez segundos. O áudio gravou os dez.",
+    sacrificio: "Corte a transmissão. Salve o último quadro.",
+    perturbado: "A câmera está desligada. A imagem ainda acompanha você.",
+  },
+};
+
+export function skillVoice(name: string) {
+  return LEGADO_SKILLS.find(skill => skill.name === name)?.voices ?? fieldVoices[name];
+}
+
+export function skillFace(name: string, attr: string) {
+  if (name === "Reflexos") return "pre";
+  return LEGADO_SKILLS.find(skill => skill.name === name)?.id ?? attr;
+}
+
 interface Mark {
   nex: number;
   label: string;
