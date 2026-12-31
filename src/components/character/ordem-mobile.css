@@ -268,3 +268,26 @@
   .omob .omob-fab { width: 44px; height: 44px; bottom: calc(4px + env(safe-area-inset-bottom)); }
   .omob-fab::after { display: none; }
 }
+
+/* A barra da campanha tem 44px de controles, 8px de respiro e 1px de borda. */
+@media screen and (width < 48rem) {
+  [data-campaign-shell][data-ordem-edition="vigilia"] .ordem-live-root .sheet-cockpit {
+    --campaign-dock: 53px;
+  }
+  [data-campaign-shell][data-ordem-edition="vigilia"] .sheet-cockpit-columns {
+    margin-bottom: calc(var(--dock) + var(--campaign-dock) + env(safe-area-inset-bottom));
+  }
+  [data-campaign-shell][data-ordem-edition="vigilia"] .omob .omob-recent {
+    bottom: calc(var(--campaign-dock) + env(safe-area-inset-bottom));
+    height: var(--dock);
+    padding-bottom: 0;
+  }
+  [data-campaign-shell][data-ordem-edition="vigilia"] .omob .omob-fab {
+    bottom: calc(var(--campaign-dock) + env(safe-area-inset-bottom) + (var(--dock) - 56px) / 2);
+  }
+}
+@media screen and (width < 48rem) and (height <= 32rem) and (orientation: landscape) {
+  [data-campaign-shell][data-ordem-edition="vigilia"] .omob .omob-fab {
+    bottom: calc(var(--campaign-dock) + env(safe-area-inset-bottom) + 4px);
+  }
+}

@@ -11,6 +11,7 @@ import { useOrdemSkin } from "../storyteller/useOrdemPanel";
 import { rollPayload } from "../storyteller/ordemRollLog";
 import "../devkit/ordem-table.css";
 import "./ordem-drawer.css";
+import "../character/ordem-gamma-sheet.css";
 
 export default function OrdemDrawerTests({ character, secret, actor, busy, send, initial }: {
   character: CharacterData | null; secret: boolean; actor: string; busy: boolean;
@@ -26,7 +27,7 @@ export default function OrdemDrawerTests({ character, secret, actor, busy, send,
   const attribute = attrs.find(a => a.key === key);
   const value = sheet?.value ?? ((name: string) => edition === "vigilia" ? 4 : attrs.some(a => a.key === name) ? 1 : 0);
   const element = tableElement(edition, sheet?.meters);
-  const surface = { ...skin, "data-edition-study": edition, style: { ...skin.style, ...ritualStyle(element) } };
+  const surface = { ...skin, "data-edition-study": edition, "data-role": edition === "vigilia" ? sheet?.meters.identity.role : undefined, style: { ...skin.style, ...ritualStyle(element) } };
   const restricted = isStoryteller && character?.isPrivate && !secret;
   return <div {...surface}>
     <section className="ol-sheet ordem-drawer-tests">
@@ -37,7 +38,7 @@ export default function OrdemDrawerTests({ character, secret, actor, busy, send,
       </header>
       <div>
         {attrs.map(a => <button key={a.key} type="button" disabled={restricted} aria-label={a.label} onClick={() => select(a.key)}>
-          {a.short}<strong>{edition === "vigilia" && "d"}{value(a.key)}</strong>
+          {edition === "vigilia" ? a.label : a.short}<strong>{edition === "vigilia" && "d"}{value(a.key)}</strong>
         </button>)}
       </div>
     </section>

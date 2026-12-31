@@ -412,9 +412,10 @@ export function OrdemRollModal({ legadoCheck, studyElement, specialist, empenho,
         : edition === "legado" && n > 1 && <DiceTrade count={n} trade={trade}
             change={next => { setTraded(Array.from({ length: next }, (_, i) => i + 2)); reset(); }} />}
       {noReflex ? <small role="alert">Indefeso · sem teste de Reflexos.</small> : !valid && <small role="alert">Use um modificador inteiro e uma DT de 1 a 999.</small>}
-      {(!legadoCheck || result) && <div className="or-check-dice">
+      {(!legadoCheck || result) && <div className={beta ? "or-check-dice gx" : "or-check-dice"}>
         <MasterDice element={master}><RollStage key={attempt.id} studyElement={visual} edition={edition} attr={attribute.key} faces={dice.faces}
-          rolls={attempt.rolls} result={result} sources={toss.sources} onTotal={toss.onTotal} faceted /></MasterDice>
+          rolls={attempt.rolls} result={result} sources={toss.sources} onTotal={toss.onTotal}
+          gamma={beta ? { fear: 0, discard: -1 } : undefined} faceted /></MasterDice>
         {result && !visual && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
         {result && !visual && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
       </div>}
@@ -489,7 +490,7 @@ export function RollStage({ sources, onTotal, studyElement, edition, attr, faces
           return <span key={i} className="or-facet" data-fate={fate} data-die={face}
             data-pair={!fear && rolls[i] >= 6 && rolls.some((n, j) => j !== i && n === rolls[i]) || undefined}
             data-kept={!discarded && !lost}>
-            <b data-step={face}>{fear ? gamma.fear : rolls[i]}</b>
+            <b data-step={face}>{fear ? gamma.fear : (rolls[i] ?? "d" + face)}</b>
             {fear && face && face >= 10 && (
               <svg className="gx-dread" viewBox="0 0 100 100" fill="none" stroke="currentColor">
                 <path d="M32 45 12 29 19 20 5 11 M72 61 85 56 82 69 98 75 M68 29 88 20 91 5" />

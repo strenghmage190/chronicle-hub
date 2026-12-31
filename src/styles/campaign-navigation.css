@@ -520,6 +520,35 @@ body:has([data-campaign-shell][data-system="vampiro-v20"]) [data-notice] {
   & [data-shell-masthead] [aria-haspopup="listbox"] { border-left: 4px double var(--accent); }
 }
 
+/* Vigília usa o dossiê em carvão também na moldura da campanha. */
+[data-campaign-shell][data-system="ordem"][data-ordem-edition="vigilia"] :is(
+  [data-shell-menu], [data-shell-bottom], .nav-hint, .ordo-document, .rpg-modal-head, .edition-dice > header, [data-campaign-shell] > header
+) {
+  --bg-sidebar: #15110f;
+  --bg-base: #100d0c;
+  --bg-surface: #211816;
+  --bg-surface-elevated: #291d1a;
+  --border: #55423b;
+  --border-strong: #806059;
+  --text-primary: #faeae0;
+  --text-secondary: #dfc8bc;
+  --text-muted: #c4a99e;
+  --accent: #ed8881;
+  --accent-foreground: #1b0d0c;
+  --nav-shade: #342320;
+  background-image: linear-gradient(#15110ff2, #15110ff7), url("/images/ordem/papers/lab-grafite.webp");
+}
+
+[data-campaign-shell][data-ordem-edition="vigilia"] {
+  & [data-shell-bottom] { padding-bottom: calc(.25rem + env(safe-area-inset-bottom)); }
+  & :is([data-shell-bottom], [data-shell-menu]) [data-shell-current] {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-elevated);
+    color: var(--text-primary);
+    box-shadow: inset 0 2px var(--accent);
+  }
+}
+
 .player-perspective {
   & label { color: var(--text-secondary); font-weight: 600; }
   & select { color: var(--text-primary); padding-inline: 0.75rem; }

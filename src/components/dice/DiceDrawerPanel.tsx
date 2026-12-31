@@ -343,8 +343,8 @@ function StandardDiceDrawer({
   }, [activeCharacter, campaign.id, sheetId]);
 
   const system = rollRequest?.detail.npcRoll && rollRequest.detail.formulaMode ? "generic" : campaign.system ?? "vtm_v5";
-  const masterDice = isStoryteller && system === "ordem_paranormal" &&
-    ordemEdition(currentSheet ? currentSheet.systemData?.ordemEdition : campaign.ordemEdition) === "arquivo";
+  const ordemVersion = ordemEdition(currentSheet ? currentSheet.systemData?.ordemEdition : campaign.ordemEdition);
+  const masterDice = isStoryteller && system === "ordem_paranormal" && ordemVersion === "arquivo";
   const [attributeKey, setAttributeKey] = useState(rollRequest?.detail.attributeKey ?? "");
   const [skillKey, setSkillKey] = useState(rollRequest?.detail.skillKey ?? "");
   const options = useMemo(() => currentSheet ? sheetRollOptions(system, currentSheet) : null, [currentSheet, system]);
@@ -1476,7 +1476,7 @@ function StandardDiceDrawer({
                       pushToast({ title: "Rolagem não enviada", description: formatFirebaseError(error), variant: "error" });
                     } finally { setRolling(false); }
                   }} />}
-                <details key={rollRequest?.seq ?? "manual"} open={!!rollRequest && !rollRequest.detail.ordemTest} className="space-y-2">
+                {(ordemVersion !== "vigilia" || (rollRequest && !rollRequest.detail.ordemTest)) && <details key={rollRequest?.seq ?? "manual"} open={!!rollRequest && !rollRequest.detail.ordemTest} className="space-y-2">
                   <summary className="cursor-pointer py-2 text-xs font-semibold">Teste manual de d20 e ataque</summary>
                 {/* Linha 1: 5 Atributos + Livre + Contador inline de d20 */}
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1779,7 +1779,7 @@ function StandardDiceDrawer({
                   </div>
                 ) : null}
 
-                </details>
+                </details>}
                 {/* Linha 5: Dados Livres Compactos */}
                 <div className="grid grid-cols-6 gap-1 pt-0.5">
                   {[4, 6, 8, 10, 12, 100].map((s) => (
