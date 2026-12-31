@@ -1,10 +1,10 @@
-.door img, .door svg {
+.door svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.door img {
+.door #wood {
   filter: contrast(1.1) brightness(1.52) sepia(.13);
 }
 .door .iris {
@@ -110,4 +110,22 @@
 .van-door.right:after {
   left: auto;
   right: 1%;
+}
+
+.door .approach {
+  transform-origin: 336px 308px;
+}
+.door .look {
+  transition: translate 210ms ease-out, scale 180ms ease-out;
+}
+.intro:has(.choices button:is(:hover, :focus-visible)) .look {
+  scale: .8;
+}
+.still .door .look {
+  translate: none !important;
+  transition: none;
+}
+#sound[aria-pressed=true] { color: var(--t); }
+@media (max-width: 365px) {
+  .tools:has(#sound:not([hidden])) #skip { position: absolute; top: 42px; right: 0; }
 }

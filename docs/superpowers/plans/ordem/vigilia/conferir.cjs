@@ -30,6 +30,25 @@ async function check() {
       assert.equal(await path.count(), 1);
       assert(await path.evaluate((el) => el.getAnimations().some((a) => a.id === "vigilia")));
     }
+    assert.equal(await page.getAttribute("#sound", "aria-pressed"), "false");
+    await tap("#sound");
+    assert(await page.evaluate(() => ambience?.loop));
+    const approach = await page.evaluate(() => {
+      const sample = (time) => {
+        for (const a of document.getAnimations().filter(a => a.id === "approach")) {
+          a.pause();
+          a.currentTime = time;
+        }
+        return [".hinge", ".approach", ".knuckle"].map(selector =>
+          new DOMMatrix(getComputedStyle(document.querySelector(selector)).transform));
+      };
+      return [0, 15000, 30000, 60000].map(t => {
+        const [leaf, eye, finger] = sample(t);
+        return [-leaf.e, eye.a, 1 - finger.a];
+      });
+    });
+    assert(approach[1].every((x, i) => approach[0][i] < x && x < approach[2][i]));
+    assert.deepEqual(approach[2], approach[3], "A fresta não deve fechar no fim da aproximação");
     const cycle = await page.evaluate(() => {
       const pupil = document.querySelector(".pupil");
       const tear = document.querySelector(".tear");
@@ -50,6 +69,7 @@ async function check() {
     assert.equal(cycle[0][1], "1");
     assert.deepEqual(cycle.slice(0, 2), cycle.slice(2));
     await skip();
+    assert(await page.evaluate(() => !ambience));
     assert(await page.locator(".tear, .waterline, .gaze").evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === "0")));
     await tap(".choices button");
     const blocked = await page.evaluate(() => {

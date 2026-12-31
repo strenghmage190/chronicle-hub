@@ -6,8 +6,9 @@ function artBeat(el, frames, duration, delay = 0, easing = artEase, fill = "none
 
 function finishArt() {
   for (const a of M.getAnimations({ subtree: true })) {
-    if (a.id === "vigilia") a.cancel();
+    if (a.id === "vigilia" || a.id === "approach") a.cancel();
   }
+  syncSound();
 }
 
 function sceneArt() {
@@ -19,15 +20,27 @@ function sceneArt() {
 
 // As coordenadas acompanham a fresta na gravura original de 540 × 724.
 function watchingDoor() {
-  return `<div class="door breathe"><img alt="" src="@@door@@">
+  // Cada dedo gira no próprio nó, mantendo a raiz presa ao batente.
+  const fingers = [
+    "M535 665L569 664Q589 658 601 673Q629 690 614 693Q584 691 571 680L535 683Z",
+    "M560 634L590 640Q604 662 620 653L649 655Q675 661 689 672L676 680L640 672L608 670L582 651L560 655Z",
+    "M569 605Q590 590 608 613Q618 626 645 631L678 627Q745 654 719 664L686 654L667 646L633 656Q612 648 589 628L569 622Z",
+    "M592 573L611 578Q624 550 641 581L659 599Q674 606 698 610Q725 623 715 633L676 624L650 619L621 595L608 603L590 595Z",
+  ];
+  return `<div class="door">
     <svg viewBox="0 0 540 724" fill="none">
       <defs>
+        <image id="wood" href="@@door@@" width="540" height="724" preserveAspectRatio="none"/>
+        <clipPath id="gap"><rect x="313" y="96" width="43" height="547"/></clipPath>
+        <clipPath id="leaf"><rect width="313.5" height="724"/></clipPath>
+        <clipPath id="wall"><path d="M595 574L620 562L642 578L665 598L710 610L726 635L729 664L695 664L686 684L625 678L624 699L566 690L564 600L593 600Z"/></clipPath>
+        ${fingers.map((d, i) => `<clipPath id="joint${i}"><path d="${d}"/></clipPath>`).join("")}
         <radialGradient id="sclera">
-          <stop stop-color="#e9deb9"/><stop offset=".74" stop-color="#c6b990"/>
+          <stop stop-color="#c6bb99"/><stop offset=".74" stop-color="#c6b990"/>
           <stop offset="1" stop-color="#9f8f61" stop-opacity="0"/>
         </radialGradient>
         <radialGradient id="iris">
-          <stop stop-color="#fff092"/><stop offset=".68" stop-color="#eab14d"/>
+          <stop stop-color="#ffe483"/><stop offset=".68" stop-color="#ce9e4b"/>
           <stop offset="1" stop-color="#a9571a"/>
         </radialGradient>
         <radialGradient id="glint" cx=".32" cy=".35">
@@ -35,17 +48,22 @@ function watchingDoor() {
           <stop offset="1" stop-color="#e6f2ff" stop-opacity=".66"/>
         </radialGradient>
       </defs>
-      <g transform="translate(336 308)">
+      <use href="#wood"/>
+      <path fill="#090908" d="M249 98H356V639H249z"/>
+      <g class="approach">
+        <g clip-path="url(#gap)"><use href="#wood"/></g>
+        <g transform="translate(336 308)">
         <g class="gaze" opacity="0">
           <ellipse rx="19" ry="16" fill="url(#sclera)"/>
-          <g transform="rotate(-33)">
+          <g class="look"><g transform="rotate(-33)">
             <path class="iris" fill="url(#iris)" stroke="#774317" stroke-width=".55"/>
-            <path class="pupil" fill="#231d13" stroke="#ffdc70" stroke-width=".45"/>
-          </g>
+            <path class="pupil" fill="#191411" stroke="#ffdc70" stroke-width=".45"/>
+          </g></g>
           <circle cx="-10" cy="-6" r="2" fill="#fff" opacity=".86"/>
           <circle cx="-5" cy="-7" r=".8" fill="#fff"/>
         </g>
         <g class="moisture" fill="white">
+          <path class="wet" opacity="0" fill="#e1ecff" d="M-4 13C-8 24 -1 25 -4 35S-2 47 -4 55C-1 53 -4 43 -2 36S-5 23 -1 13ZM1 14Q4 19 2 28T2 42Q-1 39 1 28T0 14Z"/>
           <path class="waterline" opacity="0" d="M-12 10Q-8 12 -6 12Q-4 11.5 -2 12.7Q0 13 3 12Q6 11 7 11.3Q11 10 14 7Q11 12 6 13Q-3 17 -9 13Z"/>
           ${each(3, i => `<g transform="translate(${[-2, 1, -4][i]} 13.5)">
             <g class="tear" opacity="0">
@@ -55,16 +73,86 @@ function watchingDoor() {
             </g>
           </g>`)}
         </g>
+        </g>
+      </g>
+      <g class="hinge"><g clip-path="url(#leaf)"><use href="#wood"/></g></g>
+      <!-- A parede atrás dos dedos vem do trecho acima da mão. -->
+      <g transform="scale(.666667)">
+        <g clip-path="url(#wall)"><use href="#wood" transform="translate(0 170) scale(1.5)" opacity="1"/></g>
+        ${fingers.map((_, i) => `<g class="knuckle" style="transform-origin:${[555,573,580,615][i]}px ${[675,641,617,584][i]}px">
+          <g clip-path="url(#joint${i})"><use href="#wood" transform="scale(1.5)"/></g>
+        </g>`).join("")}
       </g>
     </svg></div>`;
 }
+
+const drops = [0, 1080, 2380];
+const cycle = 5600;
+let room, ambience, audible = false;
+
+// Uma volta da cena em mono. O ruído filtrado é a respiração, a madeira range na abertura.
+function cabinSound(context) {
+  const rate = 24000;
+  const buffer = context.createBuffer(1, rate * cycle / 1000, rate);
+  const data = buffer.getChannelData(0);
+  let low = 0, high = 0, wood = 0, throat = 0;
+  for (let i = 0; i < data.length; i++) {
+    const t = i / rate;
+    const noise = Math.random()*2 - 1;
+    low += (noise - low)*.035;
+    high += (noise - high)*.29;
+    const wind = high - low;
+    const breath = Math.sin(t*Math.PI/5.6)**2;
+    throat += 2*Math.PI*(58 + 7*Math.sin(3*t) + low*9)/rate;
+    wood += 2*Math.PI*(215 - 20*t + 11*Math.sin(9*t) + 34*low)/rate;
+    const strain = Math.exp(-(((t-3.86)/.46)**2)) * (.56 + .44*Math.sin(32*t + 4*Math.sin(9*t)));
+    data[i] = breath * (.067*wind + .19*low + (.018 + .028*wind)*Math.sin(throat))
+      + strain * (.057*Math.sin(wood) + .024*Math.sin(2.03*wood) + .12*wind);
+  }
+  drops.forEach((beat, i) => {
+    const start = Math.round(rate*(beat + [1660,1530,1720][i])/1000);
+    let phase = 0;
+    for (let j = 0; j < rate*.46; j++) {
+      const t = j/rate;
+      phase += 2*Math.PI*([435,503,369][i] + 400*(1-Math.exp(-t*38)))/rate;
+      const sample = .33*Math.exp(-t*19)*(1-Math.exp(-t*1000))*(Math.sin(phase) + .22*Math.sin(phase*2.3));
+      data[start+j] += sample;
+      data[start+j+1920] += sample*.18;
+    }
+  });
+  return buffer;
+}
+function syncSound() {
+  ambience?.stop();
+  ambience = null;
+  const clock = M.querySelector(".waterline")?.getAnimations()[0];
+  const button = $("#sound");
+  button.hidden = !clock || still || !window.AudioContext;
+  if (button.hidden || !audible || document.hidden) return;
+  ambience = room.createBufferSource();
+  ambience.buffer = cabinSound(room);
+  ambience.loop = true;
+  ambience.connect(room.destination);
+  const ms = clock.currentTime - clock.effect.getTiming().delay;
+  ambience.start(room.currentTime + Math.max(0,-ms)/1000, Math.max(0,ms%cycle)/1000);
+}
+function toggleSound() {
+  room ??= new AudioContext();
+  room.resume();
+  audible = !audible;
+  const button = $("#sound");
+  button.setAttribute("aria-pressed", audible);
+  button.title = audible ? "Silenciar a cabana" : "Ouvir a cabana";
+  button.querySelector("path").setAttribute("d", audible ? "M16 8Q20 12 16 16M19 5Q26 12 19 19" : "M16 9L22 15M16 15L22 9");
+  syncSound();
+}
+document.addEventListener("visibilitychange", syncSound);
 
 function drip() {
   const start = cut.hidden ? 580 : 1000;
   const gaze = M.querySelector(".gaze");
   if (gaze.getAnimations().length) return;
-  const beats = [0, 1080, 2380];
-  const cycle = 5600;
+  const beats = drops;
   // Todos os movimentos repetem no mesmo relógio. A água só corre para baixo.
   function loop(el, frames, ms = cycle, delay = start) {
     const keys = frames.map((frame, i) => ({
@@ -72,6 +160,29 @@ function drip() {
     }));
     el.animate(keys, { id: "vigilia", duration: cycle, delay, iterations: Infinity, fill: "backwards" });
   }
+  // A porta abre um pouco a cada respiração. No quinto ciclo ela para aberta.
+  const advance = (el, pose) => el.animate(
+    [0, .11, .26, .48, .73, 1].flatMap((p, i) => [
+      { ...pose(p), offset: i / 5, easing: "ease-in-out" },
+      ...(i < 5 ? [{ ...pose(p), offset: (i + .32) / 5, easing: "ease-in-out" }] : []),
+    ]),
+    { id: "approach", duration: cycle * 5, delay: start, fill: "both" },
+  );
+  advance(M.querySelector(".hinge"), p => ({ transform: `translateX(${-49*p}px)` }));
+  advance(M.querySelector(".approach"), p => ({
+    transform: `translate(${-24*p}px, ${-4*p}px) scale(${1 + 1.17*p})`,
+  }));
+  M.querySelector(".door").animate([{scale: "1"}, {scale: "1.24"}], {
+    id: "approach", duration: 30000, easing: "ease-in-out", fill: "forwards",
+  });
+  M.querySelectorAll(".knuckle").forEach((finger, i) => {
+    advance(finger, p => ({transform: `rotate(${p * [10, 6, 4, 6][i]}deg) scaleX(${1 - p * [.18,.21,.18,.23][i]})`}));
+    loop(finger, [{rotate: "0deg"}, {rotate: "-2deg", offset: .42}, {rotate: "1deg", offset: .68}, {rotate: "0deg"}], cycle, start + 140*i);
+  });
+  loop(M.querySelector(".wet"), [
+    {opacity: 0}, {opacity: .45, offset: .23}, {opacity: .16, offset: .54},
+    {opacity: .52, offset: .76}, {opacity: .23, offset: .85}, {opacity: 0},
+  ], cycle, start + 630);
   loop(gaze, beats.flatMap((beat) =>
     ["0px", "-.65px", ".55px", "0px"].map((translate, i) => ({
       translate, offset: (beat + 245 + i * 55) / cycle,
@@ -112,6 +223,7 @@ function drip() {
       { transform: "translateY(145px) scale(.78,1.9)" },
     ], ms, delay);
   });
+  syncSound();
   // Um só contorno se estreita no centro até coincidir com a pupila dupla da gravura.
   if (!CSS.supports("d", 'path("M0 0L1 1")')) return;
   // x e r definem cada lóbulo, h é a metade da espessura da ligação.

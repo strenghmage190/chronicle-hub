@@ -7,6 +7,7 @@ function draw(focus) {
   r.setProperty("--ink", c[1]);
   M.className = ["intro", "reveal", "orbit", "triad", "skills", "pack", "sign", "final"][page];
   M.innerHTML = [intro, reveal, orbit, triad, trainingScene, pack, sign, final][page]();
+  syncSound();
   $("#act").textContent = "Ato " + chapters[page];
   $("#back").hidden = !page;
   if (typeof sendActs === "function") $("#manual").hidden = !!page;
@@ -73,6 +74,13 @@ function arrive(el, poses, ms = 1100, delay = 0) {
 function go(n) {
   if (n < 0 || n > 7 || (n === 6 && !cargo().valid)) return;
   if (n === 3) bind();
+  // Congela a posição atual antes de desmontar a cena durante a piscada.
+  const blink = !still && !keyboard && page === 0 && n === 1;
+  if (blink) {
+    for (const a of M.querySelector(".door").getAnimations({subtree: true})) {
+      if (a.playState !== "idle") a.commitStyles();
+    }
+  }
   stopCut();
   completeDrag();
   const old = page,
@@ -83,7 +91,11 @@ function go(n) {
     prior.id = "prior";
     prior.style.zIndex = "2";
     M.after(prior);
-    prior.animate([{ transform: "none" }, { transform: "scale(1.31)", opacity: 0 }], {
+    if (blink) prior.animate([
+      {clipPath: "ellipse(90% 80% at 60% 45%)"},
+      {clipPath: "ellipse(75% 0% at 60% 45%)"},
+    ], {duration: 205, easing: "ease-in", fill: "forwards"}).onfinish = () => prior.remove();
+    else prior.animate([{ transform: "none" }, { transform: "scale(1.31)", opacity: 0 }], {
       duration: 430,
       fill: "forwards",
     }).onfinish = () => prior.remove();
@@ -132,7 +144,7 @@ function go(n) {
         { clipPath: shape, opacity: 1, offset: 0.47 },
         { clipPath: close, opacity: 0 },
       ],
-      { duration: 950, easing: "ease-in-out" },
+      { duration: 950, delay: blink ? 205 : 0, easing: "ease-in-out" },
     );
     cut.lastChild.animate(
       [
@@ -140,7 +152,7 @@ function go(n) {
         { transform: "scale(1) rotate(0deg)", offset: 0.48 },
         { transform: "scale(5) rotate(14deg)" },
       ],
-      950,
+      {duration: 950, delay: blink ? 205 : 0},
     );
   }
   cutAnim.onfinish = () => {
@@ -334,6 +346,10 @@ frame.addEventListener("pointermove", (e) => {
   }
   mx = e.clientX / frame.clientWidth;
   my = (e.clientY + $("#film").scrollTop) / frame.clientHeight;
+  if (page === 0) {
+    const look = M.querySelector(".look");
+    look.style.translate = `${(mx - .6)*6}px ${(my - .45)*6}px`;
+  }
 });
 for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
   frame.addEventListener(event, completeDrag);
@@ -399,8 +415,8 @@ if (!still && page === 0) {
   arrive(
     $(".door"),
     [
-      { transform: "scale(1.72)", opacity: 0 },
-      { transform: "scale(1.025)", opacity: 1 },
+      { transform: "scale(.965)", opacity: 0 },
+      { transform: "scale(1)", opacity: 1 },
     ],
     1900,
   );
