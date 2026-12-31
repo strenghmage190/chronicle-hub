@@ -1,16 +1,14 @@
-/* A luz usa a mesma origem da maçaneta, inclusive em retrato. */
-.intro .knock::before,
-.intro .knock::after,
-.intro .knock svg {
-  animation: none;
+.door img, .door svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-.intro .knock::before {
-  inset: -140%;
-  border: 0;
-  background: radial-gradient(closest-side, #ffcb762b, transparent);
+.door img {
+  filter: contrast(1.1) brightness(1.9) sepia(.13);
 }
-.intro .knock::after {
-  border-color: #efd39060;
+.door .pupil {
+  filter: drop-shadow(0 0 2px #ffdc5c) blur(.35px);
 }
 
 .triad .arms g > path:first-child {

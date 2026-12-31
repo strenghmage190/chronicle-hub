@@ -1,14 +1,10 @@
 // Cada cena mantém os valores e a arte final no DOM, mesmo se o corte for pulado.
 const artEase = "cubic-bezier(.23, 1, .32, 1)";
-const knockBeats = [0, 460, 1020];
-let knockStart = -Infinity;
-
 function artBeat(el, frames, duration, delay = 0, easing = artEase, fill = "none") {
   return el.animate(frames, { id: "vigilia", duration, delay, easing, fill });
 }
 
 function finishArt() {
-  knockStart = -Infinity;
   for (const a of M.getAnimations({ subtree: true })) {
     if (a.id === "vigilia") a.cancel();
   }
@@ -16,66 +12,79 @@ function finishArt() {
 
 function sceneArt() {
   if (still || keyboard) return;
-  if (page === 0) {
-    const door = M.querySelector(".door");
-    const light = M.querySelector(".knock");
-    const branches = M.querySelector(".plate");
-    const onset = cut.hidden ? 460 : 820;
-    knockStart = performance.now() + onset;
-    knockBeats.forEach((beat, i) => {
-      const delay = onset + beat;
-      const step = i === 2 ? 4 : 2;
-      const at = (x) => "calc(-62% + " + x + "px) -42%";
-      artBeat(door, { translate: [at(0), at(step), at(-step / 2), at(0)] }, 160, delay);
-      artBeat(
-        branches,
-        {
-          translate: ["0px", -step * 2 + "px", "0px"],
-          opacity: [0.28, 0.15, 0.28],
-        },
-        250,
-        delay,
-      );
-      artBeat(
-        light,
-        {
-          scale: [1, 1.16, 1],
-          filter: ["brightness(1)", "brightness(2)", "brightness(1)"],
-        },
-        360,
-        delay,
-      );
-    });
-  }
+  if (page === 0) drip();
   if (page === 3) inkArms(900);
   if (page === 7) impressPass();
 }
 
-function knockRings(ctx, t, w, h) {
-  const elapsed = t - knockStart;
-  if (elapsed < 0 || elapsed > knockBeats[2] + 900) return;
-  const narrow = w / h <= 1.1;
-  ctx.save();
-  ctx.strokeStyle = "#ffe1a0";
-  for (const beat of knockBeats) {
-    const f = (elapsed - beat) / 900;
-    if (f < 0 || f >= 1) continue;
-    const radius = Math.min(w, h) * (0.065 + 0.85 * f * (2 - f));
-    ctx.globalAlpha = 0.61 * (1 - f) ** 2;
-    ctx.lineWidth = 2.5 - 2 * f;
-    ctx.beginPath();
-    ctx.ellipse(
-      w * (narrow ? 0.59 : 0.64),
-      h * (narrow ? 0.46 : 0.44),
-      radius,
-      radius * 0.94,
-      0,
-      0,
-      Math.PI * 2,
-    );
-    ctx.stroke();
+// As coordenadas acompanham a fresta na gravura original de 540 × 724.
+function watchingDoor() {
+  return `<div class="door breathe"><img alt="" src="@@door@@">
+    <svg viewBox="0 0 540 724" fill="none">
+      <defs>
+        <radialGradient id="iris">
+          <stop stop-color="#e9deb9"/><stop offset=".74" stop-color="#c6b990"/>
+          <stop offset="1" stop-color="#9f8f61" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="glint" cx=".32" cy=".35">
+          <stop stop-color="#fffddd"/><stop offset=".4" stop-color="#fad683"/>
+          <stop offset="1" stop-color="#644527"/>
+        </radialGradient>
+      </defs>
+      <g transform="translate(336 308)">
+        <g class="gaze" opacity="0">
+          <ellipse rx="19" ry="16" fill="url(#iris)"/>
+          <g transform="rotate(-30)">
+            <path class="pupil" fill="#231d13" stroke="#ffe990" stroke-width="1.3"/>
+          </g>
+          <circle cx="-10" cy="-6" r="2" fill="#fff" opacity=".86"/>
+          <circle cx="-5" cy="-7" r=".8" fill="#fff"/>
+        </g>
+        ${each(3, i => `<g transform="translate(${[0, -4, 3][i]} 15)">
+          <g class="tear" opacity="0">
+            <path d="M0 -11C0 -6 -3 -3 -3 0A3 3 0 0 0 3 0C3 -3 0 -6 0 -11Z" fill="url(#glint)" stroke="#ffdf93" stroke-width=".45"/>
+            <path d="M-1.5 -2q-1 2 .5 3" stroke="#fff"/>
+          </g>
+        </g>`)}
+      </g>
+    </svg></div>`;
+}
+
+function drip() {
+  const start = cut.hidden ? 580 : 1000;
+  const gaze = M.querySelector(".gaze");
+  const beats = [0, 1040, 2280];
+  M.querySelectorAll(".tear").forEach((tear, i) => {
+    const delay = start + beats[i];
+    artBeat(gaze, { translate: ["0px", "-1px", "1px", "0px"] }, 150, delay);
+    artBeat(tear, [
+      { opacity: 0, transform: "scale(.2)" },
+      { opacity: 1, transform: "translateY(4px) scale(1, .65)", offset: .33 },
+      { opacity: 1, transform: "translateY(12px) scale(1, 1.5)", offset: .5, easing: "cubic-bezier(.38,0,.78,.43)" },
+      { opacity: 1, transform: "translateY(102px) scale(.9, 1.3)", offset: .92 },
+      { opacity: 0, transform: "translateY(135px)" },
+    ], 960, delay, "linear");
+  });
+  // Um só contorno se estreita no centro até coincidir com a pupila dupla da gravura.
+  if (!CSS.supports("d", 'path("M0 0L1 1")')) return;
+  const duration = beats[2] + 620;
+  // x e r definem cada lóbulo, h é a metade da espessura da ligação.
+  function contour(x, r, h) {
+    const edge = x + r, bend = r * .56, neck = x * .53;
+    return `path("M${-edge} 0
+      C${-edge} ${-bend} ${-x-bend} ${-r} ${-x} ${-r} C${-neck} ${-r} ${-neck} ${-h} 0 ${-h}
+      C${neck} ${-h} ${neck} ${-r} ${x} ${-r} C${x+bend} ${-r} ${edge} ${-bend} ${edge} 0
+      C${edge} ${bend} ${x+bend} ${r} ${x} ${r} C${neck} ${r} ${neck} ${h} 0 ${h}
+      C${-neck} ${h} ${-neck} ${r} ${-x} ${r} C${-x-bend} ${r} ${-edge} ${bend} ${-edge} 0Z")`.replace(/\s+/g, " ");
   }
-  ctx.restore();
+  artBeat(gaze.querySelector(".pupil"), [
+    { d: contour(0, 5.6, 5.6) },
+    { d: contour(3.5, 5, 4.6), offset: .33 },
+    { d: contour(6.1, 4.3, 2.1), offset: .65 },
+    { d: contour(8.4, 3.7, .85) },
+  ], duration, start, "linear", "backwards");
+  // Pular ou reduzir movimento deixa apenas a imagem original.
+  artBeat(gaze, [{ opacity: 1 }, { opacity: 1, offset: .84 }, { opacity: 0 }], duration, start, "linear", "backwards");
 }
 
 function inkArms(delay = 0) {

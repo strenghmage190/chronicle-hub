@@ -291,11 +291,11 @@ h2 {
 .door {
   position: absolute;
   height: 166%;
-  width: auto;
+  aspect-ratio: 540 / 724;
   left: 64%;
   top: 44%;
   translate: -62% -42%;
-  filter: contrast(1.1) brightness(1.9) sepia(0.13);
+  transform-origin: 62% 42%;
   mask-image: linear-gradient(90deg, transparent 7%, black 49% 75%, transparent 100%);
 }
 .intro .world {
@@ -321,31 +321,6 @@ h2 {
 }
 .hear .script {
   margin-top: 2.3vh;
-}
-.knock {
-  left: 64%;
-  top: 44%;
-  color: #ffdd81;
-  width: 15vmin;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(#ffdf9266, transparent 61%);
-  mix-blend-mode: screen;
-}
-.knock:after,
-.knock:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid;
-}
-.knock svg {
-  width: 180%;
-  opacity: 0.55;
-  position: absolute;
 }
 .choices {
   position: absolute;
@@ -818,10 +793,6 @@ h2 {
   }
   .door {
     height: 134%;
-    top: 46%;
-    left: 59%;
-  }
-  .knock {
     top: 46%;
     left: 59%;
   }

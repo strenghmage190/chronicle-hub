@@ -124,7 +124,7 @@ export function VigiliaActs(props: OrdemWizardStepsProps) {
     >
       <iframe
         ref={frame}
-        title="Três batidas · Contos da Vigília"
+        title="Três gotas · Contos da Vigília"
         className="block h-full w-full border-0"
         inert={!!agent || !ready}
         sandbox="allow-scripts"

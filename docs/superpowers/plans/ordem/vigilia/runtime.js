@@ -371,7 +371,6 @@ function paint(t) {
     }
     ctx.restore();
   }
-  if (page === 0) knockRings(ctx, t, w, h);
   if (page === 6) {
     for (let j = 0; j < 7; j++) {
       const a = (j / 7 + t * 0.0001) % 1;

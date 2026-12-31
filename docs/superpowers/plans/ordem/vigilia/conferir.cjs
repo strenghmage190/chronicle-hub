@@ -22,7 +22,10 @@ async function check() {
       await tap("main .action");
       await skip();
     };
+    assert.equal(await page.locator("main .tear").count(), 3);
+    assert.equal(await page.locator("main .pupil").count(), 1);
     await skip();
+    assert(await page.locator(".tear, .gaze").evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === "0")));
     await tap(".choices button");
     const blocked = await page.evaluate(() => {
       const b = document.querySelector("main .action");

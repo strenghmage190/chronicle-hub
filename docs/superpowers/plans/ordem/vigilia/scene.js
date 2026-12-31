@@ -4,21 +4,21 @@ const roles = [
     "Análise",
     "#8cb4ee",
     "#183e73",
-    "Escuto o ritmo das batidas.",
-    "A terceira batida vem de dentro do quarto. Você é a única pessoa que percebe.",
+    "Escuto o ritmo das gotas.",
+    "Na terceira gota, você vê outra pupila se abrir na fresta.",
     "Você encontra o detalhe que muda a leitura da cena.",
     "Depois da rolagem, gaste 1 marcador para aumentar ou diminuir uma face em 1.",
     4,
     "Faltou um ponto para identificar de onde veio o som.",
     "Ajustar para 5",
-    "Você ajustou o dado de 4 para 5. A voz sai do rádio no chão.",
+    "Você ajustou o dado de 4 para 5. A goteira vem do olho na fresta.",
   ],
   [
     "Executor",
     "Ímpeto",
     "#ed8881",
     "#822126",
-    "Abro a porta antes da próxima batida.",
+    "Abro a porta antes que outra gota caia.",
     "O corredor está vazio. A maçaneta resiste. Você toma distância para tentar de novo.",
     "Uma falha relevante dá impulso à sua próxima ação.",
     "Gaste 1 espaço para somar d4 ou 3 para elevar um atributo em um passo até o fim da cena.",
@@ -490,8 +490,8 @@ function dial() {
 }
 function intro() {
   return (
-    world('<img class="door breathe" src="@@door@@"><div class="knock mid">' + dial() + "</div>") +
-    '<div class="hear"><div class="mono">Contos da Vigília &nbsp; / &nbsp; 03:17</div><h1>Três<br>batidas</h1><p class="script">Vieram de dentro da cabana.</p></div><div class="choices">' +
+    world(watchingDoor()) +
+    '<div class="hear"><div class="mono">Contos da Vigília &nbsp; / &nbsp; 02:11</div><h1>Três<br>gotas</h1><p class="script">Lá fora, não chove.</p></div><div class="choices">' +
     roles
       .map(
         (r, i) =>
@@ -627,7 +627,7 @@ function reveal() {
     "</h1><p>" +
     (tried
       ? [
-          "Você ajusta o 4 para 5. A batida acompanha o seu pulso.",
+          "Você ajusta o 4 para 5. A goteira vem do olho na fresta.",
           "O d4 soma 3 ao seu 4. A porta cede e a mata invade a sala.",
           "O 2 vira 6. Sua parceira recua antes que a mão a alcance.",
         ][role]
