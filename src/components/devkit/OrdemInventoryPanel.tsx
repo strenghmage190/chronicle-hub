@@ -74,7 +74,7 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
     try { await loadBook(); setProgress(""); }
     catch { setProgress("Falha ao carregar. Clique em Catálogo para tentar de novo."); }
   }
-  const active = healing ? catalog[edition].find(item => item.name === "Cicatrizante") : studyItems?.find(i => i.name === selected?.name) ?? selected;
+  const active = healing ? (equipment ?? catalog[edition]).find(item => item.name === "Cicatrizante") : studyItems?.find(i => i.name === selected?.name) ?? selected;
   const [receipt, setReceipt] = useState("");
   const { limit, used, armor, hands, count } = load;
   const segments = Math.min(36, limit ?? 0);
@@ -101,7 +101,9 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
   const canAttack = attack && active?.kind === "Arma" && attackKeys?.includes(active.key ?? active.name);
   const held = active?.action === "Empunhar";
   const busy = held && !slot?.equipped && hands + (active.hands ?? 1) > 2;
-  const blocked = limit !== null && used + (active?.spaces ?? 1) > limit * 2 && (active?.extra == null || !!active.spaces);
+  const gamma = edition === "vigilia";
+  const maximum = limit === null ? 0 : limit * 2 - (gamma && bag.Mochila?.equipped ? 2 : 0);
+  const blocked = limit !== null && used + (active?.spaces ?? 1) > maximum && (active?.extra == null || !!active.spaces);
   const spray = active?.name === "Cicatrizante" && !active.key;
   const description = active && studyItems && active.extra != null
     ? "Vestida, aumenta sua capacidade em " + active.extra + " espaços. Guardada, perde o bônus."
@@ -125,15 +127,16 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
   }
   function useSpray() {
     if (!quantity || missing <= 0) return;
-    const dice = [1 + Math.floor(Math.random() * 8), 1 + Math.floor(Math.random() * 8)];
-    const amount = dice[0] + dice[1] + 2;
+    const roll = () => 1 + Math.floor(Math.random() * (gamma ? 4 : 8));
+    const dice = [roll(), roll()];
+    const amount = dice[0] + dice[1] + (gamma ? 0 : 2);
     if (consumeHealing && active) {
       consumeHealing(amount, { ...bag, [active.key ?? active.name]: { ...slot, quantity: quantity - 1, equipped: false } });
     } else {
       adjust(-1);
       heal(amount);
     }
-    const result = dice.join(" + ") + " + 2" + (studyElement ? " = " + amount : "");
+    const result = dice.join(" + ") + (gamma ? "" : " + 2") + (studyElement ? " = " + amount : "");
     setReceipt(`${result} · Recuperou ${Math.min(amount, missing)} PV`);
   }
 
@@ -143,7 +146,7 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
       {studyElement && <small>{count} {count === 1 ? "peça" : "peças"}</small>}
       <b>{limit === null ? `Armadura ${armor}` : `Carga ${used}/${limit}`}</b>
     </header>}
-    {edition==="vigilia"&&limit!==null&&<p className="gx-load">Até {limit} sem penalidades · {limit+1} a {limit*2} ficando <b>LENTO</b></p>}
+    {edition==="vigilia"&&limit!==null&&<p className="gx-load">Até {limit} sem penalidades · Acima disso até {maximum}, fica <b>LENTO</b></p>}
     {limit !== null && <div className="oi-gauge" data-over={studyElement ? used > limit : undefined} aria-hidden="true">
       {Array.from({ length: segments }, (_, i) => <i key={i} data-filled={i * limit < used * segments} />)}
     </div>}
@@ -151,7 +154,7 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
       {studyElement && limit !== null ?
         <span>{free} {free === 1 ? "espaço livre" : "espaços livres"}{extra > 0 && " · +" + extra + " avulsa"}</span> :
       <span>{count} {count === 1 ? "peça" : "peças"}{extra > 0 && limit !== null && ` · +${extra} avulsa`}</span>}
-      {limit !== null && used > limit && <b>{used > limit * 2 ? "Acima do máximo" : edition==="vigilia"?"LENTO":"Sobrecarga"}</b>}
+      {limit !== null && used > limit && <b>{used > maximum ? "Acima do máximo" : edition==="vigilia"?"LENTO":"Sobrecarga"}</b>}
       <span>{studyElement && <Hand size={15} aria-hidden />}Mãos {hands}/2</span>
     </div>
     <div className="oi-tools">
@@ -231,7 +234,7 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
         </div>}>
         {studyElement ? <>
           <div className="oi-relic" data-equipped={!!slot?.equipped}>
-            <div><small>{spray ? "Cura" : "Carga"}</small><strong>{spray ? "2d8+2" : active.spaces ?? (active.extra != null ? 0 : 1)}</strong>
+            <div><small>{spray ? "Cura" : "Carga"}</small><strong>{spray ? (gamma ? "2d4" : "2d8+2") : active.spaces ?? (active.extra != null ? 0 : 1)}</strong>
               <small>{spray ? "PV" : "por peça"}</small></div>
             <ItemSeal key={String(!!slot?.equipped) + (receipt ? quantity : "")} element={studyElement} item={active} />
             <div><small>{held ? "Mãos" : "Categoria"}</small>

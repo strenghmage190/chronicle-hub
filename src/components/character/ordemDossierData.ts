@@ -8,6 +8,7 @@ import { martialPath, martialPowers, martialState } from "@/lib/systems/ordemMar
 import { orderedSecondary } from "./ordemTraining";
 import { commandMilestone } from "@/lib/systems/ordemCommands";
 import { remainingTemp, classNex, experienceLevel } from "@/lib/systems/ordemEffort";
+import { vanEquipment, vanWeapons } from "./gammaVan";
 import { initial, tier, step, vocationEffect } from "./gamma";
 import { passivePowers } from "../devkit/ordemCatalogEffects";
 import { bonus, guardBonus } from "../devkit/ordemBonuses";
@@ -138,8 +139,8 @@ export function readOrdemDossier(character: Pick<CharacterData, "name" | "person
     return Math.max(vigilia ? 4 : 0, base(key) - count * (vigilia ? 2 : 1) + modifier);
   };
   const gear = allRecords.filter(e => e.section === "inventory");
-  const equipment = [...catalog[edition], ...gear.map(toGear)];
-  const available = [...weapons[edition], ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
+  const equipment = [...catalog[edition], ...(vigilia ? vanEquipment : []), ...gear.map(toGear)];
+  const available = [...weapons[edition], ...(vigilia ? vanWeapons : []), ...gear.flatMap(e => e.weapon && !vigilia ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
   const equipped = equippedWeapons(available, bag, meters.activePowers);
   const learned = [...new Set([...(state.learned ?? []), ...classic.filter(e => e.section !== "inventory").map(e => e.name)])];
   const powers = allRecords.filter(e => e.section === "powers").map(e => e.name.replace(/^NEX \d+% [-–—] /, ""));

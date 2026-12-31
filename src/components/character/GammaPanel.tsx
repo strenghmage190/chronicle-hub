@@ -623,6 +623,7 @@ export function GammaPanel() {
               onChange={(e) => save({ specialty: e.target.value })}
             >
               <option value="">Perícia</option>
+              {aptitudeFields.map(field => <option key={field}>{"Aptidão · " + field}</option>)}
               {skills.map((s) => (
                 <option key={s.name}>{s.name}</option>
               ))}
@@ -900,7 +901,7 @@ export function GammaTest({
   if (weapon?.capacity && !rounds) warning = "Recarregue antes de atacar.";
   const mod =
     Math.min(2, s.mod + extra.mod + (weapon?.accuracy ?? 0)) +
-    Number(rank === 3 && g.vocation === "Perito" && skill === g.specialty);
+    Number(rank === 3 && g.vocation === "Perito" && (skill === g.specialty || title === g.specialty));
   function pay(n: number) {
     const r = loss(m.pd, g.tempPD, n);
     return { tempPD: r.temp, fields: { "meters.pd": r.current } };

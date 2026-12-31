@@ -86,7 +86,7 @@ export function inventorySummary(edition: Edition, bag: Bag, strength: number, e
     armor += Math.max(0, (item.armor ?? 0) - (slot.spent ?? 0));
     bonus += item.extra ?? 0;
   }
-  const limit = edition === "vigilia" ? null : (strength ? strength * 5 : 2) + bonus;
+  const limit = edition === "vigilia" ? (strength ? strength + bonus : null) : (strength ? strength * 5 : 2) + bonus;
   return { used, limit, count, hands, armor };
 }
 

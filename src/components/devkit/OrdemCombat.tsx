@@ -1,3 +1,4 @@
+import { OrdemSigil } from "./OrdemSigil";
 import { emptyImpact, impactType } from "@/lib/systems/ordemImpact";
 import { OrdemTarget } from "./OrdemTarget";
 import { useFieldAttack } from "./OrdemFieldAttack";
@@ -50,7 +51,7 @@ function WeaponMark({ weapon, edition, recoil, element }: { element?: string; we
       <circle cx="40" cy="40" r="36" strokeDasharray="24 3 2 3" />
       <path d={motif[edition]} />
     </svg>}
-    <span style={{ backgroundImage: `url("/images/ordem/icons/armament/${weapon.icon}.svg")` }} />
+    {weapon.icon ? <span style={{ backgroundImage: `url("/images/ordem/icons/armament/${weapon.icon}.svg")` }} /> : <OrdemSigil kind="Arma" name={weapon.name} />}
   </span>;
 }
 

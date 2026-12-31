@@ -255,9 +255,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   const standard = edition === "arquivo";
   const agent = standard && tab === "grimoire" ? normalizeOrdemData(character.systemData) : undefined;
   const vocation = vocationEffect(g,meters.level);
-  const load = inventorySummary(edition, bag, value("for"), meters.load, equipment);
-  if(vigilia)load.limit=value("fis");
-  else if (load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
+  const load = inventorySummary(edition, bag, value(vigilia ? "fis" : "for"), meters.load, equipment);
+  if (!vigilia && load.limit !== null) load.limit += bonus(meters.activePowers, ["capacity"]);
   const gammaCombat = vigilia && tab === "combat";
   const groupAttributes = vigilia && wide;
   const sheetPowers = allRecords.filter(e=>e.section==="powers");
