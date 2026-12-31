@@ -205,6 +205,7 @@ function CaseCards({ identity, edition, element, tape, host, skin }: {
   );
 }
 
+const legadoPages = { ...pages, resources: "Recursos", cards: "Evolução" };
 const pageIcons = { os: ScanSearch, oc: Swords, og: BookOpen, oi: Backpack, case: FileSearch };
 
 function legadoSample(stress: Stress) {
@@ -235,6 +236,8 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   const [view, setView] = useState(onScenario ? "sheet" : "lab");
   const assembled = view === "sheet";
   const [page, setPage] = useState("os");
+  const [sheetSlot, setSheetSlot] = useState<HTMLDivElement | null>(null);
+  const extraPage = legadoScenario && assembled && (page === "resources" || page === "cards");
   const [paper, setPaper] = useState(onScenario || legadoScenario ? "slate" : "manila");
   const highEffort = onScenario && stress === "Texto Longo";
 
@@ -451,7 +454,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
         }}
         view={view} setView={setView} paper={paper} setPaper={setPaper}
         agent={values} updateAgent={updateSample} skills={skills} peMax={peLimit ?? peMax}
-        choices={secondaryChoices} setChoices={setSecondaryChoices} />}
+        choices={secondaryChoices} setChoices={setSecondaryChoices} sheetSlot={extraPage ? sheetSlot : null} sheetPage={page} />}
       {edition === "legado" && !legadoScenario && view === "lab" && (
         <details className="rlp-compare">
           <summary>Comparar com a primeira investigação</summary>
@@ -462,21 +465,26 @@ export function OrdemLab({ onScenario, legadoScenario }: {
         <OrdemShield edition={edition} stats={values} host={host} skin={skin} updateSample={updateSample} value={skills.value} armor={load.armor} tape={<Cassette />} />
       </div>}
       <div className="ol-desk" hidden={view === "shield" || (!!legadoScenario && !assembled)} data-page={assembled ? page : undefined}
-        data-monitor={onScenario && monitor} inert={!!(onScenario || legadoScenario) && stress === "Desabilitado"}>
-        {onScenario && <button type="button" className="op1-vitals" aria-expanded={monitor} onClick={() => setMonitor(!monitor)}>
+        data-monitor={(onScenario || legadoScenario) && monitor} inert={!!(onScenario || legadoScenario) && stress === "Desabilitado"}>
+        {legadoScenario && assembled && <select className="rlp-page-picker" value={page} aria-label="Seção da ficha"
+          onChange={e => { setPage(e.target.value); setMonitor(false); }}>
+          {Object.entries(legadoPages).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>}
+        {(onScenario || (legadoScenario && assembled)) && <button type="button" className={onScenario ? "op1-vitals" : "rlp-monitor"} aria-expanded={monitor} onClick={() => setMonitor(!monitor)}>
           {vitalRows(values, edition, peLimit).map(row => <span key={row.id} data-track={row.id} data-alert={!!row.status}
             style={{ "--level": row.value / Math.max(1, row.max) * 100 + "%" } as CSSProperties}>
             {row.unit} <b className="font-mono-num">{row.value}/{row.max}</b>
           </span>)}<ChevronDown size={17} aria-hidden />
         </button>}
         {assembled && <div role="group" className="op-nav" aria-label="Seções da ficha">
-          {Object.entries(pages).map(([id, name]) => {
+          {Object.entries(legadoScenario ? legadoPages : pages).map(([id, name]) => {
             const Icon = pageIcons[id as keyof typeof pages];
             return <button type="button" key={id} aria-pressed={page === id} onClick={() => { setPage(id); setMonitor(false); }}>
               {onScenario && <Icon size={17} aria-hidden />}{name}
             </button>;
           })}
         </div>}
+        {extraPage && <div ref={setSheetSlot} className="rlp-sheet-slot" />}
         <OrdemMeters rest={edition==="arquivo"?restGear(bag,items??catalog[edition]):undefined} nextTurn={study ? field.advance : undefined} protection={protection} combatBar={combatBar} vitalElement={onScenario ? element : undefined} peLimit={peLimit} credentialHost={credentialHost} spend={() => updateBag(spendArmor(bag))} startScene={startScene} host={host}
           skin={onScenario ? {
             ...skin,
