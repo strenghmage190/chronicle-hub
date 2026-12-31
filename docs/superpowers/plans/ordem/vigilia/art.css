@@ -5,10 +5,10 @@
   height: 100%;
 }
 .door img {
-  filter: contrast(1.1) brightness(1.9) sepia(.13);
+  filter: contrast(1.1) brightness(1.52) sepia(.13);
 }
-.door .pupil {
-  filter: drop-shadow(0 0 2px #ffdc5c) blur(.35px);
+.door .iris {
+  filter: drop-shadow(0 0 3px #ffdc5c);
 }
 
 .triad .arms g > path:first-child {

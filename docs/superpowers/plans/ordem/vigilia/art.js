@@ -22,9 +22,13 @@ function watchingDoor() {
   return `<div class="door breathe"><img alt="" src="@@door@@">
     <svg viewBox="0 0 540 724" fill="none">
       <defs>
-        <radialGradient id="iris">
+        <radialGradient id="sclera">
           <stop stop-color="#e9deb9"/><stop offset=".74" stop-color="#c6b990"/>
           <stop offset="1" stop-color="#9f8f61" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="iris">
+          <stop stop-color="#fff092"/><stop offset=".68" stop-color="#eab14d"/>
+          <stop offset="1" stop-color="#a9571a"/>
         </radialGradient>
         <radialGradient id="glint" cx=".32" cy=".35">
           <stop stop-color="#fffddd"/><stop offset=".4" stop-color="#fad683"/>
@@ -33,9 +37,10 @@ function watchingDoor() {
       </defs>
       <g transform="translate(336 308)">
         <g class="gaze" opacity="0">
-          <ellipse rx="19" ry="16" fill="url(#iris)"/>
-          <g transform="rotate(-30)">
-            <path class="pupil" fill="#231d13" stroke="#ffe990" stroke-width="1.3"/>
+          <ellipse rx="19" ry="16" fill="url(#sclera)"/>
+          <g transform="rotate(-33)">
+            <path class="iris" fill="url(#iris)" stroke="#774317" stroke-width=".55"/>
+            <path class="pupil" fill="#231d13" stroke="#ffdc70" stroke-width=".45"/>
           </g>
           <circle cx="-10" cy="-6" r="2" fill="#fff" opacity=".86"/>
           <circle cx="-5" cy="-7" r=".8" fill="#fff"/>
@@ -77,12 +82,16 @@ function drip() {
       C${edge} ${bend} ${x+bend} ${r} ${x} ${r} C${neck} ${r} ${neck} ${h} 0 ${h}
       C${-neck} ${h} ${-neck} ${r} ${-x} ${r} C${-x-bend} ${r} ${-edge} ${bend} ${-edge} 0Z")`.replace(/\s+/g, " ");
   }
-  artBeat(gaze.querySelector(".pupil"), [
-    { d: contour(0, 5.6, 5.6) },
-    { d: contour(3.5, 5, 4.6), offset: .33 },
-    { d: contour(6.1, 4.3, 2.1), offset: .65 },
-    { d: contour(8.4, 3.7, .85) },
-  ], duration, start, "linear", "backwards");
+  // A íris acompanha a constrição da pupila, com a mesma inclinação da fresta.
+  for (const [selector, margin] of [[".iris", 3.6], [".pupil", 0]]) {
+    const shape = (x, r, h) => contour(x, r + margin, h + margin);
+    artBeat(gaze.querySelector(selector), [
+      { d: shape(0, 4.7, 4.7) },
+      { d: shape(3.5, 4.2, 3.9), offset: .33 },
+      { d: shape(6.1, 3.9, 1.8), offset: .65 },
+      { d: shape(8.4, 3.6, .75) },
+    ], duration, start, "linear", "backwards");
+  }
   // Pular ou reduzir movimento deixa apenas a imagem original.
   artBeat(gaze, [{ opacity: 1 }, { opacity: 1, offset: .84 }, { opacity: 0 }], duration, start, "linear", "backwards");
 }

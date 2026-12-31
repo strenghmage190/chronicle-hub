@@ -23,7 +23,11 @@ async function check() {
       await skip();
     };
     assert.equal(await page.locator("main .tear").count(), 3);
-    assert.equal(await page.locator("main .pupil").count(), 1);
+    for (const part of [".iris", ".pupil"]) {
+      const path = page.locator(".gaze " + part);
+      assert.equal(await path.count(), 1);
+      assert(await path.evaluate((el) => el.getAnimations().some((a) => a.id === "vigilia")));
+    }
     await skip();
     assert(await page.locator(".tear, .gaze").evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === "0")));
     await tap(".choices button");
@@ -76,7 +80,7 @@ async function check() {
     assert.equal(await page.evaluate(() => JSON.stringify(sheet)), before);
     assert.equal(await page.locator('.training [aria-pressed="true"]').count(), 1);
     await next();
-    assert(await page.locator(".exhibit img").isVisible());
+    assert(await page.locator(".exhibit .subject").isVisible());
     await tap(".nextItem");
     assert.equal(await page.evaluate(() => cargo().used), 0);
     await page.fill(".lookup", "inexistente");
@@ -88,7 +92,10 @@ async function check() {
     await page.fill(".lookup", "");
     await page.evaluate(() => slide(8));
     for (let i = 0; i < 10; i++) {
-      await page.locator(".exhibit img").evaluate((img) => img.decode());
+      await page.locator(".exhibit .subject").evaluate((art) => {
+        if (art instanceof HTMLImageElement) return art.decode();
+        if (!art.querySelector("svg path")) throw Error("Gravura ausente");
+      });
       await tap(".nextItem");
     }
     const furnished = await page.evaluate(() => {
