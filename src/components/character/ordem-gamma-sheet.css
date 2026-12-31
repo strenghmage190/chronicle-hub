@@ -573,7 +573,6 @@
     border:1px solid var(--gx-rule);background:var(--stock);color:var(--stamp);
   }
   & .os-index .os-training > button[aria-pressed=true] {color:#ffd358;background:#211a0c;}
-  & .oc-panel .oc-print {background-color:#d5cabc;mask:none;border-radius:1px;filter:none;opacity:.82;transform:none;box-shadow:inset 0 0 10px #221a11a6;}
   @media (width < 64rem) {
     & .ordem-live-notebook {padding:14px 12px 42px;}
     & .gx .gx-pair {gap:8px;}

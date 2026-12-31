@@ -86,7 +86,8 @@ export function meterWear(values: Values, peLimit = tracks.pe.max, pdLimit = tra
   return { physical, mental, fatigue, stage: Math.min(4, damage + strain) };
 }
 
-export function Meter({ id, value, max, status, change, vitalElement }: {
+export function Meter({ id, value, max, status, change, vitalElement, vigilia }: {
+  vigilia?: boolean;
   vitalElement?: string;
   id: Track;
   value: number;
@@ -148,7 +149,7 @@ export function Meter({ id, value, max, status, change, vitalElement }: {
             </> : delta < 0 ? "−" : "+"}
           </button>;
         })}
-        {vitalElement ? <OrdemVitalGauge label={label} unit={unit} value={value} max={max} change={change} />
+        {vitalElement || (vigilia && id === "pv") ? <OrdemVitalGauge label={label} unit={unit} value={value} max={max} change={change} />
           : gamma?<div className="gx-tally" role="group" aria-label={label+" · "+value+" de "+max}
           style={{gridTemplateColumns:"repeat("+balancedColumns(max)+",minmax(0,1fr))"}}>
           {Array.from({length:Math.min(max,200)},(_,i)=>{
@@ -177,6 +178,7 @@ export function Meter({ id, value, max, status, change, vitalElement }: {
           </svg>}
         </div>}
       </div>
+      {vigilia && id === "pv" && temp > 0 && <small className="gx-temp-pv">+{temp} PV temporários</small>}
       {status && <strong className="om-warning" role="status">{vitalElement && <TriangleAlert size={16} aria-hidden />}{status}</strong>}
     </div>
   );
@@ -296,7 +298,7 @@ export function OrdemMeters({ restControl, rest, autoMassive, protection, vitalE
       </header>
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
-        <Meter key={row.id} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
+        <Meter key={row.id} vigilia={beta} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {values.determination && !!values.tempPD && <small className="om-turn-effort">{values.tempPD} PD temporários · até o fim da cena</small>}
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}
