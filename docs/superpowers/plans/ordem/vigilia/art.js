@@ -31,8 +31,8 @@ function watchingDoor() {
           <stop offset="1" stop-color="#a9571a"/>
         </radialGradient>
         <radialGradient id="glint" cx=".32" cy=".35">
-          <stop stop-color="#fffddd"/><stop offset=".4" stop-color="#fad683"/>
-          <stop offset="1" stop-color="#644527"/>
+          <stop stop-color="white"/><stop offset=".55" stop-color="#f9fdff"/>
+          <stop offset="1" stop-color="#e6f2ff" stop-opacity=".66"/>
         </radialGradient>
       </defs>
       <g transform="translate(336 308)">
@@ -45,12 +45,16 @@ function watchingDoor() {
           <circle cx="-10" cy="-6" r="2" fill="#fff" opacity=".86"/>
           <circle cx="-5" cy="-7" r=".8" fill="#fff"/>
         </g>
-        ${each(3, i => `<g transform="translate(${[0, -4, 3][i]} 15)">
-          <g class="tear" opacity="0">
-            <path d="M0 -11C0 -6 -3 -3 -3 0A3 3 0 0 0 3 0C3 -3 0 -6 0 -11Z" fill="url(#glint)" stroke="#ffdf93" stroke-width=".45"/>
-            <path d="M-1.5 -2q-1 2 .5 3" stroke="#fff"/>
-          </g>
-        </g>`)}
+        <g class="moisture" fill="white">
+          <path class="waterline" opacity="0" d="M-12 10Q-8 12 -6 12Q-4 11.5 -2 12.7Q0 13 3 12Q6 11 7 11.3Q11 10 14 7Q11 12 6 13Q-3 17 -9 13Z"/>
+          ${each(3, i => `<g transform="translate(${[-2, 1, -4][i]} 13.5)">
+            <g class="tear" opacity="0">
+              <path class="thread" d="M0 0C-1 4 1.6 6 .5 10S-1 14 0 19" fill="none" pathLength="1"
+                stroke="white" stroke-linecap="round" stroke-dasharray="1 1"/>
+              <ellipse class="bead" rx="1.95" ry="2.3" fill="url(#glint)"/>
+            </g>
+          </g>`)}
+        </g>
       </g>
     </svg></div>`;
 }
@@ -58,21 +62,46 @@ function watchingDoor() {
 function drip() {
   const start = cut.hidden ? 580 : 1000;
   const gaze = M.querySelector(".gaze");
-  const beats = [0, 1040, 2280];
+  const beats = [0, 1080, 2380];
+  // O reflexo da pálpebra permanece úmido entre as três quedas.
+  artBeat(M.querySelector(".waterline"), [
+    { opacity: 0, scale: ".15 .3" },
+    { opacity: .95, scale: "1 1", offset: .16 },
+    { opacity: .66, offset: .33 },
+    { opacity: 1, offset: .46 },
+    { opacity: .65, offset: .64 },
+    { opacity: 1, offset: .79 },
+    { opacity: 0, scale: ".82 .55" },
+  ], beats[2] + 1450, start, "linear");
   M.querySelectorAll(".tear").forEach((tear, i) => {
-    const delay = start + beats[i];
-    artBeat(gaze, { translate: ["0px", "-1px", "1px", "0px"] }, 150, delay);
+    const delay = start + 245 + beats[i];
+    const ms = [1510, 1370, 1580][i];
+    artBeat(gaze, { translate: ["0px", "-.65px", ".55px", "0px"] }, 165, delay);
     artBeat(tear, [
-      { opacity: 0, transform: "scale(.2)" },
-      { opacity: 1, transform: "translateY(4px) scale(1, .65)", offset: .33 },
-      { opacity: 1, transform: "translateY(12px) scale(1, 1.5)", offset: .5, easing: "cubic-bezier(.38,0,.78,.43)" },
-      { opacity: 1, transform: "translateY(102px) scale(.9, 1.3)", offset: .92 },
-      { opacity: 0, transform: "translateY(135px)" },
-    ], 960, delay, "linear");
+      { opacity: 0 }, { opacity: 1, offset: .14 },
+      { opacity: 1, offset: .88 }, { opacity: 0 },
+    ], ms, delay, "linear");
+    // O fio acompanha a gota até a ruptura e recua, deixando um rastro na pele.
+    artBeat(tear.querySelector(".thread"), [
+      { strokeDashoffset: 1, strokeWidth: 2 },
+      { strokeDashoffset: .92, strokeWidth: 2.7, offset: .22 },
+      { strokeDashoffset: .53, strokeWidth: 1.55, offset: .41 },
+      { strokeDashoffset: 0, strokeWidth: .5, offset: .57 },
+      { strokeDashoffset: .52, strokeWidth: .8, opacity: .55, offset: .64 },
+      { strokeDashoffset: .84, strokeWidth: .5, opacity: 0 },
+    ], ms, delay, "linear");
+    artBeat(tear.querySelector(".bead"), [
+      { transform: "scale(.3, .08)" },
+      { transform: "translateY(1.4px) scale(1.65,.64)", offset: .22 },
+      { transform: "translate(.5px,9px) scale(1,1.2)", offset: .41 },
+      { transform: "translateY(19px) scale(.84,1.54)", offset: .57 },
+      { transform: "translateY(22px) scale(1.03,.96)", offset: .64, easing: "cubic-bezier(.35,.08,.69,.4)" },
+      { transform: "translateY(145px) scale(.78,1.9)" },
+    ], ms, delay, "linear");
   });
   // Um só contorno se estreita no centro até coincidir com a pupila dupla da gravura.
   if (!CSS.supports("d", 'path("M0 0L1 1")')) return;
-  const duration = beats[2] + 620;
+  const duration = beats[2] + 1070;
   // x e r definem cada lóbulo, h é a metade da espessura da ligação.
   function contour(x, r, h) {
     const edge = x + r, bend = r * .56, neck = x * .53;

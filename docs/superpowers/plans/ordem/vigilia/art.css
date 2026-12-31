@@ -11,6 +11,14 @@
   filter: drop-shadow(0 0 3px #ffdc5c);
 }
 
+.door .moisture {
+  filter: drop-shadow(0 0 1.45px #fff) drop-shadow(0 0 3px #fff7) blur(.32px);
+}
+.door .waterline {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 .triad .arms g > path:first-child {
   stroke-linecap: round;
 }

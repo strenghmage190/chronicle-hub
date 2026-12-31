@@ -23,13 +23,15 @@ async function check() {
       await skip();
     };
     assert.equal(await page.locator("main .tear").count(), 3);
+    assert.equal(await page.locator(".waterline").count(), 1);
+    assert.equal(await page.locator(".tear .thread").count(), 3);
     for (const part of [".iris", ".pupil"]) {
       const path = page.locator(".gaze " + part);
       assert.equal(await path.count(), 1);
       assert(await path.evaluate((el) => el.getAnimations().some((a) => a.id === "vigilia")));
     }
     await skip();
-    assert(await page.locator(".tear, .gaze").evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === "0")));
+    assert(await page.locator(".tear, .waterline, .gaze").evaluateAll((els) => els.every((el) => getComputedStyle(el).opacity === "0")));
     await tap(".choices button");
     const blocked = await page.evaluate(() => {
       const b = document.querySelector("main .action");
