@@ -505,7 +505,8 @@ export function OrdemLab({ onScenario, legadoScenario }: {
             const Icon = pageIcons[id as keyof typeof pages];
             if (legadoScenario && id === "os") return null;
             return <button type="button" key={id} aria-pressed={page === id || (!!legadoScenario && page === "os" && id === "resources")} onClick={() => { setPage(id); setMonitor(false); }}>
-              {onScenario && <Icon size={17} aria-hidden />}{name}
+              {onScenario && <Icon size={17} aria-hidden />}
+              {onScenario && id === "os" ? <><span className="op1-compact-tab">{name}</span><span className="op1-wide-tab">Atributos</span></> : name}
             </button>;
           })}
         </div>}
