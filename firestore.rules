@@ -490,14 +490,29 @@ service cloud.firestore {
           data[field].matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'));
     }
 
+    function hasExactFields(data, fields) {
+      return data.keys().toSet() == fields.toSet();
+    }
+
+    function boundedText(value, maximum) {
+      return value is string && value.size() <= maximum;
+    }
+
+    function boundedList(value, maximum) {
+      return value is list && value.size() <= maximum;
+    }
+
+    function isValidNumberRange(value, minimum, maximum) {
+      return value is number && value >= minimum && value <= maximum;
+    }
+
     function isValidString(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
     function isValidOptionalNullableString(data, field, maxLen) {
-      return !(field in data) ||
-        data[field] == null ||
-        (data[field] is string && data[field].size() <= maxLen);
+      let value = data.get(field, null);
+      return value == null || boundedText(value, maxLen);
     }
 
     function isValidIntRange(val, minVal, maxVal) {
@@ -506,12 +521,12 @@ service cloud.firestore {
 
     function isValidSystemChoice(data) {
       return !('system' in data) ||
-        (data.system is string && data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'beyonders', 'etmos', 'generic']);
+        (data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'beyonders', 'etmos', 'generic']);
     }
 
     function isValidThemeChoice(data) {
       return !('theme' in data) ||
-        (data.theme is string && data.theme in [
+        (data.theme in [
           'obsidian',
           'crimson-gothic',
           'emerald-codex',
@@ -584,8 +599,7 @@ service cloud.firestore {
     function isValidInviteCode(data, code) {
       let fields = ['campaignId', 'campaignName', 'storytellerId', 'createdAt'];
       return isStrongInvite(code) &&
-        hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+        hasExactFields(data, fields) &&
         isValidString(data.campaignId, 1, 128) &&
         isValidString(data.campaignName, 1, 120) &&
         data.storytellerId is string &&
@@ -597,7 +611,7 @@ service cloud.firestore {
       return (b is map && b.keys().hasOnly(['title','text','width','image','link','hidden','heading']) &&
           b.get('hidden', false) is bool && b.get('heading', false) is bool &&
           b.title.matches('(?s)^.{1,100}$') &&
-          b.text is string && b.text.size() <= 1000 && b.width in [1,2,3] &&
+          boundedText(b.text, 1000) && b.width in [1,2,3] &&
           (b.image == null || (b.image.size() <= 1500 && b.image.matches('^(https://[^/ @]+(/.*)?|/images/.+)$'))) &&
           (b.link in ['', 'map', 'diary?view=horizontal', 'diary', 'quill', 'documents', 'board', 'calendar', 'relations', 'compendium', 'characters'] ||
            (b.link.size() <= 1500 && b.link.matches('^https://[^/ @]+(/.*)?$'))));
@@ -674,8 +688,7 @@ service cloud.firestore {
         data.memberIds.size() <= 50 &&
         data.storytellerId in data.memberIds &&
         isValidString(data.inviteCode, 4, 24) &&
-        data.chronicleTenets is list &&
-        data.chronicleTenets.size() <= 20 &&
+        boundedList(data.chronicleTenets, 20) &&
         isValidSystemChoice(data) &&
         isValidThemeChoice(data) &&
         validImage(data, 'wallpaperUrl', 1500) &&
@@ -683,7 +696,7 @@ service cloud.firestore {
         (!('wallpaperOpacity' in data) || isValidIntRange(data.wallpaperOpacity, 0, 100)) &&
         (!('wallpaperBlur' in data) || isValidIntRange(data.wallpaperBlur, 0, 24)) &&
         isValidOptionalNullableString(data, 'ecdiseCaseUrl', 1000) &&
-        (!('allowPlayerHomebrew' in data) || data.allowPlayerHomebrew is bool) &&
+        data.get('allowPlayerHomebrew', false) is bool &&
         (!('etmosLineages' in data) || (data.system == 'etmos' && isValidString(data.etmosLineages,0,1200))) &&
         (!('etmosPrepared' in data) || (data.system == 'etmos' && data.etmosPrepared is bool)) &&
         (!('etmosFocus' in data) || (data.system == 'etmos' && data.etmosFocus is bool)) &&
@@ -694,8 +707,8 @@ service cloud.firestore {
         validOrdemOptions(data) &&
         (!('ordemEdition' in data) || (data.system == 'ordem_paranormal' && data.ordemEdition in ['arquivo', 'vigilia', 'legado'])) &&
         (!('etmosProezas' in data) || (data.system == 'etmos' && data.etmosProezas is bool)) &&
-        (!('genericPresets' in data) || (data.genericPresets is list && data.genericPresets.size() <= 10)) &&
-        (!('playerCartographyMode' in data) || data.playerCartographyMode is bool) &&
+        boundedList(data.get('genericPresets', []), 10) &&
+        data.get('playerCartographyMode', false) is bool &&
         (!('worldCalendar' in data) || data.worldCalendar == null ||
           (resource != null && !data.diff(resource.data).affectedKeys().hasAny(['worldCalendar'])) || (
           validWorldCalendar(data.worldCalendar)
@@ -859,9 +872,7 @@ service cloud.firestore {
 
     function isValidSecret(data) {
       let fields = ['entityType', 'entityId', 'content', 'updatedAt', 'updatedBy'];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
-        data.entityType is string &&
+      return hasExactFields(data, fields) &&
         data.entityType in ['campaign', 'group', 'character', 'npc', 'location', 'faction', 'session', 'timeline'] &&
         isValidString(data.entityId, 1, 128) &&
         isValidString(data.content, 0, 20000) &&
@@ -884,13 +895,12 @@ service cloud.firestore {
         data.campaignId == campaignId &&
         data.allowPlayerEdit is bool &&
         validRefugeRoster(data) &&
-        data.name is string &&
-        data.name.size() <= 160 &&
-        (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240)) &&
-        (!('notes' in data) || (data.notes is string && data.notes.size() <= 20000)) &&
-        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 1500)) &&
-        (!('locationId' in data) || data.locationId == null || (data.locationId is string && data.locationId.size() <= 128)) &&
-        (!('pinId' in data) || data.pinId == null || (data.pinId is string && data.pinId.size() <= 128));
+        boundedText(data.name, 160) &&
+        boundedText(data.get('subtitle', ''), 240) &&
+        boundedText(data.get('notes', ''), 20000) &&
+        isValidOptionalNullableString(data, 'imageUrl', 1500) &&
+        isValidOptionalNullableString(data, 'locationId', 128) &&
+        isValidOptionalNullableString(data, 'pinId', 128);
     }
 
     function isValidDocument(data, expectedCampaignId) {
@@ -927,9 +937,7 @@ service cloud.firestore {
         isValidString(data.title, 1, 160) &&
         isValidString(data.description, 0, 10000) &&
         validImage(data, 'imageUrl', 1500) &&
-        data.tags is list &&
-        data.tags.size() <= 20 &&
-        data.source is string &&
+        boundedList(data.tags, 20) &&
         data.source in ['hub', 'ecdise'] &&
         isValidOptionalNullableString(data, 'sourceCardId', 120) &&
         isValidString(data.submittedBy, 1, 128) &&
@@ -969,11 +977,8 @@ service cloud.firestore {
         data.campaignId == expectedCampaignId &&
         isValidString(data.name, 1, 120) &&
         validImage(data, 'avatarUrl', 1500) &&
-        data.visibilityState is string &&
         data.visibilityState in ['hidden', 'partial', 'revealed'] &&
-        data.status is string &&
         data.status in ['alive', 'dead', 'missing', 'torpor'] &&
-        data.relationship is string &&
         data.relationship in ['ally', 'neutral', 'hostile', 'unknown'] &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -1017,8 +1022,8 @@ service cloud.firestore {
         s.color.matches('^(#[0-9A-Fa-f]{6})?$') &&
         s.symbol.matches('(?s)^.{0,12}$') && s.frame.matches('^(theme|circle|square|ornate|free|polaroid|document|medallion|frame)$') &&
         s.texture.matches('^(theme|paper|archive|ink|photo)$') &&
-        s.compact is bool && s.hideEmpty is bool && s.x is int && s.x >= 0 && s.x <= 100 && s.y is int && s.y >= 0 && s.y <= 100 &&
-        s.zoom is int && s.zoom >= 100 && s.zoom <= 200 && s.order is list && s.order.size() <= 9 && s.fields is list && s.fields.size() <= 30;
+        s.compact is bool && s.hideEmpty is bool && isValidIntRange(s.x, 0, 100) && isValidIntRange(s.y, 0, 100) &&
+        isValidIntRange(s.zoom, 100, 200) && boundedList(s.order, 9) && boundedList(s.fields, 30);
     }
 
     function isValidNpcDetail(data, expectedCampaignId, expectedNpcId) {
@@ -1051,14 +1056,14 @@ service cloud.firestore {
         data.affiliation.matches('(?s)^.{0,120}$') &&
         (data.get('factionId',null) == null || data.factionId.matches('(?s)^.{0,128}$')) &&
         (data.get('locationId',null) == null || data.locationId.matches('(?s)^.{0,128}$')) &&
-        (data.publicBio is string && data.publicBio.size() <= 25000) &&
+        (boundedText(data.publicBio, 25000)) &&
         (data.get('coverUrl',null) == null || (data.coverUrl.size() <= 1500 && data.coverUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
         (!('quote' in data) || data.quote.matches('(?s)^.{0,400}$')) &&
-        (!('appearance' in data) || (data.appearance is string && data.appearance.size() <= 5000)) &&
-        (!('personality' in data) || (data.personality is string && data.personality.size() <= 5000)) &&
-        (!('motivations' in data) || (data.motivations is string && data.motivations.size() <= 5000)) &&
+        boundedText(data.get('appearance', ''), 5000) &&
+        boundedText(data.get('personality', ''), 5000) &&
+        boundedText(data.get('motivations', ''), 5000) &&
         (!('systemProfile' in data) || (data.systemProfile is map && data.systemProfile.size() <= 12)) &&
-        (!('quickStats' in data) || (data.quickStats is string && data.quickStats.size() <= 4000)) &&
+        boundedText(data.get('quickStats', ''), 4000) &&
         (data.get('secondaryFactionIds',[]) is list && data.get('secondaryFactionIds',[]).size() <= 30) &&
         (data.get('frequentLocationIds',[]) is list && data.get('frequentLocationIds',[]).size() <= 30) &&
         (data.get('tags',[]) is list && data.get('tags',[]).size() <= 15) &&
@@ -1093,17 +1098,17 @@ service cloud.firestore {
       ];
       return data.keys().hasOnly(allowed) &&
         (!('archived' in data) || (data.archived in ['archive','trash'] && data.isVisible == false)) &&
-        (!('wikiRank' in data) || (data.wikiRank is int && data.wikiRank >= 1 && data.wikiRank <= 6)) &&
+        (!('wikiRank' in data) || (isValidIntRange(data.wikiRank, 1, 6))) &&
         data.campaignId == expectedCampaignId &&
         data.name.matches('(?s)^.{1,120}$') &&
         (data.get('crestUrl',null) == null || (data.crestUrl.size() <= 1500 && data.crestUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
         (data.get('coverUrl',null) == null || (data.coverUrl.size() <= 1500 && data.coverUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
         (!('motto' in data) || data.motto.matches('(?s)^.{0,300}$')) &&
-        (data.philosophy is string && data.philosophy.size() <= 25000) &&
+        (boundedText(data.philosophy, 25000)) &&
         data.leaderName.matches('(?s)^.{0,120}$') &&
         (data.get('leaderNpcId',null) == null || data.leaderNpcId.matches('(?s)^.{0,128}$')) &&
         (data.get('headquartersLocationId',null) == null || data.headquartersLocationId.matches('(?s)^.{0,128}$')) &&
-        (data.territories is string && data.territories.size() <= 1000) &&
+        (boundedText(data.territories, 1000)) &&
         (data.get('territoryLocationIds',[]) is list && data.get('territoryLocationIds',[]).size() <= 30) &&
         (data.get('alliedFactionIds',[]) is list && data.get('alliedFactionIds',[]).size() <= 30) &&
         (data.get('rivalFactionIds',[]) is list && data.get('rivalFactionIds',[]).size() <= 30) &&
@@ -1142,7 +1147,7 @@ service cloud.firestore {
       ];
       return data.keys().hasOnly(allowed) &&
         (!('archived' in data) || (data.archived in ['archive','trash'] && data.isVisible == false)) &&
-        (!('wikiRank' in data) || (data.wikiRank is int && data.wikiRank >= 1 && data.wikiRank <= 6)) &&
+        (!('wikiRank' in data) || (isValidIntRange(data.wikiRank, 1, 6))) &&
         data.campaignId == expectedCampaignId &&
         data.name.matches('(?s)^.{1,120}$') &&
         data.district.matches('(?s)^.{0,120}$') &&
@@ -1152,10 +1157,10 @@ service cloud.firestore {
         (data.get('imageUrl',null) == null || (data.imageUrl.size() <= 1500 && data.imageUrl.matches('^(https://[^/ ]+/.+|https://[^/ ]+|/images/.+)$'))) &&
         (data.get('factionId',null) == null || data.factionId.matches('(?s)^.{0,128}$')) &&
         (data.get('controllerNpcId',null) == null || data.controllerNpcId.matches('(?s)^.{0,128}$')) &&
-        (data.rules is string && data.rules.size() <= 3000) &&
-        (data.description is string && data.description.size() <= 25000) &&
-        (!('atmosphere' in data) || (data.atmosphere is string && data.atmosphere.size() <= 5000)) &&
-        (!('hooks' in data) || (data.hooks is string && data.hooks.size() <= 5000)) &&
+        (boundedText(data.rules, 3000)) &&
+        (boundedText(data.description, 25000)) &&
+        boundedText(data.get('atmosphere', ''), 5000) &&
+        boundedText(data.get('hooks', ''), 5000) &&
         (data.get('linkedSubMapId',null) == null || data.linkedSubMapId.matches('(?s)^.{0,128}$')) &&
         (data.get('tags',[]) is list && data.get('tags',[]).size() <= 15) &&
         (!('wikiStyle' in data) || validWikiStyle(data.wikiStyle)) &&
@@ -1205,12 +1210,11 @@ service cloud.firestore {
         isValidString(data.realDate, 0, 32) &&
         isValidString(data.inGameDate, 0, 120) &&
         isValidString(data.summary, 0, 20000) &&
-        data.activeQuests is list &&
-        data.activeQuests.size() <= 50 &&
+        boundedList(data.activeQuests, 50) &&
         data.isPublished is bool &&
         (!('era' in data) || isValidString(data.era, 0, 100)) &&
-        (!('linkedNpcIds' in data) || (data.linkedNpcIds is list && data.linkedNpcIds.size() <= 30)) &&
-        (!('linkedLocationIds' in data) || (data.linkedLocationIds is list && data.linkedLocationIds.size() <= 30)) &&
+        boundedList(data.get('linkedNpcIds', []), 30) &&
+        boundedList(data.get('linkedLocationIds', []), 30) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1225,11 +1229,9 @@ service cloud.firestore {
         'isVisible',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
-        data.entityType is string &&
         data.entityType in ['character', 'npc', 'faction'] &&
         isValidString(data.entityId, 1, 128) &&
         (data.x is int || data.x is float) &&
@@ -1250,13 +1252,11 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.sourceNodeId, 1, 128) &&
         isValidString(data.targetNodeId, 1, 128) &&
-        data.relationType is string &&
         data.relationType in ['family', 'ally', 'rival', 'member', 'investigating', 'debt', 'custom'] &&
         isValidString(data.label, 0, 80) &&
         isValidString(data.notes, 0, 1000) &&
@@ -1290,7 +1290,7 @@ service cloud.firestore {
           isValidIntRange(c.currentDay, 1, 100) &&
           c.weekDays is list && c.weekDays.size() >= 1 && c.weekDays.size() <= 14 &&
           c.months is list && c.months.size() >= 1 && c.months.size() <= 24 &&
-          c.eras is list && c.eras.size() <= 20 &&
+          boundedList(c.eras, 20) &&
           (!('moonCycleDays' in c) || c.moonCycleDays == null || isValidIntRange(c.moonCycleDays, 1, 365)) &&
           (!('moonName' in c) || isValidString(c.moonName, 0, 60));
     }
@@ -1349,23 +1349,19 @@ service cloud.firestore {
         data.campaignId == expectedCampaignId &&
         isValidString(data.era, 1, 100) &&
         isValidIntRange(data.orderIndex, 0, 100000) &&
-        (!('coverUrl' in data) || data.coverUrl == null || isValidString(data.coverUrl, 0, 1500)) &&
+        isValidOptionalNullableString(data, 'coverUrl', 1500) &&
         (!('endOrderIndex' in data) || data.endOrderIndex == null || (isValidIntRange(data.endOrderIndex, 0, 100000) && data.endOrderIndex >= data.orderIndex)) &&
-        (!('eraColor' in data) || data.eraColor == null || isValidString(data.eraColor, 0, 32)) &&
+        isValidOptionalNullableString(data, 'eraColor', 32) &&
         (!('calendarYear' in data) || data.calendarYear == null || isValidIntRange(data.calendarYear, -100000, 100000)) &&
         (!('calendarMonth' in data) || data.calendarMonth == null || isValidIntRange(data.calendarMonth, 0, 50)) &&
         (!('calendarDay' in data) || data.calendarDay == null || isValidIntRange(data.calendarDay, 1, 100)) &&
         isValidString(data.inGameDate, 0, 120) &&
         isValidString(data.title, 1, 160) &&
-        data.eventType is string &&
         data.eventType in ['milestone', 'mystery', 'combat', 'political', 'lore'] &&
         isValidString(data.summary, 0, 10000) &&
-        data.linkedNpcIds is list &&
-        data.linkedNpcIds.size() <= 30 &&
-        data.linkedLocationIds is list &&
-        data.linkedLocationIds.size() <= 30 &&
-        data.linkedFactionIds is list &&
-        data.linkedFactionIds.size() <= 30 &&
+        boundedList(data.linkedNpcIds, 30) &&
+        boundedList(data.linkedLocationIds, 30) &&
+        boundedList(data.linkedFactionIds, 30) &&
         data.isVisible is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -1390,13 +1386,11 @@ service cloud.firestore {
         'outcome',
         'createdAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.rollerUid, 1, 128) &&
         isValidString(data.rollerName, 1, 80) &&
-        data.system is string &&
         data.system in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'beyonders', 'etmos', 'generic'] &&
         isValidString(data.rollType, 1, 40) &&
         isValidString(data.label, 1, 160) &&
@@ -1435,7 +1429,6 @@ service cloud.firestore {
       return hasOnlyAllowedFields(data, fields.concat(['tarot'])) &&
         (!('tarot' in data) || isTarotSpread(data.tarot)) &&
         hasRequiredFields(data, fields) &&
-        data.kind is string &&
         data.kind in ['npc', 'location', 'faction', 'document', 'mutation', 'custom'] &&
         isValidString(data.title, 0, 160) &&
         isValidString(data.subtitle, 0, 200) &&
@@ -1455,14 +1448,12 @@ service cloud.firestore {
         'entries',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         data.active is bool &&
         isValidString(data.sceneName, 0, 160) &&
         isValidIntRange(data.round, 1, 999) &&
         isValidIntRange(data.turnIndex, 0, 100) &&
-        data.entries is list &&
-        data.entries.size() <= 60 &&
+        boundedList(data.entries, 60) &&
         data.updatedAt is timestamp;
     }
 
@@ -1478,8 +1469,7 @@ service cloud.firestore {
         'createdAtMs',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         isValidString(data.id, 1, 64) &&
         isValidString(data.mapId, 1, 80) &&
         data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$') &&
@@ -1504,15 +1494,12 @@ service cloud.firestore {
         'triggeredByName',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         isValidString(data.mapId, 1, 80) &&
         data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$') &&
         data.lat is number &&
         data.lng is number &&
-        data.zoom is number &&
-        data.zoom >= 0 &&
-        data.zoom <= 20 &&
+        isValidNumberRange(data.zoom, 0, 20) &&
         data.seq is int &&
         data.seq >= 1 &&
         isValidString(data.triggeredBy, 1, 128) &&
@@ -1551,14 +1538,12 @@ service cloud.firestore {
       ];
       return hasOnlyAllowedFields(data, allowed) &&
         hasRequiredFields(data, required) &&
-        data.mode is string &&
         data.mode in ['geo', 'image'] &&
         isValidIntRange(data.imageWidth, 100, 20000) &&
         isValidIntRange(data.imageHeight, 100, 20000) &&
         data.centerLat is number &&
         data.centerLng is number &&
         isValidIntRange(data.zoom, 0, 20) &&
-        data.tileStyle is string &&
         data.tileStyle in ['dark', 'satellite', 'topo', 'voyager', 'osm'] &&
         (!('bounds' in data) || data.bounds == null || (
           data.bounds is map &&
@@ -1571,11 +1556,11 @@ service cloud.firestore {
           data.bounds.south < data.bounds.north &&
           data.bounds.west < data.bounds.east
         )) &&
-        (!('labelsVisibility' in data) || (data.labelsVisibility is string && data.labelsVisibility in ['off', 'gm_only', 'all'])) &&
-        (!('showRoads' in data) || data.showRoads is bool) &&
+        (!('labelsVisibility' in data) || (data.labelsVisibility in ['off', 'gm_only', 'all'])) &&
+        data.get('showRoads', false) is bool &&
         (!('pixelsPerMeter' in data) || data.pixelsPerMeter == null || (data.pixelsPerMeter is number && data.pixelsPerMeter >= 0.1 && data.pixelsPerMeter <= 5000)) &&
         (!('hexOverlay' in data) || data.hexOverlay == null || isValidHexOverlay(data.hexOverlay, data.mode)) &&
-        (!('hiddenLayers' in data) || (data.hiddenLayers is list && data.hiddenLayers.size() <= 5)) &&
+        boundedList(data.get('hiddenLayers', []), 5) &&
         data.updatedAt is timestamp;
     }
 
@@ -1609,8 +1594,7 @@ service cloud.firestore {
 
     function isValidMapFog(data) {
       let fields = ['enabled', 'partyToken', 'strokes', 'updatedAt'];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         data.enabled is bool &&
         (
           data.partyToken == null ||
@@ -1621,13 +1605,10 @@ service cloud.firestore {
             data.partyToken.enabled is bool &&
             data.partyToken.lat is number &&
             data.partyToken.lng is number &&
-            data.partyToken.radius is number &&
-            data.partyToken.radius >= 20 &&
-            data.partyToken.radius <= 200000
+            isValidNumberRange(data.partyToken.radius, 20, 200000)
           )
         ) &&
-        data.strokes is list &&
-        data.strokes.size() <= 800 &&
+        boundedList(data.strokes, 800) &&
         data.updatedAt is timestamp;
     }
 
@@ -1680,8 +1661,8 @@ service cloud.firestore {
         data.campaignId == campaignId && isRefugeMapDocument(data) &&
         data.isVisible == true && data.isSecret == false &&
         isValidString(data.label, 1, 120) && isValidString(data.color, 1, 32) &&
-        data.lat is number && data.lat >= -1500 && data.lat <= 1500 &&
-        data.lng is number && data.lng >= -1500 && data.lng <= 1500 &&
+        isValidNumberRange(data.lat, -1500, 1500) &&
+        isValidNumberRange(data.lng, -1500, 1500) &&
         isValidString(data.createdBy, 1, 128) &&
         isValidString(data.createdByName, 0, 80) &&
         data.createdAt is timestamp && data.updatedAt == request.time;
@@ -1741,28 +1722,27 @@ service cloud.firestore {
         isValidString(data.description, 0, 4000) &&
         data.lat is number &&
         data.lng is number &&
-        data.category is string &&
         data.category in ['water', 'animals', 'resources', 'shelter', 'danger', 'city', 'faction', 'location', 'note', 'elysium', 'clue', 'region', 'hunt', 'haven', 'custom'] &&
         isValidString(data.color, 1, 32) &&
         isValidOptionalNullableString(data, 'locationId', 128) &&
         isValidOptionalNullableString(data, 'factionId', 128) &&
         isValidOptionalNullableString(data, 'npcId', 128) &&
         data.isVisible is bool &&
-        (!('isSecret' in data) || data.isSecret is bool) &&
-        (!('visibilityMode' in data) || (data.visibilityMode is string && data.visibilityMode in ['hidden', 'fog_dependent', 'always_visible'])) &&
+        data.get('isSecret', false) is bool &&
+        (!('visibilityMode' in data) || (data.visibilityMode in ['hidden', 'fog_dependent', 'always_visible'])) &&
         isValidOptionalNullableString(data, 'createdBy', 128) &&
-        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
-        (!('inGameDate' in data) || (data.inGameDate is string && data.inGameDate.size() <= 80)) &&
+        boundedText(data.get('createdByName', ''), 80) &&
+        boundedText(data.get('inGameDate', ''), 80) &&
         (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$'))) &&
-        (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
+        (!('layer' in data) || (data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
         (!('subMapId' in data) || data.subMapId == null || (isValidString(data.subMapId, 1, 80) && data.subMapId.matches('^sub_[a-zA-Z0-9_-]+$'))) &&
-        (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
-        (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
-        (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
-        (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
-        (!('resourceStatus' in data) || (data.resourceStatus is string && data.resourceStatus in ['intact', 'partial', 'depleted'])) &&
-        (!('ambientAudioUrl' in data) || data.ambientAudioUrl == null || isValidString(data.ambientAudioUrl, 0, 1500)) &&
-        (!('ambientAudioLabel' in data) || data.ambientAudioLabel == null || isValidString(data.ambientAudioLabel, 0, 80)) &&
+        (!('minZoom' in data) || data.minZoom == null || (isValidNumberRange(data.minZoom, 0, 20))) &&
+        (!('maxZoom' in data) || data.maxZoom == null || (isValidNumberRange(data.maxZoom, 0, 20))) &&
+        (!('displayMode' in data) || (data.displayMode in ['always', 'hover'])) &&
+        (!('certainty' in data) || (data.certainty in ['confirmed', 'rumor'])) &&
+        (!('resourceStatus' in data) || (data.resourceStatus in ['intact', 'partial', 'depleted'])) &&
+        isValidOptionalNullableString(data, 'ambientAudioUrl', 1500) &&
+        isValidOptionalNullableString(data, 'ambientAudioLabel', 80) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1817,20 +1797,20 @@ service cloud.firestore {
         data.radius is number &&
         data.radius > 0 &&
         data.radius <= 10000000 &&
-        (!('shape' in data) || (data.shape is string && data.shape in ['circle', 'polygon'])) &&
-        (!('points' in data) || (data.points is list && data.points.size() <= 100)) &&
+        (!('shape' in data) || (data.shape in ['circle', 'polygon'])) &&
+        boundedList(data.get('points', []), 100) &&
         isValidString(data.notes, 0, 2000) &&
         data.isVisible is bool &&
         isValidOptionalNullableString(data, 'createdBy', 128) &&
-        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
+        boundedText(data.get('createdByName', ''), 80) &&
         (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$'))) &&
-        (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
-        (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
-        (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
-        (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
-        (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
-        (!('ambientAudioUrl' in data) || data.ambientAudioUrl == null || isValidString(data.ambientAudioUrl, 0, 1500)) &&
-        (!('ambientAudioLabel' in data) || data.ambientAudioLabel == null || isValidString(data.ambientAudioLabel, 0, 80)) &&
+        (!('layer' in data) || (data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
+        (!('minZoom' in data) || data.minZoom == null || (isValidNumberRange(data.minZoom, 0, 20))) &&
+        (!('maxZoom' in data) || data.maxZoom == null || (isValidNumberRange(data.maxZoom, 0, 20))) &&
+        (!('displayMode' in data) || (data.displayMode in ['always', 'hover'])) &&
+        (!('certainty' in data) || (data.certainty in ['confirmed', 'rumor'])) &&
+        isValidOptionalNullableString(data, 'ambientAudioUrl', 1500) &&
+        isValidOptionalNullableString(data, 'ambientAudioLabel', 80) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -1880,23 +1860,20 @@ service cloud.firestore {
         data.points.size() >= 2 &&
         data.points.size() <= 200 &&
         isValidString(data.color, 1, 32) &&
-        data.style is string &&
         data.style in ['solid', 'dashed'] &&
-        data.weight is number &&
-        data.weight >= 1 &&
-        data.weight <= 12 &&
+        isValidNumberRange(data.weight, 1, 12) &&
         isValidString(data.notes, 0, 2000) &&
         data.isVisible is bool &&
         isValidOptionalNullableString(data, 'createdBy', 128) &&
-        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
+        boundedText(data.get('createdByName', ''), 80) &&
         (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && (data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$') || isRefugeMap(data.mapId)))) &&
-        (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
-        (!('directional' in data) || data.directional is bool) &&
-        (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
-        (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
-        (!('displayMode' in data) || (data.displayMode is string && data.displayMode in ['always', 'hover'])) &&
-        (!('certainty' in data) || (data.certainty is string && data.certainty in ['confirmed', 'rumor'])) &&
-        (!('travelMode' in data) || data.travelMode == null || (data.travelMode is string && data.travelMode in ['walk', 'stealth', 'horse', 'car', 'boat'])) &&
+        (!('layer' in data) || (data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
+        data.get('directional', false) is bool &&
+        (!('minZoom' in data) || data.minZoom == null || (isValidNumberRange(data.minZoom, 0, 20))) &&
+        (!('maxZoom' in data) || data.maxZoom == null || (isValidNumberRange(data.maxZoom, 0, 20))) &&
+        (!('displayMode' in data) || (data.displayMode in ['always', 'hover'])) &&
+        (!('certainty' in data) || (data.certainty in ['confirmed', 'rumor'])) &&
+        (!('travelMode' in data) || data.travelMode == null || (data.travelMode in ['walk', 'stealth', 'horse', 'car', 'boat'])) &&
         (!('terrainFactor' in data) || data.terrainFactor == null || (data.terrainFactor is number && data.terrainFactor >= 0.25 && data.terrainFactor <= 4.0)) &&
         (!isRefugeMapDocument(data) || (data.isVisible == true)) &&
         data.createdAt is timestamp &&
@@ -1943,19 +1920,17 @@ service cloud.firestore {
         isValidString(data.text, 1, 120) &&
         data.lat is number &&
         data.lng is number &&
-        data.size is string &&
         data.size in ['sm', 'md', 'lg'] &&
-        data.font is string &&
         data.font in ['sans', 'serif', 'mono'] &&
         isValidString(data.color, 1, 32) &&
         data.outline is bool &&
         data.isVisible is bool &&
         isValidOptionalNullableString(data, 'createdBy', 128) &&
-        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
+        boundedText(data.get('createdByName', ''), 80) &&
         (!('mapId' in data) || (isValidString(data.mapId, 1, 80) && (data.mapId.matches('^(main|player_map|sub_[a-zA-Z0-9_-]+)$') || isRefugeMap(data.mapId)))) &&
-        (!('layer' in data) || (data.layer is string && data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
-        (!('minZoom' in data) || data.minZoom == null || (data.minZoom is number && data.minZoom >= 0 && data.minZoom <= 20)) &&
-        (!('maxZoom' in data) || data.maxZoom == null || (data.maxZoom is number && data.maxZoom >= 0 && data.maxZoom <= 20)) &&
+        (!('layer' in data) || (data.layer in ['general', 'political', 'underground', 'paranormal', 'player_notes'])) &&
+        (!('minZoom' in data) || data.minZoom == null || (isValidNumberRange(data.minZoom, 0, 20))) &&
+        (!('maxZoom' in data) || data.maxZoom == null || (isValidNumberRange(data.maxZoom, 0, 20))) &&
         (!isRefugeMapDocument(data) || (data.isVisible == true)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -2001,12 +1976,10 @@ service cloud.firestore {
         data.points[data.points.size() - 1].lat is number &&
         data.points[data.points.size() - 1].lng is number &&
         isValidString(data.color, 1, 32) &&
-        data.weight is number &&
-        data.weight >= 1 &&
-        data.weight <= 20 &&
-        (!('style' in data) || (data.style is string && data.style in ['solid', 'dashed'])) &&
+        isValidNumberRange(data.weight, 1, 20) &&
+        (!('style' in data) || (data.style in ['solid', 'dashed'])) &&
         isValidOptionalNullableString(data, 'createdBy', 128) &&
-        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
+        boundedText(data.get('createdByName', ''), 80) &&
         (!('createdAt' in data) || data.createdAt is timestamp) &&
         (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
@@ -2056,23 +2029,20 @@ service cloud.firestore {
         hexId == string(data.q) + '_' + string(data.r) &&
         isValidString(data.name, 0, 120) &&
         isValidString(data.notes, 0, 2000) &&
-        data.biome is string &&
         data.biome in ['refuge', 'forest', 'ruins', 'water', 'road', 'plains', 'swamp', 'hills', 'desert', 'coast', 'cave', 'tundra', 'assimilated'] &&
-        data.danger is string &&
         data.danger in ['safe', 'caution', 'dangerous', 'deadly'] &&
-        data.certainty is string &&
         data.certainty in ['confirmed', 'rumor'] &&
         data.looted is bool &&
         data.resources is map &&
         data.resources.keys().hasOnly(['water', 'plants', 'animals', 'wood', 'minerals', 'biomass']) &&
-        (!('water' in data.resources) || (data.resources.water is string && data.resources.water in ['available', 'scarce', 'depleted'])) &&
-        (!('plants' in data.resources) || (data.resources.plants is string && data.resources.plants in ['available', 'scarce', 'depleted'])) &&
-        (!('animals' in data.resources) || (data.resources.animals is string && data.resources.animals in ['available', 'scarce', 'depleted'])) &&
-        (!('wood' in data.resources) || (data.resources.wood is string && data.resources.wood in ['available', 'scarce', 'depleted'])) &&
-        (!('minerals' in data.resources) || (data.resources.minerals is string && data.resources.minerals in ['available', 'scarce', 'depleted'])) &&
-        (!('biomass' in data.resources) || (data.resources.biomass is string && data.resources.biomass in ['available', 'scarce', 'depleted'])) &&
+        (!('water' in data.resources) || (data.resources.water in ['available', 'scarce', 'depleted'])) &&
+        (!('plants' in data.resources) || (data.resources.plants in ['available', 'scarce', 'depleted'])) &&
+        (!('animals' in data.resources) || (data.resources.animals in ['available', 'scarce', 'depleted'])) &&
+        (!('wood' in data.resources) || (data.resources.wood in ['available', 'scarce', 'depleted'])) &&
+        (!('minerals' in data.resources) || (data.resources.minerals in ['available', 'scarce', 'depleted'])) &&
+        (!('biomass' in data.resources) || (data.resources.biomass in ['available', 'scarce', 'depleted'])) &&
         isValidOptionalNullableString(data, 'createdBy', 128) &&
-        (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 80)) &&
+        boundedText(data.get('createdByName', ''), 80) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -2092,23 +2062,18 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.name, 1, 120) &&
         isValidString(data.description, 0, 1000) &&
-        data.mode is string &&
         data.mode in ['family', 'bloodline', 'hierarchy'] &&
-        data.scope is string &&
         data.scope in ['campaign', 'character'] &&
         (data.ownerCharacterId == null || isValidString(data.ownerCharacterId, 1, 128)) &&
         isValidString(data.createdBy, 1, 128) &&
         data.isVisible is bool &&
-        data.members is list &&
-        data.members.size() <= 80 &&
-        data.unions is list &&
-        data.unions.size() <= 50 &&
+        boundedList(data.members, 80) &&
+        boundedList(data.unions, 50) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -2122,16 +2087,13 @@ service cloud.firestore {
         'updatedBy',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         data.treeId is string &&
         data.treeId == expectedTreeId &&
-        data.members is list &&
-        data.members.size() <= 80 &&
-        data.unions is list &&
-        data.unions.size() <= 50 &&
+        boundedList(data.members, 80) &&
+        boundedList(data.unions, 50) &&
         isValidString(data.updatedBy, 1, 128) &&
         data.updatedAt is timestamp;
     }
@@ -2154,18 +2116,17 @@ service cloud.firestore {
         data.campaignId == expectedCampaignId &&
         isValidString(data.createdBy, 1, 128) &&
         isValidString(data.nome, 1, 140) &&
-        data.sistema is string &&
         data.sistema in ['vtm_v5', 'vtm_v20', 'ordem_paranormal', 'assimilacao', 'beyonders', 'etmos', 'generic'] &&
         data.origem is string &&
         data.origem == 'homebrew' &&
         isValidString(data.categoria, 1, 80) &&
         (!('descricao' in data) || isValidString(data.descricao, 0, 10000)) &&
-        (!('tags' in data) || (data.tags is list && data.tags.size() <= 30)) &&
+        boundedList(data.get('tags', []), 30) &&
         (!('rolagem' in data) || data.rolagem == null || data.rolagem is map) &&
-        (!('instanciasDanoCura' in data) || (data.instanciasDanoCura is list && data.instanciasDanoCura.size() <= 20)) &&
-        (!('custos' in data) || (data.custos is list && data.custos.size() <= 20)) &&
-        (!('modificadores' in data) || (data.modificadores is list && data.modificadores.size() <= 30)) &&
-        (!('isVisibleToPlayers' in data) || data.isVisibleToPlayers is bool) &&
+        boundedList(data.get('instanciasDanoCura', []), 20) &&
+        boundedList(data.get('custos', []), 20) &&
+        boundedList(data.get('modificadores', []), 30) &&
+        data.get('isVisibleToPlayers', false) is bool &&
         (data.createdAt is timestamp || isValidString(data.createdAt, 1, 64)) &&
         (data.updatedAt is timestamp || isValidString(data.updatedAt, 1, 64));
     }
@@ -2181,16 +2142,13 @@ service cloud.firestore {
         'createdAt',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(data, fields) &&
-        hasRequiredFields(data, fields) &&
+      return hasExactFields(data, fields) &&
         data.campaignId is string &&
         data.campaignId == expectedCampaignId &&
         isValidString(data.title, 1, 120) &&
         data.isVisible is bool &&
-        data.items is list &&
-        data.items.size() <= 80 &&
-        data.edges is list &&
-        data.edges.size() <= 120 &&
+        boundedList(data.items, 80) &&
+        boundedList(data.edges, 120) &&
         isValidString(data.createdBy, 1, 128) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -2256,7 +2214,7 @@ service cloud.firestore {
       function validAttempt() {
         let d = request.resource.data;
         return isOwner(uid) && d.keys().hasOnly(['code', 'count', 'startedAt']) &&
-          isStrongInvite(d.code) && d.count is int && d.count >= 1 && d.count <= 20;
+          isStrongInvite(d.code) && isValidIntRange(d.count, 1, 20);
       }
       allow get: if isOwner(uid);
       allow create: if validAttempt() && request.resource.data.count == 1 &&
@@ -2689,7 +2647,7 @@ service cloud.firestore {
         allow read: if isStoryteller(campaignId);
         allow create: if canWriteCampaign() && isStoryteller(campaignId) &&
           request.resource.data.keys().hasOnly(['record','audiences','start','end','title']) &&
-          request.resource.data.audiences is list && request.resource.data.audiences.size() <= 100 &&
+          boundedList(request.resource.data.audiences, 100) &&
           request.resource.data.start is timestamp && request.resource.data.end is timestamp &&
           isValidString(request.resource.data.title,1,160) && isValidString(request.resource.data.record,1,200);
         allow delete: if canWriteCampaign() && isStoryteller(campaignId);
@@ -2699,7 +2657,7 @@ service cloud.firestore {
         allow create,update: if canWriteCampaign() && isStoryteller(campaignId) &&
           exists(/databases/$(database)/documents/campaigns/$(campaignId)/npcs/$(npc)) &&
           request.resource.data.keys().hasOnly(['entries','revision','updatedBy']) &&
-          request.resource.data.entries is list && request.resource.data.entries.size() <= 300 &&
+          boundedList(request.resource.data.entries, 300) &&
           request.resource.data.revision is int && request.resource.data.updatedBy == request.auth.uid;
       }
       match /wikiEditors/{record}/sessions/{client} {
@@ -2722,14 +2680,14 @@ service cloud.firestore {
         allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
           (category in ['fields','images','secrets'] || (category == 'discoveries' && uid == 'table')) &&
           request.resource.data.keys().hasOnly(['items','deadlines']) && request.resource.data.get('deadlines',[]) is list && request.resource.data.get('deadlines',[]).size() <= 30 &&
-          request.resource.data.items is list && request.resource.data.items.size() <= 30;
+          boundedList(request.resource.data.items, 30);
         allow delete: if canWriteCampaign() && isStoryteller(campaignId);
         match /temporary/{expiry} {
           allow get: if isCampaignMember(campaignId) && request.auth.uid == uid && visibleRecord() &&
             resource.data.until > request.time;
           allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
             category in ['fields','images'] && request.resource.data.keys().hasOnly(['items','until']) &&
-            request.resource.data.until is timestamp && request.resource.data.items is list && request.resource.data.items.size() <= 30;
+            request.resource.data.until is timestamp && boundedList(request.resource.data.items, 30);
           allow delete: if canWriteCampaign() && isStoryteller(campaignId);
         }
       }
@@ -2737,12 +2695,12 @@ service cloud.firestore {
         allow get, list: if isStoryteller(campaignId);
         allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
           request.resource.data.keys().hasOnly(['items']) &&
-          request.resource.data.items is list && request.resource.data.items.size() <= 30;
+          boundedList(request.resource.data.items, 30);
       }
       match /wikiFields/{key} {
         allow get, list: if isStoryteller(campaignId);
         allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
-          request.resource.data.keys().hasOnly(['items']) && request.resource.data.items is list && request.resource.data.items.size() <= 30;
+          request.resource.data.keys().hasOnly(['items']) && boundedList(request.resource.data.items, 30);
       }
       match /wikiCards/{cardId} {
         allow read: if isStoryteller(campaignId);
@@ -2755,7 +2713,7 @@ service cloud.firestore {
       match /wikiSettings/{key} {
         allow get: if isStoryteller(campaignId);
         allow create, update: if key != 'home' && canWriteCampaign() && isStoryteller(campaignId) &&
-          request.resource.data.keys().hasOnly(['value']) && request.resource.data.value is list && request.resource.data.value.size() <= 100;
+          request.resource.data.keys().hasOnly(['value']) && boundedList(request.resource.data.value, 100);
       }
       match /wikiSchedule/{key} {
         allow read: if isStoryteller(campaignId);
@@ -2790,7 +2748,7 @@ service cloud.firestore {
         allow create, update: if canWriteCampaign() && isStoryteller(campaignId) &&
           galleryId.matches('^(npc|location|faction)_.+$') &&
           request.resource.data.keys().hasOnly(['images']) &&
-          request.resource.data.images is list && request.resource.data.images.size() <= 12;
+          boundedList(request.resource.data.images, 12);
         allow delete: if canWriteCampaign() && isStoryteller(campaignId);
       }
 
@@ -2849,8 +2807,8 @@ service cloud.firestore {
             isValidIntRange(d.attributes.inteligencia,0,99) &&
             isValidIntRange(d.attributes.raciocinio,0,99) &&
             isValidIntRange(d.attributes.espiritualidade,0,99) &&
-            d.attacks is list && d.attacks.size() <= 40 &&
-            d.abilities is list && d.abilities.size() <= 40 &&
+            boundedList(d.attacks, 40) &&
+            boundedList(d.abilities, 40) &&
             isValidString(d.get('imageUrl',''),0,1500) && isValidString(d.get('notes',''),0,4000) &&
             isValidString(d.get('description',''),0,4000) &&
             isValidString(d.get('initiativeBreakdown',''),0,500) && isValidString(d.get('defenseBreakdown',''),0,500) &&
@@ -2892,8 +2850,7 @@ service cloud.firestore {
             data.fearEnigma is string && data.attributes is string && data.exceptions is string &&
             data.armor is string && data.tactics is string && data.weaknesses is string &&
             (!("assimilationRatings" in data) || (data.system == "assimilacao" && validRatings(data.assimilationRatings))) &&
-            data.disciplinesOrPowers is list && data.resources is list && data.attacks is list &&
-            data.attacks.size() <= 40 && data.standardPools is map &&
+            data.disciplinesOrPowers is list && data.resources is list && boundedList(data.attacks, 40) && data.standardPools is map &&
             isValidIntRange(data.standardPools.physical,1,99) &&
             isValidIntRange(data.standardPools.social,data.system == "etmos" ? 0 : 1,99) && isValidIntRange(data.standardPools.mental,data.system == "etmos" ? 0 : 1,99);
         }
@@ -3193,16 +3150,13 @@ service cloud.firestore {
       function beyArenaCampaign() {
         return get(/databases/$(database)/documents/campaigns/$(campaignId)).data.system == 'beyonders';
       }
-      function boundedText(value, maximum) {
-        return value is string && value.size() <= maximum;
-      }
       function isValidBeyondersCombatSession(d, campaignId) {
         return d.keys().hasOnly(['id','campaignId','name','location','status','round','activePhase','roundStarter','combatants','objectives','notes','createdAt','updatedAt'])
           && d.campaignId == campaignId && boundedText(d.name,120) && d.name.size() > 0
           && boundedText(d.location,200) && boundedText(d.notes,4000) && d.status in ['active','paused','finished']
           && d.round is int && d.round >= 0 && d.activePhase in ['idle','beyonders','narrador']
-          && d.roundStarter in ['beyonders','narrador'] && d.combatants is list && d.combatants.size() <= 80
-          && d.objectives is list && d.objectives.size() <= 60 && d.updatedAt == request.time;
+          && d.roundStarter in ['beyonders','narrador'] && boundedList(d.combatants, 80)
+          && boundedList(d.objectives, 60) && d.updatedAt == request.time;
       }
       // Preparador privado do Escudo. A apresentação usa somente liveState.
       match /scenePlans/{planId} {
@@ -3214,7 +3168,7 @@ service cloud.firestore {
             isValidString(d.scenario,1,160) && isValidString(d.body,0,5000) &&
             validImage(d,'imageUrl',1500) && isValidString(d.trackUrl,0,600) &&
             (d.trackUrl == '' || d.trackUrl.matches('^https://[^ ]+$')) &&
-            d.npcIds is list && d.npcIds.size() <= 30 &&
+            boundedList(d.npcIds, 30) &&
             isValidString(d.clue,0,5000) && isValidString(d.encounterId,0,128) &&
             isValidString(d.conditions,0,2000) && isValidString(d.hook,0,2000) &&
             isValidIntRange(d.delay,1,9999) && isValidIntRange(d.sessionNumber,1,9999) &&
@@ -3275,8 +3229,8 @@ service cloud.firestore {
         return d.keys().hasOnly(['points','processedRollIds','history','updatedAt','autoEnabled','autoAfter']) && d.points is int && d.points >= 0
           && d.get('autoEnabled', true) is bool
           && (!('autoAfter' in d) || (d.autoAfter is timestamp && d.autoAfter <= request.time))
-          && d.processedRollIds is list && d.processedRollIds.size() <= 512
-          && d.history is list && d.history.size() <= 60 && d.updatedAt == request.time;
+          && boundedList(d.processedRollIds, 512)
+          && boundedList(d.history, 60) && d.updatedAt == request.time;
       }
       // Ordem 1. O abrigo é comum. Cada plano e recibo pertence à ficha.
       match /ordemRest/current {
@@ -3324,8 +3278,8 @@ service cloud.firestore {
             let receipt = request.resource.data.receipt;
             return r.phase == 'closed' && resource.data.round == r.round && actorId in r.ids &&
               !('receipt' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt']) &&
-              receipt.keys().hasOnly(['rows','record','tests']) && receipt.record is string && receipt.record.size() <= 4096 &&
-              receipt.rows is list && receipt.rows.size() <= 3 && receipt.tests is list && receipt.tests.size() <= 2;
+              receipt.keys().hasOnly(['rows','record','tests']) && boundedText(receipt.record, 4096) &&
+              boundedList(receipt.rows, 3) && boundedList(receipt.tests, 2);
           }
           allow list: if isStoryteller(campaignId);
           allow get: if isStoryteller(campaignId) || (isCampaignMember(campaignId) && ownsCharacter(campaignId,actorId) &&
@@ -3346,7 +3300,7 @@ service cloud.firestore {
           && d.id == id && d.campaignId == campaignId && boundedText(d.characterId,128) && boundedText(d.characterName,160)
           && boundedText(d.targetUid,128) && boundedText(d.createdBy,128) && boundedText(d.label,160) && d.label.size() > 0
           && boundedText(d.narrative,2000) && boundedText(d.attributeKey,80) && boundedText(d.skillKey,120)
-          && d.modifier is int && d.modifier >= -30 && d.modifier <= 30 && d.difficulty is int && d.difficulty >= 1 && d.difficulty <= 100
+          && isValidIntRange(d.modifier, -30, 30) && isValidIntRange(d.difficulty, 1, 100)
           && d.status in ['pending','postponed','resolved'] && boundedText(d.get('resultSummary',''),300) && d.updatedAt == request.time;
       }
       match /pendingChallenges/{challengeId} {
@@ -3379,14 +3333,14 @@ service cloud.firestore {
               (docId == 'masquerade' &&
                 get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') == 'vtm_v5' &&
                 request.resource.data.keys().hasOnly(['points','last','updatedAt']) &&
-                request.resource.data.points is int && request.resource.data.points >= 0 && request.resource.data.points <= 10 &&
+                isValidIntRange(request.resource.data.points, 0, 10) &&
                 boundedText(request.resource.data.last, 80) && request.resource.data.updatedAt == request.time) ||
               (docId in ['membrane', 'collapsePressure', 'domainTension'] &&
                 get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') ==
                   (docId == 'membrane' ? 'ordem_paranormal' : docId == 'collapsePressure' ? 'assimilacao' : 'vtm_v20') &&
                 (request.resource.data.keys().hasOnly(['value', 'updatedAt']) ||
                   (docId == 'membrane' && request.resource.data.keys().hasOnly(['value', 'updatedAt', 'current', 'limit']) &&
-                    request.resource.data.limit is int && request.resource.data.limit >= 2 && request.resource.data.limit <= 8 &&
+                    isValidIntRange(request.resource.data.limit, 2, 8) &&
                     request.resource.data.current is int && request.resource.data.current >= 0 &&
                     request.resource.data.current <= request.resource.data.limit)) &&
                 request.resource.data.value is int && request.resource.data.value >= 0 &&
@@ -3395,13 +3349,13 @@ service cloud.firestore {
               (docId == 'assimilationClocks' &&
                 get(/databases/$(database)/documents/campaigns/$(campaignId)).data.get('system', 'vtm_v5') == 'assimilacao' &&
                 request.resource.data.keys().hasOnly(['items', 'updatedAt']) &&
-                request.resource.data.items is list && request.resource.data.items.size() <= 50 &&
+                boundedList(request.resource.data.items, 50) &&
                 request.resource.data.updatedAt == request.time) ||
               (docId == 'chaosPool' && beyArenaCampaign() && isValidChaosPool(request.resource.data)) ||
               (docId == 'sefirahPendulum' && beyArenaCampaign() &&
                 request.resource.data.keys().hasOnly(['question', 'verdict', 'updatedAt']) &&
                 boundedText(request.resource.data.question, 300) &&
-                (request.resource.data.verdict == null || (request.resource.data.verdict is string && request.resource.data.verdict in ['sim', 'nao', 'interferencia', 'perigo'])) &&
+                (request.resource.data.verdict == null || (request.resource.data.verdict in ['sim', 'nao', 'interferencia', 'perigo'])) &&
                 request.resource.data.updatedAt == request.time) ||
               (docId == 'spotlight' && isValidLiveSpotlight(request.resource.data)) ||
               (docId == 'initiative' && isValidLiveInitiative(request.resource.data)) ||
@@ -3411,10 +3365,10 @@ service cloud.firestore {
                 request.resource.data.keys().hasOnly(['day', 'period', 'clockText', 'season', 'weather', 'dawnCountdown', 'notes', 'updatedAt']) &&
                 request.resource.data.keys().hasAll(['day', 'period', 'clockText', 'season', 'weather', 'dawnCountdown', 'notes', 'updatedAt']) &&
                 isValidIntRange(request.resource.data.day, 1, 9999) &&
-                request.resource.data.period is string && request.resource.data.period in ['madrugada', 'manha', 'tarde', 'noite'] &&
+                request.resource.data.period in ['madrugada', 'manha', 'tarde', 'noite'] &&
                 isValidString(request.resource.data.clockText, 0, 24) &&
-                request.resource.data.season is string && request.resource.data.season in ['primavera', 'verao', 'outono', 'inverno'] &&
-                request.resource.data.weather is string && request.resource.data.weather in ['limpo', 'nublado', 'chuva', 'tempestade', 'neblina', 'calor', 'frio'] &&
+                request.resource.data.season in ['primavera', 'verao', 'outono', 'inverno'] &&
+                request.resource.data.weather in ['limpo', 'nublado', 'chuva', 'tempestade', 'neblina', 'calor', 'frio'] &&
                 (request.resource.data.dawnCountdown == null || isValidIntRange(request.resource.data.dawnCountdown, 0, 999)) &&
                 isValidString(request.resource.data.notes, 0, 240) &&
                 request.resource.data.updatedAt == request.time) ||
@@ -3422,7 +3376,7 @@ service cloud.firestore {
                 request.resource.data.keys().hasOnly(['title', 'url', 'sceneTag', 'playing', 'updatedAt']) &&
                 request.resource.data.keys().hasAll(['title', 'url', 'sceneTag', 'playing', 'updatedAt']) &&
                 isValidString(request.resource.data.title, 0, 120) &&
-                (request.resource.data.url == '' || (request.resource.data.url is string && request.resource.data.url.size() <= 600 && request.resource.data.url.matches('^https://[^ ]+$'))) &&
+                (request.resource.data.url == '' || (boundedText(request.resource.data.url, 600) && request.resource.data.url.matches('^https://[^ ]+$'))) &&
                 isValidString(request.resource.data.sceneTag, 0, 60) &&
                 request.resource.data.playing is bool &&
                 request.resource.data.updatedAt == request.time)
@@ -3991,15 +3945,13 @@ service cloud.firestore {
       match /journalAnnotations/{pageKey} {
         function isValidJournalAnnotation(data) {
           let fields = ['campaignId', 'pageKey', 'strokes', 'updatedBy', 'updatedAt'];
-          return hasOnlyAllowedFields(data, fields) &&
-            hasRequiredFields(data, fields) &&
+          return hasExactFields(data, fields) &&
             data.campaignId is string &&
             data.campaignId == campaignId &&
             data.pageKey is string &&
             data.pageKey == pageKey &&
             isValidString(pageKey, 1, 96) &&
-            data.strokes is list &&
-            data.strokes.size() <= 120 &&
+            boundedList(data.strokes, 120) &&
             isValidString(data.updatedBy, 1, 128) &&
             data.updatedBy == request.auth.uid &&
             data.updatedAt == request.time;
