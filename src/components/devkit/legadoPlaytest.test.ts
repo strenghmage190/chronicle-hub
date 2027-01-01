@@ -3,7 +3,7 @@ import { legacyOrigins, trailOptions } from "./ordemIdentity";
 import { skillCatalog } from "./ordemSkillCatalog";
 import { resolve } from "./ordemRoll";
 import {
-  LEGADO_ORIGINS, LEGADO_TRAILS, secondaryPowers, scenarioSeed,
+  LEGADO_ORIGINS, LEGADO_TRAILS, secondaryPowers, scenarioSeed, trailIssue, blockedSkills,
   skillVoice,
   skillFace,
   effectiveAttr,
@@ -54,6 +54,17 @@ describe("legadoPlaytest", () => {
     expect(secondaryPowers(blade, 99, [15,35,55,65,85]).map(m => m.nex)).toEqual([10,20,30,40,60]);
     const books = LEGADO_TRAILS.find(t => t.name === "Bibliotecário")!;
     expect(books.marks.filter(m => m.primaryOnly).map(m => m.nex)).toEqual([30,50,80]);
+  });
+
+  it("usa treino real em qualquer alternativa e só veta as trilhas ativas", () => {
+    const negotiator = LEGADO_TRAILS.find(t => t.id === "negociador")!;
+    const main = LEGADO_TRAILS[0];
+    expect(trailIssue(negotiator, () => 0)).toContain("Diplomacia");
+    expect(trailIssue(negotiator, name => name === "Enganação" ? 5 : 0)).toBe("");
+    expect(blockedSkills(main, negotiator, 10, [15])).toEqual(["Vontade"]);
+    expect(blockedSkills(main, negotiator, 15, [15])).toEqual(["Vontade", "Reflexos"]);
+    expect(blockedSkills(main, negotiator, 30, [])).toEqual(["Vontade"]);
+    expect(blockedSkills(undefined, negotiator, 99, [15])).toEqual([]);
   });
 
   it("troca apenas os treinamentos escolhidos, pulando grau e atributo (p. 92)", () => {

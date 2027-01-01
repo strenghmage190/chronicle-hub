@@ -1361,55 +1361,124 @@ button.rlp-die-slot {
 .rlp-gem.top { top: -6px; }
 .rlp-gem.bottom { bottom: -6px; }
 
-.rlp-card-head {
-  position: relative;
+.legado-kit .rlp-root[data-fx="on"] .rlp-card {
+  background: linear-gradient(118deg,#201b16ed,#100f0df7),var(--leaf) center/cover;
+}
+.rlp-path {
+  --rlp-sacrifice-ratio: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+}
+.rlp-training .rlp-path { --card-ink: var(--rlp-gold); }
+.rlp-path-head, .rlp-path-index button {
+  width: 100%;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
   gap: 12px;
-  flex-wrap: wrap;
+  align-items: center;
+  text-align: left;
+  padding: 6px 4px;
 }
-
-.rlp-card-head h2 {
-  margin: 0 0 4px;
-  font: 700 22px/1.15 var(--font-cinzel), var(--font-fraunces), Georgia, serif;
+.rlp-path-head {
+  background: linear-gradient(98deg,color-mix(in srgb,var(--card-ink) 10%,transparent),transparent 76%);
+  border-bottom: 1px solid var(--rlp-line);
+  padding-block: 10px;
 }
-
-.rlp-card-origin h2 { color: var(--rlp-cyan); }
-.rlp-card-trail h2 { color: var(--rlp-gold); }
-
-.rlp-card-head p {
-  margin: 0;
-  font-size: 13.5px;
-  color: var(--rlp-muted);
-  max-width: 38ch;
+.rlp-path .rlp-psyche {
+  --exposure: grayscale(1) contrast(1.18) brightness(1.1);
+  --voice: var(--card-ink);
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: clamp(60px,17cqi,96px);
+  flex: none;
 }
-
-.rlp-card-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.rlp-path-index .rlp-psyche, .rlp-training .rlp-path-head .rlp-psyche { width: 38px; }
+.rlp-path :is(.rlp-path-head,.rlp-path-index button) > span:nth-child(2) {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  overflow-wrap: anywhere;
 }
-
-.rlp-card-switch button {
-  padding: 6px 10px;
-  background: var(--rlp-surface);
-  border: 1px solid var(--rlp-line);
-  font-size: 12.5px;
+.rlp-path-head small, .rlp-path-toggle, .rlp-path-index small {
+  font: 600 12px/1.35 var(--label);
+  color: var(--card-ink);
 }
-
-.rlp-card-origin .rlp-card-switch button[aria-pressed="true"] {
-  background: var(--rlp-cyan);
-  color: #091114;
-  border-color: var(--rlp-cyan);
+.rlp-path-head small::first-letter { text-transform: uppercase; }
+.rlp-path-head strong {
+  font: 700 clamp(20px,4cqi,26px)/1.08 var(--font-fraunces),Georgia,serif;
+  color: var(--rlp-paper);
+}
+.rlp-path-head em {
+  font: italic 500 15px/1.35 var(--font-fraunces),Georgia,serif;
+  color: var(--rlp-paper);
+}
+.rlp-path-toggle { display: grid; justify-items: center; min-width: 44px; }
+.rlp-path-head:hover .rlp-path-toggle { text-decoration: underline; text-underline-offset: 4px; }
+.rlp-root .rlp-path label.rlp-path-search, .rlp-path-actions { display: flex; align-items: center; gap: 10px; color: var(--card-ink); }
+.rlp-path-search { border-bottom: 1px solid currentColor; padding-inline: 8px; }
+.rlp-root .rlp-path-search input {
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: 0;
+  color: var(--rlp-text);
+  font-size: 16px;
+}
+.rlp-path-search input::placeholder { color: var(--rlp-muted); }
+.rlp-path-index {
+  max-height: min(42dvh,340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--card-ink) transparent;
+}
+.rlp-path-index button {
+  border-bottom: 1px solid var(--rlp-line);
+  color: var(--card-ink);
+  padding-inline: 7px;
+}
+.rlp-path-index button:focus-visible { outline-offset: -2px; }
+.rlp-path-index strong { font: 600 16px/1.18 var(--font-fraunces),Georgia,serif; color: var(--rlp-text); }
+.rlp-path-index small { color: var(--rlp-muted); }
+.rlp-path-index button:is(:hover,[aria-current="true"]) {
+  background: color-mix(in srgb,var(--card-ink) 9%,transparent);
+}
+.rlp-path-actions { flex-wrap: wrap; justify-content: space-between; }
+.rlp-path-actions button { display: flex; align-items: center; gap: 5px; padding-inline: 6px; font-size: 14px; }
+.rlp-path-actions button:last-of-type {
+  background: var(--card-ink) var(--paper-stock,none) center/cover;
+  background-blend-mode: multiply;
+  clip-path: var(--rlp-tear);
+  color: var(--rlp-ink);
   font-weight: 700;
+  padding-inline: 16px;
 }
+.rlp-path-actions small { flex-basis: 100%; }
+.rlp-path .rlp-marks { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@container legado (max-width: 480px) {
+  .rlp-path .rlp-marks button { grid-template-columns: 1fr; gap: 2px; font-size: 12px; }
+}
+.rlp-path .rlp-marks button { min-height: 44px; }
+.rlp-path .rlp-marks li[aria-current="step"] { box-shadow: inset 0 -1px var(--card-ink); }
+.rlp-path .rlp-marks .rlp-power {
+  grid-column: 1/-1;
+  padding: 9px 12px;
+  background: color-mix(in srgb,var(--card-ink) 8%,transparent);
+  border-left: 2px solid var(--card-ink);
+  color: var(--rlp-text);
+}
+.rlp-training:has(.rlp-path-index,.rlp-path-actions) > :is(.rlp-exchange,p) { display: none; }
 
-.rlp-card-trail .rlp-card-switch button[aria-pressed="true"] {
-  background: var(--rlp-gold);
-  color: #16120b;
-  border-color: var(--rlp-gold);
-  font-weight: 700;
+.rlp-path .rlp-power p { margin: 4px 0; font-size: 14px; color: var(--rlp-paper); }
+@container legado (max-width: 430px) {
+  .rlp-path-head { gap: 7px; }
+  .rlp-path-head em { font-size: 14px; }
+  .rlp-path-head .rlp-psyche { width: clamp(48px,18cqi,68px); }
+  .rlp-path-head strong { font-size: 18px; }
+  .rlp-path-actions button:last-of-type { padding-inline: 9px; }
 }
 
 .rlp-card-meta {
@@ -1436,7 +1505,6 @@ button.rlp-die-slot {
 }
 
 .rlp-marks { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px 6px; }
-.rlp-card-trail .rlp-marks { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .rlp-marks li { border-left: 2px solid var(--rlp-line); color: #bdb4a5; }
 .rlp-marks li[data-unlocked="true"] {
   background: #ffffff0a;
@@ -1456,10 +1524,11 @@ button.rlp-die-slot {
   line-height: 1.22;
   overflow-wrap: anywhere;
 }
-.rlp-marks button:hover, .rlp-marks button[aria-expanded="true"] { background: #ffffff11; }
+.rlp-marks button:hover, .rlp-marks button[aria-expanded="true"] { background: color-mix(in srgb,var(--card-ink) 13%,transparent); }
+.rlp-marks button[aria-expanded="true"] strong { text-decoration: underline; text-underline-offset: 3px; }
 .rlp-marks li span { font-size: 12px; color: var(--card-ink); }
 .rlp-marks li[aria-current="step"] strong, .rlp-power b { color: var(--card-ink); }
-.rlp-power { color: var(--rlp-paper); font-size: 14px; }
+.rlp-power { font-size: 14px; }
 .rlp-training summary, .rlp-phobia summary {
   cursor: pointer;
   min-height: 44px;
@@ -1471,7 +1540,7 @@ button.rlp-die-slot {
 }
 .rlp-training summary { color: var(--rlp-gold); font-weight: 700; }
 .rlp-training p { font-size: 13px; color: var(--rlp-muted); }
-.rlp-training button {
+.rlp-training .rlp-exchange {
   width: 100%;
   display: grid;
   grid-template-columns: 40px 1fr auto;
@@ -1481,8 +1550,8 @@ button.rlp-die-slot {
   border-bottom: 1px solid var(--rlp-line);
   font-size: 13px;
 }
-.rlp-training button[aria-pressed="true"], .rlp-training button span:last-child { color: var(--rlp-gold); }
-.rlp-training button:disabled { opacity: .7; }
+.rlp-training .rlp-exchange[aria-pressed="true"], .rlp-training .rlp-exchange span:last-child { color: var(--rlp-gold); }
+.rlp-training .rlp-exchange:disabled { opacity: .7; }
 
 .rlp-sample-note {
   display: flex;
@@ -1588,28 +1657,6 @@ button.rlp-die-slot {
   .rlp-ev-thumb span { font-size: 10px; text-align: center; }
   .rlp-dt-field { gap: 4px; }
   .rlp-dt-field input { width: 5.5ch; }
-}
-
-.rlp-card-title-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-}
-
-.rlp-engraving {
-  flex: 0 0 64px;
-  aspect-ratio: 1;
-  background: var(--card-ink) url("/assets/legado/bacon.webp") 50% 0%/245% auto;
-  background-blend-mode: multiply;
-  clip-path: ellipse(40% 49%);
-}
-
-.rlp-card-trail .rlp-engraving {
-  background-image: url("/assets/legado/plinio.webp");
-  background-position: 50% 96%;
-  background-size: 330% auto;
-  clip-path: polygon(50% 0, 98% 12%, 98% 66%, 50% 100%, 2% 66%, 2% 12%);
 }
 
 .rlp-cutin {
@@ -1867,9 +1914,6 @@ button.rlp-die-slot {
 .rlp-root[data-compact="true"] .rlp-content { padding-top: 0; }
 .rlp-root[data-compact="true"] .rlp-groups button { flex: 1; padding-inline: 2px; }
 .rlp-sheet-slot .rlp-root { padding: 0; --rlp-sacrifice-ratio: 0; }
-.rlp-sheet-slot .rlp-card-head p { display: none; }
-.rlp-sheet-slot .rlp-card-head h2 { font-size: 18px; }
-.rlp-sheet-slot .rlp-engraving { flex-basis: 52px; }
 .rlp-sheet-slot .rlp-card { padding: 14px; }
 .rlp-sheet-slot .rlp-sample-note { padding-block: 5px; }
 .rlp-root .rlp-sample-note label { display: inline-flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 4px; }
@@ -1886,9 +1930,6 @@ button.rlp-die-slot {
 @container legado (max-width: 960px) {
   .rlp-attr-name { display: none; }
   .rlp-attr-abbr { display: block; }
-  .rlp-card-switch button { padding-inline: 6px; }
-  .rlp-card-trail .rlp-marks button { grid-template-columns: 30px minmax(0,1fr); padding-inline: 3px; font-size: 12px; }
-  .rlp-card-title-row .rlp-engraving { flex-basis: 50px; }
   .rlp-card { padding: 15px; }
 }
 @container legado (max-width: 700px) {
@@ -1911,19 +1952,13 @@ button.rlp-die-slot {
   .rlp-resource-voice .rlp-psyche { width: min(100%,60px); }
   .rlp-systems-row .rlp-voice p { font-size: 15px; }
   .rlp-pa-panel small { font-size: 12px; }
-  .rlp-card-trail .rlp-marks button { grid-template-columns: 1fr; gap: 2px; }
-  .rlp-card-trail .rlp-marks button span { font-size: 11px; }
-  .rlp-card-head { gap: 6px; }
   .rlp-cards-section .rlp-card { gap: 6px; padding: 12px; }
-  .rlp-cards-section .rlp-card-title-row .rlp-engraving { flex-basis: 42px; }
   .rlp-root[data-compact="true"] .rlp-agent-sub { display: none; }
   .rlp-root[data-compact="true"] .rlp-vitals-strip { grid-column: 1/-1; }
   .rlp-root[data-compact="true"] :is(.rlp-agent-meta,.rlp-agent-id) { display: contents; }
   .rlp-root[data-compact="true"] .rlp-appearance { grid-area: 1/2; max-width: 106px; }
   .rlp-root[data-compact="true"] .rlp-agent-name { font-size: 17px; }
   .rlp-root[data-compact="true"] .rlp-dossier { padding-block: 2px; gap: 2px; }
-  .rlp-card-head p { display: none; }
-  .rlp-card-head h2 { font-size: 18px; }
   .rlp-sample-note { gap: 6px; padding: 5px 10px; margin-bottom: 0; }
   .rlp-sample-note strong { font-size: 15px; }
   .rlp-sample-note p { display: none; }

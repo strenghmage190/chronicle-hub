@@ -24,6 +24,8 @@ import { defenses } from "./ordemGuard";
 import { Modal } from "@/components/ui/Modal";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_INK_SYMBOLS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import type { sampleMeters } from "./OrdemMeters";
+import { LegadoPath } from "./LegadoPath";
+import type { LegadoTrailDef } from "./legadoCatalog";
 import { LegadoSkillFields } from "./LegadoSkillFields";
 import type { useSkillSample } from "./OrdemSkills";
 import { resolve } from "./ordemRoll";
@@ -38,6 +40,7 @@ import {
   skillFace,
   LEGADO_TRAILS,
   secondaryPowers,
+  trailIssue,
   effectiveAttr,
   isSkillBlocked,
   legadoSkillRoll,
@@ -239,24 +242,6 @@ export function LegadoAttributes({ skills, value, roll }: {
   </section>;
 }
 
-function PowerList({ marks, nex }: { marks: typeof LEGADO_ORIGINS[number]["marks"]; nex: number }) {
-  const [selected, setSelected] = useState<number | null>(null);
-  const power = marks.find(m => m.nex === selected);
-  return <>
-    <ol className="rlp-marks">
-      {marks.map(m => (
-        <li key={m.nex} data-unlocked={nex >= m.nex} aria-current={m.nex === nex ? "step" : undefined}>
-          <button type="button" aria-expanded={selected === m.nex} onClick={() => setSelected(selected === m.nex ? null : m.nex)}>
-            <span className="font-mono-num">{m.nex}%</span>
-            <strong>{m.label}</strong>
-          </button>
-        </li>
-      ))}
-    </ol>
-    {power && <p className="rlp-power" aria-live="polite"><b>{power.label}</b> · {power.detail}</p>}
-  </>;
-}
-
 function OriginCorners() {
   return (
     <div className="rlp-ornament rlp-ornament-origin" aria-hidden="true">
@@ -302,6 +287,8 @@ interface LegadoProps {
   setBoostedAttr: (attr: AttrKey | null) => void;
   agent: Agent;
   peMax: number;
+  otherTrail: LegadoTrailDef;
+  setOtherTrail: (id: string) => void;
   choices: number[];
   setChoices: (choices: number[]) => void;
   updateAgent: (patch: Partial<Agent>) => void;
@@ -309,7 +296,7 @@ interface LegadoProps {
 }
 
 export function LegadoPlaytest({
-  onScenario, focus, toggleFocus, element, setElement, view, setView, paper, setPaper, agent, updateAgent, skills, peMax, choices, setChoices, sheetSlot, sheetPage, sanitySlot, boostedAttr, setBoostedAttr,
+  onScenario, focus, toggleFocus, element, setElement, view, setView, paper, setPaper, agent, updateAgent, skills, peMax, otherTrail, setOtherTrail, choices, setChoices, sheetSlot, sheetPage, sanitySlot, boostedAttr, setBoostedAttr,
 }: LegadoProps) {
   const stress = useStress();
   const seed = scenarioSeed(stress);
@@ -335,7 +322,8 @@ export function LegadoPlaytest({
   const originId = chosenOrigin?.id;
   const chosenTrail = LEGADO_TRAILS.find(t => t.name === identity.trail);
   const trailId = chosenTrail?.id ?? "";
-  const otherTrail = LEGADO_TRAILS.find(t => t.id !== trailId) ?? LEGADO_TRAILS[0];
+  const multiIssue = chosenTrail ? trailIssue(chosenTrail, skills.base) || trailIssue(otherTrail, skills.base)
+    : "Escolha a trilha principal.";
   const secondary = secondaryPowers(otherTrail, agent.nex, choices);
   const multiTrailId = trailId && secondary.length ? otherTrail.id : null;
   const currentMark = chosenOrigin?.marks.find(m => m.nex === agent.nex) ?? chosenTrail?.marks.find(m => m.nex === agent.nex);
@@ -364,7 +352,6 @@ export function LegadoPlaytest({
   const [reactionUsed, setReactionUsed] = useState(false);
 
   const origin = chosenOrigin ?? LEGADO_ORIGINS[0];
-  const trail = chosenTrail ?? LEGADO_TRAILS[0];
   const skill = LEGADO_SKILLS.find(s => s.id === skillId) ?? LEGADO_SKILLS[0];
   const activePhoto = EVIDENCE_PHOTOS.find(p => p.id === photoId) ?? EVIDENCE_PHOTOS[0];
 
@@ -724,42 +711,22 @@ export function LegadoPlaytest({
         </div>
         <article className="rlp-card rlp-card-origin">
           <OriginCorners />
-          <div className="rlp-card-head">
-            <div className="rlp-card-title-row">
-              <span className="rlp-engraving" aria-hidden="true" />
-              <div>
-                <h2 className="font-display">{!originId && "Exemplo de "}Origem · {origin.name}</h2>
-                <p>{origin.summary}</p>
-              </div>
-            </div>
-            <div className="rlp-card-switch" role="group" aria-label="Alternar Origem">
-              {LEGADO_ORIGINS.map(o => (
-                <button
-                  key={o.id}
-                  type="button"
-                  aria-pressed={o.id === originId}
-                  onClick={() => {
-                    setUseCraft(false);
-                    updateAgent({ identity: { ...identity, origin: o.name } });
-                    resetRoll();
-                  }}
-                >
-                  {o.name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="rlp-card-meta font-mono-num">
-            Ofício · {origin.name}　/　Livro, p. {origin.id === "investigador" ? 36 : 74}
-          </div>
-          <PowerList key={origin.id} nex={agent.nex} marks={origin.marks} />
+          <LegadoPath kind="origem" key={originId} current={chosenOrigin} nex={agent.nex} training={skills.base}
+            onPick={o => {
+              setUseCraft(false);
+              updateAgent({ identity: { ...identity, origin: o.name } });
+              resetRoll();
+            }} />
           <details className="rlp-training">
-            <summary>Treinamentos gerais e Multi-Trilha</summary>
-            <p>Em cada nível disponível, você pode trocar um treino pelo próximo poder de {otherTrail.name}. As duas trilhas exigem Tática.</p>
+            <summary>Treinamentos gerais e Multi-Trilha{multiTrailId && " · " + otherTrail.name}</summary>
+            <LegadoPath kind="trilha secundária" key={trailId} current={otherTrail} exclude={trailId}
+              nex={agent.nex} training={skills.base} resetNotice={!!choices.length}
+              onPick={t => { setOtherTrail(t.id); setChoices([]); resetRoll(); }} />
+            <p>{multiIssue || "Troque um treinamento pelo próximo poder da trilha secundária. Livro, p. 92."}</p>
             {TRAINING_NEX.map(n => {
               const power = choices.includes(n) && n <= agent.nex ? secondaryPowers(otherTrail, n, choices).at(-1) : undefined;
-              return <button type="button" key={n} aria-pressed={!!power}
-                disabled={!trailId || n > agent.nex || (!power && skills.base("Tática") < 5)}
+              return <button className="rlp-exchange" type="button" key={n} aria-pressed={!!power}
+                disabled={n > agent.nex || (!power && !!multiIssue)}
                 onClick={() => {
                   setChoices(power ? choices.filter(choice => choice !== n) : [...choices, n]);
                   resetRoll();
@@ -775,40 +742,11 @@ export function LegadoPlaytest({
 
         <article className="rlp-card rlp-card-trail">
           <TrailCorners />
-          <div className="rlp-card-head">
-            <div className="rlp-card-title-row">
-              <span className="rlp-engraving" aria-hidden="true" />
-              <div>
-                <h2 className="font-display">{!trailId && "Exemplo de "}Trilha · {trail.name}</h2>
-                <p>{trail.summary}</p>
-              </div>
-            </div>
-            <div className="rlp-card-switch" role="group" aria-label="Alternar Trilha">
-              {LEGADO_TRAILS.map(t => (
-                <button
-                  key={t.id}
-                  disabled={skills.base("Tática") < 5}
-                  type="button"
-                  aria-pressed={t.id === trailId}
-                  onClick={() => {
-                    updateAgent({ identity: { ...identity, trail: t.name } });
-                    resetRoll();
-                  }}
-                >
-                  {t.name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="rlp-card-meta">
-            <span>Treino em Tática {skills.base("Tática") < 5 && "· requisito pendente"}</span>
-            <span className="rlp-blocked-pill">
-              <Lock size={13} aria-hidden="true" />
-              Proibido treinar {trail.blockedSkillName}
-            </span>
-          </div>
-          <PowerList key={trail.id} nex={agent.nex} marks={trail.marks} />
-          <small>Renascimento · pp. {trail.id === "aniquilador" ? "87–88" : "90–91"}</small>
+          <LegadoPath kind="trilha" key={trailId} current={chosenTrail} nex={agent.nex} training={skills.base}
+            resetNotice={!!choices.length} onPick={t => {
+              updateAgent({ identity: { ...identity, trail: t.name } });
+              resetRoll();
+            }} />
         </article>
       </section>
     </>

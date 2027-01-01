@@ -251,6 +251,17 @@ export function skillFace(name: string, attr: string) {
   return LEGADO_SKILLS.find(skill => skill.name === name)?.id ?? fieldVoices[name]?.face ?? attr;
 }
 
+export function trailIssue(trail: LegadoTrailDef, training: (name: string) => number) {
+  return trail.requires.some(name => training(name) >= 5)
+    ? "" : "Treine " + trail.requires.join(" ou ") + " em Perícias.";
+}
+
+export function blockedSkills(main: LegadoTrailDef | undefined, other: LegadoTrailDef, nex: number, choices: number[]) {
+  if (!main) return [];
+  const active = main.id !== other.id && secondaryPowers(other, nex, choices).length > 0;
+  return active ? [main.blockedSkillName, other.blockedSkillName] : [main.blockedSkillName];
+}
+
 export function secondaryPowers(trail: LegadoTrailDef, nex: number, choices: number[]) {
   const count = TRAINING_NEX.filter(n => n <= nex && choices.includes(n)).length;
   return trail.marks.filter(mark => !mark.primaryOnly).slice(0, count);

@@ -42,7 +42,8 @@ export function Credential({ identity, open, portraitSrc, rankStamp }: { rankSta
 
 type RecordData = { survivorStage: number; identity: Identity; level: number; nex: number; rank: number };
 
-export function CredentialModal({ preview, edition, values, progress, close, update, portraitSrc, portraitEditor }: {
+export function CredentialModal({ validateTrail, preview, edition, values, progress, close, update, portraitSrc, portraitEditor }: {
+  validateTrail?: (name: string) => string;
   preview?: (amount:number)=>string;
   edition: Edition; values: RecordData; progress: boolean; close: () => void;
   update: (patch: Partial<RecordData>) => void;
@@ -62,6 +63,7 @@ export function CredentialModal({ preview, edition, values, progress, close, upd
   const steps = survivor ? [1,2,3,4,5] : beta ? Array.from({ length: 10 }, (_, i) => i + 1)
     : [...Array.from({ length: 20 }, (_, i) => i * 5), 99].filter(n => n || edition === "legado" || !values.nex);
   const format = (n: number) => survivor ? "Estágio " + n : beta ? "Nível " + n : n + "%";
+  const trailError = draft.trail !== values.identity.trail && validateTrail?.(draft.trail);
   const marks = milestones(edition, draft.role);
   const next = marks.find(n => n > amount);
   function save() {
@@ -80,7 +82,7 @@ export function CredentialModal({ preview, edition, values, progress, close, upd
     eyebrow={beta ? "Diário de vigília" : edition === "legado" ? "Renascimento Legado" : "Ordo Realitas"}
     title={progress ? "Progressão" : "Identidade"}
     footer={<div className="ol-actions"><button onClick={close}>Cancelar</button>
-      <button className="ol-primary" disabled={progress ? !!gamma && (gamma.busy || !!gamma.g.pending) : !draft.name.trim() || reading} onClick={save}>
+      <button className="ol-primary" disabled={progress ? !!gamma && (gamma.busy || !!gamma.g.pending) : !draft.name.trim() || reading || !!trailError} onClick={save}>
         {progress ? "Confirmar" : "Salvar"}</button></div>}>
     <div className="oi-fields">
       <div className="oi-proof">
@@ -132,6 +134,7 @@ export function CredentialModal({ preview, edition, values, progress, close, upd
         <small>Os valores atuais não aumentam. Confira as escolhas em Progressão após confirmar.</small>
       </> : <>
         {error && <small role="alert">{error}</small>}
+        {trailError && <small role="alert">{trailError}</small>}
         <label>Nome<input name="agent" maxLength={60} value={draft.name}
           onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
         {beta ? <label>Vocação<input name="vocation" maxLength={48} value={draft.origin}

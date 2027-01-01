@@ -1,10 +1,10 @@
 "use client";
 
-import { legadoLimits, TRAINING_NEX } from "@/lib/systems/ordemLegado";
+import { legadoLimits } from "@/lib/systems/ordemLegado";
 import { LegadoVitalMark } from "./LegadoVitalMark";
 import { LegadoInvestigation } from "./LegadoInvestigation";
 import { LegadoPlaytest, LegadoAttributes, LegadoCheckVoice, LegadoHand } from "./LegadoPlaytest";
-import { effectiveAttr, scenarioSeed, LEGADO_ORIGINS, LEGADO_TRAILS, type AttrKey } from "./legadoPlaytest";
+import { effectiveAttr, scenarioSeed, blockedSkills, trailIssue, LEGADO_ORIGINS, LEGADO_TRAILS, type AttrKey } from "./legadoPlaytest";
 import { bondGear, curseBonuses, wornCurses } from "@/lib/systems/ordemCurses";
 import { restGear } from "./ordemArchiveRest";
 import { peMax } from "./ordemRest";
@@ -253,6 +253,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
     vigilia: sampleMeters("vigilia", stress === "Alerta Crítico", stress === "Vazio", stress === "Texto Longo"),
     legado: legadoSample(stress),
   }));
+  const [secondaryId, setSecondaryId] = useState("");
   const [secondaryChoices, setSecondaryChoices] = useState<number[]>([]);
   const [manual, setManual] = useState<number | null>(null);
   const study = !!onScenario && edition === "arquivo";
@@ -276,7 +277,10 @@ export function OrdemLab({ onScenario, legadoScenario }: {
     setBags(prev => ({ ...prev, [edition]:next }));
   }
   function updateSample(patch: Partial<typeof values>) {
-    if (edition === "legado" && patch.identity && patch.identity.trail !== values.identity.trail) setSecondaryChoices([]);
+    if (edition === "legado" && patch.identity && patch.identity.trail !== values.identity.trail) {
+      setSecondaryId("");
+      setSecondaryChoices([]);
+    }
     setSamples(prev => {
       const sample = prev[edition];
       return { ...prev, [edition]: { ...sample,
@@ -292,9 +296,9 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   if (values.effects.some(e=>e.name === "Petrificado")) boosts.rd += 10;
   const powers = study ? [...values.activePowers,{name:"Maldições e condições", note:"", affinity:"",duration:"Em uso", bonuses:boosts}] : values.activePowers;
   const mainTrail = LEGADO_TRAILS.find(t => t.name === values.identity.trail);
-  const hasSecondary = TRAINING_NEX.some(n => n <= values.nex && secondaryChoices.includes(n));
-  const blocked = edition === "legado" && mainTrail
-    ? (hasSecondary ? LEGADO_TRAILS : [mainTrail]).map(t => t.blockedSkillName) : [];
+  const otherTrail = LEGADO_TRAILS.find(t => t.id === secondaryId && t !== mainTrail)
+    ?? LEGADO_TRAILS.find(t => t !== mainTrail)!;
+  const blocked = edition === "legado" ? blockedSkills(mainTrail, otherTrail, values.nex, secondaryChoices) : [];
   const skills = useSkillSample(edition, values.effects, powers, study, blocked);
   const limits = edition === "legado" ? legadoLimits(values.nex, skills.base("vig"), skills.base("pre")) : undefined;
   const peLimit = limits?.peMax ?? (study ? effortMax(bag) : highEffort ? 100 : undefined);
@@ -406,6 +410,10 @@ export function OrdemLab({ onScenario, legadoScenario }: {
     else setDialog(null);
   }
   const meterPanel = <OrdemMeters
+    validateTrail={edition === "legado" ? name => {
+      const trail = LEGADO_TRAILS.find(t => t.name === name);
+      return trail ? trailIssue(trail, skills.base) : "";
+    } : undefined}
     vitalMark={legadoScenario ? track => track === "san"
       ? <button type="button" className="rlp-open-sanity" aria-label="Abrir Sanidade e fobia" aria-haspopup="dialog"
           title="Sanidade e fobia" onClick={() => setSanityOpen(true)}>
@@ -425,7 +433,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
           restore={() => {
             if (onScenario) return onScenario(stress);
             if (legadoScenario) return legadoScenario(stress);
-            if (edition === "legado") setSecondaryChoices([]);
+            if (edition === "legado") { setSecondaryId(""); setSecondaryChoices([]); }
             setManual(null);
             updateBag(initialBag(edition));
             setSamples(prev => ({ ...prev, [edition]: edition === "legado" ? legadoSample(stress) : sampleMeters(edition, false, false) }));
@@ -488,6 +496,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
         }}
         view={view} setView={setView} paper={paper} setPaper={setPaper}
         agent={values} updateAgent={updateSample} skills={skills} peMax={peLimit ?? peMax}
+        otherTrail={otherTrail} setOtherTrail={setSecondaryId}
         choices={secondaryChoices} setChoices={setSecondaryChoices} sheetSlot={extraPage ? sheetSlot : null} sheetPage={page} sanitySlot={sanitySlot} boostedAttr={boostedAttr} setBoostedAttr={setBoostedAttr} />}
       {edition === "legado" && !legadoScenario && view === "lab" && (
         <details className="rlp-compare">

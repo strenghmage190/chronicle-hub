@@ -186,7 +186,7 @@ export function Meter({ id, value, max, status, change, vitalElement, mark, vigi
   );
 }
 
-export function OrdemMeters({ vitalMark, restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ validateTrail, vitalMark, restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   vitalMark?: (track: Track) => ReactNode;
   restControl?: ReactNode;
   rest?: Partial<RestContext>;
@@ -199,6 +199,7 @@ export function OrdemMeters({ vitalMark, restControl, rest, autoMassive, protect
   spend: () => void;
   load: { armor: number; used: number; limit: number | null };
   edition: Edition;
+  validateTrail?: (name: string) => string;
   preview?: (amount:number)=>string;
   rankStamp?: string;
   onAdjust?: (key: Exclude<Track, "load">, value: number) => void;
@@ -291,7 +292,7 @@ export function OrdemMeters({ vitalMark, restControl, rest, autoMassive, protect
             update={update} startScene={startScene} finishScene={finishScene} learned={learned} peLimit={peLimit} pdLimit={pdLimit} close={() => setDialog(null)} />
             : dialog === "notes" ? <Notebook journal={values.journal} edition={edition}
             save={journal => update({ journal })} close={() => setDialog(null)} />
-            : <CredentialModal preview={preview} portraitSrc={portraitSrc} portraitEditor={gamma && portraitEditor ? <span>Para mudar a foto, use a câmera na ficha.</span> : portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
+            : <CredentialModal validateTrail={validateTrail} preview={preview} portraitSrc={portraitSrc} portraitEditor={gamma && portraitEditor ? <span>Para mudar a foto, use a câmera na ficha.</span> : portraitEditor} edition={edition} values={values} progress={dialog === "progress"}
             close={() => setDialog(null)} update={update} />}
         </div>, host)}
         {restore && <button type="button" className="om-restore" onClick={restore} aria-label="Restaurar exemplo" title="Restaurar exemplo">
