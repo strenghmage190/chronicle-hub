@@ -186,7 +186,7 @@ export function Meter({ id, value, max, status, change, vitalElement, mark, vigi
   );
 }
 
-export function OrdemMeters({ liveElement, validateTrail, vitalMark, restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ locked, liveElement, validateTrail, vitalMark, restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   vitalMark?: (track: Track) => ReactNode;
   restControl?: ReactNode;
   rest?: Partial<RestContext>;
@@ -214,6 +214,7 @@ export function OrdemMeters({ liveElement, validateTrail, vitalMark, restControl
   pdLimit?: number;
   learned?: string[];
   finishScene?: (patch: Partial<Values>) => void;
+  locked?: boolean;
   liveElement?: string;
   vitalElement?: string;
   credentialHost?: HTMLElement | null;
@@ -246,10 +247,14 @@ export function OrdemMeters({ liveElement, validateTrail, vitalMark, restControl
     const gain = (fast ?? 0) + Math.min(regen ?? 0, Math.max(0, Math.floor(values.pvMax / 2) - values.pv));
     update({ ...advancePowerTurn(values), ...(study && { effects: tickConditions(values.effects), reaction: "", blocked: false }), ...(gain && { pv: Math.min(values.pvMax, values.pv + gain) }) });
   }
-  const credential = <Credential rankStamp={rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />;
+  const controls = <>
+      {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
+      {editLimits}
+  </>;
+  const credential = <Credential rankStamp={liveElement ? undefined : rankStamp} portraitSrc={portraitSrc} identity={values.identity} open={() => setDialog("identity")} />;
   const free = load.limit === null ? 0 : Math.max(0, load.limit * 2 - load.used);
   return (
-    <section className="ol-sheet om-panel" data-role={beta ? values.identity.role : undefined} aria-label="Medidores do agente">
+    <section inert={locked} className="ol-sheet om-panel" data-role={beta ? values.identity.role : undefined} aria-label="Medidores do agente">
       <header className="om-head">
         {gamma && portraitEditor ? (
           <div className="gx-credential">
@@ -274,7 +279,7 @@ export function OrdemMeters({ liveElement, validateTrail, vitalMark, restControl
             {credential}
           </div>, credentialHost)}
           <strong>Estado do agente</strong>
-          {vitalElement && <span className="op1-mark" aria-hidden />}
+          {(liveElement || vitalElement) && <span className="op1-mark" aria-hidden />}
         </> : credential}
         {dialog && host && createPortal(<div {...skin}>
           {dialog === "portrait" ? (
@@ -305,15 +310,14 @@ export function OrdemMeters({ liveElement, validateTrail, vitalMark, restControl
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
         <Meter key={row.id} vigilia={beta} mark={vitalMark?.(row.id)} vitalElement={liveElement ?? vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {values.determination && !!values.tempPD && <small className="om-turn-effort">{values.tempPD} PD temporários · até o fim da cena</small>}
-      {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
-      {editLimits}
+      {!liveElement && controls}
       {edition==="arquivo" && !!values.horrorLog.length &&
         <details className="om-horror">
           <summary><strong>Sobrevivendo ao Horror</strong> <span role="status">{values.horrorLog[0]}</span></summary>
           {values.horrorLog.slice(1).map((line,i)=><p key={i}>{line}</p>)}
           <small>Rolagens de Medo na cena · {values.fearCount}</small>
         </details>}
-      <OrdemGuard autoMassive={autoMassive} protection={protection} affinityHost={credentialHost} nextTurn={study ? advance : nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
+      <OrdemGuard autoMassive={autoMassive} protection={protection} affinityHost={liveElement ? null : credentialHost} nextTurn={study ? advance : nextTurn} scar={scar} combatBar={combatBar} edition={edition} stats={values} value={value} update={update} host={host} skin={skin}
         armor={load.armor} spend={spend} applyDamage={applyDamage} />
       {((!study && nextTurn) || values.activePowers.length > 0 || values.turnUses.length > 0 || values.cursed) &&
         <section className="om-active" aria-label="Efeitos ativos">
@@ -373,9 +377,10 @@ export function OrdemMeters({ liveElement, validateTrail, vitalMark, restControl
         {edition === "arquivo" && <label className="om-option" title="Sobrevivendo ao Horror">
           <input type="checkbox" checked={values.determination} aria-label="Usar Determinação · Sobrevivendo ao Horror"
             onChange={e => update({ determination: e.target.checked })} />
-          <span>{vitalElement ? "Determinação" : "Usar Determinação"}</span><b aria-hidden>PD</b>
+          <span>{vitalElement || liveElement ? "Determinação" : "Usar Determinação"}</span><b aria-hidden>PD</b>
         </label>}
       </div>
+      {liveElement && controls}
     </section>
   );
 }

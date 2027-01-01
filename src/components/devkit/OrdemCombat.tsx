@@ -69,7 +69,8 @@ function criticalLabel(w: Weapon, edition: Edition) {
   return "threat" in w ? `${edition === "legado" ? "Defesa +10" : w.threat} / ×${w.multiplier}` : null;
 }
 
-export function OrdemCombat({ legadoCheck, aim, studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+export function OrdemCombat({ locked, legadoCheck, aim, studyElement, martial, followUp, savedShot, inspiration, inspirationPending, order, traits, persist, secret, cursed, effort, activePowers = [], available, actions, onRoll, host, skin, edition, value, bag, consumeCurse, savedAmmo, onAmmo, openInventory, quickAttack, clearAttack, useSceneWeapon = true }: Sample & {
+  locked?: boolean;
   actions?: ReactNode;
   available?: Weapon[];
   bag: Bag;
@@ -109,7 +110,7 @@ export function OrdemCombat({ legadoCheck, aim, studyElement, martial, followUp,
     finally { setReloading(false); }
   }
 
-  return <section className="ol-sheet oc-panel" aria-label="Combate">
+  return <section inert={locked} className="ol-sheet oc-panel" aria-label="Combate">
     <header><Swords size={18} /> Arsenal de campo <small>EQP / {weapons.length}</small></header>
     {actions}
     {savedShot && !savedShot.wounds && <button type="button" className="oc-fire" aria-haspopup="dialog"

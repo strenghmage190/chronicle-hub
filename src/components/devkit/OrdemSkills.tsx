@@ -109,9 +109,9 @@ export function useSkillSample(edition: Edition, effects: Effect[], activePowers
   return { value, update, base, activePowers, fixedBonus, setFixedBonus };
 }
 
-export function OrdemSkills({ includeCombat, combatActions, quickAttack, clearAttack, edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
+export function OrdemSkills({ omitCombat, includeCombat, combatActions, quickAttack, clearAttack, edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
   Surface & Pick<ReturnType<typeof useSkillSample>, "value" | "update" | "base"> & IndexOptions & {
-    includeCombat?: boolean; combatActions?: React.ReactNode; quickAttack?: string; clearAttack?: () => void;
+    omitCombat?: boolean; includeCombat?: boolean; combatActions?: React.ReactNode; quickAttack?: string; clearAttack?: () => void;
     edition: Edition; element: string; bag: Bag; consumeCurse?: () => void;
   }) {
   const { part } = options;
@@ -124,7 +124,7 @@ export function OrdemSkills({ includeCombat, combatActions, quickAttack, clearAt
       <SkillIndex {...options} showEmblem={!("--ritual" in style)} base={base} {...surface} compact={compact} toggle={() => setCompact(!compact)} key={edition} edition={edition} value={value}
         update={update} />
     </section>
-    {(!part || includeCombat) && <OrdemCombat legadoCheck={options.legadoCheck} available={options.available} studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
+    {!omitCombat && (!part || includeCombat) && <OrdemCombat legadoCheck={options.legadoCheck} available={options.available} studyElement={options.studyElement} actions={combatActions} quickAttack={quickAttack} clearAttack={clearAttack} activePowers={options.activePowers} {...surface} consumeCurse={consumeCurse} bag={bag} edition={edition} value={value} />}
   </>;
 }
 

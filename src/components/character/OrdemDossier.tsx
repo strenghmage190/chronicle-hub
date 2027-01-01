@@ -74,6 +74,8 @@ import "@/components/devkit/ordem-lab.css";
 import "./ordem-live-dossier.css";
 import "./ordem-mobile.css";
 import "./ordem-gamma-sheet.css";
+import { createPortal } from "react-dom";
+import { OrdemCover, OrdemDesk } from "../devkit/OrdemDesk";
 import { sheetElement, sheetElements, studyElement } from "../devkit/OrdemAffinity";
 import "./ordem-arquivo-sheet.css";
 import "./ordem-legado-sheet.css";
@@ -222,7 +224,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     mq.addEventListener("change",resize);
     return ()=>mq.removeEventListener("change",resize);
   },[]);
-  const tab = allowed.find(t => t.id === page)?.id ?? desktopTab;
+  const tab = allowed.find(t => t.id === page)?.id ?? (edition==="arquivo" ? "combat" : desktopTab);
   const favoritesKey = edition === "arquivo" ? `ordem:pericias-favoritas:${scope}` : `ordem:pericias-favoritas:${scope}:${edition}`;
   const [attributeFilter, changeFilter] = useState("");
   const rollScope = JSON.stringify([campaign.id, character.id, member.uid, edition, canEdit]);
@@ -246,7 +248,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
   }
   const [impulseScope, reserve] = useState("");
   const optionsId = useId();
-  const { paper, focus } = options;
+  const { focus } = options;
+  const paper = edition === "arquivo" ? "slate" : options.paper;
+  const [monitor,setMonitor] = useState(false);
+  const [credentialHost,setCredentialHost] = useState<HTMLDivElement|null>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const { gamma:g, values, stored, meters, experience, progressionNex, martial, martialState, effortSpent, passives, portrait, rank, basePE, peLimit, pdLimit, base, value, bag, ammo, traits, learned, allRecords, records, pathChoices, equipment, available, equipped } = readOrdemDossier(character, edition);
   const [trainingSlot, setTrainingSlot] = useState<number>();
@@ -314,19 +319,20 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     }
     saveFields(fields);
   }
-  const liveElement = standard && paper === "slate" ? sheetElement(meters, options.visualElement) : undefined;
+  const liveElement = standard ? sheetElement(meters, options.visualElement) : undefined;
   const manifestation = liveElement || meters.manifestation || meters.affinity || "";
   const element = Object.hasOwn(ORDEM_ELEMENT_SYMBOLS, manifestation) ? manifestation : "";
   const wear = meterWear(meters, peLimit, pdLimit);
   const symbol = element ? getOrdemElementCutoutSrc(element, paper === "manila" ? "dark" : "light") : "";
   const skin: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> = {
-    className: "ordem-lab ordem-live-skin" + (liveElement ? " op1-state" : ""),
+    className: liveElement ? "ordem-lab op1-state" : "ordem-lab ordem-live-skin",
     "data-edition-study": edition, "data-role":vigilia?meters.identity.role:"",
     "data-pavor": vigilia && g.fear ? String(g.fear) : "",
     "data-paper": paper,
     "data-fx": focus ? "off" : "on",
     "data-element": element,
     style: {
+      "--bond": meters.nex >= 50 && meters.affinity === element ? .17 : 0,
       "--wear": wear.stage / 4, "--physical": wear.physical, "--mental": wear.mental, "--fatigue": wear.fatigue,
       "--seal": symbol ? `url("${symbol}")` : "none",
       "--paper": `url("${ORDEM_SCENES.manilaPaper}")`,
@@ -625,17 +631,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     </label>;
   }
 
-  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,ask:setDecision,visible:canEdit&&!character.isPrivate,powers:sheetPowers,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}><div className={liveElement ? "dk op1 op1-live" : "contents"}>
-    <div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
-    data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
-    {vigilia && canEdit && !character.isPrivate && !!g.offer?.steps && <MentorSettlement key={rollScope+g.offer.id}/>}
-    <div ref={setHost} />
-    <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
-    <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
-      backLabel={vigilia ? "Voltar" : undefined}
-      saveDetail={vigilia ? "Cache em memória · sem persistência offline após fechar a aba." : undefined}
-      saveStatusText={saveStatusText} onRetrySave={retry}
-      visibilityAction={<>
+  const tableTools = <>
         <button type="button" className="ordem-table" popoverTarget={partyId} aria-expanded={showParty}
           aria-label="Mesa" title={character.isPrivate ? "Mesa · ficha privada" : "Mesa · fichas e visibilidade"}>
           <TableIcon size={19} strokeWidth={1.65} aria-hidden />Mesa
@@ -650,25 +646,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           }}><SheetVisibility /></div>
           {isStoryteller && <Link href={`/c/${campaign.id}/session`} prefetch={false}><TableIcon size={17} />Escudo do Mestre</Link>}
         </div>
-      </>}
-      headerStatus={<>
-        {vigilia && isStoryteller && character.userId !== user?.uid && <small className="gx-viewing">Ficha de {character.name}</small>}
-        <span className="ordem-live-summary">
-        {vitalRows(meters, edition, peLimit, pdLimit).map(({ id, unit, value, max, status }) => {
-          const [label, Icon] = tracks[id];
-          return <span key={id} data-track={id} title={status ?? label}><Icon size={16} aria-hidden />
-            {unit} <b>{value}/{max}</b></span>;
-        })}
-      </span>
-        <OrdemMobile gamma={vigilia} page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
-          options={options} configure={configure} photo={photo}
-          limits={limits}
-          adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
-          attributes={vigilia ? vigiliaAttributes.map(a => ({ ...a, die: value(a.key) })) : ORDEM_ATTRIBUTES} roll={setQuickRoll}
-          weapons={equipped}
-          favorites={favorites} attack={setQuickAttack} testSkill={setQuickSkill} notes={() => setQuickNotes(true)} />
-      </>}
-      arsenalAction={<>
+      </>;
+  const sheetTools = <>
         <EditionPicker edition={edition} onChange={isStoryteller && canEdit
           ? ordemEdition => saveFields({ ordemEdition }) : undefined} />
         {arsenal}
@@ -684,20 +663,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             <Printer size={17} aria-hidden />Imprimir PDF</button>
           {standard && <button type="button" onClick={openClassic}><FileText size={17} aria-hidden />Ficha clássica</button>}
         </div>
-      </>}
-      mobilePane={pane} mobileNavigation={() => null}
-      // No Chromium 143, inserir o histórico direto no fieldset colapsa os medidores.
-      leftColumn={<fieldset disabled={!canEdit} className="min-w-0"><div className="ordem-live-column">
-        {liveElement && <div className="op1-elements" role="group" aria-label="Tema visual da ficha">
-          <span aria-live="polite">Tema · {liveElement}</span>
-          {sheetElements.map(name => <button key={name} type="button" data-mark={name}
-            aria-pressed={liveElement === name} aria-label={"Tema de " + name} title={name === liveElement && options.visualElement ? "Voltar ao tema automático" : name + " · somente aparência"}
-            onClick={() => configure({...options, visualElement:name === liveElement || name === studyElement(meters) ? undefined : name})}>
-            <i aria-hidden style={{maskImage:'url("' + getOrdemElementCutoutSrc(name,"light") + '")'}}/>
-            {name}
-          </button>)}
-        </div>}
-        <OrdemMeters liveElement={liveElement} restControl={standard && canEdit ? <OrdemInterludeModal key={rollScope} character={character}
+      </>;
+  const meterPanel = <OrdemMeters credentialHost={credentialHost} locked={!canEdit} liveElement={liveElement} restControl={standard && canEdit ? <OrdemInterludeModal key={rollScope} character={character}
           cid={campaign.id} uid={member.uid} save={saveFields} focus={focus} host={host}/> : undefined} autoMassive={horror.ordemWounds} key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
           spent: effortSpent, limit: effortLimit(meters.nex, meters.identity.role, meters.identity.origin, experience),
           unit: effortTrack.toUpperCase(),
@@ -759,22 +726,16 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
               </>}
           </>}
             </details></>}
-        />
-        {changes.length > 0 && <details className="ol-sheet ordem-changes">
+        />;
+  const historyPanel = changes.length > 0 && <details className="ol-sheet ordem-changes">
           <summary>Ajustes recentes · {latest.key.toUpperCase()} {latest.before} → {latest.after}</summary>
           {changes.map((change, i) => <p key={i}>{change.key.toUpperCase()} · {change.before} → {change.after}</p>)}
           {canUndo && <button type="button" onClick={() => {
             update({ [latest.key]: latest.before, danger: latest.previous }, {}, true);
             setChanges(previous => previous.slice(1));
           }}>Desfazer último ajuste</button>}
-        </details>}
-        {!groupAttributes && attributes}
-      </div></fieldset>}
-      centerColumn={<div className="ordem-live-column">
-        <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
-        <div className="ordem-live-column">
-          <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
-            <OrdemCombat key={rollScope} aim={aim}
+        </details>;
+  const combatPanel = <OrdemCombat locked={!canEdit} key={rollScope} aim={aim}
               savedShot={!vigilia && canEdit && !character.isPrivate ? readArsenalShot(character.systemData,edition) : undefined}
               inspiration={!vigilia && user && canEdit && user.uid === character.userId && !character.isPrivate ?
                 (roll, onResult) => <OrdemInspiration arsenal campaignId={campaign.id} character={character}
@@ -802,7 +763,10 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
                   <OrdemCombatSeal action="initiative" /><span>Iniciativa</span><b>+{value("Iniciativa") + checkBonus(meters.activePowers, "Iniciativa")}</b>
                 </button>
               </div>}
-              consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />
+              consumeCurse={meters.cursed ? () => update({ cursed: false }) : undefined} />;
+  const centerPanels = <>
+          <fieldset disabled={!canEdit} hidden={tab !== "combat"}>
+            {!liveElement && combatPanel}
             {!vigilia && canEdit && Object.values(martial).some(Boolean) &&
               <OrdemMartial cid={campaign.id} id={character.id} edition={edition} nex={progressionNex}
                 unit={effortTrack.toUpperCase()} powers={martial} state={martialState}
@@ -940,6 +904,100 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
             {isStoryteller && <h2>Notas exclusivas do Mestre</h2>}
           </section>}
           {tab === "secret" && isStoryteller && <SecretNotesPanel campaignId={campaign.id} entityId={character.id} entityTitle={character.name} entityType="character" />}
+  </>;
+
+  if (liveElement) {
+    const deskPage = page==="combat" ? "oc" : page==="inventory" ? "oi" :
+      page==="grimoire" || page==="powers" ? "og" : page==="case" || page==="secret" ? "case" : "os";
+    const destinations:Record<string,MobilePage> = {os:"attributes",oc:"combat",og:"grimoire",oi:"inventory",case:"case"};
+    return <main className="dk op1 op1-live" data-system="ordem_paranormal" data-theme="terminal-ecdise" aria-label="Ficha de Ordem 1">
+      <div {...skin} className="ordem-lab" ref={root}>
+        <OrdemCover href={`/c/${campaign.id}/characters`} back="Fichas" focus={focus}
+          toggle={()=>configure({...options,focus:!focus})} credential={setCredentialHost} disabled={!canEdit}>
+          <button type="button" className="op1-sync" disabled={!retry} onClick={retry}>{saveStatusText}</button>
+          {tableTools}
+          <button type="button" popoverTarget={optionsId} aria-label="Mais opções"><Ellipsis size={20}/></button>
+          <div className="ordem-live-options" popover="auto" id={optionsId}>
+            <EditionPicker edition={edition} onChange={isStoryteller && canEdit ? ordemEdition=>saveFields({ordemEdition}) : undefined}/>
+            {arsenal}
+            <a href={`/c/${campaign.id}/relations`}>Relações da campanha</a>
+            <button type="button" onClick={()=>print()}>Imprimir PDF</button>
+            <button type="button" onClick={openClassic}>Ficha clássica</button>
+          </div>
+        </OrdemCover>
+        <OrdemDesk elemental assembled edition={edition} rows={vitalRows(meters,edition,peLimit,pdLimit)}
+          page={deskPage} setPage={id=>navigate(destinations[id])} monitor={monitor} setMonitor={setMonitor}>
+          {meterPanel}
+        {credentialHost && createPortal(<div className="op1-elements" role="group" aria-label="Tema visual da ficha">
+          <span aria-live="polite">{studyElement(meters)==="Medo"?"Sem afinidade":"Afinidade · "+meters.affinity} · NEX {meters.nex}%</span>
+          {sheetElements.map(name => <button key={name} type="button" data-mark={name}
+            aria-pressed={liveElement === name} aria-label={"Tema de " + name} title={name === liveElement && options.visualElement ? "Voltar ao tema automático" : name + " · somente aparência"}
+            onClick={() => configure({...options, visualElement:name === liveElement || name === studyElement(meters) ? undefined : name})}>
+            <i aria-hidden style={{maskImage:'url("' + getOrdemElementCutoutSrc(name,"light") + '")'}}/>
+            {name}
+          </button>)}
+        </div>,credentialHost)}
+          <OrdemSkills key={rollScope} {...skillProps} omitCombat
+            lastRoll={lastSkillRoll?.scope === rollScope ? lastSkillRoll.roll : undefined}
+            recent={recent} quickSkill={quickSkill} clearQuickRoll={()=>setQuickSkill("")}
+            favorites={favorites} toggleFavorite={toggleFavorite}/>
+          {combatPanel}
+          {deskPage==="og" && <div className="op1-sections">
+            <button aria-pressed={tab==="grimoire"} onClick={()=>navigate("grimoire")}>Rituais</button>
+            <button aria-pressed={tab==="powers"} onClick={()=>navigate("powers")}>Poderes</button>
+          </div>}
+          {deskPage==="case" && isStoryteller && <div className="op1-sections">
+            <button aria-pressed={tab==="case"} onClick={()=>navigate("case")}>Caderno</button>
+            <button aria-pressed={tab==="secret"} onClick={()=>navigate("secret")}>Segredos</button>
+          </div>}
+          {centerPanels}
+          {historyPanel}
+        </OrdemDesk>
+      </div>
+      <div ref={setHost}/>
+    </main>;
+  }
+
+  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,ask:setDecision,visible:canEdit&&!character.isPrivate,powers:sheetPowers,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}>
+    <div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
+    data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
+    {vigilia && canEdit && !character.isPrivate && !!g.offer?.steps && <MentorSettlement key={rollScope+g.offer.id}/>}
+    <div ref={setHost} />
+    <div className="ol-desk lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+    <SheetCockpitLayout lockDesktopViewport backHref={`/c/${campaign.id}/characters`}
+      backLabel={vigilia ? "Voltar" : undefined}
+      saveDetail={vigilia ? "Cache em memória · sem persistência offline após fechar a aba." : undefined}
+      saveStatusText={saveStatusText} onRetrySave={retry}
+      visibilityAction={tableTools}
+      headerStatus={<>
+        {vigilia && isStoryteller && character.userId !== user?.uid && <small className="gx-viewing">Ficha de {character.name}</small>}
+        <span className="ordem-live-summary">
+        {vitalRows(meters, edition, peLimit, pdLimit).map(({ id, unit, value, max, status }) => {
+          const [label, Icon] = tracks[id];
+          return <span key={id} data-track={id} title={status ?? label}><Icon size={16} aria-hidden />
+            {unit} <b>{value}/{max}</b></span>;
+        })}
+      </span>
+        <OrdemMobile gamma={vigilia} page={page} navigate={navigate} meters={meters} canEdit={canEdit} master={isStoryteller} campaignId={campaign.id} party={party}
+          options={options} configure={configure} photo={photo}
+          limits={limits}
+          adjust={adjustResource} tools={tools} toggleTools={() => setTools(!tools)}
+          attributes={vigilia ? vigiliaAttributes.map(a => ({ ...a, die: value(a.key) })) : ORDEM_ATTRIBUTES} roll={setQuickRoll}
+          weapons={equipped}
+          favorites={favorites} attack={setQuickAttack} testSkill={setQuickSkill} notes={() => setQuickNotes(true)} />
+      </>}
+      arsenalAction={sheetTools}
+      mobilePane={pane} mobileNavigation={() => null}
+      // No Chromium 143, inserir o histórico direto no fieldset colapsa os medidores.
+      leftColumn={<fieldset disabled={!canEdit} className="min-w-0"><div className="ordem-live-column">
+        {meterPanel}
+        {historyPanel}
+        {!groupAttributes && attributes}
+      </div></fieldset>}
+      centerColumn={<div className="ordem-live-column">
+        <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
+        <div className="ordem-live-column">
+          {centerPanels}
         </div>
       </div>}
       rightColumn={<fieldset className="ordem-live-skill-column">
@@ -952,5 +1010,5 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     />
     </div>
     {vigilia && decision && <GammaDecision request={decision} close={() => setDecision(undefined)} />}
-  </div></div></GammaContext.Provider>;
+  </div></GammaContext.Provider>;
 }

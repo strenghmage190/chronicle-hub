@@ -21,14 +21,15 @@ import { arsenal, equippedWeapons } from "./ordemCombat";
 import { useCallback, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  Archive, ArrowLeft, ArrowUpRight, Backpack, BookOpen, ChevronDown, Eye, FileSearch, LockKeyhole,
-  Pencil, ScanSearch, Stamp, Swords, Trash2, Users,
+  Archive, ArrowUpRight, FileSearch, LockKeyhole,
+  Pencil, Stamp, Trash2, Users,
 } from "lucide-react";
 import { studyElement } from "./OrdemAffinity";
 import { ChoiceChips } from "@/components/ui/ChoiceChips";
 import { Modal } from "@/components/ui/Modal";
 import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, ORDEM_SCENES, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
 import { modes, useStress, type Stress } from "./stress";
+import { OrdemCover, OrdemDesk } from "./OrdemDesk";
 import { vitalRows } from "./ordemVitals";
 import "./ordem-lab.css";
 import "./ordem-preview.css";
@@ -62,7 +63,7 @@ const editions = {
   vigilia: "Ordem II · Contos da Vigília",
   legado: "Renascimento Legado",
 };
-const pages = { os: "Perícias", oc: "Combate", og: "Grimório", oi: "Inventário", case: "Caso" };
+
 const states = ["Íntegra", "Perturbada", "Instável", "Comprometida", "Ruptura"];
 const dialogs = {
   inspect: "Exame da evidência",
@@ -211,8 +212,8 @@ function CaseCards({ identity, edition, element, tape, host, skin }: {
   );
 }
 
-const legadoPages = { ...pages, cards: "Evolução" };
-const pageIcons = { os: ScanSearch, oc: Swords, og: BookOpen, oi: Backpack, case: FileSearch };
+
+
 
 function legadoSample(stress: Stress) {
   const seed = scenarioSeed(stress);
@@ -474,19 +475,14 @@ export function OrdemLab({ onScenario, legadoScenario }: {
     <FieldContext.Provider value={study ? field : null}>
       <div {...skin} data-legado-kit={legadoScenario ? "true" : undefined}>
       {onScenario ? <>
-        <header className="op1-tools">
-          <a href="#ordem"><ArrowLeft size={17} />DevKit</a>
-          <span>Ordem Paranormal <b>1</b></span>
+        <OrdemCover href="#ordem" back="DevKit" focus={focus} toggle={()=>setFocus(!focus)}
+          credential={setCredentialHost} disabled={stress==="Desabilitado"}>
           <label>Agente de teste
             <select title="Trocar o cenário reinicia a ficha de teste" value={stress} onChange={e => onScenario(e.target.value as Stress)}>
               {modes.map(mode => <option key={mode} value={mode}>{mode === "Texto Longo" ? "Texto Longo · 100 PE" : mode}</option>)}
             </select>
           </label>
-          <button type="button" aria-label="Modo foco" title="Modo foco" aria-pressed={focus} onClick={() => setFocus(!focus)}>
-            <Eye size={17} /><span>Modo foco</span>
-          </button>
-        </header>
-        <div className="op1-cover" ref={setCredentialHost} inert={stress === "Desabilitado"} />
+        </OrdemCover>
       </> : !legadoScenario && <div className="ol-controls">
         {edition === "arquivo" && <a className="op-toggle" href="#ordem-1">Ficha de Ordem 1 <ArrowUpRight size={16} /></a>}
         {edition !== "vigilia" && <a className="op-toggle" href="#renascimento-legado">Ficha de Renascimento Legado <ArrowUpRight size={16} /></a>}
@@ -539,28 +535,10 @@ export function OrdemLab({ onScenario, legadoScenario }: {
       {!onScenario && <div hidden={view !== "shield"} inert={!!legadoScenario && stress === "Desabilitado"}>
         <OrdemShield edition={edition} stats={values} host={host} skin={skin} updateSample={updateSample} value={skills.value} armor={load.armor} tape={<Cassette />} />
       </div>}
-      <div className="ol-desk" hidden={view === "shield" || (!!legadoScenario && !assembled)} data-page={assembled ? page : undefined}
-        data-monitor={(onScenario || legadoScenario) && monitor} inert={!!(onScenario || legadoScenario) && stress === "Desabilitado"}>
-        {legadoScenario && assembled && <select className="rlp-page-picker" value={page} aria-label="Seção da ficha"
-          onChange={e => { setPage(e.target.value); setMonitor(false); }}>
-          {Object.entries(legadoPages).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>}
-        {(onScenario || (legadoScenario && assembled)) && <button type="button" className={onScenario ? "op1-vitals" : "rlp-monitor"} aria-expanded={monitor} onClick={() => setMonitor(!monitor)}>
-          {vitalRows(values, edition, peLimit).map(row => <span key={row.id} data-track={row.id} data-alert={!!row.status}
-            style={{ "--level": row.value / Math.max(1, row.max) * 100 + "%" } as CSSProperties}>
-            {row.unit} <b className="font-mono-num">{row.value}/{row.max}</b>
-          </span>)}<ChevronDown size={17} aria-hidden />
-        </button>}
-        {assembled && <div role="group" className="op-nav" aria-label="Seções da ficha">
-          {Object.entries(legadoScenario ? legadoPages : pages).map(([id, name]) => {
-            const Icon = pageIcons[id as keyof typeof pages];
-            if (legadoScenario && id === "os") return null;
-            return <button type="button" key={id} aria-pressed={page === id || (!!legadoScenario && page === "os" && id === "oc")} onClick={() => { setPage(id); setMonitor(false); }}>
-              {onScenario && <Icon size={17} aria-hidden />}
-              {(onScenario || edition === "vigilia") && id === "os" ? <><span className="op1-compact-tab">{name}</span><span className="op1-wide-tab">Atributos</span></> : name}
-            </button>;
-          })}
-        </div>}
+      <OrdemDesk hidden={view === "shield" || (!!legadoScenario && !assembled)} assembled={assembled}
+        page={page} setPage={setPage} monitor={monitor} setMonitor={setMonitor}
+        disabled={!!(onScenario || legadoScenario) && stress === "Desabilitado"}
+        elemental={!!onScenario} legado={!!legadoScenario} edition={edition} rows={vitalRows(values,edition,peLimit)}>
         {legadoScenario && assembled ? <aside className="rlp-profile" aria-label="Agente e atributos">
           {meterPanel}
           <LegadoAttributes skills={skills} value={sheetValue} roll={setQuickAttr} />
@@ -630,7 +608,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
         </section>
         {title && <CaseCards identity={values.identity} edition={edition} tape={title} element={element}
           host={host} skin={skin} />}
-      </div>
+      </OrdemDesk>
       {host && sanityOpen && createPortal(
         <div {...skin}>
           <Modal open onClose={() => setSanityOpen(false)} title="Sanidade e fobia" frameClassName="ol-sheet">
