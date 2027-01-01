@@ -266,25 +266,40 @@
   text-transform: none;
   letter-spacing: 0;
 }
-.legado-kit .os-panel header label { display: flex; gap: 5px; width: 54%; }
+.ordem-lab.legado-kit .ol-desk .os-panel .os-list header label {
+  width: min(54%, 100% - 126px);
+  gap: 7px;
+  padding-inline: 6px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+
 .legado-kit .omob-filter, .legado-kit .os-filter-summary {
   display: flex;
   gap: 5px;
   align-items: center;
-  margin-block: 5px;
+  border-bottom: 1px solid var(--line-strong);
 }
-.legado-kit .os-panel .omob-filter select { flex: 1; width: auto; font: 600 13px var(--font-space-grotesk),sans-serif; }
+.ordem-lab.legado-kit .ol-desk .os-panel .os-list .omob-filter select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  font: 600 13px var(--font-space-grotesk),sans-serif;
+}
 .legado-kit .os-panel :is(.omob-filter,.os-filter-summary) button {
   display: grid;
   place-items: center;
-  border: 1px solid var(--edge-line);
-  font-size: 12px;
+  border: 0;
+  font-size: 13px;
   min-width: 44px;
   padding-inline: 6px;
 }
 .legado-kit .os-panel :is(.omob-filter,.os-filter-summary) button[aria-pressed="true"] {
-  background: var(--stamp);
-  color: var(--stamp-ink);
+  color: var(--stamp);
+  box-shadow: inset 0 -3px currentColor;
 }
 .legado-kit .os-panel .os-index {
   margin: 0;
@@ -306,8 +321,7 @@
 .ordem-lab.legado-kit .os-panel .os-index li[data-trained="true"]::before { content: none; }
 .legado-kit .ol-desk .os-list header strong small { color: inherit; font: 700 13px var(--label); }
 .legado-kit .ol-desk .os-list header strong { white-space: nowrap; }
-.legado-kit[data-paper="manila"] .os-index [data-trained="true"] .rlp-skill-rank { color: #764006; }
-.legado-kit .os-panel .omob-filter select { min-width: 0; }
+.legado-kit[data-paper="manila"] .os-list { --stamp: #703d08; --stamp-ink: #fff2d4; }
 .legado-kit .os-index .rlp-skill-roll {
   display: grid;
   grid-template-columns: 38px minmax(0,1fr) 29px 44px;
@@ -340,24 +354,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font: 700 14px var(--label);
+  gap: 4px;
+  font: 700 15px var(--label);
   color: var(--ink);
   padding: 0;
 }
 .legado-kit .os-index [data-trained="true"] .rlp-skill-rank { color: var(--stamp); }
-.legado-kit .os-index [data-trained="true"] .rlp-skill-dice {
-  background: var(--tone) var(--paper-stock) center/cover;
-  background-blend-mode: multiply;
-  color: #0c1414;
-  padding-block: 4px;
-  clip-path: var(--rag);
+.legado-kit .os-index [data-trained="true"][data-open="false"] .rlp-skill-dice {
+  border-bottom: 1px solid var(--stamp);
+  justify-self: center;
 }
-.legado-kit .os-index .rlp-skill-rank[aria-expanded="true"] svg { transform: rotate(180deg); }
-.legado-kit .os-index li[data-open="true"] { background: color-mix(in srgb,var(--stamp) 9%,transparent); }
 .legado-kit .os-index button:focus-visible { outline-offset: -2px; }
 @container (max-width: 306px) {
-  .legado-kit .ol-desk .os-panel header label { width: 46%; }
   .legado-kit .os-index .rlp-skill-roll {
     grid-template-columns: 36px minmax(0,1fr) 44px;
     grid-template-rows: auto auto;
@@ -369,42 +377,95 @@
   .legado-kit .os-index .rlp-skill-roll small { grid-area: 2 / 2; align-self: start; }
   .legado-kit .rlp-skill-dice { grid-area: 1 / 3 / 3; }
 }
-.legado-kit .os-training {
+/* A gravura ocupa a margem da anotação sem aumentar as linhas fechadas. */
+.legado-kit .os-panel .os-index li[data-open="true"] {
+  --margin-art: clamp(62px,25cqi,90px);
+  position: relative;
+  padding-left: var(--margin-art);
+  background: linear-gradient(105deg,color-mix(in srgb,var(--stamp) 14%,transparent),transparent);
+  box-shadow: inset 0 -1px var(--stamp);
+}
+.legado-kit .os-index [data-open="true"] .rlp-skill-roll {
+  grid-template-columns: auto 1fr;
+  gap: 2px 6px;
+  padding-block: 6px;
+}
+.legado-kit .os-index [data-open="true"] .rlp-psyche {
+  --voice: var(--tone);
+  position: absolute;
+  grid-area: auto;
+  inset: 7px auto auto 5px;
+  width: calc(var(--margin-art) - 13px);
+}
+.legado-kit .os-index [data-open="true"] .rlp-skill-roll strong {
+  grid-column: 1 / -1;
+  font-size: 17px;
+}
+.legado-kit .os-index [data-open="true"] .rlp-skill-roll small { grid-area: 2 / 1; min-width: 0; font-size: 12px; }
+.legado-kit .os-index [data-open="true"] .rlp-skill-dice { grid-area: 2 / 2; text-align: left; }
+.legado-kit .os-index [data-open="true"] .rlp-skill-dice::before { content: "· "; }
+.legado-kit .os-index .rlp-skill-rank[aria-expanded="true"] svg { transform: rotate(180deg); }
+.legado-kit .os-index .rlp-skill-rank[aria-expanded="true"] b {
+  color: var(--stamp);
+  font-size: 21px;
+}
+.legado-kit .os-panel .os-training {
   grid-column: 1/-1;
   display: grid;
-  grid-template-columns: minmax(0,1fr) 74px 44px;
-  align-items: end;
-  gap: 6px;
-  padding: 3px 4px 8px 6px;
-  background: color-mix(in srgb,var(--stamp) 6%,transparent);
+  grid-template-columns: minmax(0,1fr) minmax(70px,32%);
+  gap: 8px;
+  padding: 2px 8px 10px 0;
+  background: none;
+  box-shadow: none;
 }
-.legado-kit .os-training button { display: grid; place-items: center; min-height: 44px; }
-.legado-kit .os-training button[aria-pressed="true"] { color: var(--stamp); }
+.legado-kit .os-training button {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--margin-art) / 2 - 22px);
+  width: 44px;
+  display: grid;
+  place-items: center;
+}
+.legado-kit .os-index .os-training button[aria-pressed="true"] { background: none; color: var(--stamp); }
 .legado-kit .os-training small { grid-column: 1/-1; font-size: 12px; }
 .ordem-lab .rlp-skill-fields label {
   display: grid;
-  gap: 3px;
   min-width: 0;
-  font: 600 12px/1.3 var(--font-space-grotesk),sans-serif;
+  color: var(--stamp);
+  font: 600 12px/1.3 var(--label);
 }
-.ordem-lab .rlp-skill-fields label :is(select,input[type="text"]) {
+.ordem-lab .rlp-skill-fields label:nth-child(2) { text-align: center; }
+.ordem-lab.legado-kit .rlp-skill-fields label :is(select,input[type="text"]) {
   width: 100%;
   min-width: 0;
   min-height: 44px;
-  padding-inline: 5px;
+  padding: 0;
   color: var(--ink);
-  background: var(--stock);
-  border: 1px solid var(--line-strong);
-  font-size: 14px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--line-strong);
+  font: 600 clamp(13px,4.8cqi,16px) var(--sheet-title);
 }
-.ordem-lab .rlp-skill-fields label input[type="text"] { text-align: center; font-size: 16px; }
+.ordem-lab.legado-kit .rlp-skill-fields label input[type="text"] {
+  text-align: center;
+  font: 700 18px var(--label);
+}
+.ordem-lab.legado-kit .rlp-skill-fields label :is(select,input):focus-visible {
+  border-color: var(--stamp);
+  outline: 2px solid var(--stamp);
+  outline-offset: -2px;
+}
 .ordem-lab .rlp-roll-col .rlp-skill-fields {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(80px,30%);
   gap: 10px;
   --ink: var(--rlp-paper);
-  --stock: #110e0c;
+  --stamp: var(--rlp-light);
   --line-strong: #90764a;
+}
+@container (max-width: 280px) {
+  .legado-kit .os-panel .os-index li[data-open="true"] { --margin-art: 55px; }
+  .legado-kit .os-panel .os-training { padding-right: 1px; gap: 5px; }
 }
 .legado-kit .or-check-modal .or-options label { gap: 4px; font-size: 13px; }
 @media (max-width: 420px) {
@@ -540,8 +601,11 @@
 .legado-kit[data-fx="off"] .rlp-check-hand .rlp-card-art { display: none; }
 .legado-kit[data-fx="off"] .rlp-check-hand .rlp-die-slot { transform: none; background-image: none; }
 @media (hover:hover) {
-  .legado-kit :is(.os-index li,.rlp-stat-line button,.rlp-stat-edit button,.ol-actions button,.op-nav button,.rpg-modal-close):hover { box-shadow: inset 0 -2px var(--stamp); }
-  .legado-kit .os-index .rlp-skill-rank:hover { background: var(--stamp); color: var(--stamp-ink); }
+  .legado-kit :is(.rlp-stat-line button,.rlp-stat-edit button,.ol-actions button,.op-nav button,.rpg-modal-close):hover { box-shadow: inset 0 -2px var(--stamp); }
+  .legado-kit .os-index .rlp-skill-roll:hover strong,
+  .legado-kit .os-index .rlp-skill-rank:hover,
+  .legado-kit .os-panel :is(.omob-filter,.os-training) button:hover { color: var(--stamp); }
+  .legado-kit .os-index .rlp-skill-rank:hover b { text-decoration: underline; text-underline-offset: 4px; }
 }
 .legado-kit :is(.ol-desk,.rpg-modal-frame) :is(button,input,select):focus-visible { outline: 2px solid var(--stamp); outline-offset: -3px; }
 
