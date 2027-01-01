@@ -719,10 +719,10 @@ export function LegadoPlaytest({
             }} />
           <details className="rlp-training">
             <summary>Treinamentos gerais e Multi-Trilha{multiTrailId && " · " + otherTrail.name}</summary>
-            <LegadoPath kind="trilha secundária" key={trailId} current={otherTrail} exclude={trailId}
+            <LegadoPath kind="trilha secundária" key={trailId} current={otherTrail} exclude={trailId} acquired={secondary}
               nex={agent.nex} training={skills.base} resetNotice={!!choices.length}
               onPick={t => { setOtherTrail(t.id); setChoices([]); resetRoll(); }} />
-            <p>{multiIssue || "Troque um treinamento pelo próximo poder da trilha secundária. Livro, p. 92."}</p>
+            <p>{multiIssue || "Até cinco trocas. Cada treinamento dá o próximo poder, pulando grau e atributo (p. 92)."}</p>
             {TRAINING_NEX.map(n => {
               const power = choices.includes(n) && n <= agent.nex ? secondaryPowers(otherTrail, n, choices).at(-1) : undefined;
               return <button className="rlp-exchange" type="button" key={n} aria-pressed={!!power}

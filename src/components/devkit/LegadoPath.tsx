@@ -15,32 +15,32 @@ function Portrait({ entry }: { entry: LegadoEntry }) {
   </span>;
 }
 
-function marksFor(entry: LegadoEntry, secondary: boolean) {
-  return secondary && isTrail(entry) ? secondaryPowers(entry, 99, TRAINING_NEX) : entry.marks;
-}
-
-function PowerList({ entry, nex, secondary, term }: {
-  entry: LegadoEntry; nex: number; secondary: boolean; term: string;
+function PowerList({ entry, nex, acquired, term }: {
+  entry: LegadoEntry; nex: number; acquired?: LegadoEntry["marks"]; term: string;
 }) {
-  const marks = marksFor(entry, secondary);
+  const marks = entry.marks;
+  const exchanges = acquired && isTrail(entry) ? secondaryPowers(entry, 99, TRAINING_NEX) : undefined;
   const [selected, setSelected] = useState(() =>
     term && !normalizeSkill(entry.name).includes(term)
       ? marks.findIndex(m => normalizeSkill(m.label).includes(term)) : -1);
   const power = marks[selected];
+  const exchange = exchanges?.indexOf(power) ?? -1;
   // O detalhe entra logo abaixo do par de marcos, sem deslocar o botão tocado.
   const after = Math.min(selected + (selected % 2 === 0 ? 1 : 0), marks.length - 1);
   return <ol className="rlp-marks">
     {marks.map((m, index) => <Fragment key={m.nex}>
-      <li data-unlocked={!secondary && nex >= m.nex}
-        aria-current={!secondary && nex === m.nex ? "step" : undefined}>
+      <li data-unlocked={acquired ? acquired.includes(m) : nex >= m.nex}
+        aria-current={!acquired && nex === m.nex ? "step" : undefined}>
         <button type="button" aria-expanded={selected === index}
           onClick={() => setSelected(selected === index ? -1 : index)}>
-          <span className="font-mono-num">{secondary ? (index + 1) + "º" : m.nex + "%"}</span>
+          <span className="font-mono-num">{m.nex + "%"}</span>
           <strong>{m.label}</strong>
         </button>
       </li>
       {power && index === after && <li role="presentation" className="rlp-power" aria-live="polite">
         <b>{power.label}</b> · p. {power.page}
+        {exchanges && <div>{exchange >= 0 ? (exchange + 1) + "ª troca de Multi-Trilha"
+          : power.primaryOnly ? "Exclusivo da trilha principal" : "Fora das cinco trocas de Multi-Trilha"}</div>}
         <p>{power.detail}</p>
       </li>}
     </Fragment>)}
@@ -53,11 +53,12 @@ type Props = {
   nex: number;
   training: (name: string) => number;
   onPick: (entry: LegadoEntry) => void;
+  acquired?: LegadoEntry["marks"];
   exclude?: string;
   resetNotice?: boolean;
 };
 
-export function LegadoPath({ kind, current, nex, training, onPick, exclude, resetNotice }: Props) {
+export function LegadoPath({ kind, current, nex, training, onPick, acquired, exclude, resetNotice }: Props) {
   const [query, setQuery] = useState("");
   const [browsing, setBrowsing] = useState(false);
   const [preview, setPreview] = useState<LegadoEntry>();
@@ -67,11 +68,15 @@ export function LegadoPath({ kind, current, nex, training, onPick, exclude, rese
   const choices = kind === "origem" ? LEGADO_ORIGINS : LEGADO_TRAILS;
   const entry = preview ?? current ?? choices[0];
   const trail = isTrail(entry) ? entry : undefined;
+  const term = normalizeSkill(query);
+  const count = trail && !secondary && !preview && current
+    ? trail.marks.filter(mark => mark.nex <= nex).length + "/" : "";
+  const powers = <PowerList key={entry.id} entry={entry} nex={nex} term={term}
+    acquired={secondary ? (entry === current ? acquired ?? [] : []) : undefined} />;
   const issue = trail && trailIssue(trail, training);
   const last = entry.marks.at(-1)!.page;
-  const term = normalizeSkill(query);
   const results = browsing ? choices.filter(item => item.id !== exclude && normalizeSkill([
-    item.name, ...marksFor(item, secondary).map(m => m.label),
+    item.name, ...item.marks.map(m => m.label),
     ...(isTrail(item) ? item.requires : []),
   ].join(" ")).includes(term)).sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) : [];
   function close() {
@@ -92,7 +97,10 @@ export function LegadoPath({ kind, current, nex, training, onPick, exclude, rese
       aria-label={"Escolher " + kind} onClick={browsing ? close : browse}>
       <Portrait entry={entry} />
       <span>
-        <small>{preview ? "Prévia" : !current ? "Exemplo" : kind} · {last === entry.page ? "p." : "pp."} {entry.page}{last !== entry.page && "–" + last}</small>
+        <small>{preview ? "Prévia" : !current ? "Exemplo" : kind}
+          {trail && <> · {count}{entry.marks.length} poderes</>}
+          {" · "}{last === entry.page ? "p." : "pp."} {entry.page}{last !== entry.page && "–" + last}
+        </small>
         <strong>{entry.name}</strong>
         {!browsing && (!secondary || preview) && <em>“{entry.summary}”</em>}
       </span>
@@ -141,7 +149,10 @@ export function LegadoPath({ kind, current, nex, training, onPick, exclude, rese
         }}>{preview === current ? "Manter" : "Usar " + kind}</button>
         {resetNotice && preview !== current && <small>A troca desfaz as escolhas de Multi-Trilha.</small>}
       </div>}
-      {(!secondary || preview) && <PowerList key={entry.id} entry={entry} nex={nex} secondary={secondary} term={term} />}
+      {secondary && !preview ? <details>
+        <summary>Ver os {entry.marks.length} poderes da trilha</summary>
+        {powers}
+      </details> : powers}
     </>}
   </div>;
 }
