@@ -1,0 +1,57 @@
+/* Fonte comum ao Hub e à Travessia isolada. Ver DESIGN_SYSTEM_ORDEM1.md. */
+[data-campaign-shell][data-system="ordem"][data-ordem-edition="arquivo"],
+.ordem-dossier-card[data-ordem-edition="arquivo"],
+.ordem-live-shield[data-ordem-edition="arquivo"],
+.dk.op1,
+html[data-travessia="ordem1"] {
+  --op1-obsidiana: #13110e;
+  --op1-cafe: #1c1814;
+  --op1-elevado: #27211b;
+  --op1-lacre: #8a211b;
+  --op1-latao: #d4b886;
+  --op1-acao: #e0655c;
+
+  --op1-sangue: #ff7663;
+  --op1-sangue-campo: #20090a;
+  --op1-sangue-sigilo: url("/images/ordem/elements/sangue-symbol.webp");
+  --op1-sangue-brilho: color-mix(in srgb, var(--op1-sangue) 32%, transparent);
+  --op1-sangue-borda: color-mix(in srgb, var(--op1-sangue) 60%, var(--op1-sangue-campo));
+  --op1-sangue-sutil: color-mix(in srgb, var(--op1-sangue) 6%, var(--op1-sangue-campo));
+
+  --op1-morte: #dfd7c7;
+  --op1-morte-campo: #1f1e1b;
+  --op1-morte-sigilo: url("/images/ordem/elements/morte-symbol.webp");
+  --op1-morte-brilho: color-mix(in srgb, var(--op1-morte) 32%, transparent);
+  --op1-morte-borda: color-mix(in srgb, var(--op1-morte) 60%, var(--op1-morte-campo));
+  --op1-morte-sutil: color-mix(in srgb, var(--op1-morte) 6%, var(--op1-morte-campo));
+
+  --op1-conhecimento: #ffce54;
+  --op1-conhecimento-campo: #191208;
+  --op1-conhecimento-sigilo: url("/images/ordem/elements/conhecimento-symbol.webp");
+  --op1-conhecimento-brilho: color-mix(in srgb, var(--op1-conhecimento) 32%, transparent);
+  --op1-conhecimento-borda: color-mix(in srgb, var(--op1-conhecimento) 60%, var(--op1-conhecimento-campo));
+  --op1-conhecimento-sutil: color-mix(in srgb, var(--op1-conhecimento) 6%, var(--op1-conhecimento-campo));
+
+  --op1-energia: #fa88cd;
+  --op1-energia-campo: #160e23;
+  --op1-energia-sigilo: url("/images/ordem/elements/energia-symbol.webp");
+  --op1-energia-brilho: color-mix(in srgb, var(--op1-energia) 32%, transparent);
+  --op1-energia-borda: color-mix(in srgb, var(--op1-energia) 60%, var(--op1-energia-campo));
+  --op1-energia-sutil: color-mix(in srgb, var(--op1-energia) 6%, var(--op1-energia-campo));
+
+  --op1-medo: #f7f9fe;
+  --op1-medo-campo: #0d1216;
+  --op1-medo-sigilo: url("/images/ordem/elements/medo-symbol.webp");
+  --op1-medo-brilho: color-mix(in srgb, var(--op1-medo) 32%, transparent);
+  --op1-medo-borda: color-mix(in srgb, var(--op1-medo) 60%, var(--op1-medo-campo));
+  --op1-medo-sutil: color-mix(in srgb, var(--op1-medo) 6%, var(--op1-medo-campo));
+
+  --op1-pv: #ff796f;
+  --op1-pv-tinta: #db3238;
+  --op1-san: #c2abff;
+  --op1-san-tinta: #9473e1;
+  --op1-pe: #ffc767;
+  --op1-pe-tinta: #e49629;
+  --op1-pd: #7cdbdf;
+  --op1-pd-tinta: #22b5b9;
+}

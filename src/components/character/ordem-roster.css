@@ -260,3 +260,15 @@
     & .ordem-roster-btn { flex: 1; justify-content: center; padding-inline: 5px; }
   }
 }
+
+.ordem-dossier-card[data-ordem-edition="arquivo"] {
+  &[data-affinity="sangue"] { --card-accent: var(--op1-sangue); }
+  &[data-affinity="morte"] { --card-accent: var(--op1-morte); }
+  &[data-affinity="conhecimento"] { --card-accent: var(--op1-conhecimento); }
+  &[data-affinity="energia"] { --card-accent: var(--op1-energia); }
+  &[data-affinity="medo"] { --card-accent: var(--op1-medo); }
+  & [data-vital="PV"] > div { background-color: var(--op1-pv-tinta); }
+  & [data-vital="SAN"] > div { background-color: var(--op1-san-tinta); }
+  & [data-vital="PE"] > div { background-color: var(--op1-pe-tinta); }
+  & [data-vital="PD"] > div { background-color: var(--op1-pd-tinta); }
+}
