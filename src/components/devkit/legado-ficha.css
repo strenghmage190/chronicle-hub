@@ -935,8 +935,8 @@
   mix-blend-mode: screen;
 }
 
-/* Os comandos de confirmação usam o mesmo lacre da mesa de combate. */
-.legado-kit.ordem-lab[data-edition-study="legado"] :is(.ol-actions button.ol-primary,.oc-panel article .oc-fire) {
+/* Atalho de ataque na lista de armas. */
+.legado-kit.ordem-lab[data-edition-study="legado"] .oc-panel article .oc-fire {
   position: relative;
   isolation: isolate;
   color: #fff2d9;
@@ -948,7 +948,7 @@
   text-shadow: 0 1px #390903;
   clip-path: polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
 }
-.legado-kit.ordem-lab[data-edition-study] :is(.ol-actions button.ol-primary,.oc-panel article .oc-fire)::before {
+.legado-kit.ordem-lab[data-edition-study] .oc-panel article .oc-fire::before {
   display: block;
   content: "";
   position: absolute;
@@ -961,9 +961,120 @@
   border: 1px solid #f1c28a;
   border-radius: 8px 1px;
 }
-.legado-kit :is(.ol-actions button.ol-primary,.oc-panel article .oc-fire):enabled:is(:hover,:focus-visible) {
+.legado-kit .oc-panel article .oc-fire:enabled:is(:hover,:focus-visible) {
   filter: brightness(1.28);
 }
+/* Lacres de cera, da esquerda para a direita na gravura: pena, d20, espada e olho. */
+.legado-kit :is(.or-check-modal,.rlp-roll-actions) { --lacre: 33.333%; }
+.legado-kit :is(.oc-modal,.od-modal) { --lacre: 66.667%; }
+.legado-kit :is(.og-modal,.oa-modal,.rlp-path-actions) { --lacre: 100%; }
+.legado-kit.ordem-lab[data-edition-study="legado"] :is(.ol-actions button.ol-primary,.rlp-roll-primary,.rlp-path-actions button:last-of-type) {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 10px 20px 10px 56px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #30140a;
+  font: 750 16px/1.1 var(--sheet-title);
+  letter-spacing: 0;
+  text-transform: none;
+  text-shadow: 0 1px #ffe7bc;
+  white-space: normal;
+  clip-path: none;
+  &::before {
+    content: "";
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset: 3px 0 3px 12px;
+    background:
+      radial-gradient(circle at calc(100% - 10px) 50%,#7f321c 2px,transparent 2.5px),
+      linear-gradient(#88421e,#88421e) 50% 4px / 100% 1px no-repeat,
+      linear-gradient(#88421e,#88421e) 50% calc(100% - 4px) / 100% 1px no-repeat,
+      #ecc083 var(--paper-stock) center/cover;
+    background-blend-mode: normal,normal,normal,soft-light;
+    box-shadow: inset 0 -3px #76411e, inset 0 0 10px #87340977;
+    clip-path: polygon(0 1%,49% 0,75% 3%,100% 0,calc(100% - 4px) 32%,100% 50%,calc(100% - 4px) 70%,100% 100%,74% 97%,51% 100%,0 99%);
+    pointer-events: none;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 50px;
+    height: 50px;
+    background: url("/assets/legado/lacres.svg") var(--lacre,0%) center / 400% 100% no-repeat;
+    filter: drop-shadow(1px 2px 1px #1d0707a8);
+    pointer-events: none;
+  }
+  & > svg { display: none; }
+  &:disabled { opacity: .65; filter: grayscale(1); cursor: not-allowed; }
+  &:enabled:is(:hover,:focus-visible) { text-decoration: none; color: #7e1c0d; }
+  &:enabled:is(:hover,:focus-visible)::before { filter: brightness(1.12); }
+  &:focus-visible { outline: 2px solid var(--warm); outline-offset: 1px; }
+  &:enabled:active::before { box-shadow: inset 0 3px 5px #57280788; }
+}
+.legado-kit.ordem-lab[data-edition-study] .rpg-modal-frame .ol-actions button:not(.ol-primary) {
+  padding-inline: 6px;
+  text-transform: none;
+  font: 650 15px/1.15 var(--sheet-title);
+  letter-spacing: 0;
+  overflow-wrap: normal;
+  border: 1px solid #99774f;
+  box-shadow: inset 0 0 0 3px #180f09, inset 0 0 0 4px #694a2b;
+  &:enabled:is(:hover,:focus-visible) { text-decoration: none; }
+}
+.legado-kit .rpg-modal-frame .ol-actions:has(> .ol-primary:only-child) {
+  flex-wrap: nowrap;
+  &::before, &::after {
+    content: "";
+    flex: 1;
+    height: 9px;
+    background: linear-gradient(90deg,transparent,#cd9e66);
+    clip-path: polygon(0 43%,84% 43%,90% 0,100% 50%,90% 100%,84% 57%,0 57%);
+  }
+  &::after { transform: scaleX(-1); }
+}
+.legado-kit.ordem-lab .rpg-modal-frame .ol-actions .ol-primary:only-child {
+  flex: 0 1 255px;
+  margin-inline: auto;
+}
+@media (max-width: 420px) {
+  .legado-kit.ordem-lab[data-edition-study] .rpg-modal-frame .ol-actions button:not(.ol-primary) {
+    font-size: 14px;
+  }
+  .legado-kit .rpg-modal-frame .ol-actions:has(> button:first-child + .ol-primary:last-child) {
+    display: grid;
+    grid-template-columns: minmax(min-content, 35%) 1fr;
+    gap: 6px;
+    & > button { margin: 0; width: 100%; }
+  }
+  .legado-kit.ordem-lab[data-edition-study] .rpg-modal-frame .ol-actions button.ol-primary {
+    padding-inline: 46px 15px;
+    font-size: 14px;
+    &::after { width: 43px; height: 43px; }
+  }
+}
+.legado-kit.ordem-lab[data-fx="off"] :is(.ol-actions button.ol-primary,.rlp-roll-primary,.rlp-path-actions button:last-of-type) {
+  padding-inline: 12px;
+  &::before { background: #f1cd95; clip-path: none; inset: 3px 0; }
+  &::after { content: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .legado-kit[data-fx="on"] :is(.ol-actions button.ol-primary,.rlp-roll-primary,.rlp-path-actions button:last-of-type) {
+    &::after { transition: rotate 180ms ease-out, scale 140ms ease-out; }
+    @media (hover: hover) {
+      &:enabled:hover::after { rotate: -9deg; scale: 1.08; }
+    }
+    &:enabled:active::after { rotate: 0deg; scale: .9; transition-duration: 65ms; }
+  }
+}
+
 .legado-kit .rpg-modal-frame.ol-sheet .rpg-modal-close,
 .legado-kit .rlp-profile .om-head .om-restore {
   color: #ffdc9e;
