@@ -1708,7 +1708,7 @@ function openClass(target,startGeneral=false,startVers=false){
   const currentIndex=book.indexOf(selected)
   const trans=paraSlots().length>0
   modal.innerHTML=`
-  <div class="classHead" tabindex="-1" autofocus><div><small>${role()} · ${progression()}</small><h2>${step===10?'Versatilidade':general?'Poderes gerais':'Poderes de classe'}</h2></div>
+  <div class="classHead" tabindex="-1"><div><small>${role()} · ${progression()}</small><h2>${step===10?'Versatilidade':general?'Poderes gerais':'Poderes de classe'}</h2></div>
   ${trans?'<button id="toPara"><i></i><span>Transcender<small>'+(d.prog?'Escolha por NEX':'No lugar deste poder')+'</small></span>'+icon('next')+'</button>':''}</div>
   <div class="paraMarks" role="group" aria-label="Avanços">${slots.map(t=>{
     const x=classFilled(t,all)
@@ -1808,6 +1808,7 @@ function openClass(target,startGeneral=false,startVers=false){
  }
  visit(target||firstOpen()||slots[0].step)
  modal.showModal()
+ modal.querySelector('.classHead')?.focus({preventScroll:true})
  modal.querySelector('[data-classidx][aria-pressed=true]').scrollIntoView({block:'nearest'})
 }
 
@@ -2219,7 +2220,7 @@ function refreshSheet(){
 function supplyDetails(i){
  const o=stock[i],el=$('supplySheet'),a=o.ammo?stock.findIndex(k=>k.g==='Munições'&&foldGear(k.n)===foldGear(o.ammo==='Foguete'?'Foguetes':o.ammo)):-1
  el.dataset.item=i
- el.innerHTML=`<button class="dismissGear" onclick="this.closest('dialog').close()" aria-label="Fechar detalhes" autofocus>×</button>
+ el.innerHTML=`<button class="dismissGear" onclick="this.closest('dialog').close()" aria-label="Fechar detalhes">×</button>
  ${gearImage(o)}<div class="cap">${esc(o.g)} · Cat. ${itemCategory(i)} · ${weightLabel(classItemWeight(i))} esp.</div><h2 id="supplyName">${esc(o.n)}</h2>
  <b>${esc([o.tag===o.g?'':o.tag,o.prop].filter(Boolean).join(' · '))}</b>
  <p>${esc(o.info)}</p><small>${esc(o.src)}</small>
