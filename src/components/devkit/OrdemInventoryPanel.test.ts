@@ -28,3 +28,16 @@ it("orienta a mochila vazia e preserva o inventário compartilhado sem afinidade
   expect(render()).not.toMatch(/data-inventory|op1-traces/);
   expect(render()).toContain("Consumíveis");
 });
+
+it("mostra uso, espaços e doses nas cartas do Legado sem repetir títulos de grupo", () => {
+  const items = initialBag("legado");
+  const html = renderToStaticMarkup(createElement(OrdemInventory, {
+    cardLayout: true, edition: "legado", bag: items, load: inventorySummary("legado", items, 1),
+    skin: {}, host: null, extra: 0, missing: 4, heal() {}, update() {},
+  }));
+  expect(html).not.toContain("omob-category");
+  expect(html).toContain("Em uso");
+  expect(html).toContain("Arma · 1 espaço");
+  expect(html).toContain("2 doses");
+  expect(html).toContain("+2 de carga");
+});

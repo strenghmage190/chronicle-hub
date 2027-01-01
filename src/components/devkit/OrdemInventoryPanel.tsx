@@ -11,6 +11,7 @@ import "./ordem-inventory.css";
 import { OrdemImprovements } from "./OrdemImprovements";
 
 type Props = {
+  cardLayout?: boolean;
   studyElement?: string;
   studyItems?: Item[];
   loadBook?: () => Promise<void>;
@@ -60,7 +61,7 @@ function spaceLabel(item: Item) {
   return item.extra != null ? "+" + item.extra + " de carga" : n === 1 ? "1 espaço" : n + " espaços";
 }
 
-export function OrdemInventory({ studyItems, loadBook, studyElement, protection, equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement, protection, equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -189,7 +190,7 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
         return <Fragment key={item.key ?? item.name}>
           {studyElement && heading && <li className="oi-section" role="presentation"><h3>{group(item)}</h3></li>}
           <li data-equipped={!!entry?.equipped}>
-            {!studyElement && heading && <h3 className="omob-category">{group(item)}</h3>}
+            {!studyElement && !cardLayout && heading && <h3 className="omob-category">{group(item)}</h3>}
             <button type="button" aria-haspopup="dialog" onClick={() => { setReceipt(""); setActive(item); }}>
               {studyElement ? <>
                 <ItemSeal element={studyElement} item={item} />
@@ -202,8 +203,10 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
                 {quantity > 1 && !dose && <b>×{quantity}</b>}
               </> : <>
                 <Print item={item} />
-                <span>{item.name}<small>{item.kind}{item.armor && ` · +${item.armor} armadura`}</small></span>
-                {entry?.equipped && <Check aria-label="Em uso" className="oi-checked" size={19} />}
+                <span>{item.name}<small>{item.kind}{cardLayout && " · " + detail}{item.armor && ` · +${item.armor} armadura`}</small></span>
+                {entry?.equipped && (cardLayout
+                  ? <span className="rlp-equipped"><Check size={13} aria-hidden />Em uso</span>
+                  : <Check aria-label="Em uso" className="oi-checked" size={19} />)}
                 <b>{entry?.quantity ? `×${entry.quantity}` : <ChevronRight size={16} aria-hidden />}</b>
               </>}
             </button>
@@ -212,10 +215,10 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
       })}
     </ul>
     {!items.length && <p role="status">{query ? "Nenhum item encontrado." : equipped
-      ? "Nenhum item equipado." : studyElement ? "Mochila vazia. Abra o Catálogo para adicionar itens." : "Mochila vazia. Abra o Compêndio para adicionar itens."}</p>}
+      ? "Nenhum item equipado." : studyElement || cardLayout ? "Mochila vazia. Abra o Catálogo para adicionar itens." : "Mochila vazia. Abra o Compêndio para adicionar itens."}</p>}
     {active && host && createPortal(<div {...skin}>
       <Modal open title={active.name} eyebrow={studyElement ? active.kind + " · " + studyElement : active.kind}
-        frameClassName={studyElement ? "ol-sheet oi-modal oi-elemental" : "ol-sheet oi-modal"}
+        frameClassName={studyElement ? "ol-sheet oi-modal oi-elemental" : cardLayout ? "ol-sheet oi-modal rlp-item-modal" : "ol-sheet oi-modal"}
         maxWidthClass="max-w-md" onClose={closeItem}
         footer={!readOnly && <div className="ol-actions">
           {piece && protection && !quantity && <button type="button" disabled={busy || blocked}
@@ -250,7 +253,7 @@ export function OrdemInventory({ studyItems, loadBook, studyElement, protection,
           <div>
             <strong>{!quantity ? "No catálogo" : slot?.equipped ? "Em uso" : "Na mochila"}</strong>
             {active.category && <small>Categoria {active.category}</small>}
-            {limit !== null && <small>{active.extra ? "+2 de capacidade" : ((active.spaces ?? 1) + " espaço(s) por peça")}</small>}
+            {limit !== null && <small>{cardLayout ? spaceLabel(active) : active.extra ? "+2 de capacidade" : ((active.spaces ?? 1) + " espaço(s) por peça")}</small>}
             {active.armor && <small>Armadura +{active.armor}</small>}
           </div>
         </div>}

@@ -1,0 +1,336 @@
+/* Cartas do Grimório e da mochila do Legado. */
+.legado-kit .ol-desk[data-page] > :is(.og-panel,.oi-panel) {
+  padding: 12px 15px 16px;
+  margin: 0;
+  min-width: 0;
+}
+.legado-kit :is(.og-panel,.oi-panel) > header {
+  color: var(--ink);
+  text-transform: none;
+  font: 700 20px/1.15 var(--sheet-title);
+  border-bottom: 1px solid var(--line-strong);
+}
+.legado-kit :is(.og-panel,.oi-panel) > header b { font: 700 15px var(--label); }
+.legado-kit :is(.og-panel,.oi-panel) ul {
+  display: grid;
+  gap: 9px;
+  margin: 10px 0 0;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+@container (min-width: 464px) {
+  .legado-kit .oi-panel ul { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+.legado-kit :is(.og-panel,.oi-panel) ul li {
+  --accent: color-mix(in srgb,var(--ordem-element-color,#e4bd78) 70%,#fff2d9);
+  --plate: var(--frontispicio);
+  min-width: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.legado-kit .oi-panel li[data-equipped="true"] { --accent: #acdfda; }
+.legado-kit :is(.og-panel,.oi-panel) ul li button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  min-width: 0;
+  padding: 16px 11px;
+  gap: 6px;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  border: 1px solid color-mix(in srgb,var(--accent) 78%,#372513);
+  background: #100f0d;
+  color: #fff1d3;
+  box-shadow: inset 0 0 0 3px #17120f,inset 0 0 0 4px color-mix(in srgb,var(--accent) 70%,transparent),0 3px #433323,0 5px 8px #0006;
+  font: 700 clamp(15px,2.7cqi,18px)/1.12 var(--sheet-title);
+}
+.legado-kit[data-fx="on"] :is(.og-panel,.oi-panel) ul li button {
+  background:
+    radial-gradient(ellipse at 50% 27%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 60%),
+    linear-gradient(90deg,#110d0baf,#0f0c0af5 22% 78%,#110d0baf),
+    var(--plate) center/100% 100%;
+}
+.legado-kit[data-fx="on"] :is(.og-panel,.oi-panel) ul li button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-image: var(--moldura) 25 35 / 24px 25px;
+  mask: linear-gradient(#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px));
+  pointer-events: none;
+}
+.legado-kit .oi-panel li[data-equipped="true"] button::before { filter: grayscale(1) sepia(.35) hue-rotate(128deg); }
+.legado-kit :is(.og-panel,.oi-panel) ul li button:is(:hover,:focus-visible) {
+  text-decoration: none;
+  color: white;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.legado-kit :is(.og-panel,.oi-panel) ul li button > span:nth-child(2) { flex: none; color: inherit; }
+.legado-kit :is(.og-panel,.oi-panel) ul li small {
+  display: block;
+  font: 600 12px/1.2 var(--label);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+}
+.legado-kit .og-panel ul li button { justify-content: flex-start; }
+.legado-kit .og-panel ul li:nth-child(even) { --plate: url("/assets/legado/bacon.webp"); }
+.legado-kit[data-fx="on"] .og-panel ul li button {
+  background:
+    radial-gradient(circle at 50% 31%,#100d0b 14%,transparent 45%),
+    linear-gradient(transparent,#0e0a08f7 54%),
+    linear-gradient(#180e09a1,#1c120d55),
+    var(--plate) center bottom / 100% auto;
+}
+@container (min-width: 440px) {
+  .legado-kit .og-panel ul { gap: 14px; }
+  .legado-kit .og-panel ul li button { font-size: clamp(18px,3.6cqi,23px); padding-block: 24px 20px; gap: 10px; }
+  .legado-kit .og-panel ul li button small { font-size: 14px; }
+  .legado-kit .og-panel ul li button b { font-size: 16px; }
+}
+.legado-kit .og-panel ul li small { margin-bottom: 5px; }
+.legado-kit .og-panel ul li b {
+  margin: auto 0 0;
+  padding: 3px 10px;
+  color: var(--accent);
+  background: #0a0807;
+  border-block: 1px solid currentColor;
+  font: 700 13px var(--label);
+}
+.legado-kit .og-panel ul li button .og-glyph {
+  position: relative;
+  margin-block: 2px;
+  width: clamp(57px,16cqi,106px);
+  padding: 6px;
+  border-radius: 50%;
+  border: 1px solid;
+  transform: none;
+  color: var(--accent);
+}
+.legado-kit[data-fx="on"] .og-panel .og-glyph::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 2px dotted;
+  border-radius: inherit;
+  opacity: .7;
+}
+.legado-kit .og-panel ul li button .og-low { margin: 0; color: #ffb3a2; }
+.legado-kit .og-panel [data-used="true"] .og-glyph { opacity: .5; }
+.legado-kit .og-panel .og-reset { color: var(--stamp); font: 700 14px var(--label); }
+/* Equipados mantêm o nome e o visto mesmo sem cor. */
+.legado-kit .oi-panel .oi-gauge { transform: none; margin-top: 10px; }
+.legado-kit .oi-panel .oi-gauge i { height: 8px; clip-path: var(--rag); }
+.legado-kit .oi-panel .oi-summary { font: 600 13px var(--label); }
+.legado-kit .oi-panel .oi-summary b { color: #ff9985; }
+.legado-kit .oi-panel .oi-tools {
+  padding-block: 5px;
+  margin-top: 4px;
+  gap: 5px;
+}
+.legado-kit .oi-panel .oi-tools div { gap: 5px; }
+.legado-kit .oi-panel .oi-tools div button { flex: 1; padding-inline: 3px; }
+.legado-kit .rlp-chapters button,
+.legado-kit .oi-panel .oi-tools button,
+.legado-kit .og-modal .og-forms button,
+.legado-kit .rlp-item-modal .oi-count button {
+  mask: none;
+  color: #e9d5b2;
+  background: #14100e var(--leaf) center/cover;
+  border: 1px solid #9c805b;
+  box-shadow: inset 0 0 0 3px #15110d,inset 0 0 0 4px #665338;
+  font: 700 15px var(--sheet-title);
+}
+.legado-kit .rlp-chapters button[aria-selected="true"],
+.legado-kit .oi-panel .oi-tools button[aria-pressed="true"],
+.legado-kit .og-modal .og-forms button[aria-pressed="true"] {
+  color: #241807;
+  background: #eec78b var(--paper-stock) center/cover;
+  background-blend-mode: soft-light;
+  box-shadow: inset 0 -4px #80261a,inset 0 0 0 3px #dcb276,inset 0 0 0 4px #735231;
+}
+.legado-kit .oi-panel li button { padding-block: 22px 16px; }
+.legado-kit .oi-panel li small { margin-top: 5px; }
+.legado-kit .oi-panel li b, .legado-kit .rlp-equipped {
+  position: absolute;
+  top: 9px;
+  display: inline-flex;
+  align-items: center;
+  background: #15120f;
+  padding: 2px 4px;
+  color: var(--accent);
+  gap: 2px;
+  font: 700 12px var(--label);
+}
+.legado-kit .oi-panel li b { right: 9px; min-width: 0; }
+.legado-kit .rlp-equipped { left: 9px; }
+.legado-kit :is(.oi-panel li,.rlp-item-modal .oi-record) .oi-print {
+  width: clamp(62px,12cqi,82px);
+  margin-block: 9px 5px;
+  transform: none;
+  mask: none;
+  background-color: #000;
+  mix-blend-mode: screen;
+  filter: grayscale(1) brightness(.72) contrast(3.4) sepia(.48) brightness(.94);
+  border-radius: 50%;
+  background-size: 89%;
+  background-repeat: no-repeat;
+}
+.legado-kit[data-fx="on"] .oi-print::after { content: none; }
+@container (max-width: 360px) {
+  .legado-kit .oi-panel .oi-tools { gap: 2px; }
+  .legado-kit .oi-panel .oi-tools div { gap: 2px; }
+  .legado-kit .oi-panel .oi-tools div button { font-size: 13px; padding-inline: 1px; }
+  .legado-kit :is(.og-panel,.oi-panel) ul { gap: 6px; }
+  .legado-kit :is(.og-panel,.oi-panel) ul li button { padding-inline: 9px; font-size: 14px; }
+}
+/* Um capítulo aberto por vez. */
+.legado-kit .rlp-chapters {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 4px;
+  margin-block: 9px;
+}
+.legado-kit .rlp-chapters button { justify-content: center; min-width: 0; font-size: clamp(13px,3cqi,16px); }
+.legado-kit .rlp-samples {
+  color: var(--ink);
+  font: 500 12px var(--label);
+}
+.legado-kit[data-paper="manila"] :is(.og-panel,.oi-panel,.og-modal) { --stamp: #7c4513; }
+.legado-kit .og-panel .rlp-root { padding: 0; background: transparent; }
+.legado-kit .rlp-known { display: grid; gap: 9px; background: none; }
+.legado-kit .rlp-known .rlp-marks button {
+  display: grid;
+  position: relative;
+  padding-right: 14px;
+  min-height: 44px;
+  border: 0;
+  font: 700 14px/1.18 var(--sheet-title);
+  color: var(--print);
+}
+.legado-kit .rlp-known .rlp-marks button::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--pen);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.legado-kit .rlp-known .rlp-marks button[aria-expanded="true"]::after { transform: rotate(225deg); }
+.legado-kit .rlp-known .rlp-power b { color: var(--card-ink); white-space: normal; }
+.legado-kit .rlp-known .rlp-path-head strong { font-size: clamp(22px,5cqi,32px); }
+.legado-kit .rlp-known .rlp-path-head em { font-size: 15px; }
+@container legado (min-width: 526px) {
+  .legado-kit[data-fx="on"] .rlp-known .rlp-path {
+    padding: 16px 16px 16px 30%;
+    min-height: 32cqi;
+  }
+  .legado-kit[data-fx="on"] .rlp-known [data-kind="Trilha"] { padding-inline: 16px 30%; }
+  .legado-kit[data-fx="on"] .rlp-known .rlp-path .rlp-psyche { width: 26%; top: 14px; }
+}
+@container (max-width: 310px) {
+  .legado-kit .rlp-chapters { gap: 2px; }
+  .legado-kit .og-panel header { font-size: 17px; gap: 5px; }
+  .legado-kit .rlp-chapters button { padding-inline: 0; font-size: 12px; }
+}
+.legado-kit[data-fx="on"] .oi-print::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px dotted #bbb;
+}
+/* O verso aberto da carta mantém as ações fora da área rolável. */
+.legado-kit[data-fx="on"] .rpg-modal-frame:is(.og-modal,.rlp-item-modal)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-image: var(--moldura) 25 35 / 21px 21px;
+  background: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+  mask: linear-gradient(#000 21px,transparent 21px calc(100% - 21px),#000 calc(100% - 21px));
+  pointer-events: none;
+}
+.legado-kit .og-modal .og-cost-status { width: 100%; justify-content: space-between; }
+.legado-kit .og-modal .og-cost-badge {
+  border-radius: 0;
+  clip-path: var(--cut);
+  color: #fff1d3;
+  background: #21150d;
+  border: 1px solid #b19464;
+}
+.legado-kit .og-modal .og-balance { font-size: 14px; color: var(--stamp); }
+.legado-kit .og-modal .og-forms { gap: 3px; border: 0; }
+.legado-kit .og-modal .og-forms button { padding-inline: 1px; font-size: clamp(13px,4vw,15px); }
+.legado-kit[data-fx="on"] :is(.og-modal .og-seal,.rlp-item-modal .oi-record) {
+  --plate: var(--frontispicio);
+  --seal-size: clamp(102px,18dvh,144px);
+  isolation: isolate;
+  background:
+    radial-gradient(circle,#110e0b 23%,transparent 64%),
+    linear-gradient(#130b0766,#100d0caa),
+    var(--plate) center 99%/110% auto;
+  width: 100%;
+  aspect-ratio: auto;
+  height: var(--seal-size);
+  margin: 9px auto;
+  border-block: 1px solid #a98b5e;
+  color: color-mix(in srgb,var(--ordem-element-color,var(--warm)) 74%,#fff4d8);
+}
+.legado-kit[data-fx="on"] .og-modal .og-seal::before,
+.legado-kit[data-fx="on"] .og-modal .og-seal::after { content: none; }
+.legado-kit[data-fx="on"] .og-modal .og-seal .og-rings { width: calc(var(--seal-size) - 4px); }
+.legado-kit[data-fx="on"] .og-modal .og-seal .og-glyph { width: calc(var(--seal-size) * .57); padding: 1px; }
+.legado-kit .og-modal .og-ritual-chips { gap: 0 12px; }
+.legado-kit .og-modal .og-ritual-chips > div {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  flex: auto;
+  padding: 4px 0;
+}
+.legado-kit .og-modal .og-ritual-chips dt { color: var(--stamp); font: 600 12px var(--label); }
+.legado-kit .og-modal .og-ritual-chips dd { font: 700 15px/1.3 var(--sheet-title); }
+.legado-kit[data-fx="on"] .rlp-item-modal .oi-record {
+  --plate: url("/assets/legado/bacon.webp");
+  justify-content: center;
+  background-position: center,center,center 1%;
+  color: #ffeecf;
+  gap: 10%;
+  margin-top: 0;
+}
+.legado-kit[data-fx="on"] .rlp-item-modal .oi-record .oi-print { width: min(30%,calc(var(--seal-size) * .7)); margin: 0; }
+.legado-kit[data-fx="on"] .rlp-item-modal .oi-record small { font: 600 14px var(--label); text-shadow: 0 1px 3px #000; }
+.legado-kit .rlp-item-modal .whitespace-pre-wrap { font: 15px/1.5 var(--label); }
+.legado-kit .rlp-item-modal .oi-count output { font: 700 20px var(--sheet-title); }
+.legado-kit .rlp-item-modal .oi-feedback { font: 600 14px var(--label); }
+.legado-kit :is(.oi-count,.oi-tools,.og-forms,.rlp-chapters) button:enabled:is(:hover,:focus-visible) {
+  outline: 2px solid var(--stamp);
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .legado-kit[data-fx="on"] .rlp-known .rlp-marks button::after,
+  .legado-kit[data-fx="on"] :is(.og-panel,.oi-panel) ul button,
+  .legado-kit[data-fx="on"] :is(.og-panel,.oi-panel) ul :is(.og-glyph,.oi-print) {
+    transition: transform 180ms ease-out;
+  }
+  .legado-kit[data-fx="on"] :is(.og-panel,.oi-panel) ul button:is(:hover,:focus-visible) { transform: translateY(-2px); }
+  .legado-kit[data-fx="on"] :is(.og-panel,.oi-panel) ul button:is(:hover,:focus-visible) :is(.og-glyph,.oi-print) {
+    transform: rotate(-5deg) scale(1.06);
+  }
+  .legado-kit[data-fx="on"] :is(.og-panel,.oi-panel,.og-forms,.oi-count) button:enabled:active { transform: translateY(1px); }
+  .legado-kit[data-fx="on"] :is(.og-seal[data-spent="false"] .og-glyph,.oi-record .oi-print,.rlp-known .rlp-power) {
+    animation: rlp-reveal-ink 220ms ease-out;
+  }
+}
+@keyframes rlp-reveal-ink {
+  from { opacity: .3; transform: translateY(4px); }
+}

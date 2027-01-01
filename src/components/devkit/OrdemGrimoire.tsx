@@ -7,7 +7,7 @@ import {GammaInline} from "../character/GammaInline";
 import { elementChoice, elements, powerElement, prepareArt } from "./ordemCatalogEffects";
 import { ritualRule, skillDice, bonus, activeEffect, bonusSummary, effectChoices, checkBonus, type BonusSource, type EffectTarget } from "./ordemBonuses";
 import type { Weapon } from "./ordemCombat";
-import { useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
+import { useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, LayoutGrid, List, Star, RotateCcw, Sparkles } from "lucide-react";
 import { powerActivation, powerInfo } from "./ordemPowers";
@@ -41,6 +41,7 @@ type Props = {
   update: (patch: Partial<CastingStats>) => void;
   value: (key: string) => number;
   owned?: Art[];
+  chapters?: Record<string, ReactNode>;
   powers?: boolean;
   fieldGuide?: boolean;
   favorites?: string[];
@@ -92,7 +93,7 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, powers, fieldGuide, favorites, favorite }: Props) {
+export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, chapters, powers, fieldGuide, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const theme = studyElement && active ? artTheme(active, studyElement) : undefined;
@@ -110,6 +111,10 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
   const [grid, setGrid] = useState(true);
   const [query, setQuery] = useState("");
   const [elementFilter, setElementFilter] = useState("");
+  const [chapter, setChapter] = useState("Rituais");
+  const panelId = useId();
+  const tabs = chapters && ["Rituais", "Poderes", ...Object.keys(chapters)];
+  const panel = tabs && { id: panelId, role: "tabpanel", "aria-labelledby": panelId + "-" + tabs.indexOf(chapter) };
   const [powerGroup, setPowerGroup] = useState("");
   const [filter, setFilter] = useState("");
   const field = useStudyField();
@@ -126,6 +131,7 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
     : Array.from(new Set(arts.flatMap(tags)));
   const browsingPowers = studyElement && filter === "Poderes";
   const visible = arts.filter(art => {
+    if (chapters) return chapter === (art.kind === "Ritual" ? "Rituais" : "Poderes");
     const matches = browsingPowers ? art.kind !== "Ritual" && (!powerGroup || art.group === powerGroup)
       : studyElement && filter === "Habilidade" ? art.kind === "Habilidade"
       : !filters.includes(filter) || tags(art).includes(filter);
@@ -244,9 +250,24 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
   }
 
   return <section data-study={studyElement || undefined} className={owned ? "og-panel" : "ol-sheet og-panel"} aria-label="Rituais, poderes e habilidades">
-    {!owned && <header><BookOpen size={18} />{powers ? "Poderes e habilidades" : beta ? "Livro da Vigília" : edition === "legado" ? "Exemplos da bancada" : "Grimório"}
+    {!owned && <header><BookOpen size={18} />{chapters ? "Grimório" : powers ? "Poderes e habilidades" : beta ? "Livro da Vigília" : edition === "legado" ? "Exemplos da bancada" : "Grimório"}
+      {chapters && !chapters[chapter] && <small className="rlp-samples">Exemplos</small>}
       <b>{balance} {unit}</b>
     </header>}
+    {tabs && <div className="rlp-chapters" role="tablist" aria-label="Seções do grimório">
+      {tabs.map((name, i) => <button key={name} id={panelId + "-" + i} role="tab" aria-controls={panelId}
+        type="button" aria-selected={chapter === name} tabIndex={chapter === name ? 0 : -1}
+        onClick={() => setChapter(name)} onKeyDown={event => {
+          const next = event.key === "ArrowRight" ? (i + 1) % tabs.length
+            : event.key === "ArrowLeft" ? (i + tabs.length - 1) % tabs.length
+            : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : null;
+          if (next === null) return;
+          event.preventDefault();
+          setChapter(tabs[next]);
+          event.currentTarget.parentElement?.querySelectorAll("button")[next].focus();
+        }}>{name}</button>)}
+    </div>}
+    {chapters?.[chapter] && <div {...panel}>{chapters[chapter]}</div>}
     {studyElement && <div className="og-tabs" role="group" aria-label="Tipo de registro">
       {["", ...filters].map((tag, i) =>
         <button key={tag} type="button" aria-pressed={filter === tag} onClick={() => { setFilter(tag); setPowerGroup(""); }}>
@@ -273,7 +294,7 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
         {grid ? <List size={18} /> : <LayoutGrid size={18} />}
       </button>
     </div>}
-    {Array.from(sections, ([title, entries]) => <div key={title}>
+    {Array.from(sections, ([title, entries]) => <div key={title} {...panel}>
       {title && <h3 className="og-category">{title}<span>{entries.length}</span></h3>}
       <ul data-grid={grid && !!favorite}>
       {entries.map(art => <li key={art.name + art.detail} className={studyElement ? "og-entry" : undefined}
@@ -290,8 +311,8 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
       </li>)}
       </ul>
     </div>)}
-    {!!arts.length && !visible.length && <button className="og-reset" onClick={() => { setFilter(""); setPowerGroup(""); setElementFilter(""); setQuery(""); }}>Nenhum registro · Limpar filtros</button>}
-    {!fieldGuide && !readOnly && used.length > 0 && <button className="og-reset" type="button" onClick={beta ? () => update({ used: [] }) : startScene}>
+    {!chapters && !!arts.length && !visible.length && <button className="og-reset" onClick={() => { setFilter(""); setPowerGroup(""); setElementFilter(""); setQuery(""); }}>Nenhum registro · Limpar filtros</button>}
+    {(!chapters || visible.some(art => used.includes(art.name))) && !fieldGuide && !readOnly && used.length > 0 && <button className="og-reset" type="button" onClick={beta ? () => update({ used: [] }) : startScene}>
       <RotateCcw size={15} />{beta ? "Renovar usos da missão" : "Nova cena"}
     </button>}
     {active && selected && host && createPortal(<div {...skin} {...(theme && {

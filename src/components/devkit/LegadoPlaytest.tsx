@@ -25,7 +25,7 @@ import { Modal } from "@/components/ui/Modal";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_INK_SYMBOLS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import type { sampleMeters } from "./OrdemMeters";
 import { LegadoActionArt } from "./LegadoActionArt";
-import { LegadoKnownPowers, LegadoPath } from "./LegadoPath";
+import { LegadoPath } from "./LegadoPath";
 import type { LegadoTrailDef } from "./legadoCatalog";
 import { LegadoSkillFields } from "./LegadoSkillFields";
 import type { useSkillSample } from "./OrdemSkills";
@@ -1162,8 +1162,7 @@ export function LegadoPlaytest({
         {view === "lab" && <>{systems}{evolution}</>}
         {sheetSlot && createPortal(
           <div className="rlp-root" data-view="lab" data-reveal={element} data-fx={focus ? "off" : "on"}>
-            {sheetPage === "og" ? <LegadoKnownPowers origin={chosenOrigin} trail={chosenTrail}
-              other={otherTrail} nex={agent.nex} choices={choices} /> : sheetPage === "cards" ? evolution : actions}
+            {sheetPage === "cards" ? evolution : actions}
           </div>, sheetSlot
         )}
         {sanitySlot && createPortal(

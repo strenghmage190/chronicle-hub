@@ -1,6 +1,7 @@
 "use client";
 
 import { legadoLimits } from "@/lib/systems/ordemLegado";
+import { LegadoKnownPowers } from "./LegadoPath";
 import { LegadoVitalMark } from "./LegadoVitalMark";
 import { LegadoInvestigation } from "./LegadoInvestigation";
 import { LegadoPlaytest, LegadoAttributes, LegadoCheckVoice, LegadoHand } from "./LegadoPlaytest";
@@ -41,6 +42,7 @@ import "./ordem-criticos.css";
 import "./ordem-modais-agente.css";
 import "./ordem-inventario-elemental.css";
 import "./legado-ficha.css";
+import "./legado-acervo.css";
 import { conditionState } from "./ordemStudyConditions";
 import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
@@ -243,7 +245,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   const [sheetSlot, setSheetSlot] = useState<HTMLDivElement | null>(null);
   const [sanityOpen, setSanityOpen] = useState(false);
   const [sanitySlot, setSanitySlot] = useState<HTMLDivElement | null>(null);
-  const extraPage = legadoScenario && assembled && ["oc", "cards", "os", "og"].includes(page);
+  const extraPage = legadoScenario && assembled && ["oc", "cards", "os"].includes(page);
   const [paper, setPaper] = useState(onScenario || legadoScenario ? "slate" : "manila");
   const highEffort = onScenario && stress === "Texto Longo";
 
@@ -363,6 +365,13 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   const element = onScenario ? studyElement(values) : values.manifestation;
   const [focus, setFocus] = useState(false);
   const [ink, setInk] = useState("");
+  function knownPowers(source: "Origem" | "Trilha") {
+    return <div key={source} className="rlp-root" data-view="lab" data-reveal={ink} data-fx={focus ? "off" : "on"}>
+      <LegadoKnownPowers origin={source === "Origem" ? LEGADO_ORIGINS.find(o => o.name === values.identity.origin) : undefined}
+        trail={source === "Trilha" ? mainTrail : undefined} other={otherTrail} nex={values.nex} choices={secondaryChoices} />
+    </div>;
+  }
+  const chapters = legadoScenario && assembled ? { Origem: knownPowers("Origem"), Trilha: knownPowers("Trilha") } : undefined;
   const [scar, setScar] = useState(false);
   const [record, setRecord] = useState({
     title: stress === "Vazio" ? "" : stress === "Texto Longo"
@@ -562,11 +571,11 @@ export function OrdemLab({ onScenario, legadoScenario }: {
           consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
-        <OrdemGrimoire testPowers={testPowers} studyElement={study ? element : undefined} favorites={onScenario ? favorites : undefined}
+        <OrdemGrimoire chapters={chapters} testPowers={testPowers} studyElement={study ? element : undefined} favorites={onScenario ? favorites : undefined}
           favorite={onScenario ? name => setFavorites(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]) : undefined}
           weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />
-        <OrdemInventory studyItems={items} loadBook={study && library === studyCatalog ? async () => {
+        <OrdemInventory cardLayout={!!legadoScenario} studyItems={items} loadBook={study && library === studyCatalog ? async () => {
           const { bookItems } = await import("./ordemStudyCatalog");
           setLibrary(bookItems);
         } : undefined} attack={study ? key => { setPage("oc"); setQuickAttack(key); } : undefined}
