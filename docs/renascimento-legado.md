@@ -102,3 +102,12 @@ A coluna final veta o **treinamento**. Não confunda com veto a um teste destrei
 | 158–161 | Adestrador | Adestramento | Fortitude |
 | 163–165 | Alquimista | Ciências | Vontade |
 | 167–168 | Ventríloquo | Artes | Fortitude |
+
+## Consulta de evolução no DevKit
+
+A fonte das cartas e da credencial é [legadoCatalog.ts](../src/components/devkit/legadoCatalog.ts). Releia a página de cada poder antes de automatizá-lo. Os textos em itálico são vozes autorais. As sínteses não substituem as tabelas de efeitos ou as exceções do livro.
+
+- As 33 origens têm cinco marcos nas páginas pares de 16 a 42 e de 46 a 82. A lista da p. 14 omite Boneco (p. 82). Consulte a p. 12 e o livro base para treinos não especificados. Legista do Turno da Noite e do Dia diferem em 25% (pp. 62, 64).
+- Em 45% de Boneco, o título indica Presença e a descrição indica Agilidade. Deixe a decisão com a mesa. Zero de NEX (p. 76) tem os cinco marcos de origem, com restrições a rituais e Transcender.
+- São 25 trilhas com dez marcos cada. Grau de Treinamento pode vir em 30%, em 80% ou nos dois (Bibliotecário). Aniquilador, Comandante e Infiltrador contam 2 + 2 × INT. Os demais graus usam 2 × INT. Na Multi-Trilha pule o ganho de grau e o aumento de atributo onde estiverem (p. 92).
+- Confira os dois treinos exigidos e aplique apenas os vetos das trilhas em uso. Para Negociador basta uma das três perícias sociais. Bônus fixo não é treino.

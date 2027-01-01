@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { legacyOrigins, trailOptions } from "./ordemIdentity";
 import { skillCatalog } from "./ordemSkillCatalog";
 import { resolve } from "./ordemRoll";
 import {
@@ -20,12 +21,39 @@ describe("legadoPlaytest", () => {
     }
   });
 
-  it("mostra todos os marcos das duas origens e das duas trilhas", () => {
+  it("cobre o livro até Boneco (p. 82) e Ventríloquo (p. 168)", () => {
+    expect(LEGADO_ORIGINS).toHaveLength(33);
+    expect(LEGADO_TRAILS).toHaveLength(25);
+    expect(legacyOrigins).toEqual(expect.arrayContaining(LEGADO_ORIGINS.map(o => o.name)));
+    expect(trailOptions("legado", "")).toEqual(expect.arrayContaining(LEGADO_TRAILS.map(t => t.name)));
+    for (const catalog of [LEGADO_ORIGINS, LEGADO_TRAILS]) {
+      expect(new Set(catalog.map(item => item.name)).size).toBe(catalog.length);
+      expect(new Set(catalog.map(item => item.id)).size).toBe(catalog.length);
+      for (const item of catalog) {
+        expect(item.marks.every(m => m.label && m.detail && m.page >= item.page)).toBe(true);
+      }
+    }
+    expect(LEGADO_ORIGINS.find(o => o.name === "Boneco")?.page).toBe(82);
+    expect(LEGADO_TRAILS.at(-1)?.marks.at(-1)?.page).toBe(168);
     for (const o of LEGADO_ORIGINS) expect(o.marks.map(m => m.nex)).toEqual([5,25,45,75,95]);
     for (const t of LEGADO_TRAILS) expect(t.marks.map(m => m.nex)).toEqual([10,20,30,40,50,60,70,80,90,99]);
     expect(LEGADO_TRAILS[1].name).toBe("Comandante de Campo");
     expect(LEGADO_TRAILS[1].marks[3].label).toBe("Estrategista");
     expect(LEGADO_ORIGINS[0].marks[0].label).toBe("Faro para Pistas");
+  });
+
+  it("confere treinos alternativos e não presume Grau aos 30% (pp. 92, 94, 124, 146–147)", () => {
+    const names = skillCatalog("legado").list.map(s => s.name);
+    for (const t of LEGADO_TRAILS) {
+      expect(names).toContain(t.blockedSkillName);
+      for (const required of t.requires) expect(names).toContain(required);
+    }
+    const negotiator = LEGADO_TRAILS.find(t => t.name === "Negociador")!;
+    expect(negotiator.requires).toEqual(["Diplomacia", "Enganação", "Intimidação"]);
+    const blade = LEGADO_TRAILS.find(t => t.name === "Lâmina Paranormal")!;
+    expect(secondaryPowers(blade, 99, [15,35,55,65,85]).map(m => m.nex)).toEqual([10,20,30,40,60]);
+    const books = LEGADO_TRAILS.find(t => t.name === "Bibliotecário")!;
+    expect(books.marks.filter(m => m.primaryOnly).map(m => m.nex)).toEqual([30,50,80]);
   });
 
   it("troca apenas os treinamentos escolhidos, pulando grau e atributo (p. 92)", () => {
