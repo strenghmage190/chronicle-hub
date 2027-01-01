@@ -139,7 +139,13 @@
 .ordem-lab[data-edition-study="legado"] .oa-tools button:hover { outline-color: currentColor; color: #fff1cd; }
 
 /* Os detalhes acompanham o lado do compêndio. A rolagem continua no centro. */
-.rpg-modal-backdrop:has(> :is(.og-modal,.oi-item-modal,.oc-details,.oa-manual,.oa-forge)) {
+.ordem-lab[data-edition-study="legado"] .rpg-modal-backdrop:has(> .oc-modal:not(.oc-details)) {
+  display: flex;
+  justify-content: center;
+}
+.ordem-lab[data-edition-study="legado"] .rpg-modal-frame.oc-modal:not(.oc-details) { width: min(100%, 28rem); }
+.rpg-modal-backdrop[role="dialog"]:has(> :is(.og-modal,.oi-item-modal,.oc-details,.oa-manual,.oa-forge)) {
+  display: flex;
   justify-content: flex-end;
   padding: 0;
 }
@@ -153,6 +159,7 @@
 }
 [data-forge-edition] .rpg-modal-backdrop[role="dialog"] > .rpg-modal-frame.oa-forge {
   width: min(100%, 62rem);
+  min-height: 100dvh;
   max-height: 100dvh;
   height: 100dvh;
   padding: 0;

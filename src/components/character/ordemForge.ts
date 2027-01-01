@@ -18,11 +18,13 @@ export function forgeRecord(item: CompendiumItem): RecordEntry {
     rolagem: { ...item.rolagem, margemCritico: stats.threshold, multiplicadorCritico: stats.multiplier },
   });
   if (entry.weapon) {
+    if (/^[1-9]\d{0,2}$/.test(fields.Pente)) entry.weapon.capacity = Number(fields.Pente);
     if (stats.attack) entry.weapon.attackBonus = stats.attack;
     if (fixed) entry.weapon.damageBonus = Number(fixed[2]);
   }
   const text = [
     gearSummary(source),
+    item.arma && !entry.weapon && "Ataque e dano manuais.",
     ...Object.entries(fields).filter(([k, v]) => v && !["Categoria", "Espaços"].includes(k)).map(([k, v]) => k + ": " + v),
     gear?.modificacoes.join(" · "), gear?.maldicoes.join(" · "),
     ...item.modificadores.filter(m => m.alvoTipo !== "resistencia_dano").map(m =>
@@ -30,5 +32,6 @@ export function forgeRecord(item: CompendiumItem): RecordEntry {
     entry.text.split("\n").filter(line => line !== (fixed?.[1] ?? formula)).join("\n"),
   ].filter(Boolean).join("\n");
   return { ...entry, id: "manual:" + safeUuid(), book: "Forja", text,
+    ...(item.arma && fields.Empunhadura === "Duas mãos" && { hands: 2 }),
     category: prestige[stats.tier] ?? String(stats.tier), spaces: stats.spaces };
 }

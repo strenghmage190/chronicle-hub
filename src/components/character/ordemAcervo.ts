@@ -12,7 +12,7 @@ export type Section = "grimoire" | "powers" | "inventory";
 export type RecordEntry = {
   id: string; name: string; section: Section; kind: string; book: string; text: string;
   glyph?: string; branch?: string; element?: string; circle?: number; cost?: number; resource?: string; spaces?: number;
-  category?: string; weapon?: Weapon;
+  category?: string; hands?: number; weapon?: Weapon;
 };
 
 export function sectionOf(item: CompendiumItem): Section | null {
@@ -249,6 +249,7 @@ export function toGear(e: RecordEntry): Item {
   const armor = /proteção|armadura|escudo/i.test(e.kind);
   return { name: e.name, key: gearKey(e.id), kind: weapon ? "Arma" : armor ? "Proteção" :
     /amaldiçoado|relíquia/i.test(e.kind) ? "Relíquia" : "Ferramenta",
+    ...(e.hands && { hands: e.hands }),
     action: weapon ? "Empunhar" : armor ? "Vestir" : "Equipar", spaces: e.spaces ?? 1, category: e.category,
     description: [e.kind, e.branch, e.book, e.text].filter(Boolean).join("\n"), icon: "rune" };
 }

@@ -602,8 +602,8 @@ export function OrdemLab({ onScenario, legadoScenario }: {
           value={skills.value} update={updateSample} />
         <OrdemInventory cardLayout={!!legadoScenario} studyItems={items} labItems={equipment}
           tools={tools("inventory", equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name))}
-          attack={study ? key => { setPage("oc"); setQuickAttack(key); } : undefined}
-          attackKeys={study ? available.filter(w => bag[w.key ?? w.name]?.equipped).map(w => w.key ?? w.name) : undefined}
+          attack={key => { setPage("oc"); setQuickAttack(key); }}
+          attackKeys={available.filter(w => bag[w.key ?? w.name]?.equipped).map(w => w.key ?? w.name)}
           studyElement={study ? element : undefined} protection={protection} key={`bag-${edition}`} edition={edition} host={host} skin={study ? { ...skin, className: "ordem-lab op1-state" } : skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}
           heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],

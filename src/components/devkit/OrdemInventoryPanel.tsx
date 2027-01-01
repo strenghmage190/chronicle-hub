@@ -255,6 +255,7 @@ export function OrdemInventory({ cardLayout, studyItems, tools, labItems, studyE
           </div>
         </div>}
         <p className="whitespace-pre-wrap">{description}</p>
+        {gamma && active.key && held && <small>Ataque e dano manuais na Vigília.</small>}
         {studyItems && weapon && "count" in weapon && <strong className="oi-stats">
           {weapon.count}d{weapon.sides}{slot?.mods?.includes("Cruel") && " + 2"} · {weapon.detail} · Cat. {active.category}</strong>}
         {piece && studyItems && <strong className="oi-stats">Defesa +{piece.defense}{piece.rd && " · RD " + piece.rd} · {slot?.equipped ? "Aplicada" : "Ao equipar"}</strong>}

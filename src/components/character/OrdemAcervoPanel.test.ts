@@ -7,8 +7,8 @@ it.each(["arquivo", "vigilia", "legado"] as const)("mantém a lista e oferece a 
   const render = (canEdit: boolean, section: "inventory" | "grimoire") =>
     renderToStaticMarkup(createElement(OrdemAcervo, {
       edition, section, canEdit, unit: "PE", owned: ["Eco"], remaining: 0,
-      campaignId: "local", add() {}, children: "Eco",
-    }));
+      campaignId: "local", add() {},
+    }, "Eco"));
   const bag = render(true, "inventory");
   expect(bag).toMatch(/Compêndio.*Homebrew.*Forja.*Criar.*Eco/);
   expect(bag.match(/aria-haspopup="dialog"/g)).toHaveLength(4);

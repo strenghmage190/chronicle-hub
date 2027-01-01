@@ -18,7 +18,10 @@ it("inscreve a arma com os dados e o crítico da prévia da Forja", () => {
   expect(record.section).toBe("inventory");
   item.equipamento!.modificacoes = ["Cruel"];
   item.rolagem.bonusFixo = 4;
+  item.equipamento!.campos = { Empunhadura: "Duas mãos", Pente: "12" };
   const weapon = forgeRecord(item).weapon!;
+  expect(weapon.capacity).toBe(12);
+  expect(toGear(forgeRecord(item)).hands).toBe(2);
   expect(attackPool("arquivo", weapon, 3, 15, 0).bonus).toBe(19);
   expect(attackPool("legado", weapon, 3, 15, 0).bonus).toBe(20);
   expect(damage(weapon, 0, true).fixed).toBe(2);
