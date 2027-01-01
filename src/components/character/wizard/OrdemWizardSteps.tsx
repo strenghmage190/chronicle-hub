@@ -53,6 +53,7 @@ import { OrdemStepTrainingGear } from "./ordem/OrdemStepTrainingGear";
 import { OrdemCredentialCutIn } from "./ordem/OrdemCredentialCutIn";
 import { getOrdemNexExposureTier } from "./ordem/ordemWizardMotion";
 import { quickArquivoPreset } from "./ordemCreation";
+import { Travessia } from "./ordem/Travessia";
 import { VigiliaActs } from "./ordem/VigiliaScenes";
 import { LegadoWizard } from "./ordem/LegadoWizard";
 import "./ordem-dossier.css";
@@ -96,10 +97,18 @@ export function OrdemWizardSteps(props: OrdemWizardStepsProps) {
   if (edition === "legado") {
     return <LegadoWizard {...props} presentation={presentation} />;
   }
-  return <ClassicWizard {...props} presentation={presentation} />;
+  return props.open ? <ArquivoWizard key={JSON.stringify([props.campaign.id,props.userId])} {...props} presentation={presentation} /> : null;
+}
+
+function ArquivoWizard(props: OrdemWizardStepsProps) {
+  const [quick, setQuick] = useState(props.initialMode === "quick");
+  return quick
+    ? <ClassicWizard {...props} initialMode="quick" onGuided={() => setQuick(false)} />
+    : <Travessia {...props} onQuick={() => setQuick(true)} />;
 }
 
 function ClassicWizard({
+  onGuided,
   open,
   onClose,
   campaign,
@@ -109,7 +118,7 @@ function ClassicWizard({
   onCreated,
   initialMode = "guided",
   presentation = "dialog",
-}: OrdemWizardStepsProps) {
+}: OrdemWizardStepsProps & {onGuided:()=>void}) {
   const { pushToast } = useToast();
   const [isPrivate, setPrivate] = useState(false);
   const [mode, setMode] = useState<WizardMode>(initialMode);
@@ -186,7 +195,7 @@ function ClassicWizard({
   const draft = useRitualDraft(creationDraftKey("ordem_paranormal", campaign.id, userId), {
     isPrivate: draftField(isPrivate, setPrivate),
     stepIndex: draftStep(stepIndex, setStepIndex, DOSSIER_STEPS.length),
-    mode: draftField(mode, value => setMode(value === "quick" ? "quick" : "guided")),
+    mode: draftField(mode, () => setMode("quick")),
     name: draftField(name, setName),
     playerName: draftField(playerName, setPlayerName),
     avatarUrl: draftField(avatarUrl, setAvatarUrl),
@@ -542,7 +551,7 @@ function ClassicWizard({
         backdropUrl="/images/ordem/scenes/ordo-desk.webp"
         subtitle={campaign.name + " · " + edition}
         mode={mode}
-        onModeChange={setMode}
+        onModeChange={mode => { if(mode==="guided") onGuided(); }}
         steps={DOSSIER_STEPS}
         stepIndex={stepIndex}
         onStepChange={setStepIndex}

@@ -42,6 +42,10 @@ const nextConfig: NextConfig = {
     { source: "/vigilia-atos.html", headers: [
       { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "Content-Security-Policy", value: "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" },
+    ] },
+    { source: "/travessia/index.html", headers: [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "sandbox allow-scripts allow-downloads; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" },
     ] }];
   },
   poweredByHeader: false,

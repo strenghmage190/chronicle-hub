@@ -672,3 +672,39 @@ it.skipIf(!host)("interlúdio coletivo isola planos, sincroniza participantes e 
     await expect(openRefuge(id,[b],"normal",false)).rejects.toThrow();
   }finally{await Promise.all(clients.map(client=>deleteApp(client.app)))}
 },30000);
+
+it.skipIf(!host)("Travessia cria no Arquivo, reabre com o Mestre e recusa usuário externo", async () => {
+  const { prepareTravessia } = await import("@/components/character/wizard/ordem/travessia");
+  const { buildOrdemOfficialItems } = await import("@/lib/compendium/systems/ordem");
+  const { clients, id } = await fixture();
+  const [gm, owner,,, outside] = clients;
+  try {
+    db = owner;
+    const { name, clan, concept, initialSystemData } = prepareTravessia({
+      name:"Ana", classe:"Ocultista", origem:"Investigador", trilha:"Lâmina Paranormal",
+      patente:"Recruta", nex:0, level:14, stage:1, pd:true, ammo:false, affinity:"",
+      limits:{PV:42,PD:76}, attributes:[1,0,3,3,2], skills:{Ocultismo:15}, perito:[],
+      powers:[{nome:"Lâmina Maldita"}], rituals:["Amaldiçoar Arma (Conhecimento)"], items:[],
+    }, buildOrdemOfficialItems());
+    const params = { system:"ordem_paranormal" as const, userId:"owner", campaignId:id,
+      playerName:"Jogadora", name, clan, concept, initialSystemData };
+    const key = await createCharacter(params);
+    const sheet = (client:Firestore) => doc(client,"campaigns",id,"characters",key);
+    await updateCharacter(id,key,{name:"Ana Silva"});
+    for (const client of [owner,gm]) {
+      const saved = (await getDocFromServer(sheet(client))).data() as CharacterData;
+      const agent = readOrdemDossier(saved,"arquivo");
+      expect(saved.name).toBe("Ana Silva");
+      expect(agent.experience).toBe(14);
+      expect(agent.meters).toMatchObject({nex:0, pd:76});
+      expect(agent.values).toMatchObject({Ocultismo:15, for:0});
+      expect(saved.systemData?.optionalRules).toMatchObject({ammoTracking:false});
+      expect(agent.learned).toContain("Amaldiçoar Arma (Conhecimento)");
+    }
+    await expect(getDocFromServer(sheet(outside))).rejects.toMatchObject({code:"permission-denied"});
+    db = outside;
+    await expect(createCharacter({...params,userId:"outside"})).rejects.toMatchObject({code:"permission-denied"});
+  } finally {
+    await Promise.all(clients.map(client=>deleteApp(client.app)));
+  }
+}, 30000);
