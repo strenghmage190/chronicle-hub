@@ -206,6 +206,29 @@ export function LegadoCheckVoice({ attr, name, trade, san, sanMax }: {
   </div>;
 }
 
+function TurnButton({ round = false, advance }: { round?: boolean; advance: () => void }) {
+  const [pulse, setPulse] = useState(0);
+  return <button type="button" className="rlp-new-turn" onClick={() => {
+    advance();
+    setPulse(n => n + 1);
+  }}>
+    <svg key={pulse} data-advanced={pulse > 0} aria-hidden="true" viewBox="0 0 36 36"
+      fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="18" cy="18" r="15.5" strokeDasharray=".6 2.44" strokeWidth="2.2" />
+      {round ? <>
+        <path d="M18 10q0 8 7 8-7 0-7 8 0-8-7-8 7 0 7-8Z" fill="currentColor" />
+        <path className="rlp-hand" d="M8 12a11.5 11.5 0 1 1-1 11M7 6v7l7-1" strokeWidth="2.3" />
+      </> : <>
+        <circle cx="18" cy="18" r="12.5" strokeWidth="1.5" />
+        <path d="M18 6v2m0 20v2M6 18h2m20 0h2M18 18l6 2" strokeWidth="2" />
+        <path className="rlp-hand" d="M18 21V10l-1 2h2l-1-2" strokeWidth="1.8" />
+        <circle cx="18" cy="18" r="1.8" fill="currentColor" />
+      </>}
+    </svg>
+    {round ? "Nova rodada" : "Novo turno"}
+  </button>;
+}
+
 export function LegadoAttributes({ skills, value, roll }: {
   skills: LegadoProps["skills"]; value: (key: string) => number; roll: (key: AttrKey) => void;
 }) {
@@ -545,10 +568,8 @@ export function LegadoPlaytest({
       </div>
       <small>Livre · 0 PA　/　Uma reação por rodada</small>
       <div className="rlp-turns">
-        <button type="button" className="rlp-new-turn" onClick={newTurn}><Clock3 size={16} aria-hidden /> Novo turno</button>
-        <button type="button" className="rlp-new-turn" onClick={() => { newTurn(); setReactionUsed(false); }}>
-          <RotateCcw size={15} aria-hidden /> Nova rodada
-        </button>
+        <TurnButton advance={newTurn} />
+        <TurnButton round advance={() => { newTurn(); setReactionUsed(false); }} />
       </div>
     </div>
   );
