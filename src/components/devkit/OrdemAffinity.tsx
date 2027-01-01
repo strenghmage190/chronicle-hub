@@ -25,6 +25,12 @@ export function studyElement(stats: Pick<Exposure, "nex" | "affinity">) {
   return stats.nex >= 50 && choices.some(name => stats.affinity === name) ? stats.affinity : "Medo";
 }
 
+export const sheetElements = ["Medo", ...choices] as const;
+
+export function sheetElement(stats: Pick<Exposure, "nex" | "affinity">, preference?: string) {
+  return sheetElements.find(name => name === preference) ?? studyElement(stats);
+}
+
 export function tableElement(edition: Edition, stats?: Exposure | null) {
   if (edition === "arquivo") return stats ? studyElement(stats) : "Medo";
   return stats?.manifestation || stats?.affinity || "Conhecimento";
@@ -68,7 +74,7 @@ export function OrdemAffinity({ edition, stats, update, skin, host, studyHost }:
   return <>
     {studyHost && createPortal(<div className="op1-elements" role="group" aria-label="Simular afinidade">
       <span aria-live="polite">{linked ? "Afinidade · " + stats.affinity : "Sem afinidade"} · NEX {stats.nex}%</span>
-      {(["Medo", ...choices] as const).map(name => <button key={name} type="button" data-mark={name}
+      {sheetElements.map(name => <button key={name} type="button" data-mark={name}
         aria-pressed={studyElement(stats) === name} aria-haspopup={name === "Medo" ? undefined : "dialog"}
         title={name === "Medo" ? "Retirar afinidade da ficha de teste" : "Simular afinidade com " + name}
         onClick={() => name === "Medo"

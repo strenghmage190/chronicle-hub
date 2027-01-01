@@ -186,7 +186,7 @@ export function Meter({ id, value, max, status, change, vitalElement, mark, vigi
   );
 }
 
-export function OrdemMeters({ validateTrail, vitalMark, restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
+export function OrdemMeters({ liveElement, validateTrail, vitalMark, restControl, rest, autoMassive, protection, vitalElement, credentialHost, nextTurn, turnEffort, scar, preview, combatBar, rankStamp, onAdjust, edition, values, update, restore, spend, load, host, skin, value, startScene, portraitSrc, portraitEditor, editLimits, openNotebook, peLimit, pdLimit, learned, finishScene, applyDamage }: {
   vitalMark?: (track: Track) => ReactNode;
   restControl?: ReactNode;
   rest?: Partial<RestContext>;
@@ -214,6 +214,7 @@ export function OrdemMeters({ validateTrail, vitalMark, restControl, rest, autoM
   pdLimit?: number;
   learned?: string[];
   finishScene?: (patch: Partial<Values>) => void;
+  liveElement?: string;
   vitalElement?: string;
   credentialHost?: HTMLElement | null;
   protection?: StudyProtection;
@@ -302,7 +303,7 @@ export function OrdemMeters({ validateTrail, vitalMark, restControl, rest, autoM
       </header>
       <NotebookStrip journal={values.journal} open={openNotebook ?? (() => setDialog("notes"))} />
       <div className="om-main">{vitalRows(values, edition, peLimit, pdLimit).map(row =>
-        <Meter key={row.id} vigilia={beta} mark={vitalMark?.(row.id)} vitalElement={vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
+        <Meter key={row.id} vigilia={beta} mark={vitalMark?.(row.id)} vitalElement={liveElement ?? vitalElement} {...row} change={value => onAdjust ? onAdjust(row.id, value) : update({ [row.id]: value })} />)}</div>
       {values.determination && !!values.tempPD && <small className="om-turn-effort">{values.tempPD} PD temporários · até o fim da cena</small>}
       {turnEffort && <small className="om-turn-effort">Gasto neste turno · {turnEffort.spent}/{turnEffort.limit} {turnEffort.unit}</small>}
       {editLimits}

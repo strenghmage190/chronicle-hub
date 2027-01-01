@@ -413,7 +413,7 @@ export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp,
     <div className="or-options" inert={busy}>
       {studyElement && <WeaponMark element={studyElement} weapon={weapon} edition={edition} />}
       <span>{fixedFollowUp ? "Alvo · " + fixedFollowUp.name : order ? "Brecha na Guarda · " + order.target : target ? "Alvo · " + target.name : weapon.detail}</span>
-      {studyElement && !result && !reload ? <div className="oc-target">
+      {studyElement && !result && !reload && !order && !fixedFollowUp ? <div className="oc-target">
         <span>Defesa do alvo</span>
         <button type="button" aria-label="Diminuir defesa" disabled={!valid || +defense <= 1}
           onClick={() => setDefense(String(+defense - 1))}><Minus size={16} /></button>

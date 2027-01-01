@@ -74,9 +74,17 @@ import "@/components/devkit/ordem-lab.css";
 import "./ordem-live-dossier.css";
 import "./ordem-mobile.css";
 import "./ordem-gamma-sheet.css";
-import { studyElement } from "../devkit/OrdemAffinity";
+import { sheetElement, sheetElements, studyElement } from "../devkit/OrdemAffinity";
 import "./ordem-arquivo-sheet.css";
 import "./ordem-legado-sheet.css";
+import "../devkit/ordem-agente.css";
+import "../devkit/ordem-arsenal.css";
+import "../devkit/ordem-grimorio-elemental.css";
+import "../devkit/ordem-pericias.css";
+import "../devkit/ordem-criticos.css";
+import "../devkit/ordem-modais-agente.css";
+import "../devkit/ordem-inventario-elemental.css";
+import "./ordem-live-elemental.css";
 
 type Write = (rest: Partial<CharacterData>, immediate?: boolean, fields?: Record<string, unknown>) => void;
 type SkillRoll = Parameters<NonNullable<Parameters<typeof OrdemSkills>[0]["onRoll"]>>[0];
@@ -306,12 +314,13 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     }
     saveFields(fields);
   }
-  const manifestation = meters.manifestation || meters.affinity || "";
+  const liveElement = standard && paper === "slate" ? sheetElement(meters, options.visualElement) : undefined;
+  const manifestation = liveElement || meters.manifestation || meters.affinity || "";
   const element = Object.hasOwn(ORDEM_ELEMENT_SYMBOLS, manifestation) ? manifestation : "";
   const wear = meterWear(meters, peLimit, pdLimit);
   const symbol = element ? getOrdemElementCutoutSrc(element, paper === "manila" ? "dark" : "light") : "";
   const skin: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string> = {
-    className: "ordem-lab ordem-live-skin",
+    className: "ordem-lab ordem-live-skin" + (liveElement ? " op1-state" : ""),
     "data-edition-study": edition, "data-role":vigilia?meters.identity.role:"",
     "data-pavor": vigilia && g.fear ? String(g.fear) : "",
     "data-paper": paper,
@@ -529,7 +538,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     meters.danger[key as keyof typeof meters.danger] === value) && meters[latest.key] === latest.after && latest.before <= limits[latest.key] &&
     (latest.key === "pv" || (meters.determination ? latest.key === "pd" : latest.key !== "pd"));
 
-  const surface = { host, skin, edition };
+  const surface = { host, skin, edition, studyElement: liveElement };
   const effortTrack = meters.determination ? "pd" : "pe";
   const costOfScar = (trigger: ScarTrigger) => scarCost(trigger, {
     pvMax: stored.pvMax, pv: meters.pv, effortMax: effortTrack === "pe" ? basePE : pdLimit,
@@ -616,7 +625,8 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     </label>;
   }
 
-  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,ask:setDecision,visible:canEdit&&!character.isPrivate,powers:sheetPowers,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}><div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
+  return <GammaContext.Provider value={vigilia?{cid:campaign.id,id:character.id,ask:setDecision,visible:canEdit&&!character.isPrivate,powers:sheetPowers,g,m:meters,pdLimit,armor:load.armor,busy:busy||!canEdit,values,value,save,armImpulse:impulseScope===impulseKey && g.impulse>0,setImpulse:active=>reserve(active?impulseKey:""),scene:mission=>finishScene({},mission),spend}:null}><div className={liveElement ? "dk op1 op1-live" : "contents"}>
+    <div {...skin} ref={root} data-system="ordem" data-page={page} data-pane={pane}
     data-tools={tools} data-left={options.left} data-compact={options.compact} data-reduced={options.reduced} className={skin.className + " ordem-live-root lg:flex lg:min-h-0 lg:flex-col"}>
     {vigilia && canEdit && !character.isPrivate && !!g.offer?.steps && <MentorSettlement key={rollScope+g.offer.id}/>}
     <div ref={setHost} />
@@ -676,8 +686,18 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
         </div>
       </>}
       mobilePane={pane} mobileNavigation={() => null}
-      leftColumn={<fieldset disabled={!canEdit} className="ordem-live-column">
-        <OrdemMeters restControl={standard && canEdit ? <OrdemInterludeModal key={rollScope} character={character}
+      // No Chromium 143, inserir o histórico direto no fieldset colapsa os medidores.
+      leftColumn={<fieldset disabled={!canEdit} className="min-w-0"><div className="ordem-live-column">
+        {liveElement && <div className="op1-elements" role="group" aria-label="Tema visual da ficha">
+          <span aria-live="polite">Tema · {liveElement}</span>
+          {sheetElements.map(name => <button key={name} type="button" data-mark={name}
+            aria-pressed={liveElement === name} aria-label={"Tema de " + name} title={name === liveElement && options.visualElement ? "Voltar ao tema automático" : name + " · somente aparência"}
+            onClick={() => configure({...options, visualElement:name === liveElement || name === studyElement(meters) ? undefined : name})}>
+            <i aria-hidden style={{maskImage:'url("' + getOrdemElementCutoutSrc(name,"light") + '")'}}/>
+            {name}
+          </button>)}
+        </div>}
+        <OrdemMeters liveElement={liveElement} restControl={standard && canEdit ? <OrdemInterludeModal key={rollScope} character={character}
           cid={campaign.id} uid={member.uid} save={saveFields} focus={focus} host={host}/> : undefined} autoMassive={horror.ordemWounds} key={rollScope} nextTurn={vigilia ? undefined : nextTurn} turnEffort={vigilia ? undefined : {
           spent: effortSpent, limit: effortLimit(meters.nex, meters.identity.role, meters.identity.origin, experience),
           unit: effortTrack.toUpperCase(),
@@ -749,7 +769,7 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
           }}>Desfazer último ajuste</button>}
         </details>}
         {!groupAttributes && attributes}
-      </fieldset>}
+      </div></fieldset>}
       centerColumn={<div className="ordem-live-column">
         <div className="ordem-live-nav no-print hidden lg:block">{nav}</div>
         <div className="ordem-live-column">
@@ -932,5 +952,5 @@ export function OrdemDossier({ character, edition, canEdit, write, openClassic, 
     />
     </div>
     {vigilia && decision && <GammaDecision request={decision} close={() => setDecision(undefined)} />}
-  </div></GammaContext.Provider>;
+  </div></div></GammaContext.Provider>;
 }

@@ -37,6 +37,7 @@ type Panel = "party" | "photo" | "attack" | "favorites" | "nav" | "shortcuts" | 
 const holds = { shortcuts: "Ações rápidas", dice: "Dados", attack: "Atacar", favorites: "Favoritas", pv: "Vida", notes: "Anotações" };
 type Hold = keyof typeof holds;
 type Options = {
+  visualElement?: string;
   paper: "slate" | "manila";
   focus: boolean;
   favoriteArts: string[];
@@ -53,6 +54,7 @@ export function mobileOptions(raw: string | null, master: boolean, gamma = false
   let saved: Partial<Options> = {};
   try { saved = JSON.parse(raw ?? "{}") ?? {}; } catch { /* Preferências locais inválidas */ }
   return {
+    visualElement: typeof saved.visualElement === "string" ? saved.visualElement : undefined,
     paper: saved.paper === "manila" ? "manila" : "slate",
     focus: saved.focus === true,
     left: saved.left === true,
