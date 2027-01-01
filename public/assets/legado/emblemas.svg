@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="72" viewBox="0 0 288 72">
+  <g fill="#f7ebcd" stroke="#f7ebcd" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Pena -->
+    <path d="M24 44Q28 23 50 22L47 30 39 32 45 33 41 38 35 39 38 41Q31 45 24 44Z"/>
+    <path d="M25 44Q31 36 44 27M34 36l-1-4m3 2 5 1" fill="none" stroke="#15100e" stroke-width="1.8"/>
+    <path d="M22 50l7-10m0 9q17-4 18-2" fill="none" stroke-width="2.4"/>
+    <!-- D20 -->
+    <g transform="translate(72)" fill="none" stroke-width="2.1">
+      <path d="M36 19 51 27V44L36 53 21 44V27ZM36 19V27L21 27 28 41 21 44M36 27 51 27 44 41 51 44M28 41 36 53 44 41ZM28 41 36 27 44 41"/>
+    </g>
+    <!-- Espada -->
+    <g transform="translate(144) rotate(41 36 36)">
+      <path d="M36 17 31 24 33 40H39L41 24ZM24 37Q36 42 48 37L45 42H27Z"/>
+      <path d="M36 23V38" stroke="#15100e" stroke-width="2"/>
+      <path d="M36 43V51" stroke-width="4"/><circle cx="36" cy="52" r="3"/>
+    </g>
+    <!-- Olho -->
+    <g transform="translate(216)" fill="none" stroke-width="2.5">
+      <path d="M19 36Q36 18 53 36 36 54 19 36ZM36 20v4m0 24v4M25 24l2 3m18 18 2 3m0-24-2 3M27 45l-2 3"/>
+      <circle cx="36" cy="36" r="8"/><circle cx="36" cy="36" r="2.6" fill="#f7ebcd"/>
+    </g>
+  </g>
+</svg>

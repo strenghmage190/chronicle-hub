@@ -4,6 +4,8 @@
   --cut: polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
   --rag: polygon(1% 4%,18% 2%,25% 5%,40% 0,63% 4%,91% 1%,100% 5%,98% 74%,100% 97%,80% 94%,77% 100%,54% 96%,26% 100%,18% 96%,0 99%,2% 66%,0 38%);
   --paper-stock: url("/images/ordem/papers/lab-exposicao.webp");
+  --frontispicio: url("/assets/legado/plinio.webp");
+  --moldura: url("/assets/legado/moldura.svg");
   --clock-print: url("/images/ordem/papers/lab-relogio.webp");
   --warm: #ffc977;
   --edge-line: color-mix(in srgb,var(--ink) 23%,transparent);
@@ -771,7 +773,6 @@
 }
 .legado-kit[data-fx="on"] .rlp-stat-line button:enabled:hover b { background: var(--tone); }
 .legado-kit .rlp-profile .od-strip { gap: 5px; padding-block: 4px; }
-.legado-kit.ordem-lab[data-edition-study] .rpg-modal-frame .ol-actions button:not(.ol-primary),
 .legado-kit .rlp-profile .od-strip > button {
   color: #f3deb6;
   background: #281d15 var(--leaf) center/cover;
@@ -780,7 +781,6 @@
   border: 1px solid #a0794a;
   box-shadow: inset 0 -3px #0d0806, inset 0 2px #ffdda126;
 }
-.legado-kit.ordem-lab[data-edition-study] .rpg-modal-frame .ol-actions button:not(.ol-primary):enabled:is(:hover,:focus-visible),
 .legado-kit .rlp-profile .od-strip > button:is(:focus-visible,:hover) {
   color: #201006;
   background: #ebc795;
@@ -822,59 +822,59 @@
 /* Ações como cartas de xilogravura. Os custos continuam em texto. */
 .legado-kit .rlp-pa-actions { container: cartas-pa / inline-size; gap: 8px; padding-block: 3px; }
 .legado-kit .rlp-panel .rlp-pa-actions button {
-  --vellum: #efdab4;
-  --cut-ink: #3c2015;
+  --vellum: #171411;
+  --cut-ink: #faebcb;
   position: relative;
   isolation: isolate;
   flex-direction: column;
   justify-content: center;
-  min-height: 79px;
-  padding: 7px 4px 9px;
-  gap: 1px;
+  min-height: 82px;
+  padding: 7px 4px 11px;
+  gap: 2px;
   font: 750 15px/1.15 var(--sheet-title);
   color: var(--cut-ink);
-  border: 1px solid #b3956d;
-  border-radius: 3px;
-  background: var(--vellum) var(--paper-stock) center/cover;
-  background-blend-mode: soft-light;
-  box-shadow: inset 0 0 9px #783e1570, 0 2px #5e3d23,0 4px #090604;
+  text-shadow: 0 1px 3px #000;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg,transparent,var(--vellum) 30% 70%,transparent),
+    var(--frontispicio) center/100% 100%,var(--vellum);
+  background-blend-mode: normal,soft-light;
+  box-shadow: 0 3px #56432f,0 5px 6px #090604;
   clip-path: none;
 }
-.legado-kit .rlp-pa-actions button:nth-child(2) { background-position: center 75%; }
-.legado-kit .rlp-pa-actions button:nth-child(3) { --cut-ink: #7b2516; }
-.legado-kit .rlp-pa-actions button:last-child { --vellum: #a6c6bd; --cut-ink: #102a28; }
+.legado-kit .rlp-pa-actions button:nth-child(3) { --vellum: #2f1110; --cut-ink: #ffb79d; }
+.legado-kit .rlp-pa-actions button:last-child { --vellum: #102326; --cut-ink: #bce9e6; }
 .legado-kit .rlp-pa-actions button::before {
   content: "";
   position: absolute;
-  inset: 4px;
-  border: 1px solid currentColor;
+  inset: 0;
+  border-image: var(--moldura) 17 35 / 18px 18px;
   pointer-events: none;
-  opacity: .68;
-  background:
-    linear-gradient(135deg,currentColor 5px, transparent 5.5px),
-    linear-gradient(45deg,currentColor 5px, transparent 5.5px),
-    linear-gradient(225deg,currentColor 5px, transparent 5.5px),
-    linear-gradient(315deg,currentColor 5px, transparent 5.5px);
+  opacity: .8;
 }
+.legado-kit .rlp-pa-actions button:last-child::before { filter: grayscale(1); }
+.legado-kit .rlp-pa-actions button:disabled::before { opacity: .27; }
 .rlp-action-art { height: 43px; width: 72px; flex: none; pointer-events: none; }
 .legado-kit .rlp-panel .rlp-pa-actions b {
   position: absolute;
-  right: 8px;
-  top: 8px;
+  right: 6px;
+  top: 6px;
   font-size: 13px;
   padding: 2px 3px;
   color: var(--vellum);
+  text-shadow: none;
   background: var(--cut-ink);
   border-radius: 2px;
 }
 .legado-kit .rlp-pa-actions button:enabled:is(:hover,:focus-visible) {
-  --vellum: #ffefc8;
-  --cut-ink: #831c12;
+  --vellum: #362719;
+  --cut-ink: #ffdd9e;
   outline: 2px solid var(--warm);
   outline-offset: 1px;
 }
 .legado-kit .rlp-panel .rlp-pa-actions button:disabled {
-  --vellum: #2b2724;
+  --vellum: #171412;
   --cut-ink: #c3b5a3;
   opacity: 1;
   border-color: #716257;
@@ -900,16 +900,17 @@
   box-shadow: inset 0 0 0 3px #161211, inset 0 0 0 4px #705739;
 }
 .legado-kit .rlp-panel .rlp-turns button:last-child {
-  color: #1c120a;
-  background: #d9b46e var(--paper-stock) center/cover;
-  background-blend-mode: soft-light;
-  box-shadow: inset 0 0 0 3px #e2c28d, inset 0 0 0 4px #603f20;
+  color: #d3efed;
+  background: #101b1c;
+  border-color: #90aaa7;
+  box-shadow: inset 0 0 0 3px #101b1c, inset 0 0 0 4px #455e60;
 }
 .legado-kit .rlp-panel .rlp-turns button:is(:hover,:focus-visible) { border-color: #fff0c6; filter: brightness(1.2); }
 .legado-kit .rlp-panel .rlp-turns button svg { width: 19px; height: 19px; }
 @container cartas-pa (max-width: 510px) {
   .legado-kit .rlp-panel .rlp-pa-actions button { font-size: 13px; }
-  .legado-kit .rlp-panel .rlp-pa-actions b { font-size: 12px; right: 6px; }
+  .legado-kit .rlp-panel .rlp-pa-actions b { font-size: 12px; }
+  .legado-kit .rlp-pa-actions button::before { border-image-width: 17px 13px; }
   .legado-kit .rlp-action-art { width: 58px; }
 }
 @container legado (max-width: 525px) {
@@ -935,99 +936,90 @@
   mix-blend-mode: screen;
 }
 
-/* Atalho de ataque na lista de armas. */
+/* O atalho de ataque tem a mesma moldura em escala menor. */
 .legado-kit.ordem-lab[data-edition-study="legado"] .oc-panel article .oc-fire {
-  position: relative;
-  isolation: isolate;
-  color: #fff2d9;
-  border: 1px solid #dfaf73;
-  background: #852818 var(--paper-stock) center/cover;
+  padding-inline: 21px;
+  color: #ffe4bc;
+  background: #280f0c var(--leaf) center/cover;
   background-blend-mode: soft-light;
-  box-shadow: inset 0 -6px 10px #3e0905a6, inset 0 2px #f9bd7d4d;
-  font-weight: 700;
-  text-shadow: 0 1px #390903;
-  clip-path: polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+  border: 1px solid #d2aa80;
+  text-transform: none;
+  font: 700 15px var(--sheet-title);
+  letter-spacing: 0;
 }
-.legado-kit.ordem-lab[data-edition-study] .oc-panel article .oc-fire::before {
-  display: block;
-  content: "";
-  position: absolute;
-  inset: 3px;
+.legado-kit .oc-panel article .oc-fire::before {
+  inset: 0;
+  background: none;
   pointer-events: none;
-  z-index: -1;
-  background:
-    radial-gradient(circle at left,#f1c28a 3px,transparent 3.5px),
-    radial-gradient(circle at right,#f1c28a 3px,transparent 3.5px);
-  border: 1px solid #f1c28a;
-  border-radius: 8px 1px;
+  border-image: var(--moldura) 26 35 / 20px 17px;
 }
-.legado-kit .oc-panel article .oc-fire:enabled:is(:hover,:focus-visible) {
-  filter: brightness(1.28);
-}
-/* Lacres de cera, da esquerda para a direita na gravura: pena, d20, espada e olho. */
-.legado-kit :is(.or-check-modal,.rlp-roll-actions) { --lacre: 33.333%; }
-.legado-kit :is(.oc-modal,.od-modal) { --lacre: 66.667%; }
-.legado-kit :is(.og-modal,.oa-modal,.rlp-path-actions) { --lacre: 100%; }
+.legado-kit .oc-panel article .oc-fire:enabled:is(:hover,:focus-visible) { filter: brightness(1.35); }
+
+/* Os quatro emblemas seguem a ordem da gravura: pena, dado, espada e olho. */
+.legado-kit :is(.or-check-modal,.rlp-roll-actions) { --emblema: 33.333%; }
+.legado-kit :is(.oc-modal,.od-modal) { --emblema: 66.667%; }
+.legado-kit :is(.og-modal,.oa-modal,.rlp-path-actions) { --emblema: 100%; }
 .legado-kit.ordem-lab[data-edition-study="legado"] :is(.ol-actions button.ol-primary,.rlp-roll-primary,.rlp-path-actions button:last-of-type) {
   position: relative;
   isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 50px;
-  padding: 10px 20px 10px 56px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: #30140a;
-  font: 750 16px/1.1 var(--sheet-title);
+  gap: 3px;
+  min-height: 56px;
+  padding: 13px 28px;
+  color: #fff2d6;
+  font: 700 17px/1.15 var(--sheet-title);
   letter-spacing: 0;
   text-transform: none;
-  text-shadow: 0 1px #ffe7bc;
+  text-shadow: 0 1px 3px #000;
   white-space: normal;
+  text-wrap: balance;
+  background:
+    linear-gradient(90deg,#171007b0,#100e0cf7 25%,#100e0cf7 75%,#171007b0),
+    var(--frontispicio) center 43%/100% auto;
+  background-color: #171411;
+  border: 2px solid #e8d5ac;
+  box-shadow: 0 3px #544331,0 6px 9px #0009;
   clip-path: none;
   &::before {
     content: "";
     display: block;
     position: absolute;
+    inset: 0;
     z-index: -1;
-    inset: 3px 0 3px 12px;
-    background:
-      radial-gradient(circle at calc(100% - 10px) 50%,#7f321c 2px,transparent 2.5px),
-      linear-gradient(#88421e,#88421e) 50% 4px / 100% 1px no-repeat,
-      linear-gradient(#88421e,#88421e) 50% calc(100% - 4px) / 100% 1px no-repeat,
-      #ecc083 var(--paper-stock) center/cover;
-    background-blend-mode: normal,normal,normal,soft-light;
-    box-shadow: inset 0 -3px #76411e, inset 0 0 10px #87340977;
-    clip-path: polygon(0 1%,49% 0,75% 3%,100% 0,calc(100% - 4px) 32%,100% 50%,calc(100% - 4px) 70%,100% 100%,74% 97%,51% 100%,0 99%);
+    border-image: var(--moldura) 26 35 / 26px 35px;
     pointer-events: none;
   }
   &::after {
     content: "";
-    position: absolute;
-    left: 0;
-    width: 50px;
-    height: 50px;
-    background: url("/assets/legado/lacres.svg") var(--lacre,0%) center / 400% 100% no-repeat;
-    filter: drop-shadow(1px 2px 1px #1d0707a8);
+    order: -1;
+    flex: 0 0 42px;
+    height: 42px;
+    margin: -9px -5px;
+    background: url("/assets/legado/emblemas.svg") var(--emblema,0%) center/400% 100% no-repeat;
     pointer-events: none;
   }
   & > svg { display: none; }
-  &:disabled { opacity: .65; filter: grayscale(1); cursor: not-allowed; }
-  &:enabled:is(:hover,:focus-visible) { text-decoration: none; color: #7e1c0d; }
-  &:enabled:is(:hover,:focus-visible)::before { filter: brightness(1.12); }
-  &:focus-visible { outline: 2px solid var(--warm); outline-offset: 1px; }
-  &:enabled:active::before { box-shadow: inset 0 3px 5px #57280788; }
+  &:disabled { opacity: .63; filter: grayscale(1); cursor: not-allowed; }
+  &:enabled:is(:hover,:focus-visible) { text-decoration: none; border-color: #fff6dc; color: #ffdb99; }
+  &:enabled:is(:hover,:focus-visible)::before { filter: brightness(1.28); }
+  &:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  &:enabled:active { box-shadow: inset 0 3px 8px #000; }
 }
 .legado-kit.ordem-lab[data-edition-study] .rpg-modal-frame .ol-actions button:not(.ol-primary) {
-  padding-inline: 6px;
+  padding-inline: 8px;
   text-transform: none;
   font: 650 15px/1.15 var(--sheet-title);
   letter-spacing: 0;
   overflow-wrap: normal;
-  border: 1px solid #99774f;
-  box-shadow: inset 0 0 0 3px #180f09, inset 0 0 0 4px #694a2b;
-  &:enabled:is(:hover,:focus-visible) { text-decoration: none; }
+  border: 1px solid #998c77;
+  background: #181612 var(--leaf) center/cover;
+  color: #e1d7c3;
+  outline: 1px solid #82745e;
+  outline-offset: -5px;
+  clip-path: none;
+  &:enabled:is(:hover,:focus-visible) { text-decoration: none; color: #fff0c9; border-color: currentColor; }
 }
 .legado-kit .rpg-modal-frame .ol-actions:has(> .ol-primary:only-child) {
   flex-wrap: nowrap;
@@ -1041,29 +1033,31 @@
   &::after { transform: scaleX(-1); }
 }
 .legado-kit.ordem-lab .rpg-modal-frame .ol-actions .ol-primary:only-child {
-  flex: 0 1 255px;
+  flex: 0 1 264px;
   margin-inline: auto;
 }
-@media (max-width: 420px) {
+.legado-kit.ordem-lab .rpg-modal-frame .ol-actions .ol-primary:not(:only-child) { flex-grow: 1.6; }
+@media (max-width: 480px) {
   .legado-kit.ordem-lab[data-edition-study] .rpg-modal-frame .ol-actions button:not(.ol-primary) {
     font-size: 14px;
   }
   .legado-kit .rpg-modal-frame .ol-actions:has(> button:first-child + .ol-primary:last-child) {
     display: grid;
-    grid-template-columns: minmax(min-content, 35%) 1fr;
+    grid-template-columns: minmax(min-content, 33%) 1fr;
     gap: 6px;
     & > button { margin: 0; width: 100%; }
   }
-  .legado-kit.ordem-lab[data-edition-study] .rpg-modal-frame .ol-actions button.ol-primary {
-    padding-inline: 46px 15px;
+  .legado-kit.ordem-lab[data-edition-study] :is(.rpg-modal-frame .ol-actions button.ol-primary,.rlp-roll-primary) {
+    padding-inline: 18px;
     font-size: 14px;
-    &::after { width: 43px; height: 43px; }
+    &::before { border-image-width: 24px 21px; }
+    &::after { flex-basis: 34px; height: 34px; }
   }
 }
 .legado-kit.ordem-lab[data-fx="off"] :is(.ol-actions button.ol-primary,.rlp-roll-primary,.rlp-path-actions button:last-of-type) {
   padding-inline: 12px;
-  &::before { background: #f1cd95; clip-path: none; inset: 3px 0; }
-  &::after { content: none; }
+  background: #131210;
+  &::before, &::after { content: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .legado-kit[data-fx="on"] :is(.ol-actions button.ol-primary,.rlp-roll-primary,.rlp-path-actions button:last-of-type) {
@@ -1086,7 +1080,8 @@
 .legado-kit .rpg-modal-frame.ol-sheet .rpg-modal-close:is(:hover,:focus-visible),
 .legado-kit .rlp-profile .om-head .om-restore:is(:hover,:focus-visible) { color: white; background: #692117; }
 .legado-kit .rlp-profile .om-index > button:enabled:is(:hover,:focus-visible) { color: var(--stamp); background: #161211; }
-.legado-kit[data-fx="off"] :is(.rlp-pa-actions,.rlp-turns) button { background-image: none; }
+.legado-kit[data-fx="off"] :is(.rlp-pa-actions,.rlp-turns) button { background-image: none; background-color: var(--vellum,#171411); }
+.legado-kit[data-fx="off"] :is(.rlp-pa-actions button,.oc-fire)::before { content: none; }
 .legado-kit.ordem-lab[data-edition-study] :is(.rlp-turns,.od-strip,.om-controls,.ol-actions,.op-nav,.oc-panel) button:focus-visible {
   outline: 2px solid #ffedbe;
   outline-offset: -3px;
