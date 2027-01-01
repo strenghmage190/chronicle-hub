@@ -10,7 +10,7 @@ export function pool(edition: Edition, attr: number, skill = 0, exchange = 0) {
   const bonus = skill + 3 * traded;
   return {
     edition, faces: Array<number>(count).fill(20), low: !attr, bonus,
-    formula: `${count}d20${attr ? "" : " ↓"} +${bonus}`,
+    formula: `${count}d20${attr ? "" : " ↓"} ${bonus < 0 ? "−" : "+"}${Math.abs(bonus)}`,
   };
 }
 

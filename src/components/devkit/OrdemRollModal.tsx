@@ -13,6 +13,7 @@ import { Check, ChevronDown, Dices, Minus, Plus, Search } from "lucide-react";
 import { ShieldSeal } from "./OrdemShieldSeal";
 import { recordTest, type TableRoll } from "./ordemTable";
 import { Modal } from "@/components/ui/Modal";
+import type { LegadoSkillEdit } from "./LegadoSkillFields";
 import { needsTraining, trainingLevels } from "./ordemSkillCatalog";
 import { OrdemElementDice } from "./OrdemElementDie";
 import { OrdemNumeral } from "./OrdemNumeral";
@@ -83,6 +84,7 @@ export type SpecialistEffort = {
 };
 
 export type LegadoCheck = {
+  skills: LegadoSkillEdit;
   voice: (attr: string, skill: string | undefined, trade: number) => React.ReactNode;
   Hand: React.ComponentType<{ count: number; traded: number[]; change: (slots: number[]) => void }>;
 };
@@ -152,7 +154,8 @@ export function OrdemRollModal({ legadoCheck, studyElement, specialist, empenho,
   const [paying, setPaying] = useState(false);
   const [paymentError, showPaymentError] = useState("");
   const payment = useRef(false);
-  const training = paired ? specialist?.training(paired) ?? value(paired) : 0;
+  const training = paired ? legadoCheck?.skills.base(paired) ?? specialist?.training(paired) ?? value(paired) : 0;
+  const fixed = paired && legadoCheck ? legadoCheck.skills.fixedBonus(paired) : 0;
   const expertChoices = specialist && paired && specialist.skills.length === 2 && specialist.skills.includes(paired)
     ? peritoOptions(specialist.nex) : [];
   const eclecticChoices = specialist && paired ? eclecticOptions(specialist.nex, training) : [];
@@ -254,6 +257,7 @@ export function OrdemRollModal({ legadoCheck, studyElement, specialist, empenho,
       setOverride("");
       setConditional([]); setResisting(false); setElement(""); setArea(false);
       setExpert(0); setEclectic(0); showPaymentError("");
+      if (legadoCheck) setModifier("0");
       setPaired(name);
       if (table && name) {
         const selected = skills.find(s => s.name === name);
@@ -267,7 +271,8 @@ export function OrdemRollModal({ legadoCheck, studyElement, specialist, empenho,
 
   const title = table ? (table.secret ? "Teste secreto" : "Teste público") : (studyElement || legadoCheck) && paired ? paired : attribute.label;
   const eyebrow = choosing ? (skill ? "Atributo-base" : "Atributo fixo · " + initial.label)
-    : legadoCheck && paired ? attribute.label + " " + n + " · Treino +" + training
+    : legadoCheck && paired ? attribute.label + " " + n + " · " + trainingLevels[training / 5] + " +" + training
+      + (fixed ? " · Fixo " + (fixed > 0 ? "+" : "") + fixed : "")
     : paired ? "Teste de perícia" : "Teste de atributo";
   const label = table ? (table.secret ? "Rolar em segredo" : "Rolar para a mesa") : result ? "Rolar de novo" : "Rolar dados";
   return <Modal open onClose={close} title={choosing ? "Escolher perícia" : title}
@@ -340,7 +345,7 @@ export function OrdemRollModal({ legadoCheck, studyElement, specialist, empenho,
         <button type="button" ref={trigger} className="or-choose" aria-label={`Escolher perícia, ${paired ?? "só atributo"}`} onClick={() => setChoosing(true)}>
           {studyElement || legadoCheck ? paired ? "Trocar perícia" : "Incluir perícia" : paired ?? "Só atributo"}<ChevronDown size={16} />
         </button>
-        <label title="Modificador temporário">{studyElement ? "Mod." : "±"}<input type="number" aria-label="Modificador temporário" step="1"
+        <label title="Modificador temporário">{legadoCheck ? "Só agora" : studyElement ? "Mod." : "±"}<input type="number" aria-label="Modificador temporário" step="1"
           value={modifier} onFocus={e => e.currentTarget.select()} onChange={e => { setModifier(e.target.value); if (!Number(e.target.value)) setFromItem(false); reset(); }} /></label>
         <label>DT<input aria-label="Dificuldade" type="number" min="1" max="999" required value={dt}
           aria-invalid={!valid} onChange={e => { setDt(e.target.value); reset(); }} /></label>

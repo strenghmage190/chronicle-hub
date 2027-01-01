@@ -21,6 +21,7 @@ import {
 import { ORDEM_ATTRIBUTES } from "@/lib/systems/ordem";
 import { getOrdemRitualSymbolSrc } from "@/lib/systems/ordemAssets";
 import { useStress } from "./stress";
+import { LegadoSkillFields } from "./LegadoSkillFields";
 import { LEGADO_SKILLS, scenarioSeed, skillFace } from "./legadoPlaytest";
 import "./ordem-skills.css";
 
@@ -96,17 +97,20 @@ export function useSkillSample(edition: Edition, effects: Effect[], activePowers
       ...Object.fromEntries(LEGADO_SKILLS.map(skill => [skill.name, skill.training])),
     },
   }));
+  const [fixed, setFixed] = useState<Record<string, number>>({});
   const empty = stress === "Vazio";
+  const fixedBonus = (name: string) => edition === "legado" && !empty ? fixed[name] ?? 0 : 0;
+  const setFixedBonus = (name: string, amount: number) => setFixed(prev => ({ ...prev, [name]: amount }));
   const base = (key: string) => (empty || blocked.includes(key) ? undefined : samples[edition][key]) ?? (edition === "vigilia" ? 4 : 0);
-  const value = (key: string) => Math.max(0, base(key) - effects.filter(e => e.attribute === key).length +
+  const value = (key: string) => fixedBonus(key) + Math.max(0, base(key) - effects.filter(e => e.attribute === key).length +
     (key === "Reflexos" ? fieldReflexes(activePowers) : ORDEM_ATTRIBUTES.some(a => a.key === key) ? bonus(activePowers, [key]) : 0));
   const update = (key: string, n: number) =>
     setSamples(prev => ({ ...prev, [edition]: { ...prev[edition], [key]: n } }));
-  return { value, update, base, activePowers };
+  return { value, update, base, activePowers, fixedBonus, setFixedBonus };
 }
 
 export function OrdemSkills({ includeCombat, combatActions, quickAttack, clearAttack, edition, element, host, skin, bag, value, base, update, consumeCurse, ...options }:
-  Surface & ReturnType<typeof useSkillSample> & IndexOptions & {
+  Surface & Pick<ReturnType<typeof useSkillSample>, "value" | "update" | "base"> & IndexOptions & {
     includeCombat?: boolean; combatActions?: React.ReactNode; quickAttack?: string; clearAttack?: () => void;
     edition: Edition; element: string; bag: Bag; consumeCurse?: () => void;
   }) {
@@ -340,17 +344,17 @@ function SkillIndex({ legadoCheck, blocked, studyElement, specialist, entendido,
                 <small>{short}</small>
                 <span className="rlp-skill-dice">{faces.length}d20{low && "↓"}</span>
               </button>
-              <button type="button" className="rlp-skill-rank" aria-label={"Ajustar " + name} title="Treino e favorita"
+              <button type="button" className="rlp-skill-rank" aria-label={"Ajustar " + name} title="Treino, bônus fixo e favorita" aria-description={formula}
                 aria-expanded={open} onClick={() => setExpanded(open ? "" : name)}>
                 <b>{bonus >= 0 && "+"}{bonus}</b><ChevronDown size={14} aria-hidden />
               </button>
-              {open && <div className="os-training">
-                <label>Treino {picker(name, name)}</label>
-                <span>{locked ? "Vedado pela trilha" : formula}</span>
+              {open && <div className="os-training rlp-skill-fields">
+                <LegadoSkillFields name={name} skills={legadoCheck.skills} locked={locked} disabled={readOnly || stress === "Vazio"} />
                 <button type="button" aria-label={"Favoritar " + name} title="Favoritar" aria-pressed={!!favorite}
                   onClick={() => toggleFavorite?.(name)}>
                   <Star size={17} fill={favorite ? "currentColor" : "none"} aria-hidden />
                 </button>
+                {locked && <small>Treino vedado pela trilha</small>}
               </div>}
             </li>;
           }

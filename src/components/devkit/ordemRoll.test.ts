@@ -36,3 +36,11 @@ it("permite sacrificar vários dados no Legado e preserva pelo menos um d20", ()
   expect(pool("legado", 1, 0, 1).formula).toBe("1d20 +0");
   expect(pool("arquivo", 5, 0, 2).formula).toBe("5d20 +0");
 });
+
+it("separa o ajuste desta rolagem do total fixo e exibe penalidades sem dois sinais", () => {
+  const expert = pool("legado", 3, 15 + 4);
+  expect(expert.formula).toBe("3d20 +19");
+  expect(resolve(adjustPool(expert, 2), [4, 9, 1], 25).total).toBe(30);
+  expect(resolve(expert, [4, 9, 1], 25).total).toBe(28);
+  expect(pool("legado", 3, -4).formula).toBe("3d20 −4");
+});

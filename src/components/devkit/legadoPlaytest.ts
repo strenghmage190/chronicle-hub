@@ -379,8 +379,9 @@ export function legadoSkillRoll(
   training: number,
   craftBonus: number,
   trades: number,
+  fixedBonus = 0,
 ) {
-  return pool("legado", Math.max(0, Math.floor(attrValue)), training + craftBonus, trades);
+  return pool("legado", Math.max(0, Math.floor(attrValue)), training + fixedBonus + craftBonus, trades);
 }
 
 export function isSkillBlocked(skillId: string, trailId: string, multiTrailId: string | null): boolean {

@@ -24,6 +24,7 @@ import { defenses } from "./ordemGuard";
 import { Modal } from "@/components/ui/Modal";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_INK_SYMBOLS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import type { sampleMeters } from "./OrdemMeters";
+import { LegadoSkillFields } from "./LegadoSkillFields";
 import type { useSkillSample } from "./OrdemSkills";
 import { resolve } from "./ordemRoll";
 import { modes, useStress, type Stress } from "./stress";
@@ -370,7 +371,8 @@ export function LegadoPlaytest({
   const band = sanityBand(san, sanMax);
   const boostAmt = madnessBoostAmount(san, sanMax);
   const skillBlocked = isSkillBlocked(skill.id, trailId, multiTrailId);
-  const effectiveTraining = skillBlocked ? 0 : skills.value(skill.name);
+  const effectiveTraining = skillBlocked ? 0 : skills.base(skill.name);
+  const fixed = skills.fixedBonus(skill.name);
   const craftApplied = useCraft && originId ? 5 : 0;
 
   const attrValue = effectiveAttr(attrs[skill.attr], skill.attr, boostedAttr, san, sanMax);
@@ -380,7 +382,7 @@ export function LegadoPlaytest({
   const dt = Number(difficulty);
   const validDt = difficulty !== "" && Number.isSafeInteger(dt) && dt >= 0 && dt <= 999;
 
-  const dice = legadoSkillRoll(attrValue, effectiveTraining, craftApplied, safeTrades.length);
+  const dice = legadoSkillRoll(attrValue, effectiveTraining, craftApplied, safeTrades.length, fixed);
   const result = rolls.length ? resolve(dice, rolls, dt) : null;
   const margin = result ? result.total - dt : 0;
   const isCritical = result?.outcome === "Sucesso crítico" || result?.outcome === "Falha crítica";
@@ -388,7 +390,7 @@ export function LegadoPlaytest({
   // Uma edição feita na ficha não pode recalcular as faces de um teste anterior.
   useEffect(() => {
     resetRoll();
-  }, [attrValue, effectiveTraining, originId, trailId]);
+  }, [attrValue, effectiveTraining, fixed, originId, trailId]);
 
   useEffect(() => {
     if (!boostAmt) setBoostedAttr(null);
@@ -1109,6 +1111,10 @@ export function LegadoPlaytest({
               </label>
             </div>
 
+            <div className="rlp-skill-fields">
+              <LegadoSkillFields key={skill.id} name={skill.name} skills={skills} locked={skillBlocked}
+                disabled={disabled || stress === "Vazio" || !!rollingFaces} />
+            </div>
             <div className="rlp-craft-row">
               <button
                 type="button"
@@ -1149,12 +1155,12 @@ export function LegadoPlaytest({
                     : "Maior dado"}
                 </strong>
                 <small className="font-mono-num">
-                  Treino +{effectiveTraining} · Trocas +{tradeBonus} · Ofício +{craftApplied}
+                  Treino +{effectiveTraining}{fixed !== 0 && <> · Fixo {fixed > 0 && "+"}{fixed}</>} · Trocas +{tradeBonus} · Ofício +{craftApplied}
                   {result ? ` · Margem ${margin >= 0 ? "+" : ""}${margin}` : ""}
                 </small>
               </div>
               <b className="rlp-slip-total font-mono-num">
-                {result ? `${rolls[result.keptIndex ?? 0]} + ${dice.bonus} = ${result.total}` : dice.formula}
+                {result ? `${rolls[result.keptIndex ?? 0]} ${dice.bonus < 0 ? "−" : "+"} ${Math.abs(dice.bonus)} = ${result.total}` : dice.formula}
               </b>
             </div>
 

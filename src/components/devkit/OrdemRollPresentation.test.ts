@@ -330,3 +330,19 @@ it("reserva o dado base de Legado e só permite devolver as cartas sacrificadas"
   expect(cards).toContain("Devolver dado 3");
   expect(cards.match(/aria-label="d20"/g)).toHaveLength(2);
 });
+
+it("mostra o grau e o bônus fixo separados no teste de Legado", () => {
+  const attribute = { key: "int", label: "Intelecto", short: "INT" };
+  const skill = "Investigação";
+  const html = renderToStaticMarkup(createElement(OrdemRollModal, {
+    edition: "legado", attribute, attrs: [attribute], skill, skills: [{ name: skill, attr: "int" }],
+    value: key => key === skill ? 19 : 3, close() {},
+    legadoCheck: {
+      skills: { base: () => 15, fixedBonus: () => 4, update() {}, setFixedBonus() {} },
+      Hand: LegadoHand, voice: () => null,
+    },
+  }));
+  expect(html).toContain("Expert +15 · Fixo +4");
+  expect(html).toContain("3d20 +19");
+  expect(html).toContain("Só agora");
+});

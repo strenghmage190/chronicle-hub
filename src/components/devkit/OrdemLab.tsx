@@ -529,6 +529,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
           part={legadoScenario ? "skills" : undefined} includeCombat={!!legadoScenario}
           quickRoll={quickAttr}
           legadoCheck={legadoScenario ? {
+            skills,
             voice: (key, name, trade) => <LegadoCheckVoice attr={key} name={name} trade={trade} san={values.san} sanMax={values.sanMax} />,
             Hand: LegadoHand,
           } : undefined}

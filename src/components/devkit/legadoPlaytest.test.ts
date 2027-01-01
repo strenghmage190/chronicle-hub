@@ -113,3 +113,9 @@ describe("vozes da ficha de Legado", () => {
     expect(new Set(lines).size).toBe(lines.length);
   });
 });
+
+it("soma o bônus fixo ao treino, ao Ofício e às trocas sem consumir graus", () => {
+  expect(legadoSkillRoll(3, 15, 0, 0, 4).formula).toBe("3d20 +19");
+  expect(legadoSkillRoll(3, 15, 5, 1, 4).formula).toBe("2d20 +27");
+  expect(legadoSkillRoll(0, 0, 0, 0, -4).formula).toBe("2d20 ↓ −4");
+});
