@@ -23,7 +23,7 @@ Escolha até dois complementos por etapa, além das regras obrigatórias do proj
 - SVG autoral, ícones, ornamentos, traçados e indicadores animados → [chronicle-svg](.agents/skills/chronicle-svg/SKILL.md).
 - Ao adicionar vídeos, loops, cutscenes pré-renderizadas, gravuras, texturas, sons, animações Rive ou modelos GLB, siga [rpg-media-pipeline](.agents/skills/rpg-media-pipeline/SKILL.md).
 - Animações táteis de Etmos e V5 (12fps, wipes, cut-ins, modais CRT) → [rpg-motion-juice](.agents/skills/rpg-motion-juice/SKILL.md).
-- Renascimento Legado → antes de alterar o DevKit, a ficha ou as regras, leia [Regras de Renascimento Legado](docs/renascimento-legado.md) e confira no PDF a página da mecânica afetada.
+- Renascimento Legado → antes de alterar o DevKit, a ficha ou as regras, leia [Regras de Renascimento Legado](docs/renascimento-legado.md) e confira no PDF a página da mecânica afetada. Para UI, consulte também [A Realidade Fragmentada](docs/design/renascimento/README.md), o Design System exclusivo da edição, com tokens e índice de referências.
 - Mecânicas, fichas e cálculos → [chronicle-rules](.agents/skills/chronicle-rules/SKILL.md).
 - Firebase e APIs → [chronicle-security](.agents/skills/chronicle-security/SKILL.md) para acesso e privacidade + [chronicle-data](.agents/skills/chronicle-data/SKILL.md) para sincronização e custo.
 - Bundle, carregamento e modularização → [chronicle-data](.agents/skills/chronicle-data/SKILL.md).

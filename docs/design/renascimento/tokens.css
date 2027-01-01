@@ -1,0 +1,117 @@
+/* A Realidade Fragmentada. Aplique no shell do Legado e no host dos seus portais. */
+[data-system="renascimento"] {
+  --ren-coal: #100d0c;
+  --ren-surface: #171511;
+  --ren-raised: #241d16;
+  --ren-ivory: #f0e5cf;
+  --ren-muted: #bfb3a2;
+  --ren-paper: #eee3cc;
+  --ren-paper-ink: #2b2118;
+  --ren-cyan: #8ae1dd;
+  --ren-gold: #ffc977;
+  --ren-leather: #411a22;
+  --ren-forest: #172a21;
+  --ren-danger: #ff967f;
+  --ren-vida: #ff9686;
+  --ren-sanidade: #85e4e5;
+  --ren-esforco: var(--ren-gold);
+  --ren-bg: var(--ren-coal);
+  --ren-panel: var(--ren-surface);
+  --ren-text: var(--ren-ivory);
+  --ren-text-muted: var(--ren-muted);
+  --ren-accent: var(--ren-cyan);
+  --ren-accent-ink: var(--ren-coal);
+  --ren-line: #8c765a;
+  --ren-focus: var(--ren-gold);
+  --ren-success: var(--ren-cyan);
+  --ren-failure: var(--ren-danger);
+
+  --ren-font-cutout: var(--font-fraunces, Georgia), serif;
+  --ren-font-editorial: var(--font-cinzel, Cinzel), Georgia, serif;
+  --ren-font-title: var(--font-fraunces, Georgia), serif;
+  --ren-font-typewriter: var(--font-typewriter, "Special Elite"), Courier, monospace;
+  --ren-font-numbers: "IBM Plex Mono", "Courier Prime", var(--font-jetbrains, monospace), monospace;
+  --ren-font-reading: "Crimson Pro", Georgia, serif;
+  --ren-font-ui: var(--font-inter, system-ui), sans-serif;
+  --ren-font-body: var(--ren-font-reading);
+
+  --ren-space-1: 4px;
+  --ren-space-2: 8px;
+  --ren-space-3: 12px;
+  --ren-space-4: 16px;
+  --ren-space-5: 24px;
+  --ren-space-6: 32px;
+  --ren-target: 44px;
+  --ren-edge: 1px solid var(--ren-line);
+  --ren-corner: 2px;
+  --ren-raised-shadow: 0 3px #6f5135, 0 6px 12px #0008;
+  --ren-modal-shadow: 0 16px 54px #000b;
+  --ren-frame: url("/assets/legado/moldura.svg");
+  --ren-print: url("/assets/legado/plinio.webp");
+  --ren-grain: url("/images/ordem/papers/lab-grafite.webp");
+  --ren-press-ms: 80ms;
+  --ren-transition-ms: 180ms;
+  --ren-reveal-ms: 230ms;
+  --ren-roll-ms: 1500ms;
+  --ren-ease-out: cubic-bezier(.2, .75, .25, 1);
+}
+
+[data-system="renascimento"][data-paper="manila"] {
+  --ren-bg: #e0cfae;
+  --ren-panel: var(--ren-paper);
+  --ren-text: var(--ren-paper-ink);
+  --ren-text-muted: #63503c;
+  --ren-accent: #20605d;
+  --ren-accent-ink: var(--ren-paper);
+  --ren-line: #866748;
+  --ren-focus: #714217;
+  --ren-success: #20605d;
+  --ren-failure: #842c29;
+}
+
+[data-system="renascimento"][data-ren-appearance="luxo"] {
+  --ren-bg: var(--ren-leather);
+  --ren-panel: #29161b;
+  --ren-text: var(--ren-ivory);
+  --ren-text-muted: var(--ren-muted);
+  --ren-accent: var(--ren-gold);
+  --ren-accent-ink: var(--ren-coal);
+  --ren-line: #a07162;
+  --ren-focus: var(--ren-gold);
+  --ren-success: var(--ren-cyan);
+  --ren-failure: var(--ren-danger);
+}
+
+[data-system="renascimento"][data-ren-appearance="floresta-invertida"] {
+  --ren-bg: var(--ren-forest);
+  --ren-panel: #101e17;
+  --ren-text: var(--ren-ivory);
+  --ren-text-muted: #b5c2af;
+  --ren-accent: #afcf9d;
+  --ren-accent-ink: var(--ren-coal);
+  --ren-line: #759279;
+  --ren-focus: var(--ren-gold);
+  --ren-success: var(--ren-cyan);
+  --ren-failure: var(--ren-danger);
+}
+
+[data-system="renascimento"][data-fx="off"] {
+  --ren-print: none;
+  --ren-grain: none;
+  --ren-raised-shadow: none;
+  --ren-modal-shadow: none;
+  --ren-font-body: var(--ren-font-ui);
+  --ren-press-ms: 0ms;
+  --ren-transition-ms: 0ms;
+  --ren-reveal-ms: 0ms;
+  --ren-roll-ms: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-system="renascimento"] {
+    --ren-press-ms: 0ms;
+    --ren-transition-ms: 0ms;
+    --ren-reveal-ms: 0ms;
+    --ren-roll-ms: 0ms;
+  }
+}

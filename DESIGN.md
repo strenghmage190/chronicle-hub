@@ -55,6 +55,8 @@ Use caminhos reais sob `/images/`. O Asset Browser oferece o caminho e a express
 Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Na ficha de Ordem, o toggle Ardósia / Papel Manila (`data-paper="manila"`) preserva o visual de pasta física da criação de personagem.
 Ao transportar uma peça, confira a spec disponível para preservar comportamento e acessibilidade. Adapte a composição ao destino.
 
+[Renascimento Legado · A Realidade Fragmentada](docs/design/renascimento/README.md) registra os tokens, componentes e acervo específicos da edição.
+
 ### Cor, composição e ações
 
 Escolha o que merece o primeiro olhar. Na ficha pode ser o valor que mudou, na Wiki uma ilustração, no combate quem age agora. Dê espaço e cor a esse conteúdo antes de destacar a barra de ações. Em uma tela de leitura, todas as ações podem ser discretas.
