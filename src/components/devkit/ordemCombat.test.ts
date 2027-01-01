@@ -22,7 +22,9 @@ it("reaproveita a rolagem alta ou os dois dados do crítico na Vigília", () => 
 
 it("soma margem e conversão no Legado e só critica por diferença de dez", () => {
   const [gun] = arsenal.legado;
-  const shot = attackPool("legado", gun, 2, 5, 1);
+  const sources: [string, number][] = [];
+  const shot = attackPool("legado", gun, 2, 5, 1, [], gun.skill, undefined, sources);
+  expect(sources).toContainEqual(["Margem", 2]);
   expect(shot.formula).toBe("1d20 +10");
   expect(hit(shot, gun, [20], 31).success).toBe(false);
   expect(hit(shot, gun, [15], 15).critical).toBe(true);

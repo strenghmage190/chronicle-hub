@@ -4,7 +4,7 @@ import { legadoLimits } from "@/lib/systems/ordemLegado";
 import { LegadoKnownPowers } from "./LegadoPath";
 import { LegadoVitalMark } from "./LegadoVitalMark";
 import { LegadoInvestigation } from "./LegadoInvestigation";
-import { LegadoPlaytest, LegadoAttributes, LegadoCheckVoice, LegadoHand } from "./LegadoPlaytest";
+import { LegadoPlaytest, LegadoAttributes } from "./LegadoPlaytest";
 import { effectiveAttr, scenarioSeed, blockedSkills, trailIssue, LEGADO_ORIGINS, LEGADO_TRAILS, type AttrKey } from "./legadoPlaytest";
 import { bondGear, curseBonuses, wornCurses } from "@/lib/systems/ordemCurses";
 import { restGear } from "./ordemArchiveRest";
@@ -569,11 +569,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
         <OrdemSkills key={edition + "-skills"} blocked={blocked} {...skills} value={sheetValue}
           part={legadoScenario ? "skills" : undefined} includeCombat={!!legadoScenario}
           quickRoll={quickAttr}
-          legadoCheck={legadoScenario ? {
-            skills,
-            voice: (key, name, trade) => <LegadoCheckVoice attr={key} name={name} trade={trade} san={values.san} sanMax={values.sanMax} />,
-            Hand: LegadoHand,
-          } : undefined}
+          legadoCheck={legadoScenario ? { skills, san: values.san, sanMax: values.sanMax } : undefined}
           available={available} activePowers={testPowers} specialist={specialist}
           quickAttack={quickAttack} clearAttack={() => setQuickAttack(undefined)}
           quickSkill={quickSkill} clearQuickRoll={() => { setQuickSkill(undefined); setQuickAttr(undefined); }}

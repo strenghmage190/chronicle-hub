@@ -464,81 +464,6 @@
   padding-right: 3%;
 }
 
-.rlp-psyche {
-  --face: url("/assets/legado/vesalio.webp") 46% 16% / 210% auto;
-  --exposure: grayscale(1) contrast(1.65) brightness(1.4);
-  position: absolute;
-  width: 54%;
-  aspect-ratio: 1;
-  left: -3%;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-:where(.rlp-skill-roll,.rlp-check-voice) .rlp-psyche:not([data-skill="investigacao"]) {
-  --exposure: grayscale(1) contrast(1.13) brightness(1.04);
-}
-.rlp-psyche[data-skill="ocultismo"] {
-  --face: url("/assets/legado/fludd.webp") 51% 13% / 190% auto;
-  --exposure: grayscale(1) contrast(1.45);
-}
-.rlp-psyche[data-skill="percepcao"] {
-  --face: url("/assets/legado/leitora.webp") 26% 23% / 270% auto;
-  --exposure: grayscale(1) contrast(1.5);
-}
-.rlp-psyche[data-skill="tatica"] {
-  --face: url("/assets/legado/fludd-oleo.webp") 47% 2% / 200% auto;
-  --exposure: grayscale(1) contrast(1.3);
-}
-.rlp-psyche[data-skill="vontade"] {
-  --face: url("/assets/legado/alquimia.webp") 50% 38% / 370% auto;
-  --exposure: grayscale(1) contrast(1.45);
-}
-
-.rlp-psyche::before, .rlp-psyche::after {
-  content: "";
-  position: absolute;
-  inset: 1%;
-  border-radius: 50%;
-  border: 1px solid var(--voice);
-  opacity: .65;
-  background: repeating-conic-gradient(var(--voice) 0 .5deg, transparent .5deg 5deg);
-  mask: radial-gradient(circle closest-side, transparent 86%, black 87%);
-}
-
-.rlp-psyche::after {
-  inset: 6%;
-  mask: none;
-  background: none;
-  border-width: 1px 1px 3px;
-  transform: rotate(-28deg) scaleX(1.06);
-}
-
-.rlp-portrait {
-  position: absolute;
-  inset: -4% 3% -8%;
-  isolation: isolate;
-  background: var(--voice);
-  clip-path: polygon(7% 36%,21% 19%,14% 27%,36% 7%,39% 9%,69% 0,62% 6%,85% 9%,81% 12%,96% 25%,89% 61%,100% 54%,72% 85%,81% 80%,58% 94%,34% 100%,48% 91%,6% 98%,24% 85%,2% 88%,17% 68%,5% 76%,12% 51%,0 56%,23% 27%);
-}
-
-.rlp-portrait::before, .rlp-portrait::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--face);
-  filter: var(--exposure);
-  mix-blend-mode: multiply;
-}
-
-.rlp-portrait::after {
-  clip-path: polygon(0 42%,100% 32%,100% 44%,0 52%);
-  transform: translateX(-6%);
-  mix-blend-mode: difference;
-  opacity: calc(.22 + var(--rlp-sacrifice-ratio) * .78);
-}
-
 .rlp-scene-col:not([data-state="repouso"]) .rlp-portrait::after {
   opacity: 1;
   transform: translateX(-10%);
@@ -688,28 +613,6 @@
 
 .rlp-photo-caption svg { flex-shrink: 0; }
 
-.rlp-voice {
-  position: relative;
-  margin: 0;
-  min-height: 92px;
-  padding: 6px 2% 0 6%;
-  border-left: 2px solid var(--voice);
-}
-
-.rlp-voice-who {
-  display: block;
-  font: 700 14px/1.2 var(--font-typewriter), monospace;
-  color: var(--voice);
-  margin-bottom: 5px;
-}
-
-.rlp-voice p {
-  margin: 0;
-  font: italic 500 clamp(18px, 4.2cqw, 23px)/1.28 var(--font-fraunces), Georgia, serif;
-  color: #f5ebd9;
-  text-wrap: pretty;
-}
-
 .rlp-roll-col {
   display: grid;
   gap: 11px;
@@ -837,104 +740,6 @@
   padding: 10px 0 18px;
   background: radial-gradient(ellipse, #ac692748, transparent 68%);
 }
-
-.rlp-die-slot {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 10px;
-  flex: 1 1 86px;
-  max-width: 126px;
-  min-height: 149px;
-  padding: 14px 5px;
-  background: #15100e url("/images/ordem/papers/lab-grafite.webp") center/cover;
-  border: 2px solid;
-  outline: 1px solid;
-  outline-offset: -6px;
-  color: var(--rlp-paper);
-  box-shadow: 0 3px 0 #584334, 0 11px 15px #000c;
-}
-
-.rlp-die-slot:first-child { transform: rotate(-5deg) translateY(4px); }
-.rlp-die-slot:last-child:not(:first-child) { transform: rotate(5deg) translateY(4px); }
-
-.rlp-card-art {
-  position: absolute;
-  inset: 6px;
-  overflow: hidden;
-  z-index: -1;
-  background: currentColor;
-  opacity: .36;
-  mask: radial-gradient(ellipse, transparent 35%, black 75%);
-  pointer-events: none;
-}
-
-.rlp-card-art::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("/assets/legado/plinio.webp") center/100% 100%;
-  mix-blend-mode: multiply;
-  filter: grayscale(1) contrast(2);
-}
-
-button.rlp-die-slot {
-  color: var(--rlp-light);
-  background-color: color-mix(in srgb, var(--rlp-light) 20%, black);
-  background-blend-mode: screen;
-}
-
-.rlp-root .rlp-die-slot:focus-visible { outline: 3px dashed var(--rlp-paper); outline-offset: 4px; }
-
-.rlp-die-slot[data-traded="true"] {
-  color: var(--rlp-stamp);
-  background: #e9cca4 url("/images/ordem/scenes/manila-dossier-paper.webp") center/cover;
-}
-
-.rlp-die-static[data-kept="true"] {
-  color: var(--rlp-gold);
-  background-color: #332008;
-  background-blend-mode: screen;
-}
-
-.rlp-die-static[data-discarded="true"] { color: var(--rlp-muted); }
-
-.rlp-die-svg {
-  width: min(100%, 72px);
-  aspect-ratio: 90 / 92;
-  stroke: currentColor;
-  fill: none;
-}
-
-.rlp-die-svg text {
-  fill: currentColor;
-  stroke: none;
-  font-weight: 700;
-}
-
-.rlp-mark-plus3 {
-  display: grid;
-  place-items: center;
-  width: min(100%, 72px);
-  aspect-ratio: 90 / 92;
-  border: 4px double;
-  border-radius: 50%;
-  font-size: 32px;
-  font-weight: 800;
-  transform: rotate(-3deg);
-}
-
-.rlp-die-tag {
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-  background: #0c0a09;
-  padding: 2px 4px;
-}
-
-.rlp-die-slot[data-traded="true"] .rlp-die-tag { background: var(--rlp-paper); }
 
 /* Recibo datilografado */
 .rlp-slip {
@@ -1105,34 +910,6 @@ button.rlp-die-slot {
   margin: 3px auto;
 }
 
-.rlp-psyche[data-face="acrobacia"] { --face: url("/assets/legado/acrobacia.webp") center/cover; }
-.rlp-psyche[data-face="adestramento"] { --face: url("/assets/legado/adestramento.webp") center/cover; }
-.rlp-psyche[data-face="artes"] { --face: url("/assets/legado/artes.webp") center/cover; }
-.rlp-psyche[data-face="atletismo"] { --face: url("/assets/legado/atletismo.webp") center/cover; }
-.rlp-psyche[data-face="atualidades"] { --face: url("/assets/legado/atualidades.webp") center/cover; }
-.rlp-psyche[data-face="ciencias"] { --face: url("/assets/legado/ciencias.webp") center/cover; }
-.rlp-psyche[data-face="crime"] { --face: url("/assets/legado/crime.webp") center/cover; }
-.rlp-psyche[data-face="diplomacia"] { --face: url("/assets/legado/diplomacia.webp") center/cover; }
-.rlp-psyche[data-face="enganacao"] { --face: url("/assets/legado/enganacao.webp") center/cover; }
-.rlp-psyche[data-face="fortitude"] { --face: url("/assets/legado/fortitude.webp") center/cover; }
-.rlp-psyche[data-face="furtividade"] { --face: url("/assets/legado/furtividade.webp") center/cover; }
-.rlp-psyche[data-face="iniciativa"] { --face: url("/assets/legado/iniciativa.webp") center/cover; }
-.rlp-psyche[data-face="intimidacao"] { --face: url("/assets/legado/intimidacao.webp") center/cover; }
-.rlp-psyche[data-face="intuicao"] { --face: url("/assets/legado/intuicao.webp") center/cover; }
-.rlp-psyche[data-face="aquatica"] { --face: url("/assets/legado/aquatica.webp") center/cover; }
-.rlp-psyche[data-face="terrestre"] { --face: url("/assets/legado/terrestre.webp") center/cover; }
-.rlp-psyche[data-face="profissao"] { --face: url("/assets/legado/profissao.webp") center/cover; }
-.rlp-psyche[data-face="religiao"] { --face: url("/assets/legado/religiao.webp") center/cover; }
-.rlp-psyche[data-face="sobrevivencia"] { --face: url("/assets/legado/sobrevivencia.webp") center/cover; }
-.rlp-psyche[data-face="tecnologia"] { --face: url("/assets/legado/tecnologia.webp") center/cover; }
-.rlp-psyche[data-face="agi"] { --face: url("/assets/legado/agilidade.webp") center/cover; }
-.rlp-psyche[data-face="for"] { --face: url("/assets/legado/forca.webp") center/cover; }
-.rlp-psyche[data-face="int"] { --face: url("/assets/legado/intelecto.webp") center/cover; }
-.rlp-psyche[data-face="pre"] { --face: url("/assets/legado/presenca.webp") center/cover; }
-.rlp-psyche[data-face="vig"] { --face: url("/assets/legado/vigor.webp") center/cover; }
-.rlp-psyche[data-face="tempo"] { --face: url("/images/ordem/papers/lab-relogio.webp") center/cover; }
-.rlp-psyche[data-face="mente"] { --face: url("/assets/legado/sanidade.webp") center/cover; }
-
 .rlp-attr-ctrl, .rlp-attr-reading {
   display: flex;
   align-items: center;
@@ -1144,8 +921,6 @@ button.rlp-die-slot {
 .rlp-panel .rlp-voice { min-height: auto; margin: 0; padding: 0 0 0 12px; }
 .rlp-panel .rlp-voice-who { font-size: 13px; margin-bottom: 3px; }
 .rlp-panel .rlp-voice p { font-size: clamp(15px,1.6cqw,19px); }
-.rlp-resource-voice { display: grid; grid-template-columns: min(21%,82px) 1fr; align-items: center; gap: 14px; }
-.rlp-resource-voice .rlp-psyche { grid-row: auto; }
 .rlp-root[data-fx="off"] .rlp-resource-voice { grid-template-columns: 1fr; }
 .rlp-root[data-fx="off"] .rlp-attr-row { transform: none; }
 .rlp-root[data-fx="off"] .rlp-attr-face { grid-template-columns: auto; }

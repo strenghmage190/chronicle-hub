@@ -1,3 +1,4 @@
+import { LegadoAstrolabe } from "./LegadoAstrolabe";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { BonusSource } from "./ordemBonuses";
 import { OrdemNumeral } from "./OrdemNumeral";
@@ -90,6 +91,8 @@ function Solid({ element, sides, value, spin, tilt, settle }: {
 function Wake({ element, t }: { element: string; t: number }) {
   const turn = 360 * t;
   switch (element) {
+    case "Legado":
+      return <LegadoAstrolabe turn={turn} />;
     case "Sangue":
       return <g fill="currentColor">
         {Array.from({ length: 19 }, (_, i) => {
@@ -133,7 +136,7 @@ type ThrowDice = { faces: number[]; rolls: number[] };
 export function OrdemThrowFrame({ element, faces, rolls, seconds }: ThrowDice & { element: string; seconds: number }) {
   const t = Math.min(1, seconds / .95);
   const settle = Math.min(1, Math.max(0, (seconds - .84) / .16));
-  const imprint = Math.min(1, Math.max(0, (seconds - 1.14) / .18));
+  const imprint = element === "Legado" ? 0 : Math.min(1, Math.max(0, (seconds - 1.14) / .18));
   const beat = Math.sin(Math.PI * t);
   return <div className="op1-toss" data-throw={element} role="status">
     <div className="op1-flight" data-many={faces.length > 2} aria-hidden="true">
@@ -201,9 +204,9 @@ export function useOrdemThrow(element?: string, initial?: ThrowDice & { bonus: n
     landing.current = dialog && node ? {
       dialog, from: Array.from(node.querySelectorAll("[data-landing]"), die => die.getBoundingClientRect()),
     } : null;
-    setAdding(!!node && !!dice?.bonus);
+    setAdding(element !== "Legado" && !!node && !!dice?.bonus);
     setDice(undefined);
-  }, [dice]);
+  }, [dice, element]);
   useLayoutEffect(() => {
     const snapshot = landing.current;
     if (!snapshot || dice) return;

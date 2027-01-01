@@ -90,9 +90,10 @@ export function attackPool(edition: Edition, weapon: Weapon, attr: number, skill
       bonus: weapon.accuracy, formula: pair.formula + (weapon.accuracy ? " +1" : "") + suffix };
   }
   if (weapon.attackBonus) sources?.push([weapon.name, weapon.attackBonus]);
+  const margin = edition === "legado" ? 20 - weapon.threat : 0;
+  if (margin) sources?.push(["Margem", margin]);
   const commanderWeakness = edition === "legado" && active.some(power => power.name === "Indicar Fraquezas");
-  return { ...pool(edition, skillDice(active, attr, weapon.skill === "Luta" ? "for" : "agi", true, skillName, true), skill + (weapon.attackBonus ?? 0) + checkBonus(active, skillName, weapon, false, sources) +
-    (edition === "legado" ? 20 - weapon.threat : 0), trade), fear: undefined, ...(commanderWeakness && {commanderWeakness:true}) };
+  return { ...pool(edition, skillDice(active, attr, weapon.skill === "Luta" ? "for" : "agi", true, skillName, true), skill + (weapon.attackBonus ?? 0) + checkBonus(active, skillName, weapon, false, sources) + margin, trade), fear: undefined, ...(commanderWeakness && {commanderWeakness:true}) };
 }
 
 export function hit(dice: ReturnType<typeof attackPool>, weapon: Weapon, rolls: number[], defense: number) {

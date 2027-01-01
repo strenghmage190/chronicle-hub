@@ -18,6 +18,7 @@ import { equippedWeapons, specialAttacks, arsenal, ammoChanges, remainingAmmo, m
 import { lethalRecoveryDice } from "./ordemCombat";
 import { safeUuid } from "@/lib/utils";
 import { OrdemTraces } from "./OrdemTraces";
+import { checkFace, LegadoCheckVoice, LegadoHand, LegadoVerdict } from "./LegadoRoll";
 import { DiceTrade, RollStage, type LegadoCheck, type OrdemRollRecord } from "./OrdemRollModal";
 import type { Bag } from "./ordemInventory";
 import { adjustPool, type Edition } from "./ordemRoll";
@@ -221,7 +222,8 @@ export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp,
   const [recovery, setRecovery] = useState<number[] | null>(null);
   const master = target ? masterElement(edition, target.element) : undefined;
   const visual = master ?? studyElement;
-  const toss = useOrdemThrow(edition === "arquivo" ? visual : undefined);
+  const cards = edition === "legado" && !target;
+  const toss = useOrdemThrow(cards ? "Legado" : edition === "arquivo" ? visual : undefined);
   const [wounds, setWounds] = useState<number[] | null>(savedShot?.wounds ?? null);
   const valid = Number.isInteger(+defense) && +defense > 0 && +defense <= 999;
   const [usePancada, setPancada] = useState(false);
@@ -262,8 +264,9 @@ export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp,
     bonus([power], ["threat", "multiplier", "skillDice", ...(weapon.skill === "Luta" ? ["meleeThreat"] : [])], weapon.key ?? weapon.name)
   ).map(power => power.name);
   const attackSources: BonusSource[] = [["Perícia", value(skill)]];
+  if (cards && trade) attackSources.push(["Troca", trade * 3]);
   const damageSources = useRef<BonusSource[]>([]);
-  const base = attackPool(edition, weapon, n, value(skill), trade, applied, skill, fear, visual ? attackSources : undefined);
+  const base = attackPool(edition, weapon, n, value(skill), trade, applied, skill, fear, visual || cards ? attackSources : undefined);
   const dice = shot?.dice ?? { ...base, ...adjustPool(base, attackMod) };
   const rolledHit = rolls.length ? hit(dice, weapon, rolls, +defense) : null;
   const result = situation.miss && rolledHit ? {...rolledHit,success:false,critical:false,outcome:"Falha"} : rolledHit;
@@ -336,7 +339,7 @@ export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp,
       const parts: BonusSource[] = [];
       const nextShot = {
         ...(aim && !secret && aimed.target && {impact:aimed}),
-        id, weapon, defense:+defense, rolls:attack, dice, cost, skill, harm:damageFor(attack, undefined, visual ? parts : undefined), test,
+        id, weapon, defense:+defense, rolls:attack, dice, cost, skill, harm:damageFor(attack, undefined, visual || cards ? parts : undefined), test,
         ...(test && {normal:damageFor(attack,false),critical:damageFor(attack,true)}),
       };
       if (persist) {
@@ -467,13 +470,14 @@ export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp,
       </div>
     </details>}
     {!valid && <small role="alert">Use um valor inteiro de 1 a 999.</small>}
-    {legadoCheck && !result && !reload && !busy && <>
-      {legadoCheck.voice(attr, skill, trade)}
-      <legadoCheck.Hand count={dice.low ? 0 : dice.faces.length + trade} traded={traded} change={setTraded} />
-    </>}
-    {!legadoCheck && edition === "legado" && n > 1 && !result && !busy && <DiceTrade count={n} trade={trade}
+    {cards && !reload && !result && <div inert={busy}>
+      <LegadoCheckVoice attr={attr} name={skill} trade={trade} san={legadoCheck?.san} sanMax={legadoCheck?.sanMax} />
+      <LegadoHand count={dice.low ? 0 : dice.faces.length + trade} traded={traded} change={setTraded}
+        rolls={rolls} result={result} />
+    </div>}
+    {!cards && edition === "legado" && n > 1 && !result && !busy && <DiceTrade count={n} trade={trade}
       change={next => setTraded(Array.from({ length: next }, (_, i) => i + 2))} />}
-    {(!legadoCheck || result) && <div className={studyElement ? "op1-check oc-ritual" : undefined} data-impact={impact} data-critical={result?.critical}>
+    {!cards && <div className={studyElement ? "op1-check oc-ritual" : undefined} data-impact={impact} data-critical={result?.critical}>
       {studyElement && impact && <svg className="oc-strike" aria-hidden viewBox="0 0 400 200" fill="none" stroke="currentColor">
         <path pathLength="1" d={impactLines[studyElement]} />
       </svg>}
@@ -482,8 +486,19 @@ export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp,
         result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...result!.used)) : null } : result} /></MasterDice>
     </div>}
     <div className="or-verdict" role="status" data-pending={!!toss.onTotal} data-rolled={!!result} data-failure={(studyElement || edition === "legado") && result ? !result.success : undefined}>
+      {cards && wounds && total !== null ?
+        <LegadoVerdict label="Dano" total={total} kept={wounds} sources={toss.sources}>
+          <RollStage edition={edition} attr={attr} faces={harm.faces} rolls={wounds} result={{total, keptIndex: null}} />
+        </LegadoVerdict>
+        : cards && result && result.keptIndex != null ?
+        <LegadoVerdict attack face={checkFace(attr, skill)} label={outcome} kept={rolls[result.keptIndex]} sources={toss.sources}
+          total={result.total} dt={Number(defense)}>
+          <LegadoHand count={dice.low ? 0 : dice.faces.length + trade} traded={traded} change={setTraded}
+            rolls={rolls} result={result} />
+        </LegadoVerdict> : <>
       <strong>{impact ? "Dano" : outcome}</strong>
       <span>{impact ? harm.formula : dice.formula}{result && ` = ${total ?? result.total}`}</span>
+      </>}
       {result && <span className="sr-only">Dados {(beta ? rolls : wounds ?? rolls).join(", ")}
         {studyElement && !impact && result.keptIndex != null && `. Usado o ${result.keptIndex + 1}º dado.`}</span>}
     </div>

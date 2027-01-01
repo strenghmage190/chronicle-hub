@@ -1,4 +1,4 @@
-import { LegadoHand } from "./LegadoPlaytest";
+import { LegadoHand, LegadoVerdict } from "./LegadoRoll";
 import { LegadoInvestigation } from "./LegadoInvestigation";
 import OrdemRecordedRoll from "./OrdemRecordedRoll";
 import { powerInfo } from "./ordemPowers";
@@ -339,10 +339,60 @@ it("mostra o grau e o bônus fixo separados no teste de Legado", () => {
     value: key => key === skill ? 19 : 3, close() {},
     legadoCheck: {
       skills: { base: () => 15, fixedBonus: () => 4, update() {}, setFixedBonus() {} },
-      Hand: LegadoHand, voice: () => null,
+      san: 15, sanMax: 30,
     },
   }));
   expect(html).toContain("Expert +15 · Fixo +4");
   expect(html).toContain("3d20 +19");
   expect(html).toContain("Só agora");
+});
+
+it("leva o retrato e as trocas do Legado à ficha sem depender da bancada", () => {
+  const attribute = { key: "int", label: "Intelecto", short: "INT" };
+  const render = (edition: "legado" | "arquivo" | "vigilia") => renderToStaticMarkup(createElement(OrdemRollModal, {
+    edition, attribute, attrs: [attribute], skill: "Investigação", skills: [{ name: "Investigação", attr: "int" }],
+    value: key => key === "int" ? 3 : 5, close() {},
+  }));
+  const html = render("legado");
+  expect(html).toContain('data-face="investigacao"');
+  expect(html).toContain("03h17");
+  expect(html.match(/Sacrificar dado/g)).toHaveLength(2);
+  expect(html).toContain("3d20 +5");
+  for (const other of ["arquivo", "vigilia"] as const) expect(render(other)).not.toContain("rlp-check-hand");
+});
+
+it("mantém o lugar da carta trocada e o dado escolhido na revelação", () => {
+  const rolls = [8, 20];
+  const result = resolve(pool("legado", 3, 5, 1), rolls, 30);
+  const html = renderToStaticMarkup(createElement(LegadoHand, {count: 3, traded: [2], change() {}, result, rolls}));
+  expect(result.outcome).toBe("Falha");
+  expect(html).toMatch(/Face 8.*Descartado.*\+3.*Trocado.*Face 20.*Usado/);
+  expect(html).not.toContain("<button");
+});
+
+it("gira os sólidos do Legado e pousa sem herdar o selo de Medo", async () => {
+  const { OrdemThrowFrame } = await import("./OrdemThrow");
+  const draw = (seconds: number) => renderToStaticMarkup(createElement(OrdemThrowFrame, {
+    element: "Legado", faces: [20, 12], rolls: [17, 8], seconds,
+  }));
+  expect(draw(.25)).not.toBe(draw(.7));
+  const landing = draw(1.45);
+  expect(landing).toContain("rlp-astrolabe");
+  expect(landing).not.toMatch(/data-landing|NaN|Infinity/);
+  expect(landing).toContain('data-face="17" opacity="1"');
+});
+
+it("separa bônus fixo, treino, troca e ajuste no resultado do Legado", () => {
+  const html = renderToStaticMarkup(createElement(LegadoVerdict, {
+    label: "Sucesso crítico", total: 33, kept: 13, dt: 20,
+    sources: [["Treino",15], ["Fixo",4], ["Troca",3], ["Ajuste",-2]],
+  }));
+  for (const part of ["rlp-astrolabe", "Sucesso crítico", "13 acima", "+15 Treino", "+4 Fixo", "+3 Troca", "−2 Ajuste"]) expect(html).toContain(part);
+});
+
+it("expõe as parcelas do dano em vez de repetir o total", () => {
+  const html = renderToStaticMarkup(createElement(LegadoVerdict, {
+    label: "Dano", total: 12, kept: [6, 6], sources: [],
+  }));
+  expect(html).toContain("6 + 6 = 12");
 });
