@@ -24,7 +24,7 @@ it("separa os itens equipados e guardados da bancada e identifica cada gravura",
 });
 
 it("orienta a mochila vazia e preserva o inventário compartilhado sem afinidade", () => {
-  expect(render("Medo", {})).toContain("Abra o Catálogo");
+  expect(render("Medo", {})).toContain("Abra o Compêndio");
   expect(render()).not.toMatch(/data-inventory|op1-traces/);
   expect(render()).toContain("Consumíveis");
 });

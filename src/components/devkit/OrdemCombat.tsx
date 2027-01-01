@@ -369,7 +369,7 @@ export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp,
   const emblem = studyElement ? undefined : <WeaponMark recoil={!!result} key={impact ? "damage" : result ? "hit" : "ready"} weapon={weapon} edition={edition} />;
   const critical = criticalLabel(weapon, edition);
   if (details) return <Modal open title={weapon.name} eyebrow="Arsenal · Detalhes" emblem={emblem}
-    frameClassName="ol-sheet or-modal oc-modal" maxWidthClass="max-w-md" onClose={close}
+    frameClassName="ol-sheet or-modal oc-modal oc-details" maxWidthClass="max-w-md" onClose={close}
     footer={<div className="ol-actions">
       <button type="button" className="ol-primary" onClick={onAttack ?? (() => setDetails(false))}>
         {studyElement && weapon.skill === "Luta" ? <Swords /> : <Crosshair />}Atacar
@@ -481,7 +481,7 @@ export function AttackModal({ legadoCheck, aim, studyElement, martial, followUp,
         faces={impact && !beta ? harm.faces : dice.faces} rolls={beta ? rolls : wounds ?? rolls}
         result={impact ? { total, keptIndex: beta && !result?.critical ? rolls.indexOf(Math.max(...result!.used)) : null } : result} /></MasterDice>
     </div>}
-    <div className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={studyElement && result ? !result.success : undefined}>
+    <div className="or-verdict" role="status" data-pending={!!toss.onTotal} data-rolled={!!result} data-failure={(studyElement || edition === "legado") && result ? !result.success : undefined}>
       <strong>{impact ? "Dano" : outcome}</strong>
       <span>{impact ? harm.formula : dice.formula}{result && ` = ${total ?? result.total}`}</span>
       {result && <span className="sr-only">Dados {(beta ? rolls : wounds ?? rolls).join(", ")}

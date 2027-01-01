@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./SheetCatalogPanel.module.css";
 
 interface SheetCatalogPanelProps {
+  className?: string;
   title: string;
   subtitle?: string;
   system: string;
@@ -17,7 +18,7 @@ interface SheetCatalogPanelProps {
 }
 
 export function SheetCatalogPanel({
-  title, subtitle, system, search, onSearch, placeholder, onClose, footer, children,
+  className, title, subtitle, system, search, onSearch, placeholder, onClose, footer, children,
 }: SheetCatalogPanelProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -44,7 +45,7 @@ export function SheetCatalogPanel({
       ref={dialog}
       aria-labelledby={titleId}
       data-system={system}
-      className={styles.panel}
+      className={[styles.panel, className].filter(Boolean).join(" ")}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && event.target instanceof HTMLInputElement && event.target.type === "search") {

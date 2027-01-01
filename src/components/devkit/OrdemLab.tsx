@@ -48,6 +48,8 @@ import { Portrait } from "./OrdemCredential";
 import type { Identity } from "./ordemIdentity";
 import { OrdemShield } from "./OrdemShield";
 import { OrdemMeters, meterWear, sampleMeters } from "./OrdemMeters";
+import { OrdemAcervoTools } from "../character/OrdemAcervoPanel";
+import { gearKey, toGear, toArt, type RecordEntry, type Section } from "../character/ordemAcervo";
 import { OrdemInventory } from "./OrdemInventoryPanel";
 import { nextScene } from "./ordemEffects";
 import { OrdemGrimoire } from "./OrdemGrimoire";
@@ -339,8 +341,29 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   }
   const [library, setLibrary] = useState(studyCatalog);
   const items = study ? improvedCatalog(library, bag) : undefined;
-  const available = items?.flatMap(i => i.weapon ?? []) ?? arsenal[edition];
-  const load = inventorySummary(edition, bag, skills.value("for"), values.load, items);
+  const [added, setAdded] = useState<Partial<Record<typeof edition, RecordEntry[]>>>({});
+  const entries = added[edition] ?? [];
+  const gear = entries.filter(e => e.section === "inventory");
+  const equipment = [...(items ?? catalog[edition]), ...gear.map(toGear)];
+  const available = [...(items?.flatMap(i => i.weapon ?? []) ?? arsenal[edition]),
+    ...gear.flatMap(e => e.weapon && edition !== "vigilia" ? [{ ...e.weapon, key: gearKey(e.id) }] : [])];
+  const load = inventorySummary(edition, bag, skills.value("for"), values.load, equipment);
+  function addEntry(entry: RecordEntry) {
+    const native = entry.id.startsWith("native:");
+    if (!native && !entries.some(e => e.id === entry.id)) {
+      setAdded(prev => ({ ...prev, [edition]: [...entries, entry] }));
+    }
+    if (entry.section === "inventory") {
+      const key = native ? entry.name : gearKey(entry.id);
+      updateBag({ ...bag, [key]: { quantity: 1, equipped: false } });
+    }
+  }
+  function tools(section: Section, owned: string[]) {
+    return <OrdemAcervoTools key={section} edition={edition} section={section} owned={owned} add={addEntry}
+      canEdit={stress !== "Desabilitado"} unit={values.determination ? "PD" : "PE"} nex={values.nex}
+      studyBook={study && section === "inventory" ? setLibrary : undefined}
+      remaining={load.limit === null ? null : Math.max(0, load.limit * 2 - load.used)} />;
+  }
   const overloaded = load.limit !== null && load.used > load.limit;
   const testPowers = items ? [...powers, conditionState(fieldConditions(values)).penalty,
     ...equipmentChecks(items, bag, overloaded)] : values.activePowers;
@@ -571,15 +594,16 @@ export function OrdemLab({ onScenario, legadoScenario }: {
           consumeCurse={values.cursed ? () => setSamples(prev => ({
           ...prev, [edition]: { ...prev[edition], cursed: false },
         })) : undefined} edition={edition} element={element} host={host} skin={skin} bag={bag} />
-        <OrdemGrimoire chapters={chapters} testPowers={testPowers} studyElement={study ? element : undefined} favorites={onScenario ? favorites : undefined}
+        <OrdemGrimoire extraArts={entries.filter(e => e.section !== "inventory").map(e => toArt(e, values.determination))}
+          catalogTools={(powers, names) => tools(powers ? "powers" : "grimoire", names)}
+          chapters={chapters} testPowers={testPowers} studyElement={study ? element : undefined} favorites={onScenario ? favorites : undefined}
           favorite={onScenario ? name => setFavorites(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name]) : undefined}
           weapons={available.filter(w => bag[w.key ?? w.name]?.equipped && bag[w.key ?? w.name]?.quantity)} startScene={startScene} key={`arts-${edition}`} edition={edition} skin={skin} host={host} stats={values}
           value={skills.value} update={updateSample} />
-        <OrdemInventory cardLayout={!!legadoScenario} studyItems={items} loadBook={study && library === studyCatalog ? async () => {
-          const { bookItems } = await import("./ordemStudyCatalog");
-          setLibrary(bookItems);
-        } : undefined} attack={study ? key => { setPage("oc"); setQuickAttack(key); } : undefined}
-          attackKeys={study ? available.filter(w => bag[w.name]?.equipped).map(w => w.name) : undefined}
+        <OrdemInventory cardLayout={!!legadoScenario} studyItems={items} labItems={equipment}
+          tools={tools("inventory", equipment.filter(i => bag[i.key ?? i.name]?.quantity).map(i => i.name))}
+          attack={study ? key => { setPage("oc"); setQuickAttack(key); } : undefined}
+          attackKeys={study ? available.filter(w => bag[w.key ?? w.name]?.equipped).map(w => w.key ?? w.name) : undefined}
           studyElement={study ? element : undefined} protection={protection} key={`bag-${edition}`} edition={edition} host={host} skin={study ? { ...skin, className: "ordem-lab op1-state" } : skin} bag={bag} update={updateBag}
           load={load} extra={values.load} missing={values.pvMax - values.pv}
           heal={amount => setSamples(prev => ({ ...prev, [edition]: { ...prev[edition],

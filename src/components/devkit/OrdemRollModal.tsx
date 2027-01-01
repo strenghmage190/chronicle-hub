@@ -422,12 +422,16 @@ export function OrdemRollModal({ legadoCheck, studyElement, specialist, empenho,
           rolls={attempt.rolls} result={result} sources={toss.sources} onTotal={toss.onTotal}
           gamma={beta ? { fear: 0, discard: -1 } : undefined} faceted /></MasterDice>
         {result && !visual && attempt.extra > 0 && <span className="or-bonus">+{attempt.extra} <small>Entendido · d4</small></span>}
-        {result && !visual && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
+        {result && !visual && edition !== "legado" && dice.bonus !== 0 && <span className="or-bonus font-mono-num">{dice.bonus > 0 ? "+" : "−"}{Math.abs(dice.bonus)} <small>Bônus</small></span>}
       </div>}
-      <div ref={showResult} className="or-verdict" role="status" data-pending={!!toss.onTotal} data-failure={result?.outcome.startsWith("Falha")}>
+      <div ref={showResult} className="or-verdict" role="status" data-rolled={!!result} data-pending={!!toss.onTotal} data-failure={result?.outcome.startsWith("Falha")}>
         <strong>{result ? result.outcome : beta ? "Somar dados" : dice.low ? "Manter menor" : "Manter maior"}</strong>
         {result ? <>
-          <span>Total <b className="font-mono-num">{result.total}</b> · DT <b className="font-mono-num">{dt}</b></span>
+          {edition === "legado" && result.keptIndex != null && <span className="or-equation">
+            {attempt.rolls[result.keptIndex]}{dice.bonus !== 0 && (dice.bonus > 0 ? " + " : " − ") + Math.abs(dice.bonus)}
+            {attempt.extra > 0 && " + " + attempt.extra} = <b>{result.total}</b>
+          </span>}
+          <span>{(edition !== "legado" || result.keptIndex == null) && <>Total <b className="font-mono-num">{result.total}</b> · </>}DT <b className="font-mono-num">{dt}</b></span>
           <span>{marginLabel(result.total, Number(dt))}</span>
           <span className="sr-only">Dados {attempt.rolls.join(", ")}.
             {result.keptIndex === null ? " Ambos usados." : ` Dado usado: ${attempt.rolls[result.keptIndex]}.`}
@@ -464,6 +468,7 @@ export function RollStage({ sources, onTotal, studyElement, edition, attr, faces
   faceted?: boolean;
   result: { total: number; keptIndex: number | null; critical?: boolean; outcome?: string } | null;
 }) {
+  if (edition === "legado" && result) faceted = true;
   const omen = studyElement && edition === "arquivo" && result ? rollOmen(result, rolls) : undefined;
   const landing = studyElement && edition === "arquivo" && !gamma && result &&
     (result.keptIndex != null || sources?.length || result.total !== rolls.reduce((n, v) => n + v, 0));
@@ -530,9 +535,9 @@ export function RollStage({ sources, onTotal, studyElement, edition, attr, faces
           </span>;
         }
         const kept = result ? result.keptIndex === null || result.keptIndex === i : undefined;
-        const label = faceted && kept != null && !(studyElement && result?.keptIndex === null) ? kept ? "Usado" : "Descartado" : `d${face}`;
+        const label = faceted && kept != null && !((studyElement || edition === "legado") && result?.keptIndex === null) ? kept ? "Usado" : "Descartado" : `d${face}`;
         const natural = faceted && kept && face === 20 && result?.keptIndex != null
-          ? rolls[i] === 20 ? "20 NATURAL" : (studyElement ? omen === "disaster" : rolls.every(n => n === 1)) ? "DESASTRE" : undefined
+          ? rolls[i] === 20 ? "20 NATURAL" : (studyElement ? omen === "disaster" : rolls.every(n => n === 1) && (edition !== "legado" || result.outcome?.startsWith("Falha"))) ? "DESASTRE" : undefined
           : undefined;
         return <span key={i} data-natural={natural} data-kept={kept} className={faceted ? "or-facet" : undefined}>
           <b data-step={edition === "vigilia" ? face : undefined}>{rolls[i] ?? "?"}</b><small>{natural ?? label}</small>

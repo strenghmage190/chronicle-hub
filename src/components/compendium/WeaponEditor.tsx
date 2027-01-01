@@ -338,11 +338,15 @@ export function WeaponEditor({
   initial: CompendiumItem;
   isNew: boolean;
   storyteller: boolean;
-  sheet?: boolean;
+  sheet?: boolean | "local";
   onSave: (item: CompendiumItem, share: boolean) => Promise<void>;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState(initial);
+  const [current, setDraft] = useState(initial);
+  const gearDraft = current.equipamento;
+  const draft = sheet === "local" && gearDraft && !gearDraft.campos.Espaços
+    ? { ...current, equipamento: { ...gearDraft, campos: { ...gearDraft.campos, Espaços: "1" } } }
+    : current;
   const [subTab, setSubTab] = useState<ForgeSubTab>("base");
   const [curseTab, setCurseTab] = useState<string>("Sangue");
   const [error, setError] = useState("");
@@ -552,7 +556,7 @@ export function WeaponEditor({
       title="Forja de Armas e Itens"
       emblem={<Anvil aria-hidden />}
       maxWidthClass="max-w-5xl"
-      frameClassName="h-[86dvh]"
+      frameClassName={sheet === "local" ? "oa-forge" : "h-[86dvh]"}
       bodyClassName="flex flex-col overflow-hidden p-0"
     >
       <form
@@ -1141,7 +1145,7 @@ export function WeaponEditor({
           </div>
 
           <div className="shrink-0 space-y-2.5 border-t border-[var(--border)] pt-3">
-            {sheet && (
+            {sheet === true && (
               <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
                 <input
                   type="checkbox"

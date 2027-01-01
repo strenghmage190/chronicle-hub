@@ -13,6 +13,8 @@ export type Weapon = {
   ammoType?: string;
   key?: string;
   addStrength?: boolean;
+  attackBonus?: number;
+  damageBonus?: number;
 } & (
   | { count: number; sides: number; threat: number; multiplier: number }
   | { highBonus: number; accuracy: number }
@@ -87,8 +89,9 @@ export function attackPool(edition: Edition, weapon: Weapon, attr: number, skill
     return { ...pair, fear, faces: sides ? [...pair.faces, sides] : pair.faces,
       bonus: weapon.accuracy, formula: pair.formula + (weapon.accuracy ? " +1" : "") + suffix };
   }
+  if (weapon.attackBonus) sources?.push([weapon.name, weapon.attackBonus]);
   const commanderWeakness = edition === "legado" && active.some(power => power.name === "Indicar Fraquezas");
-  return { ...pool(edition, skillDice(active, attr, weapon.skill === "Luta" ? "for" : "agi", true, skillName, true), skill + checkBonus(active, skillName, weapon, false, sources) +
+  return { ...pool(edition, skillDice(active, attr, weapon.skill === "Luta" ? "for" : "agi", true, skillName, true), skill + (weapon.attackBonus ?? 0) + checkBonus(active, skillName, weapon, false, sources) +
     (edition === "legado" ? 20 - weapon.threat : 0), trade), fear: undefined, ...(commanderWeakness && {commanderWeakness:true}) };
 }
 
@@ -118,6 +121,11 @@ export function damage(weapon: Weapon, strength: number, critical: boolean, roll
   const fixed = (weapon.addStrength ?? (weapon.skill === "Luta")) ? strength : 0;
   if (fixed) sources?.push(["Força", fixed]);
   const extra = bonusDamage(active, weapon, sources);
+  if (weapon.damageBonus) {
+    extra.terms.push(String(weapon.damageBonus));
+    extra.fixed += weapon.damageBonus;
+    sources?.push([weapon.name, weapon.damageBonus]);
+  }
   if (bonus(active, ["bloodDie"], weapon.key ?? weapon.name)) {
     const blood = critical ? weapon.multiplier : 1;
     extra.faces.push(...Array<number>(blood).fill(8));

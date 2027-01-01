@@ -1,0 +1,185 @@
+.oa-collection { overflow-wrap: anywhere; container-type: inline-size; }
+.oa-collection :is(.oa-count, summary) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.oa-collection details { border-bottom: 1px solid var(--line); }
+.oa-collection summary { cursor: pointer; min-height: 60px; padding: .55rem .25rem; font-weight: 600; }
+.oa-collection summary > span:nth-child(2) { flex: 1; min-width: 0; }
+.oa-collection summary .og-glyph { width: 40px; }
+.oa-collection summary::-webkit-details-marker { display: none; }
+.oa-collection summary small {
+  display: block;
+  margin-bottom: .2rem;
+  color: var(--stamp);
+  text-transform: uppercase;
+  font: 600 .72rem var(--label, monospace);
+}
+.oa-collection details[open] > summary > .lucide-chevron-down { transform: rotate(180deg); }
+.oa-collection p { white-space: pre-wrap; font-size: .9rem; margin-block: .6rem; line-height: 1.55; }
+.oa-collection :is(button, input, select) { min-height: 44px; }
+.oa-count { font-size: .8rem; min-height: 36px; }
+.oa-collection button { color: var(--stamp); font-weight: 600; }
+.oa-collection button:disabled { opacity: .7; }
+.oa-collection button:enabled:hover { text-decoration: underline; }
+.oa-collection .oa-create button { color: var(--stamp-ink); background: var(--stamp); }
+.oa-filters, .oa-create { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); margin-top: .6rem; }
+.oa-create { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.oa-create :is(strong,button,label:first-of-type,label:last-of-type) { grid-column: 1/-1; }
+.oa-create label { display: grid; gap: .2rem; font-size: .85rem; }
+.oa-create :is(input,textarea) {
+  min-width: 0;
+  padding: .45rem;
+  background: color-mix(in srgb, var(--stock) 80%, transparent);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: .9rem;
+}
+
+.oa-tools, .oa-circles {
+  display: flex;
+  gap: .4rem;
+  flex-wrap: wrap;
+  margin-block: .6rem;
+}
+.ordem-lab :is(.oa-tools,.oa-circles) button,
+.oa-collection details > button {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 44px;
+  padding: .45rem .7rem;
+  color: var(--stamp);
+  background: color-mix(in srgb, var(--stamp) 6%, var(--stock));
+  border: 1px solid color-mix(in srgb, var(--stamp) 46%, transparent);
+  font: 650 .88rem/1.2 var(--heading, system-ui);
+}
+.oa-tools button svg { width: 17px; height: 17px; }
+.oa-drawer[open], .ordem-lab .oa-manual {
+  --text-primary: var(--ink);
+  --text-secondary: color-mix(in srgb, var(--ink) 80%, var(--stock));
+  --catalog-highlight: var(--stamp);
+  --border-strong: var(--line);
+  --bg-surface: color-mix(in srgb,var(--stock) 94%,var(--ink));
+  --accent-soft: color-mix(in srgb,var(--stamp) 12%,transparent);
+  --font-display: var(--heading, system-ui);
+  color: var(--ink);
+  background: radial-gradient(ellipse at top right, var(--accent-soft), transparent 50%), var(--stock);
+}
+.oa-drawer > header { background: transparent; }
+.oa-drawer > header h2 { font-size: clamp(1.1rem, 4.5vw, 1.4rem); }
+.ordem-lab .oa-drawer > label { display: flex; border-radius: 0; }
+.oa-drawer > label input { background: transparent; border: 0; }
+.oa-drawer .oa-collection { padding: 0 1rem 1rem; }
+.oa-collection :is(.oa-filters, .oa-create) select {
+  width: 100%;
+  min-width: 0;
+  background-color: var(--bg-surface);
+  color: var(--ink);
+  padding-inline: .5rem;
+  border: 1px solid var(--line);
+  font-size: .88rem;
+  text-overflow: ellipsis;
+}
+.oa-filters select:not(:has(option:first-child:checked)) { box-shadow: inset 3px 0 var(--stamp); }
+.oa-collection .oa-count { flex-wrap: wrap; gap: .2rem .6rem; border-bottom: 1px solid var(--line); }
+.oa-collection .oa-count label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.oa-collection .oa-count input { width: 1rem; accent-color: var(--stamp); }
+.oa-collection summary { font: 650 1rem/1.3 var(--heading, system-ui); }
+.oa-collection summary svg { flex-shrink: 0; color: var(--stamp); }
+.oa-collection details[open] { padding-bottom: .8rem; }
+.oa-collection details > button { width: 100%; margin-top: .65rem; }
+.oa-collection details[open] > summary,
+.oa-collection summary:hover { background: var(--accent-soft); }
+.oa-collection .oa-circles { margin: 0; }
+.ordem-lab .oa-circles button { min-height: 40px; padding-inline: .4rem; }
+.ordem-lab :is(.oa-tools,.oa-circles) button:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  color: var(--stamp-ink);
+  background: var(--stamp);
+}
+.ordem-lab[data-edition-study="vigilia"] .oa-tools button { border: 3px double; border-radius: 16px 2px; }
+.ordem-lab[data-edition-study="legado"] .oa-drawer[open],
+.ordem-lab[data-edition-study="legado"] .oa-manual {
+  --stock: #171310;
+  --ink: #f4ebd8;
+  --stamp: #f5ca83;
+  --stamp-ink: #20170e;
+  --line: #cba76457;
+  --font-display: var(--font-fraunces, Georgia), serif;
+  --heading: var(--font-display);
+  border-inline-start: 1px solid var(--stamp);
+  background: linear-gradient(135deg,#261b13ee,#110f0efc 63%), url("/assets/legado/plinio.webp") center top/cover;
+}
+[data-edition-study="legado"] .oa-manual .rpg-modal-head,
+[data-edition-study="legado"] .oa-drawer > header {
+  border-image: url("/assets/legado/moldura.svg") 23 35 / 20px 24px;
+  padding: 1rem 1.4rem;
+}
+[data-edition-study="legado"] .oa-manual .rpg-modal-head h2 {
+  font: 700 1.35rem var(--font-display);
+  text-transform: none;
+}
+[data-edition-study="legado"] .oa-manual .rpg-modal-head::before { display: none; }
+[data-edition-study="legado"] .oa-drawer summary small { color: #9fd5d1; }
+.ordem-lab[data-edition-study="legado"] :is(.oa-tools button, .oa-collection details > button,.oa-create button) {
+  background: linear-gradient(100deg, #110e0bee, #271e15ed), url("/assets/legado/plinio.webp") center/cover;
+  color: #f4d295;
+  font: 650 .9rem/1.2 var(--font-fraunces, Georgia), serif;
+  border: 1px solid #b68c54;
+  outline: 1px solid #ac8d5f75;
+  outline-offset: -5px;
+  border-image: url("/assets/legado/moldura.svg") 23 35 / 16px 14px;
+  padding-inline: 1rem;
+}
+.ordem-lab[data-edition-study="legado"] .oa-tools button:has(.lucide-anvil) { color: #a6e4df; }
+.ordem-lab[data-edition-study="legado"] .oa-tools button:hover { outline-color: currentColor; color: #fff1cd; }
+
+/* Os detalhes acompanham o lado do compêndio. A rolagem continua no centro. */
+.rpg-modal-backdrop:has(> :is(.og-modal,.oi-item-modal,.oc-details,.oa-manual,.oa-forge)) {
+  justify-content: flex-end;
+  padding: 0;
+}
+.ordem-lab .rpg-modal-backdrop[role="dialog"] > .rpg-modal-frame.ol-sheet:is(.og-modal,.oi-item-modal,.oc-details,.oa-manual) {
+  width: min(100%, 32rem);
+  padding: 0;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+[data-forge-edition] .rpg-modal-backdrop[role="dialog"] > .rpg-modal-frame.oa-forge {
+  width: min(100%, 62rem);
+  max-height: 100dvh;
+  height: 100dvh;
+  padding: 0;
+}
+[data-forge-edition="legado"] .rpg-modal-backdrop[role="dialog"] .rpg-modal-frame.oa-forge:has(form[data-system]) {
+  --forge-base: #191510;
+  --forge-deep: #0f0e0c;
+  --forge-panel: #2c251e;
+  --forge-tint: #403326;
+  --forge-picked: #4a3620;
+  --forge-button: #2d4b47;
+  --forge-accent: #986937;
+  --forge-light: #a8ded6;
+  --forge-gold: #f5ca83;
+  & :is(.rpg-modal-head h2, .arsenal-card h3) { font-family: var(--font-fraunces, Georgia), serif; }
+  & > .rpg-modal-head {
+    padding: .85rem 1.25rem;
+    background: linear-gradient(95deg,#140f0bf2,#241911eb), url("/assets/legado/plinio.webp") center/cover;
+    border-image: url("/assets/legado/moldura.svg") 23 35 / 18px 22px;
+  }
+  & :is(.arsenal-tab[aria-pressed="true"],button[type="submit"]) {
+    border-image: url("/assets/legado/moldura.svg") 23 35 / 13px 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ordem-lab[data-fx="on"] .rpg-modal-frame:is(.og-modal,.oi-item-modal,.oc-details) {
+    animation: oa-reveal 210ms cubic-bezier(.2,.7,.2,1);
+  }
+}
+@keyframes oa-reveal { from { opacity: .4; transform: translateX(26px); } }

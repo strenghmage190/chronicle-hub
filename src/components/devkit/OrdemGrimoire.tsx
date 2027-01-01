@@ -25,6 +25,8 @@ import { pool, normalizeSkill, rollOmen, type Edition } from "./ordemRoll";
 import "./ordem-grimoire.css";
 
 type Props = {
+  extraArts?: Art[];
+  catalogTools?: (powers: boolean, names: string[]) => ReactNode;
   aim?: string;
   studyElement?: string;
   weapons?: Weapon[];
@@ -93,7 +95,7 @@ type GrimoireReceipt = {
   balance: ConjurationBalance;
 };
 
-export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, chapters, powers, fieldGuide, favorites, favorite }: Props) {
+export function OrdemGrimoire({ extraArts, catalogTools, aim, testPowers, studyElement, payCast, weapons = [], ritualDt, onConjure, readOnly, edition, host, skin, stats, update, value, startScene, owned, chapters, powers, fieldGuide, favorites, favorite }: Props) {
   const [opened, setActive] = useState<Art | null>(null);
   const active = opened && (owned?.find(art => art.name === opened.name && art.detail === opened.detail) ?? opened);
   const theme = studyElement && active ? artTheme(active, studyElement) : undefined;
@@ -123,6 +125,7 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
     const delta=(field?.surcharge??0)-Number(!!field?.discounted(art.name));
     return !delta ? prepared : {...prepared, forms:prepared.forms.map(f=>f.cost?{...f,cost:Math.max(1,f.cost+delta)}:f)};
   }) : [...(owned ?? grimoire[edition])];
+  if (extraArts) arts.push(...extraArts);
   const category = (art: Art) => art.group || (art.kind === "Poder" ? "Poder paranormal" : art.kind);
   const tags = (art: Art) => [category(art), art.branch, art.book, ...(favorites?.includes(art.name) ? ["Favoritos"] : []),
     getOrdemElementTone(art.detail.split(" · ")[0])?.label, ...(art.circle ? [art.circle + "º círculo"] : [])].filter((t): t is string => !!t);
@@ -267,6 +270,7 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
           event.currentTarget.parentElement?.querySelectorAll("button")[next].focus();
         }}>{name}</button>)}
     </div>}
+    {!chapters?.[chapter] && catalogTools?.(chapter === "Poderes" || !!browsingPowers || filter === "Habilidade" || filter.startsWith("Poder"), arts.map(a => a.name))}
     {chapters?.[chapter] && <div {...panel}>{chapters[chapter]}</div>}
     {studyElement && <div className="og-tabs" role="group" aria-label="Tipo de registro">
       {["", ...filters].map((tag, i) =>

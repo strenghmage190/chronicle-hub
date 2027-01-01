@@ -1,4 +1,4 @@
-import { Fragment, useState, type HTMLAttributes } from "react";
+import { Fragment, useState, type ReactNode, type HTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { Archive, Backpack, Check, Hand, Shield, SprayCan, ChevronRight, Crosshair, Minus, Plus, Search, X } from "lucide-react";
 import { OrdemTraces } from "./OrdemTraces";
@@ -14,7 +14,8 @@ type Props = {
   cardLayout?: boolean;
   studyElement?: string;
   studyItems?: Item[];
-  loadBook?: () => Promise<void>;
+  tools?: ReactNode;
+  labItems?: Item[];
   readOnly?: boolean;
   protection?: StudyProtection;
   equipment?: Item[];
@@ -61,20 +62,11 @@ function spaceLabel(item: Item) {
   return item.extra != null ? "+" + item.extra + " de carga" : n === 1 ? "1 espaço" : n + " espaços";
 }
 
-export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement, protection, equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
+export function OrdemInventory({ cardLayout, studyItems, tools, labItems, studyElement, protection, equipment, attack, attackKeys, healing, closeHealing, readOnly, edition, host, skin, bag, update, load, extra, missing, heal, consumeHealing }: Props) {
   const [filter, setFilter] = useState("Mochila");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setActive] = useState<Item | null>(null);
-  const [progress, setProgress] = useState("");
-  async function chooseFilter(mode: string) {
-    setFilter(mode);
-    setQuery("");
-    if (mode !== "Catálogo" || !loadBook) return;
-    setProgress("Carregando compêndio…");
-    try { await loadBook(); setProgress(""); }
-    catch { setProgress("Falha ao carregar. Clique em Catálogo para tentar de novo."); }
-  }
   const active = healing ? (equipment ?? catalog[edition]).find(item => item.name === "Cicatrizante") : studyItems?.find(i => i.name === selected?.name) ?? selected;
   const [receipt, setReceipt] = useState("");
   const { limit, used, armor, hands, count } = load;
@@ -83,9 +75,9 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
   const free = limit === null ? 0 : Math.max(0, limit - used);
 
   const equipped = filter === "Em uso";
-  const items = (studyItems ?? equipment ?? (protection ? studyCatalog : catalog[edition])).filter(item => {
+  const items = (labItems ?? studyItems ?? equipment ?? (protection ? studyCatalog : catalog[edition])).filter(item => {
     const slot = bag[item.key ?? item.name];
-    return (filter === "Catálogo" || (equipped ? slot?.equipped : slot?.quantity)) &&
+    return (equipped ? slot?.equipped : slot?.quantity) &&
       normalizeSkill([item.name, item.kind, item.family, ...(slot?.mods ?? [])].join(" ")).includes(normalizeSkill(query));
   });
   const group = (item: Item) => bag[item.key ?? item.name]?.equipped ? "Equipados" :
@@ -122,7 +114,7 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
     if (!active) return;
     const next = quantity + delta;
     setReceipt("");
-    if (studyItems && next === 0) {
+    if (studyItems && !active.key && next === 0) {
       update({ ...bag, [active.name]: { quantity: 0, equipped: false, bonds: slot?.bonds } });
       return;
     }
@@ -160,10 +152,11 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
       {limit !== null && used > limit && <b>{used > maximum ? "Acima do máximo" : edition==="vigilia"?"LENTO":"Sobrecarga"}</b>}
       <span>{studyElement && <Hand size={15} aria-hidden />}Mãos {hands}/2</span>
     </div>
+    {tools}
     <div className="oi-tools">
-      {!searching && <div>{(equipment ? ["Mochila", "Em uso"] : ["Mochila", "Em uso", "Catálogo"]).map(mode =>
+      {!searching && <div>{["Mochila", "Em uso"].map(mode =>
         <button key={mode} type="button" aria-pressed={filter === mode}
-          onClick={() => chooseFilter(mode)}>{mode}</button>)}</div>}
+          onClick={() => setFilter(mode)}>{mode}</button>)}</div>}
       {searching && <label><Search size={15} /><input autoFocus type="search" value={query}
         onKeyDown={event => {
           if (illustrated && event.key === "Escape") {
@@ -179,7 +172,6 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
         {searching ? <X size={18} /> : <Search size={17} />}
       </button>
     </div>
-    {filter === "Catálogo" && studyItems && <div className="oi-summary" role="status">{progress || "Compêndio · Livro Básico · " + items.length + " itens"}</div>}
     <ul>
       {items.map((item, index) => {
         const entry = bag[item.key ?? item.name];
@@ -220,10 +212,10 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
       })}
     </ul>
     {!items.length && <p role="status">{query ? "Nenhum item encontrado." : equipped
-      ? "Nenhum item equipado." : illustrated ? "Mochila vazia. Abra o Catálogo para adicionar itens." : "Mochila vazia. Abra o Compêndio para adicionar itens."}</p>}
+      ? "Nenhum item equipado." : "Mochila vazia. Abra o Compêndio para adicionar itens."}</p>}
     {active && host && createPortal(<div {...skin}>
       <Modal open title={active.name} eyebrow={studyElement ? active.kind + " · " + studyElement : active.kind}
-        frameClassName={studyElement ? "ol-sheet oi-modal oi-elemental" : cardLayout ? "ol-sheet oi-modal rlp-item-modal" : "ol-sheet oi-modal"}
+        frameClassName={studyElement ? "ol-sheet oi-modal oi-item-modal oi-elemental" : cardLayout ? "ol-sheet oi-modal oi-item-modal rlp-item-modal" : "ol-sheet oi-modal oi-item-modal"}
         maxWidthClass="max-w-md" onClose={closeItem}
         footer={!readOnly && <div className="ol-actions">
           {piece && protection && !quantity && <button type="button" disabled={busy || blocked}
@@ -267,7 +259,7 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
           {weapon.count}d{weapon.sides}{slot?.mods?.includes("Cruel") && " + 2"} · {weapon.detail} · Cat. {active.category}</strong>}
         {piece && studyItems && <strong className="oi-stats">Defesa +{piece.defense}{piece.rd && " · RD " + piece.rd} · {slot?.equipped ? "Aplicada" : "Ao equipar"}</strong>}
         {studyItems && !!slot?.mods?.length && <span className="oi-stats">{slot.mods.join(" · ")}</span>}
-        {studyItems && !readOnly && slot && quantity > 0 && <OrdemImprovements item={active} slot={slot}
+        {studyItems && !active.key && !readOnly && slot && quantity > 0 && <OrdemImprovements item={active} slot={slot}
           change={patch => update({ ...bag, [active.name]: { ...slot, ...patch } })} />}
         {!readOnly && quantity > 0 && <div className="oi-count">
           <span>{studyElement && spray ? "Doses restantes" : "Quantidade"}</span>
