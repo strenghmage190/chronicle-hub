@@ -1371,6 +1371,19 @@ button.rlp-die-slot {
   grid-template-columns: minmax(0,1fr);
   gap: 8px;
 }
+.rlp-known {
+  padding: 12px;
+  border: 1px solid var(--rlp-line);
+  background: linear-gradient(118deg,#201b16f2,#100f0df7),var(--leaf) center/cover;
+  display: grid;
+  gap: 14px;
+}
+.legado-kit .rlp-sheet-slot .rlp-root:has(.rlp-known) { padding-bottom: 0; }
+.rlp-known .rlp-path { --card-ink: var(--rlp-gold); }
+.rlp-known .rlp-path[data-kind="Origem"] { --card-ink: var(--rlp-cyan); }
+.rlp-known .rlp-path-head .rlp-psyche { width: 64px; }
+.rlp-known .rlp-path-head strong { font-size: 21px; }
+.rlp-known .rlp-path-head em { font-size: 14px; }
 .rlp-training .rlp-path { --card-ink: var(--rlp-gold); }
 .rlp-path-head, .rlp-path-index button {
   width: 100%;

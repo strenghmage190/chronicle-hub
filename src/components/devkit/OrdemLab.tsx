@@ -243,7 +243,7 @@ export function OrdemLab({ onScenario, legadoScenario }: {
   const [sheetSlot, setSheetSlot] = useState<HTMLDivElement | null>(null);
   const [sanityOpen, setSanityOpen] = useState(false);
   const [sanitySlot, setSanitySlot] = useState<HTMLDivElement | null>(null);
-  const extraPage = legadoScenario && assembled && ["oc", "cards", "os"].includes(page);
+  const extraPage = legadoScenario && assembled && ["oc", "cards", "os", "og"].includes(page);
   const [paper, setPaper] = useState(onScenario || legadoScenario ? "slate" : "manila");
   const highEffort = onScenario && stress === "Texto Longo";
 

@@ -15,10 +15,9 @@ function Portrait({ entry }: { entry: LegadoEntry }) {
   </span>;
 }
 
-function PowerList({ entry, nex, acquired, term }: {
-  entry: LegadoEntry; nex: number; acquired?: LegadoEntry["marks"]; term: string;
+function PowerList({ entry, marks = entry.marks, nex, acquired, term = "", slots }: {
+  entry: LegadoEntry; marks?: LegadoEntry["marks"]; nex: number; acquired?: LegadoEntry["marks"]; term?: string; slots?: number[];
 }) {
-  const marks = entry.marks;
   const exchanges = acquired && isTrail(entry) ? secondaryPowers(entry, 99, TRAINING_NEX) : undefined;
   const [selected, setSelected] = useState(() =>
     term && !normalizeSkill(entry.name).includes(term)
@@ -30,21 +29,49 @@ function PowerList({ entry, nex, acquired, term }: {
   return <ol className="rlp-marks">
     {marks.map((m, index) => <Fragment key={m.nex}>
       <li data-unlocked={acquired ? acquired.includes(m) : nex >= m.nex}
-        aria-current={!acquired && nex === m.nex ? "step" : undefined}>
+        aria-current={!acquired && nex === (slots?.[index] ?? m.nex) ? "step" : undefined}>
         <button type="button" aria-expanded={selected === index}
           onClick={() => setSelected(selected === index ? -1 : index)}>
-          <span className="font-mono-num">{m.nex + "%"}</span>
+          <span className="font-mono-num">{(slots?.[index] ?? m.nex) + "%"}</span>
           <strong>{m.label}</strong>
         </button>
       </li>
       {power && index === after && <li role="presentation" className="rlp-power" aria-live="polite">
         <b>{power.label}</b> · p. {power.page}
+        {slots && <div>Recebido em {slots[selected]}% · Poder de {power.nex}% da trilha original</div>}
         {exchanges && <div>{exchange >= 0 ? (exchange + 1) + "ª troca de Multi-Trilha"
           : power.primaryOnly ? "Exclusivo da trilha principal" : "Fora das cinco trocas de Multi-Trilha"}</div>}
         <p>{power.detail}</p>
       </li>}
     </Fragment>)}
   </ol>;
+}
+
+export function LegadoKnownPowers({ origin, trail, other, nex, choices }: {
+  origin?: LegadoEntry; trail?: LegadoTrailDef; other: LegadoTrailDef; nex: number; choices: number[];
+}) {
+  const slots = TRAINING_NEX.filter(n => n <= nex && choices.includes(n));
+  function group(kind: string, entry?: LegadoEntry, exchanges?: number[]) {
+    if (!entry) return null;
+    const marks = exchanges && isTrail(entry) ? secondaryPowers(entry, nex, exchanges)
+      : entry.marks.filter(mark => mark.nex <= nex);
+    if (!marks.length) return null;
+    return <section key={entry.id} className="rlp-path" data-kind={kind} aria-label={kind + " · " + entry.name}>
+      <div className="rlp-path-head">
+        <Portrait entry={entry} />
+        <span>
+          <small>{kind} · {marks.length} {marks.length === 1 ? "poder" : "poderes"}</small>
+          <strong>{entry.name}</strong>
+          <em>“{entry.summary}”</em>
+        </span>
+      </div>
+      <PowerList entry={entry} marks={marks} nex={nex} slots={exchanges} />
+    </section>;
+  }
+  const groups = [group("Origem", origin), group("Trilha", trail), trail && group("Multi-Trilha", other, slots)];
+  return <section className="rlp-known" aria-label="Poderes adquiridos">
+    {groups.some(Boolean) ? groups : <p>Nenhum poder adquirido. Confira a origem e a trilha em Evolução.</p>}
+  </section>;
 }
 
 type Props = {

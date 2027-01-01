@@ -480,7 +480,7 @@
     align-items: start;
     min-height: calc(100dvh - 102px);
   }
-  .dk .legado-kit.ordem-lab > .ol-desk:is([data-page="case"],[data-page="oc"],[data-page="os"]) { grid-template-rows: auto auto 1fr; }
+  .dk .legado-kit.ordem-lab > .ol-desk:is([data-page="case"],[data-page="og"],[data-page="oc"],[data-page="os"]) { grid-template-rows: auto auto 1fr; }
   .legado-kit .ol-desk[data-page] > .rlp-profile { grid-area: 1 / 1 / -1 / 2; }
   .legado-kit .rlp-stat-detail {
     position: absolute;

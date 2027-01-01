@@ -244,7 +244,7 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
   }
 
   return <section data-study={studyElement || undefined} className={owned ? "og-panel" : "ol-sheet og-panel"} aria-label="Rituais, poderes e habilidades">
-    {!owned && <header><BookOpen size={18} />{powers ? "Poderes e habilidades" : beta ? "Livro da Vigília" : edition === "legado" ? "Códice legado" : "Grimório"}
+    {!owned && <header><BookOpen size={18} />{powers ? "Poderes e habilidades" : beta ? "Livro da Vigília" : edition === "legado" ? "Exemplos da bancada" : "Grimório"}
       <b>{balance} {unit}</b>
     </header>}
     {studyElement && <div className="og-tabs" role="group" aria-label="Tipo de registro">
