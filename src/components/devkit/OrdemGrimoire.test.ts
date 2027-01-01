@@ -14,7 +14,8 @@ it("abre só rituais nas abas do Legado e preserva o grimório compartilhado", (
   expect(book.match(/role="tab"/g)).toHaveLength(4);
   expect(book).toMatch(/aria-selected="true"[^>]*>Rituais</);
   expect(book).toContain('role="tabpanel"');
-  expect(book).toContain("Cicatrização");
+  expect(book).toMatch(/Translocação Sanguínea.*Movimento · Curto/);
+  expect(book).toMatch(/Cicatrização.*Padrão · Toque/);
   expect(book).not.toMatch(/Surto Temporal|Golpes Amaldiçoados|Investigador|Aniquilador/);
   expect(render()).toMatch(/Cicatrização.*Surto Temporal.*Golpes Amaldiçoados/);
 });

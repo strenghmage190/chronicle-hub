@@ -304,6 +304,9 @@ export function OrdemGrimoire({ aim, testPowers, studyElement, payCast, weapons 
           {!fieldGuide && <OrdemSigil kind={art.group || art.kind} name={art.name} glyph={art.glyph} />}
           {fieldGuide ? <span className="gamma-effect"><strong>{art.name}</strong> <GammaInline text={art.forms[0].text || art.detail}/></span> :
           <span className={studyElement ? "og-name" : undefined}>{favorites?.includes(art.name) && <Star size={14} fill="currentColor" aria-label="Favorito" />}<small>{studyElement ? art.detail.split(" · ")[0] : powers ? art.branch || art.book || art.detail : art.group || art.kind}{art.circle && ` · ${art.circle}º círculo`}</small>{art.name}</span>}
+          {chapters && art.kind === "Ritual" && <small className="rlp-cast-facts">
+            {[art.forms[0].facts?.execution ?? art.facts?.execution, art.forms[0].facts?.range ?? art.facts?.range].filter(Boolean).join(" · ")}
+          </small>}
           {(powerActivation(art, 0, stats)?.cost ?? art.forms[0].cost) > balance && !used.includes(art.name) && <small className="og-low">{unit} insuficientes</small>}
           {studyElement && <span aria-hidden className="og-verb">{art.reference || used.includes(art.name) ? "Consultar" : art.kind === "Ritual" ? "Conjurar" : "Ativar"} ↗</span>}
           <b>{used.includes(art.name) ? "Usado" : art.curse && stats.cursed ? "Pronto" : cost(art)}</b>

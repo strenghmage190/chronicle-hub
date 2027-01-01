@@ -78,6 +78,7 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
   const active = healing ? (equipment ?? catalog[edition]).find(item => item.name === "Cicatrizante") : studyItems?.find(i => i.name === selected?.name) ?? selected;
   const [receipt, setReceipt] = useState("");
   const { limit, used, armor, hands, count } = load;
+  const illustrated = !!studyElement || cardLayout;
   const segments = Math.min(36, limit ?? 0);
   const free = limit === null ? 0 : Math.max(0, limit - used);
 
@@ -101,7 +102,8 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
   const piece = protection && (protection.options ?? protections).find(item => item.name === active?.name);
   const canAttack = attack && active?.kind === "Arma" && attackKeys?.includes(active.key ?? active.name);
   const held = active?.action === "Empunhar";
-  const busy = held && !slot?.equipped && hands + (active.hands ?? 1) > 2;
+  const needsHand = (item: Item) => item.action === "Empunhar" && hands + (item.hands ?? 1) > 2;
+  const busy = !!active && !slot?.equipped && needsHand(active);
   const gamma = edition === "vigilia";
   const maximum = limit === null ? 0 : limit * 2 - (gamma && bag.Mochila?.equipped ? 2 : 0);
   const blocked = limit !== null && used + (active?.spaces ?? 1) > maximum && (active?.extra == null || !!active.spaces);
@@ -144,16 +146,16 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
   return <section data-inventory={studyElement} className={equipment ? "oi-panel" : "ol-sheet oi-panel"} aria-label="Inventário">
     {!equipment && <header>
       <Backpack size={18} />Inventário
-      {studyElement && <small>{count} {count === 1 ? "peça" : "peças"}</small>}
+      {illustrated && <small>{count} {count === 1 ? "peça" : "peças"}</small>}
       <b>{limit === null ? `Armadura ${armor}` : `Carga ${used}/${limit}`}</b>
     </header>}
     {edition==="vigilia"&&limit!==null&&<p className="gx-load">Até {limit} sem penalidades · Acima disso até {maximum}, fica <b>LENTO</b></p>}
-    {limit !== null && <div className="oi-gauge" data-over={studyElement ? used > limit : undefined} aria-hidden="true">
+    {limit !== null && <div className="oi-gauge" data-over={illustrated ? used > limit : undefined} aria-hidden="true">
       {Array.from({ length: segments }, (_, i) => <i key={i} data-filled={i * limit < used * segments} />)}
     </div>}
     <div className="oi-summary" role="status">
-      {studyElement && limit !== null ?
-        <span>{free} {free === 1 ? "espaço livre" : "espaços livres"}{extra > 0 && " · +" + extra + " avulsa"}</span> :
+      {illustrated && limit !== null ?
+        <span>{free === 1 ? "1 espaço livre" : free + " espaços livres"}{extra > 0 && " · +" + extra + " avulsa"}</span> :
       <span>{count} {count === 1 ? "peça" : "peças"}{extra > 0 && limit !== null && ` · +${extra} avulsa`}</span>}
       {limit !== null && used > limit && <b>{used > maximum ? "Acima do máximo" : edition==="vigilia"?"LENTO":"Sobrecarga"}</b>}
       <span>{studyElement && <Hand size={15} aria-hidden />}Mãos {hands}/2</span>
@@ -164,7 +166,7 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
           onClick={() => chooseFilter(mode)}>{mode}</button>)}</div>}
       {searching && <label><Search size={15} /><input autoFocus type="search" value={query}
         onKeyDown={event => {
-          if (studyElement && event.key === "Escape") {
+          if (illustrated && event.key === "Escape") {
             event.preventDefault();
             setQuery("");
             setSearching(false);
@@ -185,28 +187,31 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
         const quantity = entry?.quantity ?? 0;
         const dose = item.name === "Cicatrizante";
         const detail = dose && quantity ? quantity + (quantity === 1 ? " dose" : " doses") : spaceLabel(item);
-        const action = !quantity ? "Adicionar" : entry?.equipped ? "Guardar" : item.action ??
-          (dose ? "Usar dose" : "Consultar");
+        const action = !quantity ? "Adicionar" : entry?.equipped ? "Guardar"
+          : cardLayout && needsHand(item) ? "Mãos cheias"
+          : cardLayout && dose && !missing ? "Vida completa"
+          : item.action ?? (dose ? "Usar dose" : "Consultar");
         return <Fragment key={item.key ?? item.name}>
           {studyElement && heading && <li className="oi-section" role="presentation"><h3>{group(item)}</h3></li>}
           <li data-equipped={!!entry?.equipped}>
-            {!studyElement && !cardLayout && heading && <h3 className="omob-category">{group(item)}</h3>}
+            {!illustrated && heading && <h3 className="omob-category">{group(item)}</h3>}
             <button type="button" aria-haspopup="dialog" onClick={() => { setReceipt(""); setActive(item); }}>
-              {studyElement ? <>
-                <ItemSeal element={studyElement} item={item} />
+              {illustrated ? <>
+                {studyElement ? <ItemSeal element={studyElement} item={item} /> : <Print item={item} />}
                 <span className="oi-info">
-                  <small>{item.kind} · {detail}</small>
+                  <small>{cardLayout ? <span>{item.kind} · </span> : item.kind + " · "}{detail}</small>
                   <strong>{item.name}</strong>
                   {!!entry?.mods?.length && <small>{entry.mods.join(" · ")}</small>}
-                  <span className="oi-intent">{action}<ChevronRight size={15} aria-hidden /></span>
+                  <span className="oi-intent">
+                    {cardLayout && entry?.equipped && <span className="rlp-equipped"><Check size={13} aria-hidden />Em uso</span>}
+                    {action}<ChevronRight size={15} aria-hidden />
+                  </span>
                 </span>
                 {quantity > 1 && !dose && <b>×{quantity}</b>}
               </> : <>
                 <Print item={item} />
-                <span>{item.name}<small>{item.kind}{cardLayout && " · " + detail}{item.armor && ` · +${item.armor} armadura`}</small></span>
-                {entry?.equipped && (cardLayout
-                  ? <span className="rlp-equipped"><Check size={13} aria-hidden />Em uso</span>
-                  : <Check aria-label="Em uso" className="oi-checked" size={19} />)}
+                <span>{item.name}<small>{item.kind}{item.armor && ` · +${item.armor} armadura`}</small></span>
+                {entry?.equipped && <Check aria-label="Em uso" className="oi-checked" size={19} />}
                 <b>{entry?.quantity ? `×${entry.quantity}` : <ChevronRight size={16} aria-hidden />}</b>
               </>}
             </button>
@@ -215,7 +220,7 @@ export function OrdemInventory({ cardLayout, studyItems, loadBook, studyElement,
       })}
     </ul>
     {!items.length && <p role="status">{query ? "Nenhum item encontrado." : equipped
-      ? "Nenhum item equipado." : studyElement || cardLayout ? "Mochila vazia. Abra o Catálogo para adicionar itens." : "Mochila vazia. Abra o Compêndio para adicionar itens."}</p>}
+      ? "Nenhum item equipado." : illustrated ? "Mochila vazia. Abra o Catálogo para adicionar itens." : "Mochila vazia. Abra o Compêndio para adicionar itens."}</p>}
     {active && host && createPortal(<div {...skin}>
       <Modal open title={active.name} eyebrow={studyElement ? active.kind + " · " + studyElement : active.kind}
         frameClassName={studyElement ? "ol-sheet oi-modal oi-elemental" : cardLayout ? "ol-sheet oi-modal rlp-item-modal" : "ol-sheet oi-modal"}

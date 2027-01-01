@@ -37,7 +37,10 @@ it("mostra uso, espaços e doses nas cartas do Legado sem repetir títulos de gr
   }));
   expect(html).not.toContain("omob-category");
   expect(html).toContain("Em uso");
-  expect(html).toContain("Arma · 1 espaço");
+  expect(html.replace(/<[^>]*>/g, "")).toContain("Arma · 1 espaço");
   expect(html).toContain("2 doses");
   expect(html).toContain("+2 de carga");
+  expect(html).toContain("1 espaço livre");
+  expect(html).toMatch(/Pistola.*Guardar.*Lanterna tática.*Mãos cheias.*Cicatrizante.*Usar dose/);
+  expect(html).not.toMatch(/×1|×2/);
 });
