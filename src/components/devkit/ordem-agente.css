@@ -1,4 +1,4 @@
-/* Ficha jogável de Ordem 1, isolada na bancada. */
+/* Ficha jogável de Ordem 1, compartilhada entre bancada e campanha. */
 @font-face {
   font-family: "Ordo Título";
   src: url("/fonts/staatliches/staatliches-latin-400-normal.woff2") format("woff2");
@@ -15,7 +15,7 @@
   isolation: isolate;
   background: #0d1216;
   min-height: 100dvh;
-  --trace: #ff7663;
+  --trace: var(--op1-sangue);
   --file-title: "Ordo Título", var(--font-space-grotesk), sans-serif;
   --brush: url("/images/ordem/papers/lab-marker.webp");
   --chalk: #f4eee2;
@@ -28,39 +28,54 @@
 }
 .op1 :is(.ordem-lab, .og-entry)[data-element="Medo"] {
   --lettering: url("/images/ordem/elements/medo-title.webp");
-  --trace: #f7f9fe;
-  --op1-field: #0d1216;
+  --trace: var(--op1-medo);
+  --op1-field: var(--op1-medo-campo);
+  --op1-glow: var(--op1-medo-brilho);
+  --op1-edge: var(--op1-medo-borda);
+  --op1-soft: var(--op1-medo-sutil);
   --op1-veil: url("/images/ordem/papers/lab-mata.webp");
   --op1-veil-filter: brightness(.72);
   --op1-cut: polygon(0 4%, 33% 0, 58% 4%, 97% 0, 100% 87%, 80% 98%, 40% 94%, 2% 100%);
 }
 .op1 :is(.ordem-lab, .og-entry)[data-element="Sangue"] {
-  --trace: #ff7663;
+  --trace: var(--op1-sangue);
   --lettering: url("/images/ordem/elements/sangue-title.webp");
-  --op1-field: #20090a;
+  --op1-field: var(--op1-sangue-campo);
+  --op1-glow: var(--op1-sangue-brilho);
+  --op1-edge: var(--op1-sangue-borda);
+  --op1-soft: var(--op1-sangue-sutil);
   --op1-veil: url("/images/ordem/papers/lab-pulso.webp");
   --op1-veil-filter: brightness(1.65);
   --op1-cut: polygon(4% 0, 95% 0, 91% 15%, 100% 6%, 94% 100%, 7% 98%, 10% 86%, 0 100%);
 }
 .op1 :is(.ordem-lab, .og-entry)[data-element="Morte"] {
   --lettering: url("/images/ordem/elements/morte-title.webp");
-  --trace: #dfd7c7;
-  --op1-field: #1f1e1b;
+  --trace: var(--op1-morte);
+  --op1-field: var(--op1-morte-campo);
+  --op1-glow: var(--op1-morte-brilho);
+  --op1-edge: var(--op1-morte-borda);
+  --op1-soft: var(--op1-morte-sutil);
   --op1-veil: url("/images/ordem/papers/lab-morte.webp");
   --op1-veil-filter: invert(1) brightness(.36);
 }
 .op1 :is(.ordem-lab, .og-entry)[data-element="Conhecimento"] {
   --lettering: url("/images/ordem/elements/conhecimento-title.webp");
-  --trace: #ffce54;
-  --op1-field: #191208;
+  --trace: var(--op1-conhecimento);
+  --op1-field: var(--op1-conhecimento-campo);
+  --op1-glow: var(--op1-conhecimento-brilho);
+  --op1-edge: var(--op1-conhecimento-borda);
+  --op1-soft: var(--op1-conhecimento-sutil);
   --op1-veil: url("/images/ordem/papers/lab-conhecimento.webp");
   --op1-veil-filter: brightness(.61);
   --op1-cut: polygon(0 50%, 6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%);
 }
 .op1 :is(.ordem-lab, .og-entry)[data-element="Energia"] {
   --lettering: url("/images/ordem/elements/energia-banner.webp");
-  --trace: #fa88cd;
-  --op1-field: #160e23;
+  --trace: var(--op1-energia);
+  --op1-field: var(--op1-energia-campo);
+  --op1-glow: var(--op1-energia-brilho);
+  --op1-edge: var(--op1-energia-borda);
+  --op1-soft: var(--op1-energia-sutil);
   --op1-veil: url("/images/ordem/papers/lab-energia.webp");
   --op1-signal: linear-gradient(105deg,#74f5ff,transparent 21%);
   --op1-cut: polygon(5% 0, 100% 0, 96% 40%, 100% 40%, 94% 100%, 0 100%, 4% 58%, 0 58%);
@@ -73,9 +88,9 @@
   --ink-soft: #d3ced1;
   --text-primary: var(--ink);
   --text-secondary: var(--ink-soft);
-  --stock-raised: color-mix(in srgb,var(--trace) 6%,var(--op1-field));
+  --stock-raised: var(--op1-soft);
   --line: color-mix(in srgb,var(--trace) 28%,transparent);
-  --line-strong: color-mix(in srgb,var(--trace) 52%,transparent);
+  --line-strong: var(--op1-edge);
   --arq-el: var(--trace);
   --arq-el-ink: #110d10;
   --arq-el-soft: color-mix(in srgb,var(--trace) 12%,transparent);
@@ -102,7 +117,7 @@
   mask: linear-gradient(180deg, #0006, #000 16%, #0007 48%, #0005 84%, #0009);
   opacity: .4;
 }
-.dk.op1 .ordem-lab[data-edition-study][data-element] :is(.ol-desk,.ordem-live-column,.ordem-live-skill-column) > .ol-sheet {
+.dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .ol-sheet {
   color: var(--ink);
   background: color-mix(in srgb, var(--op1-field) 24%, #03030594);
   box-shadow: 0 5px 16px #0004;
@@ -261,7 +276,7 @@
   gap: 14px 19px;
 }
 .op1 .op1-vitals { display: none; }
-.op1 .ordem-lab[data-edition-study] :is(.ol-desk,.ordem-live-column,.ordem-live-skill-column) > .ol-sheet { padding: 18px 22px; border-radius: 0; }
+.op1 .ordem-lab[data-edition-study] .ol-desk > .ol-sheet { padding: 18px 22px; border-radius: 0; }
 .op1 .ordem-lab[data-edition-study] .ol-desk .op-nav {
   padding: 0;
   border: 0;
@@ -299,7 +314,7 @@
 .op1 [data-element="Morte"] { --scene: url("/images/ordem/scenes/affinity-morte.webp"); }
 .op1 [data-element="Conhecimento"] { --scene: url("/images/ordem/scenes/affinity-conhecimento.webp"); }
 .op1 [data-element="Energia"] { --scene: url("/images/ordem/scenes/affinity-energia.webp"); }
-.dk.op1 .ordem-lab[data-edition-study][data-element] :is(.ol-desk,.ordem-live-column) > .om-panel {
+.dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .om-panel {
   --edge: clamp(10px, 1.3cqi, 18px);
   padding: 0 var(--edge) 10px;
   border-color: var(--line);
@@ -471,7 +486,7 @@
     border-color: var(--trace);
   }
 }
-.dk.op1 .ordem-lab[data-edition-study][data-fx="off"] :is(.ol-desk,.ordem-live-column) > .om-panel .om-head { background: var(--stock); }
+.dk.op1 .ordem-lab[data-edition-study][data-fx="off"] .ol-desk > .om-panel .om-head { background: var(--stock); }
 .op1-mark {
   order: -1;
   flex: 0 0 42px;
@@ -479,7 +494,7 @@
   background: var(--trace);
   mask: var(--seal) center / contain no-repeat;
 }
-.dk.op1 .ordem-lab[data-edition-study][data-fx="off"] :is(.ol-desk,.ordem-live-column) > .om-panel :is(.od-strip button, .or-open) {
+.dk.op1 .ordem-lab[data-edition-study][data-fx="off"] .ol-desk > .om-panel :is(.od-strip button, .or-open) {
   background-image: none;
   clip-path: none;
 }
@@ -709,10 +724,10 @@
 }
 
 /* A cor identifica o recurso. O desenho da faixa identifica a afinidade. */
-.op1 :is(.op1-vitals, .om-main) [data-track="pv"] { --tint: #ff796f; }
-.op1 :is(.op1-vitals, .om-main) [data-track="san"] { --tint: #c2abff; }
-.op1 :is(.op1-vitals, .om-main) [data-track="pe"] { --tint: #ffc767; }
-.op1 :is(.op1-vitals, .om-main) [data-track="pd"] { --tint: #7cdbdf; }
+.op1 :is(.op1-vitals, .om-main) [data-track="pv"] { --tint: var(--op1-pv); }
+.op1 :is(.op1-vitals, .om-main) [data-track="san"] { --tint: var(--op1-san); }
+.op1 :is(.op1-vitals, .om-main) [data-track="pe"] { --tint: var(--op1-pe); }
+.op1 :is(.op1-vitals, .om-main) [data-track="pd"] { --tint: var(--op1-pd); }
 .op1 .op1-vitals span {
   flex: 1;
   padding-block: 4px 7px;
@@ -858,10 +873,10 @@
   background: color-mix(in srgb,var(--tint) 10%, #19181d);
   box-shadow: inset 0 1px 2px #0007;
 }
-.op1 [data-track="pv"] { --paint: #db3238; }
-.op1 [data-track="san"] { --paint: #9473e1; }
-.op1 [data-track="pe"] { --paint: #e49629; }
-.op1 [data-track="pd"] { --paint: #22b5b9; }
+.op1 [data-track="pv"] { --paint: var(--op1-pv-tinta); }
+.op1 [data-track="san"] { --paint: var(--op1-san-tinta); }
+.op1 [data-track="pe"] { --paint: var(--op1-pe-tinta); }
+.op1 [data-track="pd"] { --paint: var(--op1-pd-tinta); }
 .op1-channel i {
   display: block;
   width: var(--level);
@@ -1064,11 +1079,11 @@
     gap: 4px;
   }
   .op1 .ordem-lab[data-edition-study] .ol-desk > .ol-sheet:not(.om-panel) { padding: 12px; }
-  .dk.op1 .ordem-lab[data-edition-study][data-element] :is(.ol-desk,.ordem-live-column) > .om-panel { --edge: 11px; }
-  .dk.op1 .ordem-lab[data-edition-study][data-element] :is(.ol-desk,.ordem-live-column) > .om-panel .om-head { min-height: 58px; }
+  .dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .om-panel { --edge: 11px; }
+  .dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .om-panel .om-head { min-height: 58px; }
 }
 @container ordem-um (min-width: 945px) and (max-width: 1210px) {
   .op1 .ordem-lab[data-edition-study] .ol-desk .op-nav button { flex-direction: column; font-size: 15px; }
   .op1 .ordem-lab[data-edition-study] .ol-desk .os-list { padding-inline: 7px; }
-  .dk.op1 .ordem-lab[data-edition-study][data-element] :is(.ol-desk,.ordem-live-column) > .om-panel .om-head strong { font-size: 22px; }
+  .dk.op1 .ordem-lab[data-edition-study][data-element] .ol-desk > .om-panel .om-head strong { font-size: 22px; }
 }

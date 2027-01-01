@@ -52,7 +52,7 @@ Use `src/lib/systems/catalog.ts` para selecionar o tema padrão de cada mesa.
 | Livre · noir | cyber-noir | #06070c / #22d3ee | Use ciano para destaque e contraste no grafite. |
 
 Use caminhos reais sob `/images/`. O Asset Browser oferece o caminho e a expressão de acesso quando há catálogo.
-Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Na ficha de Ordem, o toggle Ardósia / Papel Manila (`data-paper="manila"`) preserva o visual de pasta física da criação de personagem.
+Use `--bg-base`, `--bg-surface`, `--border`, `--accent`, `--accent-foreground`, `--text-primary`, `--text-secondary` e os tokens de geometria (`--radius-card`, `--radius-control`, `--radius-badge`) para que a silhueta acompanhe o tema. Na [ficha de Ordem 1 · Os cinco elementos competindo](DESIGN_SYSTEM_ORDEM1.md), a ardósia recebe a afinidade. O papel manila permanece nas superfícies de arquivo.
 Ao transportar uma peça, confira a spec disponível para preservar comportamento e acessibilidade. Adapte a composição ao destino.
 
 [Renascimento Legado · A Realidade Fragmentada](docs/design/renascimento/README.md) registra os tokens, componentes e acervo específicos da edição.
@@ -112,7 +112,7 @@ Em leitura, mostre nome e conceito como texto e o retrato como imagem. Revele ca
 Confira os cinco pontos nas vistas afetadas. Registre o que foi verificado e qualquer caso que não pôde ser exercitado.
 
 1. A 1280 e 375 px, confira barras fixas, FAB, rodapé, última ação e dados completos sem colisão.
-2. Em Ordem, alterne Ardósia e `[data-paper="manila"]`. Examine campos, `input:-webkit-autofill`, popovers e modais, inclusive em portais.
+2. Em Ordem 1, percorra os cinco elementos e confira o Modo foco. Nas telas com seletor de papel, alterne Ardósia e `[data-paper="manila"]`. Examine campos, `input:-webkit-autofill`, popovers e modais, inclusive em portais.
 3. Compare V20 e V5. Confira o estilo computado das abas e bordas após trocar de sistema.
 4. Em Assimilação, confira a ausência de `emerald-*`, azul elétrico e neon também em hover e foco.
 5. Verifique vazio, texto longo, modo foco, movimento reduzido e alvos móveis de pelo menos 44 × 44 px. Aguarde o fim do gesto e confirme o repouso.

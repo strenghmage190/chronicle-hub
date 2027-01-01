@@ -155,6 +155,12 @@
 [data-paper="slate"] .osh-gauge { color: #ff8484; }
 [data-paper="slate"] .osh-gauge:is([data-vital="PD"],[data-vital="SAN"]) { color: #cbc1ff; }
 [data-paper="slate"] .osh-gauge[data-vital="PE"] { color: #ffce72; }
+.ordem-live-shield[data-ordem-edition="arquivo"][data-paper="slate"] {
+  & .osh-gauge[data-vital="PV"] { color: var(--op1-pv); }
+  & .osh-gauge[data-vital="SAN"] { color: var(--op1-san); }
+  & .osh-gauge[data-vital="PE"] { color: var(--op1-pe); }
+  & .osh-gauge[data-vital="PD"] { color: var(--op1-pd); }
+}
 .osh .osh-board { background-image: linear-gradient(#41270e13,#41270e13); }
 .osh-evidence {
   position: relative;

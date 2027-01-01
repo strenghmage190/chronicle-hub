@@ -64,6 +64,7 @@ function VitalMiniBar({
       <div
         className="chronicle-progress h-1.5 w-full overflow-hidden rounded-[1px] bg-black/45"
         role="progressbar"
+        data-vital={label}
         aria-label={label}
         aria-valuenow={Math.max(0, current)}
         aria-valuemin={0}

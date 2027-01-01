@@ -1,3 +1,5 @@
+@import "../../public/travessia/ordem1.css";
+
 :root {
   /* Core Theme Tokens — Estúdio do Cronista (Obsidian, Universal Default) */
   --bg-base: #111014;
@@ -678,12 +680,12 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
 }
 
 [data-campaign-shell][data-system="ordem"][data-ordem-edition="arquivo"] {
-  --bg-base: #13110e;
+  --bg-base: var(--op1-obsidiana);
   --bg-base-rgb: 19, 17, 14;
-  --bg-surface: #1c1814;
-  --bg-surface-elevated: #27211b;
+  --bg-surface: var(--op1-cafe);
+  --bg-surface-elevated: var(--op1-elevado);
   --bg-sidebar: rgba(18, 15, 12, 0.96);
-  --accent: #e0655c;
+  --accent: var(--op1-acao);
   --accent-hover: #f07b72;
   --accent-foreground: #240908;
   --accent-soft: rgba(224, 101, 92, 0.18);
@@ -692,11 +694,11 @@ details[open] > summary .feed-chevron { rotate: 90deg; }
   --border-strong: rgba(188, 152, 102, 0.44);
   --radius-card: 2px;
   --radius-control: 2px;
-  --hub-bg: #13110e;
-  --hub-surface: #1c1814;
+  --hub-bg: var(--op1-obsidiana);
+  --hub-surface: var(--op1-cafe);
   --hub-border: rgba(188, 152, 102, 0.38);
-  --hub-accent: #8a211b;
-  --hub-accent-2: #d4b886;
+  --hub-accent: var(--op1-lacre);
+  --hub-accent-2: var(--op1-latao);
   --bg-pattern:
     radial-gradient(ellipse 75% 45% at 50% -10%, rgba(138, 33, 27, 0.16), transparent 70%),
     radial-gradient(ellipse 50% 35% at 90% 15%, rgba(188, 152, 102, 0.1), transparent 65%);
