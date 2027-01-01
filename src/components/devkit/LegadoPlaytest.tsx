@@ -24,6 +24,7 @@ import { defenses } from "./ordemGuard";
 import { Modal } from "@/components/ui/Modal";
 import { getOrdemElementCutoutSrc, ORDEM_ELEMENT_INK_SYMBOLS, ORDEM_SCENES } from "@/lib/systems/ordemAssets";
 import type { sampleMeters } from "./OrdemMeters";
+import { LegadoActionArt } from "./LegadoActionArt";
 import { LegadoKnownPowers, LegadoPath } from "./LegadoPath";
 import type { LegadoTrailDef } from "./legadoCatalog";
 import { LegadoSkillFields } from "./LegadoSkillFields";
@@ -521,12 +522,15 @@ export function LegadoPlaytest({
         : paSpent ? "Você ouviu o clique. Eles também." : "Dá tempo de chegar à porta. De voltar, eu já não sei."} />
       <div className="rlp-pa-actions">
         <button type="button" disabled={paRemaining < 2} onClick={() => spendPa(2)}>
+          <LegadoActionArt action="standard" />
           Padrão <b className="font-mono-num">−2</b>
         </button>
         <button type="button" disabled={paRemaining < 1} onClick={() => spendPa(1)}>
+          <LegadoActionArt action="move" />
           Movimento <b className="font-mono-num">−1</b>
         </button>
         <button type="button" disabled={paRemaining < 3} onClick={() => spendPa(3)}>
+          <LegadoActionArt action="full" />
           Completa <b className="font-mono-num">−3</b>
         </button>
         <button
@@ -535,12 +539,13 @@ export function LegadoPlaytest({
           disabled={reactionUsed}
           onClick={() => setReactionUsed(true)}
         >
+          <LegadoActionArt action="reaction" />
           {reactionUsed ? "Reação gasta" : "Reação · 0 PA"}
         </button>
       </div>
       <small>Livre · 0 PA　/　Uma reação por rodada</small>
       <div className="rlp-turns">
-        <button type="button" className="rlp-new-turn" onClick={newTurn}>Novo turno</button>
+        <button type="button" className="rlp-new-turn" onClick={newTurn}><Clock3 size={16} aria-hidden /> Novo turno</button>
         <button type="button" className="rlp-new-turn" onClick={() => { newTurn(); setReactionUsed(false); }}>
           <RotateCcw size={15} aria-hidden /> Nova rodada
         </button>
