@@ -75,7 +75,8 @@ function combatant(char: CharacterData, cid: string, member: { uid: string; disp
   </details>, arsenal, pv: meters.pv, pvMax: meters.pvMax, defense, score, activePowers: meters.activePowers, equipped };
 }
 
-export default function OrdemLiveCombat({ characters, npcs, health, openForge }: {
+export default function OrdemLiveCombat({ characters, npcs, health, openForge, bestiaryRequest }: {
+  bestiaryRequest?: number;
   openForge: () => void;
   characters: CharacterData[]; npcs: NpcPublic[]; health: (id: string, delta: number) => void;
 }) {
@@ -127,7 +128,7 @@ export default function OrdemLiveCombat({ characters, npcs, health, openForge }:
             {scene.active ? "Cena ao vivo" : "Ativar na mesa"}
           </button>
         </div>
-        <Initiative revision={JSON.stringify([scene.updatedAt, roster.map((c, i) => [c.id, agents[i].arsenal.edition, agents[i].equipped.map(w => w.key ?? w.name)])])}
+        <Initiative bestiaryRequest={bestiaryRequest} revision={JSON.stringify([scene.updatedAt, roster.map((c, i) => [c.id, agents[i].arsenal.edition, agents[i].equipped.map(w => w.key ?? w.name)])])}
           impact={edition!=="arquivo" ? undefined : {
             pending,
             preview:p=>{

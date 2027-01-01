@@ -7,6 +7,7 @@ import { updateCampaignSettings } from "@/lib/firebase/campaigns";
 import { formatFirebaseError } from "@/lib/firebase/auth";
 import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
 import { sections, type DeskSection } from "./ordemLayout";
+import { ArquivoDesk, type DeskAction } from "./ArquivoDesk";
 import { OrdemGroupRest } from "./OrdemGroupRest";
 import { useOrdemSkin } from "./useOrdemPanel";
 import type { Campaign, CharacterData } from "@/lib/v5/types";
@@ -34,7 +35,8 @@ function fieldAgent(character: CharacterData) {
     portrait: sanitizeImageUrl(portrait) ?? character.avatarUrl ?? undefined } };
 }
 
-export default function OrdemLiveShield({ campaign, viewer, primary, characters, adjust, classic, investigation, book, recruit, order, reorder }: {
+export default function OrdemLiveShield({ campaign, viewer, primary, characters, adjust, classic, investigation, book, recruit, order, reorder, action, fullscreen }: {
+  action: (tool: DeskAction) => void; fullscreen: boolean;
   order: DeskSection[]; reorder: (next: DeskSection[]) => void;
   recruit: React.ReactNode;
   book: ManualControls; viewer:string; campaign: Campaign; primary: boolean; characters: CharacterData[];
@@ -103,6 +105,9 @@ export default function OrdemLiveShield({ campaign, viewer, primary, characters,
     <div ref={setHost}/>
     <section className="osh" aria-label="Escudo do Mestre" data-stage={stage}>
       <div className="osh-desk">
+        {edition==="arquivo" && !investigation && <ArquivoDesk scope={JSON.stringify([cid,viewer])}
+          actors={characters.filter(c=>c.system==="ordem_paranormal"&&!c.isPrivate)} stage={stage}
+          name={campaign.name} action={action} fullscreen={fullscreen}/>}
         <header className="ol-sheet osh-head">
           <label className="osh-edition">Manual e novas fichas
             <select disabled={!primary || saving} value={edition} onChange={e => {

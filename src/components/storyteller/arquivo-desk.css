@@ -1,0 +1,110 @@
+@font-face {
+  font-family: MesaArquivo;
+  src: url("/fonts/arquivo.woff2") format("woff2");
+  font-display: swap;
+}
+.osh-desk:has(> .ar-ops) {
+  background: linear-gradient(#0e0908a8,#0a0807dc),url("/travessia/midia/0721b4b61d51c39.webp") center top/100% auto;
+}
+.ar-ops {
+  --ink: #fff7e6;
+  color: var(--ink);
+  display: grid;
+  gap: 20px;
+  padding: 12px 4px 0;
+  min-width: 0;
+  grid-template-columns: minmax(0,1fr);
+}
+.ar-heading, .ar-line, .ar-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+.ar-heading > div, .ar-line strong { overflow-wrap:anywhere; min-width:0; }
+.ar-ops small, .ar-caption {
+  font: bold 12px/1.5 "Courier New",monospace;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.ar-ops h2, .ar-scene h3, .ar-command span {
+  font: 400 clamp(32px,5cqi,56px)/1.04 MesaArquivo,sans-serif;
+  text-transform: uppercase;
+  letter-spacing:.025em;
+  margin:0;
+}
+.ar-heading h2 {
+  width: fit-content;
+  padding: 4px 14px 9px 0;
+  position:relative; isolation:isolate;
+  text-shadow: 0 2px 6px black;
+}
+.ar-ops button { border:1px solid #fbedd455; padding:4px 12px; background:#100f0ea1; border-radius:0; }
+.osh .ar-ops button:focus-visible { outline: 3px solid #ffb353; outline-offset:2px; }
+.ar-ops nav { display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); gap:clamp(6px,1.1cqi,16px); }
+.ar-ops .ar-command {
+  grid-column:span 3;
+  flex-direction:column;
+  padding:12px 0;
+  background:#14110ff2;
+  box-shadow:0 5px 10px #0007;
+  transition:transform .18s ease-out,border-color .18s;
+}
+.ar-command span { font-size:clamp(18px,2.45cqi,30px); }
+.osh .ar-command .osh-seal { color:#edba99; }
+.ar-ops .ar-command:nth-child(-n+3) {
+  grid-column:span 5;
+  min-height:clamp(136px,17cqi,220px);
+  justify-content:flex-end;
+  align-items:flex-start;
+  padding:clamp(9px,1.6cqi,23px);
+  background:linear-gradient(15deg,#060404 4%,#130908a6 35%,transparent 83%),var(--print) center/cover,#491916;
+  text-shadow:0 2px 6px #000;
+}
+.ar-command:nth-child(1) { --print:url("/images/ordem/papers/lab-sangue.webp"); }
+.ar-command:nth-child(2) { --print:url("/images/ordem/bestiario/Criaturas-de-Morte-Nidere-no-Livro-de-Regras.webp"); }
+.ar-command:nth-child(3) { --print:url("/images/ordem/papers/lab-quadro.webp"); }
+.ar-command:nth-child(-n+3) span { font-size:clamp(22px,3.7cqi,46px); }
+.osh .ar-command:is(:enabled:hover,[aria-expanded=true]) { border-color:#ff9577; background-color:#741c18; }
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+  .osh .ar-command:hover { transform:translateY(-3px); }
+}
+[data-fx=off] .ar-ops .ar-command { transition:none; transform:none; }
+.ar-caption { justify-content:flex-start; border-block:1px solid #ecdcc03b; }
+.ar-caption button { background:none; border:none; padding:0 4px; text-decoration:underline; text-underline-offset:4px; }
+.ar-caption button:first-of-type { margin-left:auto; }
+.ar-scene {
+  background:#ece4d3;
+  padding:clamp(12px,2cqi,24px);
+  color:#241914;
+  box-shadow:0 5px 14px #0009;
+}
+.ar-scene h3 { font-size:32px; }
+.ar-scene button { background:transparent; border-color:#57372666; }
+.ar-line { padding:10px 0; }
+.ar-line + .ar-line, .ar-scene small + .ar-line { border-top:1px solid #44271645; }
+.ar-line strong { flex:1 1 120px; }
+.ar-line b { color:#85231b; }
+.ar-counter { display:inline-flex; align-items:center; gap:5px; font:bold 18px monospace; }
+.ar-counter output { min-width:2ch; text-align:center; }
+@container (max-width:720px) {
+  .ar-ops nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ar-ops nav .ar-command:nth-child(n) { grid-column:span 1; min-height:72px; padding:10px 2px; }
+  .ar-ops nav .ar-command:nth-child(-n+2) { min-height:128px; padding:10px; }
+  .ar-ops nav .ar-command:nth-child(3) { align-items:center; justify-content:center; }
+  .ar-command:nth-child(n) span { font-size:21px; }
+  .ar-line:has(.ar-counter) { display:grid; grid-template-columns:1fr auto; }
+  .ar-line :is(strong,b) { grid-column:1/-1; }
+  .ar-caption span { width:100%; text-align:center; }
+  .ar-caption { justify-content:space-evenly; padding-top:8px; }
+  .ar-caption button:first-of-type { margin-left:0; }
+}
+.ar-heading h2::after {
+  content:"";
+  position:absolute;
+  inset:70% 0 0;
+  z-index:-1;
+  background:#ba221c;
+  mask:url("/travessia/midia/a9a37b2d88498e8.webp") center/100% 100% no-repeat;
+}

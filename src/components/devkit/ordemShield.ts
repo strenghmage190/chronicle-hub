@@ -31,3 +31,12 @@ export function readPressure(data?: Record<string, unknown>) {
     limit: Number(data?.limit ?? fallback.limit),
   });
 }
+
+// Sobrevivendo ao Horror, pp. 90–93. O mestre resolve os efeitos no fim da rodada.
+export function stealthResults(values: number[], group: boolean) {
+  const alert = group && values.reduce((sum,n)=>sum+n,0)>=5;
+  return values.map(n=>n>=3 || (alert && n>0) ? "Visto" : "Oculto");
+}
+export function chaseResult(successes: number, failures: number, goal=3, limit=3) {
+  return successes>=goal ? "Sucesso" : failures>=limit ? "Falha" : "Em curso";
+}

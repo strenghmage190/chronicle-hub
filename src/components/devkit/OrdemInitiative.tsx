@@ -3,13 +3,17 @@
 import { impactType, emptyImpact, validImpact, type Impact } from "@/lib/systems/ordemImpact";
 import { ImpactFields } from "./OrdemTarget";
 
-import { Fragment, useId, useState, useRef, type CSSProperties } from "react";
+import { Fragment, useEffect, useId, useState, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Dices, Plus, RotateCcw, Shield, Swords } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { safeUuid } from "@/lib/utils";
 import { ORDEM_ELEMENT_SYMBOLS, ORDEM_PAPERS, getOrdemElementCutoutSrc } from "@/lib/systems/ordemAssets";
 import { ShieldSeal } from "./OrdemShieldSeal";
+import { OrdemBestiaryPanel } from "./OrdemBestiaryPanel";
+import { ImageUpload } from "@/components/ui/ImageUpload";
+import { sanitizeImageUrl } from "@/lib/bridge/ecdise";
+import { imageFor } from "./ordemBestiary";
 import { agentScore, type RollContext } from "./OrdemTableRolls";
 import { ritualStyle } from "./OrdemSkills";
 import type { RecordAction, Publish } from "./useThreatRoll";
@@ -66,18 +70,23 @@ function InitiativeDice({ roll, tie }: { roll: InitiativeRoll; tie?: boolean }) 
   </small>;
 }
 
+function token(row:Fighter) {
+  return sanitizeImageUrl(row.customPortrait) || imageFor(row.portrait);
+}
+
 function ThreatMark({ row, compact }: { row: Fighter; compact?: boolean }) {
   const symbol = getOrdemElementCutoutSrc(row.element, "light");
   return <span className="oiq-mark" style={{ "--mark": inks[row.element] ?? "var(--ink)",
     "--glyph": symbol ? 'url("' + symbol + '")' : "none" } as CSSProperties}>
-    {symbol && <i aria-hidden="true"/>}
+    {token(row) ? <img width={56} height={56} className="size-14 object-contain" src={token(row)} alt="" /> : symbol && <i aria-hidden="true"/>}
     <span>{!compact && row.name}<small>{[row.element, ...(row.profile?.secondary ?? [])].filter(Boolean).join(" · ") || "Ameaça"}</small>
-      <small>{row.profile && "VD " + row.profile.vd + " · "}{row.max} PV · Defesa {row.defense}</small>
+      <small>{row.profile && "VD " + row.profile.vd + " · "}{row.max} PV · Defesa {Number.isFinite(row.defense) ? row.defense : "—"}</small>
     </span>
   </span>;
 }
 
-export function Initiative({ impact, context, state, agents, guard, save, health, revision, conditions, recordAction, forge }: {
+export function Initiative({ bestiaryRequest, impact, context, state, agents, guard, save, health, revision, conditions, recordAction, forge }: {
+  bestiaryRequest?: number;
   impact?: {
     pending:{id:string;label:string;value:Impact}[];
     apply:(p:Impact,log?:string)=>Promise<boolean>;
@@ -103,8 +112,20 @@ export function Initiative({ impact, context, state, agents, guard, save, health
     if (!view) openedAt.current = revision;
     setView(next);
   }
+  const seenBestiary = useRef(0);
+  const [expanded, expand] = useState(false);
+  useEffect(()=>{
+    if(edition !== "arquivo" || !bestiaryRequest || bestiaryRequest===seenBestiary.current)return;
+    seenBestiary.current=bestiaryRequest;
+    if(!view){
+      openedAt.current=revision;
+      expand(true);
+      setView("add");
+    }
+  },[bestiaryRequest,edition,revision,view]);
   const stale = view && openedAt.current !== revision;
   const [draft, set] = useState<Fighter | null>(null);
+  const [uploading,setUploading]=useState(false);
   const [template, keep] = useState(false);
   const [preview, reveal] = useState<{ id: number; receipts: Receipts }>();
   function rollInitiative() {
@@ -154,8 +175,9 @@ export function Initiative({ impact, context, state, agents, guard, save, health
   const [effect, describe] = useState<string>();
   const [condition, label] = useState("");
   const full = view === "edit" && draft != null && draft.kind !== "Agente";
-  function close() { open(null); confirm(false); touch(false); }
+  function close() { expand(false); open(null); confirm(false); touch(false); }
   function cancel() {
+    if(uploading)return;
     if (discard) confirm(false);
     else if (dirty) confirm(true);
     else close();
@@ -227,6 +249,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
         Confira os limites de avanço no fim das rodadas 3, 4 e 5 (15, 20 e 30 PA). Na primeira passagem com 15 PA, Percepção ou Sobrevivência DT 10 para notar a vala.
       </details>
     </>}
+    {edition==="arquivo" && <OrdemBestiaryPanel expanded={expanded} edit={edit} />}
     {!!state.templates?.length && <small>Bestiário · incluir cópia</small>}
     {state.templates?.map(r => <button key={r.id} onClick={() => edit({ ...r, id: safeUuid() })}>
       {beta ? <><ShieldSeal name="ameaca"/><span>{r.name}<small>{r.element || "Ameaça"} · {r.max} PV</small></span></>
@@ -239,15 +262,24 @@ export function Initiative({ impact, context, state, agents, guard, save, health
   </div>;
   const Editor = beta ? VigiliaEditor : ThreatEditor;
   const update = (r: Fighter) => { set(r); touch(true); };
-  const editor = view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (draft.name.trim()) apply(draft); }}>
+  const editor = view === "edit" && draft && <form id={formId} onSubmit={e => { e.preventDefault(); if (!uploading && draft.name.trim()) apply(draft); }}>
     {full ? <>
       {!beta && draft.kind === "Ameaça" && <ThreatMark row={draft} compact/>}
       <Editor edition={edition} row={draft} set={update} npc={draft.kind === "NPC" ?
         <RecordEditor row={draft} set={update} beta={beta}/> : undefined}/>
+      {edition==="arquivo" && draft.kind==="Ameaça" && <details className="oiq-bestiary">
+        <summary>Retrato ou token próprio</summary>
+        <ImageUpload key={draft.id} label="Imagem da ameaça" onUploadingChange={setUploading} squarePreview value={sanitizeImageUrl(draft.customPortrait)}
+          onChange={url=>{
+            const customPortrait=sanitizeImageUrl(url)??"";
+            set(current=>current?.id===draft.id ? {...current,customPortrait} : current);
+            touch(true);
+          }}/>
+      </details>}
       {forge?.(draft,update)}
       {draft.kind === "Ameaça" && <label className="oth-flag"><input type="checkbox" checked={template} onChange={e => { keep(e.target.checked); touch(true); }}/>Salvar cópia no bestiário</label>}
     </> : <RecordEditor row={draft} set={update} beta={beta}/>}
-    {inQueue && <button type="button" className="oiq-out" disabled={!draft.name.trim()} onClick={e => {
+    {inQueue && <button type="button" className="oiq-out" disabled={uploading || !draft.name.trim()} onClick={e => {
       if (e.currentTarget.form?.reportValidity()) apply(draft, true);
     }}>Mover para a reserva</button>}
   </form>;
@@ -265,7 +297,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
     <div hidden={discard}>{picker || editor}
       {full && draft && <div className="ov-submit">
         <button onClick={cancel}>Cancelar</button>
-        <button form={formId} type="submit" className="osh-action" disabled={!draft.name.trim()}>{inQueue ? "Salvar" : "Incluir"}</button>
+        <button form={formId} type="submit" className="osh-action" disabled={uploading || !draft.name.trim()}>{inQueue ? "Salvar" : "Incluir"}</button>
       </div>}
     </div>
   </section>;
@@ -295,7 +327,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
         <button className="oiq-person" aria-label={(beta && r.kind === "Ameaça" ? "Ficha de " : "Editar ") + r.name}
           aria-expanded={beta && r.kind === "Ameaça" ? selected === r.id : undefined}
           onClick={() => beta && r.kind === "Ameaça" ? inspect(selected === r.id ? "" : r.id) : edit(r)}>
-          <b>{beta ? i + 1 : r.init}</b><ShieldSeal name={seal(r)}/>
+          <b>{beta ? i + 1 : r.init}</b>{!beta && token(r) ? <img width={32} height={32} alt="" className="object-contain size-8" src={token(r)} /> : <ShieldSeal name={seal(r)}/>}
           <span>{r.name}{conditions?.(r.id) && <small>{conditions(r.id)}</small>}{r.kind !== "Agente" && <small>{r.kind}{r.kind === "Ameaça" && r.element && " · " + r.element}{!beta && r.kind === "Ameaça" && r.hp <= wound(r.max) && " · Machucado"}</small>}</span>
         </button>
         <button className="oiq-hp" aria-label={"Dano e cura de " + r.name} onClick={() => harm(r.id)}>{r.hp} PV</button>
@@ -323,7 +355,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
         value={key => attacker.agent != null ? score(attacker.agent, key) :
           beta ? 8 : key === "agi" ? attacker.agility : key === "for" ? 2 : 5}
         close={close}/> :
-      <Modal open onClose={cancel} frameClassName="ol-sheet ocl-modal oiq-modal" maxWidthClass={full ? "max-w-lg" : "max-w-md"}
+      <Modal open onClose={cancel} frameClassName="ol-sheet ocl-modal oiq-modal" maxWidthClass={edition==="arquivo" && picker ? "max-w-3xl" : full ? "max-w-lg" : "max-w-md"}
         eyebrow={beta ? "Vigília · " + sequence[state.phase] : "Combate · Rodada " + state.round}
         title={discard ? "Descartar alterações?" : view === "edit" && draft ? draft.kind === "Agente" ? draft.name : draft.kind : titles[view]}
         emblem={<ShieldSeal name={view === "edit" && draft ? seal(draft) : "combate"}/>}
@@ -331,7 +363,7 @@ export function Initiative({ impact, context, state, agents, guard, save, health
           {discard ? <><button onClick={() => confirm(false)}>Continuar</button><button className="ol-primary" onClick={close}>Descartar</button></> :
           <>
             <button onClick={cancel}>{view === "add" ? "Fechar" : "Cancelar"}</button>
-            {view === "edit" && draft && <button form={formId} type="submit" className="ol-primary" disabled={!draft.name.trim()}>{inQueue ? "Salvar" : "Incluir"}</button>}
+            {view === "edit" && draft && <button form={formId} type="submit" className="ol-primary" disabled={uploading || !draft.name.trim()}>{inQueue ? "Salvar" : "Incluir"}</button>}
             {view === "reset" && <button className="ol-primary" onClick={() => commit(restart(state))}>Reiniciar</button>}
             {view === "order" && <button className="ol-primary" onClick={() => commit(restart({ ...state, rows: queue, finalPhase }))}>Iniciar</button>}
             {view === "attack" && !custom && <button className="ol-primary" disabled={!current} onClick={() => open("roll")}>Preparar</button>}

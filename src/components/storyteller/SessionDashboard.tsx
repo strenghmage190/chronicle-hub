@@ -192,6 +192,7 @@ function SessionWorkspace() {
   const [sideTab, setSideTab] = useState("Rolagens");
   const [library, setLibrary] = useState("Biblioteca do Osot");
   const occult = campaignSystem === "beyonders";
+  const [bestiaryRequest, requestBestiary] = useState<{campaign:string; id:number}>();
   const [classicCombat, setClassicCombat] = useState(false);
   const combatOpen = tableTab === "Combate & iniciativa";
   const compactCombat = occult && combatOpen;
@@ -983,7 +984,7 @@ function SessionWorkspace() {
               {ordemDesk && <button className="btn-ghost-glass" aria-pressed={classicCombat} onClick={() => setClassicCombat(!classicCombat)}>
                 {classicCombat ? "Voltar ao combate de campo" : "Abrir iniciativa clássica"}
               </button>}
-              {ordemDesk && !classicCombat ? <OrdemLiveCombat openForge={() => setForgeOpen(true)} key={JSON.stringify([campaign.id,member.uid,edition])} characters={characters} npcs={npcs}
+              {ordemDesk && !classicCombat ? <OrdemLiveCombat bestiaryRequest={combatOpen && bestiaryRequest?.campaign===campaign.id ? bestiaryRequest.id : undefined} openForge={() => setForgeOpen(true)} key={JSON.stringify([campaign.id,member.uid,edition])} characters={characters} npcs={npcs}
                 health={(id,delta)=>handleAdjustOrdem(id,"pv",delta)}/> :
               !occult && (ordemDesk ? combatOpen && classicOrder : initiative)}
             </VisitedPanel>
@@ -991,7 +992,18 @@ function SessionWorkspace() {
           {ordemDesk && (tableTab === "Central da Ordem" || tableTab === "Investigação") && (classicDesk && tableTab === "Central da Ordem" ? <>
             <button className="btn-ghost-glass" onClick={() => setClassicDesk(false)}>Voltar ao escudo</button>
             {classicOrder}
-          </> : <OrdemLiveShield viewer={member.uid} order={deskLayout.layout.order} reorder={deskLayout.reorder}
+          </> : <OrdemLiveShield key={JSON.stringify([campaign.id,member.uid,edition])} fullscreen={fullscreen}
+            action={tool=>{
+              if(tool==="Tela cheia")return toggleScreen();
+              if(tool==="Dados")return setRollerOpen(true);
+              if(tool==="Forja")return setForgeOpen(true);
+              if(tool==="Notas")return setTableTab("Notas do escudo");
+              if(tool==="Investigação")return setTableTab("Investigação");
+              setClassicCombat(false);
+              setCombatPane("Ordem de Conflito");
+              requestBestiary(tool==="Bestiário"?{campaign:campaign.id,id:Date.now()}:undefined);
+              setTableTab("Combate & iniciativa");
+            }} viewer={member.uid} order={deskLayout.layout.order} reorder={deskLayout.reorder}
             recruit={<button className="osh-action" {...creation.button}>Nova ficha</button>} book={book} campaign={campaign} primary={campaign.storytellerId === member.uid}
             characters={characters} adjust={(id, edition, field, delta) => {
               const dice=turnDice();

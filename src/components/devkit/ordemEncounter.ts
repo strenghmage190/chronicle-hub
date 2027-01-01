@@ -4,6 +4,8 @@ import type { ThreatProfile } from "./ordemThreat";
 import { pool, resolve, type Edition } from "./ordemRoll";
 
 export type Fighter = {
+  portrait?: string;
+  customPortrait?: string;
   effects?: Effect[];
   profile?: ThreatProfile;
   vigilia?: Vigilia;

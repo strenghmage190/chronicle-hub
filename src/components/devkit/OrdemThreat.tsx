@@ -98,7 +98,7 @@ export function ThreatEditor({ row, set, npc, edition }: { edition?: Edition; np
         }}>Ajustar PV e Defesa e adicionar ataque</button>
       </div>}
       <div className="oth-three oth-identity">
-        {choice("Elemento",row.element,elements,element => set({ ...row, element, profile: { ...p, secondary: p.secondary.filter(v => v !== element) } }))}
+        {choice("Elemento",row.element,row.element ? elements : ["", ...elements],element => set({ ...row, element, profile: { ...p, secondary: p.secondary.filter(v => v !== element) } }))}
         {choice("Tipo",p.type,["Criatura","Pessoa","Animal"],type => patch({ type }))}
         {choice("Tamanho",p.size,["Minúsculo","Pequeno","Médio","Grande","Enorme","Colossal"],size => patch({ size }))}
       </div>

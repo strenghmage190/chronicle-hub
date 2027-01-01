@@ -83,3 +83,13 @@ it("mantém o vínculo com a Forja na reserva e na iniciativa sem herdar o vínc
   expect(forgeNpcId({ ...npc, id:"cópia" })).toBeUndefined();
   expect(forgeNpcId(state.rows[0])).toBeUndefined();
 });
+
+it("mantém o token do bestiário na ficha privada após editar e reabrir", () => {
+  const state = loadEncounter(old, "arquivo", null, [], []);
+  const threat = { ...fighter("c", "Ameaça"), name: "Vulto", portrait: "token.png", hp: 0 };
+  const { scene, privateState } = splitEncounter(old, arrange(state, threat));
+  expect(JSON.stringify(scene)).not.toContain("token.png");
+  const restored = loadEncounter(scene, "arquivo", privateState, [], []);
+  expect(restored.rows.find(row => row.id === "c")).toMatchObject(threat);
+  expect(restored.rows.find(row => row.id === "a")?.portrait).toBeUndefined();
+});

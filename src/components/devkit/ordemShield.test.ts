@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { readPressure, changePressure, initialPressure, saveNote } from "./ordemShield";
+import { readPressure, changePressure, initialPressure, saveNote, stealthResults, chaseResult } from "./ordemShield";
 
 it("mantém Membrana e urgência independentes nos extremos", () => {
   const start = initialPressure(false);
@@ -34,4 +34,14 @@ it("lê campanhas antigas e preserva urgência zero no manual", () => {
   expect(readPressure()).toEqual(initialPressure(false));
   expect(readPressure({ value: 2 })).toEqual({ membrane: 2, current: 1, limit: 4 });
   expect(readPressure({ value: 4, current: 0, limit: 8 })).toEqual({ membrane: 4, current: 0, limit: 8 });
+});
+
+it("aplica a visibilidade coletiva só a quem tem marcadores no fim da rodada",()=>{
+  expect(stealthResults([0,2,3],true)).toEqual(["Oculto","Visto","Visto"]);
+  expect(stealthResults([0,2,3],false)).toEqual(["Oculto","Oculto","Visto"]);
+  expect(stealthResults([2,2],true)).toEqual(["Oculto","Oculto"]);
+});
+it("resolve perseguição por agente com a meta da cena",()=>{
+  expect([chaseResult(3,2),chaseResult(2,3),chaseResult(2,2)]).toEqual(["Sucesso","Falha","Em curso"]);
+  expect([chaseResult(3,1,5),chaseResult(1,2,5),chaseResult(5,1,5)]).toEqual(["Em curso","Em curso","Sucesso"]);
 });
