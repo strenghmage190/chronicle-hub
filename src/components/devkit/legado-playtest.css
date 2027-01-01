@@ -1371,19 +1371,6 @@ button.rlp-die-slot {
   grid-template-columns: minmax(0,1fr);
   gap: 8px;
 }
-.rlp-known {
-  padding: 12px;
-  border: 1px solid var(--rlp-line);
-  background: linear-gradient(118deg,#201b16f2,#100f0df7),var(--leaf) center/cover;
-  display: grid;
-  gap: 14px;
-}
-.legado-kit .rlp-sheet-slot .rlp-root:has(.rlp-known) { padding-bottom: 0; }
-.rlp-known .rlp-path { --card-ink: var(--rlp-gold); }
-.rlp-known .rlp-path[data-kind="Origem"] { --card-ink: var(--rlp-cyan); }
-.rlp-known .rlp-path-head .rlp-psyche { width: 64px; }
-.rlp-known .rlp-path-head strong { font-size: 21px; }
-.rlp-known .rlp-path-head em { font-size: 14px; }
 .rlp-training .rlp-path { --card-ink: var(--rlp-gold); }
 .rlp-path-head, .rlp-path-index button {
   width: 100%;
@@ -1565,6 +1552,179 @@ button.rlp-die-slot {
 }
 .rlp-training .rlp-exchange[aria-pressed="true"], .rlp-training .rlp-exchange span:last-child { color: var(--rlp-gold); }
 .rlp-training .rlp-exchange:disabled { opacity: .7; }
+
+/* Grimório aberto. O retrato ocupa a margem, sem tirar espaço dos poderes no celular. */
+.legado-kit .rlp-sheet-slot .rlp-root:has(.rlp-known) { padding-bottom: 0; }
+.rlp-known { background: #100e0d; }
+.rlp-known > p { padding: 14px; }
+.rlp-known .rlp-path {
+  --card-ink: var(--rlp-cyan);
+  --page: #0e1c1e;
+  --print: #fff1d7;
+  --pen: #8ee8eb;
+  --rule: #9de9e840;
+  position: relative;
+  isolation: isolate;
+  align-content: center;
+  padding: 20px 4% 23px min(39%,310px);
+  min-height: clamp(210px,38cqi,285px);
+  overflow: clip;
+  gap: 10px;
+  color: var(--print);
+}
+.rlp-known .rlp-path[data-kind="Trilha"] {
+  --card-ink: #ffcf80;
+  --page: #efc78b;
+  --print: #221608;
+  --pen: #6c1e12;
+  --rule: #4d27095c;
+  padding-inline: 4% min(39%,310px);
+}
+.rlp-known .rlp-path[data-kind="Multi-Trilha"] { --card-ink: #ffa77b; --pen: #ffa77b; --page: #271614; }
+.rlp-known .rlp-path::before, .rlp-known .rlp-path::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+.rlp-known .rlp-path::before {
+  background: linear-gradient(96deg,transparent 10%,var(--page) 44%,#0d1011eb),
+    url("/images/ordem/papers/lab-relogio.webp") -5% 54% / 59% auto no-repeat,
+    var(--page);
+  background-blend-mode: normal,multiply;
+}
+.rlp-known .rlp-path::after {
+  background: url("/images/ordem/papers/lab-xerox.webp") center/cover;
+  mix-blend-mode: soft-light;
+  opacity: .42;
+}
+.rlp-known .rlp-path[data-kind="Trilha"]::before {
+  background: linear-gradient(95deg,#ffe0a49e,transparent 70%),var(--page) url("/images/ordem/papers/lab-exposicao.webp") center/cover;
+  background-blend-mode: normal,multiply;
+  clip-path: polygon(0 2%,7% 2.8%,12% 1%,14% 2%,34% 1.8%,36% 3%,49% 1%,52% 1.8%,59% 0,75% 2%,82% 1%,91% 2.6%,100% 1%,100% 98%,92% 97%,86% 98%,79% 97%,75% 99%,63% 98%,57% 100%,33% 98%,26% 99%,23% 98%,18% 99%,8% 97%,0 98%);
+}
+.rlp-known .rlp-path[data-kind="Trilha"]::after {
+  background: url("/images/ordem/papers/lab-sangue.webp") right bottom/52% auto no-repeat;
+  mix-blend-mode: multiply;
+  opacity: .92;
+  mask: linear-gradient(90deg,transparent 55%,#000 89%);
+}
+.rlp-known .rlp-path-head { background: none; border: 0; padding: 0; }
+.rlp-known .rlp-path-head small {
+  color: var(--page);
+  background: var(--pen);
+  justify-self: start;
+  padding: 4px 12px 2px 9px;
+  clip-path: var(--rag);
+  transform: rotate(-1.6deg);
+  margin-bottom: 3px;
+}
+.rlp-known .rlp-path[data-kind="Trilha"] small { background: #291509; color: #ffd593; }
+.rlp-known .rlp-path-head strong { font-size: clamp(22px,5.6cqi,40px); line-height: 1; color: var(--print); }
+.rlp-known .rlp-path-head em { color: var(--print); font-size: clamp(15px,2.65cqi,19px); margin-top: 3px; }
+.rlp-known .rlp-print { position: absolute; inset: 0; overflow: clip; z-index: -1; pointer-events: none; }
+.rlp-known .rlp-path .rlp-psyche {
+  position: absolute;
+  width: min(34%,260px);
+  left: 0;
+  top: clamp(13px,3.5cqi,28px);
+  z-index: -1;
+  --exposure: grayscale(1) contrast(1.32) brightness(1.16);
+}
+.rlp-known .rlp-path[data-kind="Trilha"] .rlp-psyche { left: auto; right: 0; --voice: #ffd987; }
+.rlp-print .rlp-psyche::before {
+  inset: -10%;
+  border: 1px solid;
+  color: var(--pen);
+  background: repeating-conic-gradient(currentColor 0 .45deg,transparent .5deg 4deg);
+  mask: radial-gradient(closest-side,transparent 92%,black 92.6%);
+}
+.rlp-print .rlp-psyche::after { inset: -3%; border: 1px solid var(--pen); transform: rotate(30deg) scaleX(.86); }
+.rlp-print .rlp-portrait {
+  inset: -5% -1% 0 -6%;
+  clip-path: polygon(0 18%,27% 9%,21% 13%,69% 0,57% 6%,90% 1%,81% 9%,94% 15%,87% 34%,100% 30%,90% 39%,88% 49%,99% 45%,88% 54%,87% 81%,71% 84%,77% 81%,52% 91%,61% 87%,16% 100%,33% 90%,0 100%);
+}
+.rlp-known [data-kind="Trilha"] .rlp-portrait { inset: -4% -6% -1% -1%; scale: -1 1; }
+.rlp-print .rlp-portrait::after {
+  clip-path: polygon(0 53%,100% 32%,100% 38%,0 62%);
+  opacity: .78;
+  transform: translateX(8%);
+}
+[data-kind="Trilha" i] .rlp-print .rlp-portrait::after {
+  clip-path: polygon(0 24%,100% 51%,100% 59%,0 31%);
+  mix-blend-mode: luminosity;
+  filter: grayscale(1) contrast(1.4) brightness(1.4);
+}
+.rlp-known .rlp-print::before {
+  content: "";
+  position: absolute;
+  width: min(41%,305px);
+  height: min(26cqi,200px);
+  top: min(12cqi,110px);
+  left: max(-7%,-54px);
+  background: #cc301f;
+  transform: rotate(-29deg);
+  mask: url("/images/ordem/papers/lab-rasgo.webp") center/100% 100% no-repeat;
+  z-index: -2;
+}
+.rlp-known [data-kind="Trilha"] .rlp-print::before { left: auto; right: max(-7%,-54px); transform: rotate(31deg); }
+.rlp-known .rlp-marks li[data-unlocked] { color: var(--print); border: 0; border-top: 1px solid var(--rule); background: none; }
+.rlp-known .rlp-marks li span { color: var(--pen); font-weight: 700; }
+.rlp-known .rlp-marks li[aria-current="step"] strong { color: inherit; }
+.rlp-known .rlp-path .rlp-marks li[aria-current="step"] { box-shadow: none; }
+.rlp-known .rlp-marks button { padding: 3px 0; }
+.rlp-known .rlp-marks button:is(:hover,[aria-expanded="true"]) { background: color-mix(in srgb,var(--pen) 12%,transparent); }
+.rlp-known .rlp-path .rlp-marks .rlp-power {
+  background: #140f0df5;
+  border-left-color: var(--card-ink);
+  padding: 8px 10px;
+}
+.rlp-known .rlp-power p { line-height: 1.38; }
+.rlp-known .rlp-marks button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@container legado (max-width: 525px) {
+  .rlp-known .rlp-path { padding: 14px 12px; min-height: 0; }
+  .rlp-known .rlp-path[data-kind="Trilha"] { padding-inline: 12px; }
+  .rlp-known .rlp-path-head { padding-left: 38%; min-height: 37cqi; }
+  .rlp-known [data-kind="Trilha"] .rlp-path-head { padding-inline: 0 38%; }
+  .rlp-known .rlp-print::before { height: 24cqi; top: 12cqi; }
+  .rlp-known .rlp-path .rlp-marks button { grid-template-columns: 35px 1fr; font-size: 13px; }
+  .rlp-known .rlp-path[data-kind="Trilha"]::after {
+    background-position: right top;
+    mask: radial-gradient(ellipse 40% 40cqi at 100% 0,#000,transparent);
+  }
+}
+.rlp-root[data-fx="off"] .rlp-known .rlp-path { padding: 14px; min-height: 0; background: var(--page); }
+.rlp-root[data-fx="off"] .rlp-known .rlp-path-head { padding: 0; min-height: 0; }
+.rlp-root[data-fx="off"] .rlp-print, .rlp-root[data-fx="off"] .rlp-known em { display: none; }
+.rlp-root[data-fx="off"] .rlp-known .rlp-path::before, .rlp-root[data-fx="off"] .rlp-known .rlp-path::after { display: none; }
+
+/* A mesma gravura no seletor, com espaço reservado para a troca. */
+.rlp-card .rlp-print { --pen: var(--card-ink); flex: none; display: flex; }
+.rlp-card > .rlp-path > .rlp-path-head:has(em) {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  padding: 12px 3.5% 12px 0;
+  gap: clamp(14px,3.6cqi,24px);
+  background: linear-gradient(95deg,#08151770,#0c191be8 44%,#080f0fef),
+    url("/images/ordem/papers/lab-relogio.webp") left center/49% auto no-repeat,#15292b;
+  background-blend-mode: normal,multiply;
+}
+.rlp-card > .rlp-path > .rlp-path-head:has(em) .rlp-psyche { width: clamp(74px,22cqi,140px); }
+.rlp-card-trail > .rlp-path > .rlp-path-head:has(em) {
+  --card-ink: #6b1c10;
+  --rlp-paper: #241406;
+  background: linear-gradient(105deg,#ffdf9f4f,#ecc98cd9 78%,#ffe4acb5),
+    url("/images/ordem/papers/lab-exposicao.webp") center/cover;
+  clip-path: var(--rag);
+}
+.rlp-card-trail > .rlp-path > .rlp-path-head:has(em) .rlp-psyche { --voice: #ffd691; }
+.rlp-card > .rlp-path > .rlp-path-head:has(em):focus-visible { outline: 3px dashed var(--card-ink); outline-offset: -6px; }
+@container legado (max-width: 480px) {
+  .rlp-card > .rlp-path > .rlp-path-head:has(em) .rlp-path-toggle { font-size: 0; min-width: 19px; }
+}
+
 
 .rlp-sample-note {
   display: flex;

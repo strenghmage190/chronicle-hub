@@ -58,7 +58,7 @@ export function LegadoKnownPowers({ origin, trail, other, nex, choices }: {
     if (!marks.length) return null;
     return <section key={entry.id} className="rlp-path" data-kind={kind} aria-label={kind + " · " + entry.name}>
       <div className="rlp-path-head">
-        <Portrait entry={entry} />
+        <span className="rlp-print"><Portrait entry={entry} /></span>
         <span>
           <small>{kind} · {marks.length} {marks.length === 1 ? "poder" : "poderes"}</small>
           <strong>{entry.name}</strong>
@@ -122,7 +122,7 @@ export function LegadoPath({ kind, current, nex, training, onPick, acquired, exc
   }}>
     <button className="rlp-path-head" type="button" ref={toggle} aria-expanded={browsing}
       aria-label={"Escolher " + kind} onClick={browsing ? close : browse}>
-      <Portrait entry={entry} />
+      <span className="rlp-print"><Portrait entry={entry} /></span>
       <span>
         <small>{preview ? "Prévia" : !current ? "Exemplo" : kind}
           {trail && <> · {count}{entry.marks.length} poderes</>}
